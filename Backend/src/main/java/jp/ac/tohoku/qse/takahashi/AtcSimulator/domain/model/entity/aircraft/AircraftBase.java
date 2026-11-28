@@ -21,6 +21,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ho
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldingPatternGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.ProcedureVerticalGuidance;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.VerticalConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.VerticalConstraints;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAltitudeTargetResolver;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindTriangle;
@@ -105,6 +107,8 @@ public abstract class AircraftBase implements Aircraft {
      */
     private boolean procedureVerticalGuidance;
     private final Set<String> unreachableAltitudeConstraintFixes = new LinkedHashSet<>();
+    /** Last published AT / ceiling to hold while JIT has spare rate toward a later lower level. */
+    private Double procedureHoldAltitudeFt;
 
     public static final double MAX_TOWER_HANDOFF_DISTANCE_NM = 10.0;
     public static final double TOWER_HANDOFF_REMOVAL_NM = 0.5;
@@ -592,8 +596,7 @@ public abstract class AircraftBase implements Aircraft {
                     flightPlan.getCruiseAltitude().toDouble(),
                     characteristics.getMaxClimbRate(),
                     aircraftVector.groundSpeed.toDouble(),
-                    unreachableAltitudeConstraintFixes);
-            unreachableAltitudeConstraintFixes.addAll(resolution.newlyUnreachableFixes());
+                    procedureHoldAltitudeFt);
             return resolution.targetAltitude();
         }
         double currentAlt = aircraftPosition.altitude.toDouble();
@@ -770,12 +773,30 @@ public abstract class AircraftBase implements Aircraft {
         if (!WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)) {
             return;
         }
-        // Domain pass tolerances are wider than published intent. Keep/raise the unreachable
-        // flag when the fly-by altitude still misses the published constraint tightly.
+        // Clear when the published band is met. Domain-only near-misses do not add flags —
+        // those are reserved for start-state envelope unreachability (seeded at assign).
         if (WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt)) {
             unreachableAltitudeConstraintFixes.remove(wp.getFixName());
-        } else if (wp.hasAltitudeConstraint()) {
+        } else if (wp.hasAltitudeConstraint()
+                && !WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)) {
             unreachableAltitudeConstraintFixes.add(wp.getFixName());
+        }
+        VerticalConstraint passedConstraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
+        switch (passedConstraint) {
+            case VerticalConstraint.At(double atFt) -> procedureHoldAltitudeFt = atFt;
+            case VerticalConstraint.AtOrBelow(double ceilingFt) ->
+                    procedureHoldAltitudeFt = Math.min(altitudeFt, ceilingFt);
+            case VerticalConstraint.Window(double minFt, double maxFt) -> {
+                if (altitudeFt > maxFt) {
+                    procedureHoldAltitudeFt = maxFt;
+                } else if (altitudeFt < minFt) {
+                    procedureHoldAltitudeFt = minFt;
+                } else {
+                    procedureHoldAltitudeFt = altitudeFt;
+                }
+            }
+            default -> {
+            }
         }
         if (wp.shouldRemoveAircraft()) {
             markedForRemoval = true;
@@ -1271,6 +1292,7 @@ public abstract class AircraftBase implements Aircraft {
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
         this.procedureVerticalGuidance = false;
         this.unreachableAltitudeConstraintFixes.clear();
+        this.procedureHoldAltitudeFt = null;
         clearHoldingState();
         this.lateral = flightPlan != null
                 ? new LateralNavigation.FlightPlanNav()
@@ -1300,6 +1322,7 @@ public abstract class AircraftBase implements Aircraft {
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
         this.procedureVerticalGuidance = true;
         this.unreachableAltitudeConstraintFixes.clear();
+        this.procedureHoldAltitudeFt = null;
         clearHoldingState();
         this.directToTarget = null;
         this.directToFixName = null;
@@ -1311,7 +1334,16 @@ public abstract class AircraftBase implements Aircraft {
         } else {
             this.lateral = new LateralNavigation.FlightPlanNav();
         }
-        // Seed unreachable flags from the assigned path at current performance.
+        // Seed unreachable flags from the full start-state path. Use the faster of current
+        // and cruise GS so SID acceleration does not understate climb time to the fix.
+        double envelopeGs = Math.max(
+                aircraftVector.groundSpeed.toDouble(),
+                flightPlan.getCruiseSpeed().toDouble());
+        unreachableAltitudeConstraintFixes.addAll(ProcedureVerticalGuidance.findUnreachableFixes(
+                flightPlan.getWaypoints(),
+                aircraftPosition,
+                characteristics.getMaxClimbRate(),
+                envelopeGs));
         resolveTargetAltitude();
     }
 

@@ -172,9 +172,6 @@ public final class AltitudeConstraintSweepHarness {
                     || pass.constraint() == AltitudeConstraint.NONE) {
                 continue;
             }
-            if (unreachable.contains(pass.fix())) {
-                continue;
-            }
             double delta = strictDelta(pass.constraint(), pass.publishedFt(), pass.altFt());
             if (!withinAcceptance(pass.constraint(), delta)) {
                 acceptanceMisses.add(new ConstraintMiss(
@@ -226,8 +223,34 @@ public final class AltitudeConstraintSweepHarness {
         };
     }
 
+    public record StartState(FixPosition position, double altitudeFt, double groundSpeedKt) {}
+
+    public StartState startState(
+            InstrumentProcedure primary, ProcedureFlightPlanMapper.MappedProcedureRoute mapped) {
+        if (primary.type() == ProcedureType.SID) {
+            String runwayId = pickRunway(primary);
+            RunwayDefinition runway = runwayCatalog
+                    .findRunway(primary.airportIcao(), runwayId)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Runway not found: " + primary.airportIcao() + "/" + runwayId));
+            return new StartState(
+                    new FixPosition(
+                            new Latitude(runway.thresholdLatitude()),
+                            new Longitude(runway.thresholdLongitude())),
+                    SID_START_ALT_FT,
+                    SID_START_SPEED_KT);
+        }
+        FlightPlanWaypoint first = mapped.flightPlan().getWaypoints().get(0);
+        double startAlt = STAR_DEFAULT_START_ALT_FT;
+        if (first.getTargetAltitude() != null) {
+            startAlt = Math.max(startAlt, first.getTargetAltitude().toDouble());
+        }
+        return new StartState(first.getPosition(), startAlt, STAR_START_SPEED_KT);
+    }
+
     private CommercialAircraft spawnSid(
             InstrumentProcedure primary, ProcedureFlightPlanMapper.MappedProcedureRoute mapped) {
+        StartState start = startState(primary, mapped);
         String runwayId = pickRunway(primary);
         RunwayDefinition runway = runwayCatalog
                 .findRunway(primary.airportIcao(), runwayId)
@@ -237,27 +260,23 @@ public final class AltitudeConstraintSweepHarness {
                 ? mapped.vaConstraint().courseTrueDeg()
                 : runway.heading();
         return commercial(
-                runway.thresholdLatitude(),
-                runway.thresholdLongitude(),
-                SID_START_ALT_FT,
+                start.position().latitude.toDouble(),
+                start.position().longitude.toDouble(),
+                start.altitudeFt(),
                 InitialClimbGeometry.normalizeHeading(heading),
-                SID_START_SPEED_KT);
+                start.groundSpeedKt());
     }
 
     private CommercialAircraft spawnStar(
             InstrumentProcedure primary, ProcedureFlightPlanMapper.MappedProcedureRoute mapped) {
-        FlightPlanWaypoint first = mapped.flightPlan().getWaypoints().get(0);
-        double startAlt = STAR_DEFAULT_START_ALT_FT;
-        if (first.getTargetAltitude() != null) {
-            startAlt = Math.max(startAlt, first.getTargetAltitude().toDouble());
-        }
+        StartState start = startState(primary, mapped);
         double heading = firstTfTrueHeading(primary).orElseGet(() -> bearingToSecond(mapped));
         return commercial(
-                first.getPosition().latitude.toDouble(),
-                first.getPosition().longitude.toDouble(),
-                startAlt,
+                start.position().latitude.toDouble(),
+                start.position().longitude.toDouble(),
+                start.altitudeFt(),
                 InitialClimbGeometry.normalizeHeading(heading),
-                STAR_START_SPEED_KT);
+                start.groundSpeedKt());
     }
 
     private static Optional<Double> firstTfTrueHeading(InstrumentProcedure primary) {
