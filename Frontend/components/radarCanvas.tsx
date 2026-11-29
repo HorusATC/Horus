@@ -16,7 +16,12 @@ import {
   createLocationPollGate,
   finishLocationPoll,
 } from "@/utility/api/locationPollGate";
+import {
+  nextPositionFeedStatus,
+  type PositionFeedStatus,
+} from "@/utility/api/locationPollStatus";
 import { fetchSimulationSpeed } from "@/utility/api/simulation";
+import PositionDataLostBanner from "@/components/positionDataLostBanner";
 import {
   DATA_BLOCK_HIT_LEFT_PAD_PX,
   DrawAircraft,
@@ -76,6 +81,8 @@ const RadarCanvas: React.FC = () => {
     null
   );
   const [squawkFilterInput, setSquawkFilterInput] = useState("");
+  const [positionFeedStatus, setPositionFeedStatus] =
+    useState<PositionFeedStatus>("live");
   const selectedAircraftRef = useRef(selectedAircraft);
   const [atsRouteData, setAtsRouteData] = useState<Awaited<
     ReturnType<typeof loadAtsRoutes>
@@ -710,17 +717,22 @@ const RadarCanvas: React.FC = () => {
           return;
         }
         try {
-          const [speed, locationResult] = await Promise.all([
-            fetchSimulationSpeed(),
-            fetchAircraftLocation(
-              controllingAircraftsRef.current,
-              centerCoordinateRef.current,
-              displayRangeRef.current
-            ),
-          ]);
-          if (speed != null) {
-            simulationSpeedMultiplierRef.current = speed.speedMultiplier;
-          }
+          // Await location first so a hung speed poll cannot block lost/live UI.
+          const locationResult = await fetchAircraftLocation(
+            controllingAircraftsRef.current,
+            centerCoordinateRef.current,
+            displayRangeRef.current
+          );
+          void fetchSimulationSpeed().then((speed) => {
+            if (speed != null) {
+              simulationSpeedMultiplierRef.current = speed.speedMultiplier;
+            }
+          });
+          setPositionFeedStatus(
+            nextPositionFeedStatus(
+              locationResult.kind === "ok" ? "ok" : "error"
+            )
+          );
           const updatedAircrafts = finishLocationPoll(
             pollGate,
             seq,
@@ -735,6 +747,7 @@ const RadarCanvas: React.FC = () => {
           });
         } catch (error) {
           pollGate.inFlight = false;
+          setPositionFeedStatus("lost");
           console.error("Error fetching or setting aircraft locations:", error);
         }
       })();
@@ -744,7 +757,11 @@ const RadarCanvas: React.FC = () => {
   };
 
   return (
-    <div className="radarArea relative h-full w-full">
+    <div
+      className="radarArea relative h-full w-full"
+      data-aircraft-count={controllingAircrafts.length}
+      data-testid="radar-area"
+    >
       <div className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded bg-black/60 p-2 text-xs text-white">
         <span>SQUAWK</span>
         <input
@@ -782,7 +799,16 @@ const RadarCanvas: React.FC = () => {
           Reset label offsets
         </button>
       </div>
-      <canvas ref={canvasRefs[0]} className="w-full h-full bg-black"></canvas>
+      <PositionDataLostBanner visible={positionFeedStatus === "lost"} />
+      <canvas
+        ref={canvasRefs[0]}
+        className={
+          positionFeedStatus === "lost"
+            ? "h-full w-full bg-black opacity-80"
+            : "h-full w-full bg-black"
+        }
+        data-position-feed={positionFeedStatus}
+      ></canvas>
       <canvas ref={canvasRefs[1]} className="w-full hidden"></canvas>
     </div>
   );
