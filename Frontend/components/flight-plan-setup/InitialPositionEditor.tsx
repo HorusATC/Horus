@@ -3,6 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import type { ScenarioAircraft, InitialPositionDto } from "@/types/scenario";
 import { positionToFormStrings } from "@/utility/flightPlanSetup/initialPositionForm";
+import {
+  formatDisplayWholeNumber,
+  resolveWholeNumberDisplayInput,
+} from "@/utility/display/formatWholeNumber";
 
 interface InitialPositionEditorProps {
   aircraft: ScenarioAircraft | null;
@@ -45,6 +49,19 @@ export function InitialPositionEditor({
     (field: keyof InitialPositionDto, value: string) => {
       if (!aircraft) return;
       const fallback = aircraft.initialPosition[field];
+      if (field === "altitude") {
+        const resolved = resolveWholeNumberDisplayInput(value, fallback);
+        if (resolved == null) {
+          setAltitude(formatDisplayWholeNumber(fallback));
+          return;
+        }
+        // Unchanged from rounded display (or same numeric) — do not rewrite the save.
+        if (resolved === fallback) {
+          return;
+        }
+        onUpdate(aircraft.flightPlan.callsign, { altitude: resolved });
+        return;
+      }
       const num = parseNum(value, fallback);
       onUpdate(aircraft.flightPlan.callsign, { [field]: num });
     },

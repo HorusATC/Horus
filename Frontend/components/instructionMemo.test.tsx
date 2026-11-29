@@ -10,6 +10,8 @@ import {
 } from "@/context/selectedAircraftContext";
 import type { AircraftLocationDto } from "@/utility/api/location";
 
+import { postAtcClearance } from "@/utility/api/atcClearance";
+
 jest.mock("@/utility/api/atcClearance", () => ({
   postAtcClearance: jest.fn().mockResolvedValue(true),
 }));
@@ -103,6 +105,37 @@ describe("InstructionMemo", () => {
       expect(screen.getByText(/-1ft/)).toBeInTheDocument();
     });
     expect(screen.getByLabelText("Altitude")).toHaveValue(-1);
+  });
+
+  it("Recorded memo shows whole feet after typing a fractional altitude", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 10000 })]),
+    });
+    (postAtcClearance as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toBeInTheDocument();
+    });
+
+    await user.clear(screen.getByLabelText("Altitude"));
+    await user.type(screen.getByLabelText("Altitude"), "11653.5");
+    await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Recorded memo:/i)).toBeInTheDocument();
+    });
+    const recorded = screen.getByText(/Recorded memo:/i).parentElement;
+    expect(recorded?.textContent).toMatch(/11654ft/);
+    expect(recorded?.textContent).not.toMatch(/11653\.5/);
   });
 
   it("Refresh inputs from current copies whole-foot altitude", async () => {

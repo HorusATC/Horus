@@ -212,7 +212,10 @@ const InstructionMemo = () => {
               id={`memo-${key}`}
               placeholder="0"
               value={value || ""}
-              onChange={(e) => setter(parseInt(e.target.value, 10) || 0)}
+              onChange={(e) => {
+                const parsed = Number(e.target.value);
+                setter(Number.isFinite(parsed) ? parsed : 0);
+              }}
               className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                          text-atc-text text-sm font-mono placeholder-atc-text-muted
                          focus:outline-none focus:border-atc-accent

@@ -14,3 +14,21 @@ export function formatDisplayWholeNumber(value: number): string {
   }
   return String(toDisplayWholeNumber(value));
 }
+
+/**
+ * Map an input buffer back to a numeric value without rewriting saves from display rounding.
+ * If `text` is still the rounded display of `original`, keep `original`; otherwise parse `text`.
+ */
+export function resolveWholeNumberDisplayInput(
+  text: string,
+  original: number
+): number | null {
+  if (text === formatDisplayWholeNumber(original)) {
+    return original;
+  }
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+  return parsed;
+}
