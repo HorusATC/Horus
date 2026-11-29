@@ -771,6 +771,11 @@ describe("InstructionMemo", () => {
       fireEvent.keyDown(heading, { key: "ArrowDown" });
       expect(heading).toHaveDisplayValue("0");
 
+      // Non-arrow keys must still type (kills always-step / key-guard mutants).
+      fireEvent.change(altitude, { target: { value: "" } });
+      await user.type(altitude, "5");
+      expect(altitude).toHaveDisplayValue("5");
+
       fireEvent.change(altitude, { target: { value: "1e3" } });
       await user.click(screen.getByRole("button", { name: /RECORD/i }));
       await waitFor(() => {
@@ -780,6 +785,34 @@ describe("InstructionMemo", () => {
       expect(altitude).toHaveDisplayValue("1e3");
       expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
+
+    it("ArrowUp from off-step altitude snaps to lattice then RECORD sends snapped value", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      (postAtcClearance as jest.Mock).mockClear();
+
+      // Literal expected: 3050 ↑ → 3100 (not ±100 from 3050).
+      expect(3050 + 100).not.toBe(3100);
+      const altitude = screen.getByLabelText("Altitude");
+      fireEvent.change(altitude, { target: { value: "3050" } });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("3100");
+
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalledWith("JAL123", {
+          instructedAltitude: 3100,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+        });
+      });
     });
 
     it("R5: untouched blur commits nothing", async () => {

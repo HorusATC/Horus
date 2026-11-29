@@ -1007,6 +1007,11 @@ describe("pilot instruction integer input (T3–T8)", () => {
       fireEvent.keyDown(heading, { key: "ArrowDown" });
       expect(heading).toHaveDisplayValue("0");
 
+      // Digit typing must still work (kills always-step key-guard mutants).
+      fireEvent.change(altitude, { target: { value: "" } });
+      await user.type(altitude, "5");
+      expect(altitude).toHaveDisplayValue("5");
+
       fireEvent.change(altitude, { target: { value: "1e3" } });
       await user.click(screen.getByRole("button", { name: buttonMatcher }));
       await waitFor(() => {
@@ -1016,6 +1021,51 @@ describe("pilot instruction integer input (T3–T8)", () => {
       expect(altitude).toHaveDisplayValue("1e3");
       expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "%s ArrowUp from off-step altitude snaps then EXECUTE/CONFIRM sends snapped value",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3050,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      const altitude = await screen.findByLabelText("Altitude");
+      expect(altitude).toHaveDisplayValue("3050");
+      // Literal expected: 3050 ↑ → 3100, not 3150.
+      expect(3050 + 100).not.toBe(3100);
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("3100");
+
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(controlAircraftApi.controlAircraft).toHaveBeenCalled();
+      });
+      const lastCall = jest
+        .mocked(controlAircraftApi.controlAircraft)
+        .mock.calls.at(-1);
+      expect(lastCall?.[1]).toEqual({
+        altitude: 3100,
+        groundSpeed: 250,
+        heading: 90,
+      });
     }
   );
 

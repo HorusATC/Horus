@@ -9,7 +9,7 @@ import {
   type InstructionFieldErrors,
   type InstructionFieldKey,
 } from "@/utility/display/instructionIntegerInput";
-import { stepInstructionFieldDraft } from "@/utility/display/instructionFieldStepper";
+import { nextInstructionDraftFromArrowKey } from "@/utility/display/instructionFieldStepper";
 
 const InputAircraftInfo = () => {
   const {
@@ -58,15 +58,12 @@ const InputAircraftInfo = () => {
     key: InstructionFieldKey,
     event: React.KeyboardEvent<HTMLInputElement>
   ) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
-      return;
-    }
-    const nextDraft = stepInstructionFieldDraft(
+    const nextDraft = nextInstructionDraftFromArrowKey(
       key,
       drafts[key],
-      event.key === "ArrowUp" ? "up" : "down"
+      event.key
     );
-    if (nextDraft === null || nextDraft === drafts[key]) {
+    if (nextDraft === null) {
       return;
     }
     event.preventDefault();
