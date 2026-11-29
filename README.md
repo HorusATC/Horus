@@ -177,9 +177,10 @@ cd Backend
 ```bash
 # Frontend
 cd Frontend && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
+cd Frontend && npm run test:mutation:changed -- --base origin/main
 
 # Backend
 cd Backend && ./gradlew spotlessCheck && ./gradlew test
 ```
 
-詳細は [AGENTS.md](AGENTS.md) の PR チェックリストを参照してください。
+変更行の変異テスト（`test:mutation:changed`）は `utility/**` の未検出変異で失敗し、`components` 等は報告のみ。PR 本文には `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` の見出しが必須（`.github/PULL_REQUEST_TEMPLATE.md`、チェックは `pr-body.yml`）。ルールは [.cursor/rules/pr-quality-gates.mdc](.cursor/rules/pr-quality-gates.mdc) と [AGENTS.md](AGENTS.md)。

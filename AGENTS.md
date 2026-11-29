@@ -90,6 +90,19 @@ cd Backend
   - Java: enums または records
 - [ ] **API 境界で入力を検証**（`@Valid` など）
 
+### レビュー品質ゲート（R1–R10）
+
+詳細は [.cursor/rules/pr-quality-gates.mdc](.cursor/rules/pr-quality-gates.mdc)（`alwaysApply: true`）。要点:
+
+- [ ] **R1 反証**: 変えた振る舞いごとに「戻すと落ちるテスト」があり、PR 本文に表がある
+- [ ] **R2 異なる値**: どちらを使ったかを見るテストは、2 値が異なるフィクスチャと `expect(a).not.toBe(b)` を持つ
+- [ ] **R3 境界**: 「ちょうど」は許容誤差なし。`<` / `<=` を境界の内外で固定
+- [ ] **R4 確定経路**: 触った欄の blur / Enter / ボタン / 他欄 blur 等を列挙し、正常・拒否の両方をテスト
+- [ ] **R5 表示≠送信**: 未編集 blur は何も確定しない（`test-utils/commit.ts`）
+- [ ] **R6–R10**: 不変の固定、既存テストを弱めない、エラー寿命、実測のみの文書、コマンド出力の貼付
+
+PR 本文の必須見出し: `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル`（`.github/PULL_REQUEST_TEMPLATE.md`）。
+
 ### ドキュメント同期
 
 - [ ] **README (root/Backend/Frontend) を同じ変更で更新**
@@ -108,6 +121,7 @@ npm run format:check
 npm run tailwind:check
 npm test
 npm run build
+npm run test:mutation:changed -- --base origin/main
 
 # Backend (すべて pass すること)
 cd Backend
@@ -117,6 +131,8 @@ cd Backend
 # 契約チェック
 ./gradlew test --tests ApiContractTest
 ```
+
+`test:mutation:changed` は変更行のみを変異する。`utility/**` の Survived / NoCoverage は失敗、他パスは報告のみ。
 
 ### Git 操作
 

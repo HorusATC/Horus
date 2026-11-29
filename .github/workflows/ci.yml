@@ -154,6 +154,33 @@ jobs:
       - name: Build
         run: npm run build
 
+  frontend-mutation:
+    name: Frontend mutation (changed lines)
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.run_frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Mutation test on changed lines
+        run: npm run test:mutation:changed -- --base origin/${{ github.base_ref }}
+
   docker:
     name: Docker Compose (build and integration test)
     needs: changes

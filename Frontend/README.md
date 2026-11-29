@@ -428,9 +428,14 @@ npm run tailwind:check # Tailwind content カバレッジチェック
 ### テスト
 
 ```bash
-npm test            # Jest テスト実行 (31 suites, 168 tests)
+npm test            # Jest テスト実行
 npm run test:watch  # Jest watch モード
+npm run test:mutation:changed -- --base origin/main  # 変更行の変異テスト（Stryker）
 ```
+
+`test:mutation:changed` は `git diff` で変わった `components|utility|context|app` の非テスト行だけを変異する。`utility/**` に Survived / NoCoverage があると失敗し、それ以外のパスは報告のみ（終了コード 0）。等価変異は `// Stryker disable next-line <Mutator>: <理由>` で除外できる（理由必須）。
+
+整数の表示整形に `toFixed(0)` / `toFixed()` は使わない（ESLint）。`formatDisplayWholeNumber` を使う。未編集 blur で何も確定しないことのテストには `test-utils/commit.ts`（`blurUntouched` / `expectNothingCommitted`）を使う。
 
 ### PR 作成前のチェック
 
@@ -438,9 +443,10 @@ npm run test:watch  # Jest watch モード
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build
+npm run test:mutation:changed -- --base origin/main
 ```
 
-詳細は [AGENTS.md](../AGENTS.md) の PR チェックリストを参照してください。
+PR 本文の必須見出し（`反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル`）はリポジトリの PR テンプレートを参照。詳細は [AGENTS.md](../AGENTS.md) と [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc)。
 
 ## Tailwind Content カバレッジ
 

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AircraftRouteEditor } from "./AircraftRouteEditor";
 import type { ScenarioAircraft } from "@/types/scenario";
+import { blurUntouched, expectNothingCommitted } from "@/test-utils/commit";
 
 const aircraft: ScenarioAircraft = {
   flightPlan: {
@@ -48,7 +49,6 @@ describe("AircraftRouteEditor", () => {
   });
 
   it("does not save when cruise altitude is blurred without an edit", async () => {
-    const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     const noisy: ScenarioAircraft = {
       ...aircraft,
@@ -66,11 +66,10 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    await user.click(
+    await blurUntouched(
       screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
     );
-    await user.tab();
-    expect(onApplyRoute).not.toHaveBeenCalled();
+    expectNothingCommitted(onApplyRoute);
   });
 
   it("keeps the original cruise altitude when only cruise speed is edited", async () => {

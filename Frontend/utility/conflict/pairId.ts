@@ -2,6 +2,7 @@ import type {
   HorizontalMinimumKind,
   WakeCategoryCode,
 } from "@/utility/api/conflict";
+import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 
 export function getOtherCallsignFromPair(
   pair: { callsignA: string; callsignB: string },
@@ -44,9 +45,8 @@ export function formatConflictPairLine(alert: ConflictPairLineAlert): string {
     alert.wakeLeaderCategory,
     alert.wakeFollowerCategory
   );
-  const tcpa = Number.isFinite(alert.timeToClosest)
-    ? `${alert.timeToClosest.toFixed(0)}s`
-    : "—";
+  const tcpaWhole = formatDisplayWholeNumber(alert.timeToClosest);
+  const tcpa = tcpaWhole === "—" ? "—" : `${tcpaWhole}s`;
   const risk = `R${Math.round(alert.riskLevel)}`;
   const reqPart = `req ${req.toFixed(1)} NM ${kind}${wake}`;
   const cpaH = alert.closestHorizontalDistance;

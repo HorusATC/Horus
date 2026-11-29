@@ -73,6 +73,33 @@ describe("formatConflictPairLine", () => {
     ).toBe("CPA H 0.0 NM V 0 ft / req 5.0 NM ENROUTE · R0 · TCPA —");
   });
 
+  it("formats finite TCPA with formatDisplayWholeNumber (147.4 → 147s)", () => {
+    expect(
+      formatConflictPairLine({
+        closestHorizontalDistance: 2.5,
+        closestVerticalDistance: 400,
+        riskLevel: 72,
+        timeToClosest: 147.4,
+        requiredHorizontalSeparationNm: 3.0,
+        horizontalMinimumKind: "TERMINAL",
+      })
+    ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA 147s");
+  });
+
+  it('formats near-zero negative TCPA as 0s (not toFixed(0) "-0")', () => {
+    expect(
+      formatConflictPairLine({
+        closestHorizontalDistance: 2.5,
+        closestVerticalDistance: 400,
+        riskLevel: 72,
+        timeToClosest: -0.4,
+        requiredHorizontalSeparationNm: 3.0,
+        horizontalMinimumKind: "TERMINAL",
+      })
+    ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA 0s");
+    expect((-0.4).toFixed(0)).toBe("-0");
+  });
+
   it("shows now distances for current violation, not CPA as primary", () => {
     expect(
       formatConflictPairLine({

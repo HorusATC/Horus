@@ -46,8 +46,22 @@ npm run spec:new feature-auth
 
 ---
 
+## レビュー品質ゲート
+
+PR 作成前に [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc)（R1–R10）を満たす。要点は [AGENTS.md](../AGENTS.md) の「レビュー品質ゲート」にもある。
+
+- **反証テスト**: 変えた振る舞いを戻すと落ちるテストを書き、PR 本文の表に載せる
+- **確定経路**: 触った入力欄の保存経路を列挙し、正常・拒否の両方をテスト（`Frontend/test-utils/commit.ts`）
+- **変異テスト**: `cd Frontend && npm run test:mutation:changed -- --base origin/main`
+  - `utility/**` の変更行: Survived / NoCoverage は CI 失敗
+  - 他パス: 報告のみ。未検出は PR 本文でトリアージ
+- **PR 本文**: `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` が必須（欠落・空・TODO のみは `pr-body.yml` が失敗）
+- **表示丸め**: 非テストコードで `toFixed(0)` / `toFixed()` 禁止 → `formatDisplayWholeNumber`
+
 ## 関連ドキュメント
 
 - [project_wide.mdc](../.cursor/rules/project_wide.mdc) — プロジェクト共通ルール
+- [pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc) — PR 品質ゲート（R1–R10）
 - [Backend README](../Backend/README.md)
 - [Frontend README](../Frontend/README.md)
+- [20261129-review-quality-gates](../spec/20261129-review-quality-gates/spec.md) — 本ゲートの spec

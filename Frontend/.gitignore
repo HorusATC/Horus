@@ -8,6 +8,10 @@
 
 # testing
 /coverage
+/reports
+/.stryker-tmp
+.stryker-changed*.json
+.stryker-changed*.conf.json
 
 # next.js
 /.next/
