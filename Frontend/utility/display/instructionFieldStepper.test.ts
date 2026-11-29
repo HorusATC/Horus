@@ -31,4 +31,9 @@ describe("stepInstructionFieldDraft", () => {
     expect(stepInstructionFieldDraft("groundSpeed", "abc", "down")).toBeNull();
     expect(stepInstructionFieldDraft("heading", "250.5", "up")).toBeNull();
   });
+
+  it("treats surrounding whitespace as part of the same integer draft", () => {
+    expect(stepInstructionFieldDraft("groundSpeed", " 250 ", "up")).toBe("251");
+    expect(stepInstructionFieldDraft("altitude", "   ", "down")).toBe("0");
+  });
 });

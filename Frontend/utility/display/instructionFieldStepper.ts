@@ -35,16 +35,6 @@ const STEP_RULES: Record<InstructionFieldKey, StepRule> = {
   },
 };
 
-function clamp(value: number, min: number, max?: number): number {
-  if (value < min) {
-    return min;
-  }
-  if (max !== undefined && value > max) {
-    return max;
-  }
-  return value;
-}
-
 export function stepInstructionFieldDraft(
   field: InstructionFieldKey,
   raw: string,
@@ -53,9 +43,7 @@ export function stepInstructionFieldDraft(
   const rule = STEP_RULES[field];
   const trimmed = raw.trim();
   if (trimmed === "") {
-    return String(
-      direction === "up" ? rule.emptyUpValue : rule.emptyDownValue
-    );
+    return String(direction === "up" ? rule.emptyUpValue : rule.emptyDownValue);
   }
 
   const parsed = parseWholeNumberString(raw);
@@ -64,6 +52,10 @@ export function stepInstructionFieldDraft(
   }
 
   const delta = direction === "up" ? rule.step : -rule.step;
-  const nextValue = clamp(parsed.value + delta, rule.min, rule.max);
+  const lowerBoundedValue = Math.max(rule.min, parsed.value + delta);
+  const nextValue =
+    rule.max === undefined
+      ? lowerBoundedValue
+      : Math.min(rule.max, lowerBoundedValue);
   return String(nextValue);
 }
