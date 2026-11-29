@@ -72,6 +72,13 @@ describe("formatIntegerMatchingToFixed0 / formatTcpaSecondsLabel", () => {
       expect(formatIntegerMatchingToFixed0(value)).toBe(value.toFixed(0));
       expect(formatTcpaSecondsLabel(value)).toBe(legacyTcpaLabel(value));
     }
+    // Explicit -0: (-0 < 0) is false, so it shares the non-negative path with +0
+    const negZero = -0;
+    expect(Object.is(negZero, -0)).toBe(true);
+    expect(negZero < 0).toBe(false);
+    expect(negZero.toFixed(0)).toBe("0");
+    expect(formatIntegerMatchingToFixed0(negZero)).toBe("0");
+    expect(formatTcpaSecondsLabel(negZero)).toBe("0s");
   });
 
   it("uses em dash for NaN and ±Infinity (same as legacy isFinite guard)", () => {
