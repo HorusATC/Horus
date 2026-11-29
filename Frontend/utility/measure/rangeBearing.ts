@@ -58,6 +58,26 @@ export function normalizeBearingDeg(deg: number): number {
   return m < 0 ? m + 360 : m;
 }
 
+/** Smallest absolute angle between two bearings (0–180). */
+export function angularDifferenceDeg(aDeg: number, bDeg: number): number {
+  let diff = Math.abs(normalizeBearingDeg(aDeg) - normalizeBearingDeg(bDeg));
+  if (diff > 180) {
+    diff = 360 - diff;
+  }
+  return diff;
+}
+
+/**
+ * Display-only: true when ground track (or heading) is within 90° of the
+ * inbound approach course — i.e. the aircraft is approaching the threshold.
+ */
+export function isInboundToApproachCourse(
+  trackOrHeadingDeg: number,
+  approachCourseHeading: number
+): boolean {
+  return angularDifferenceDeg(trackOrHeadingDeg, approachCourseHeading) < 90;
+}
+
 /** Spherical Haversine distance in nautical miles (always spherical; no planar shortcut). */
 export function haversineDistanceNm(a: LatLon, b: LatLon): number {
   const lat1 = toRadians(a.latitude);

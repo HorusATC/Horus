@@ -1,5 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
 import {
+  angularDifferenceDeg,
   destinationPoint,
   findThresholdDistance,
   formatDurationMss,
@@ -10,6 +11,7 @@ import {
   horizontalCpaSeconds,
   initialBearingDeg,
   isInApproachCorridor,
+  isInboundToApproachCourse,
   projectOntoApproachCorridor,
   timeToDistanceSeconds,
   type RunwayApproachGeometry,
@@ -169,6 +171,22 @@ describe("rangeBearing approach corridor", () => {
       usableForLanding: false,
     };
     expect(findThresholdDistance(point, [noLanding])).toBeNull();
+  });
+});
+
+describe("rangeBearing inbound approach course (display gate)", () => {
+  it("angularDifferenceDeg wraps across 360", () => {
+    expect(angularDifferenceDeg(10, 350)).toBeCloseTo(20, 6);
+    expect(angularDifferenceDeg(0, 180)).toBeCloseTo(180, 6);
+    expect(angularDifferenceDeg(149.88, 329.88)).toBeCloseTo(180, 6);
+  });
+
+  it("isInboundToApproachCourse is true only under 90°", () => {
+    expect(isInboundToApproachCourse(149.88, 149.88)).toBe(true);
+    expect(isInboundToApproachCourse(149.88 + 89, 149.88)).toBe(true);
+    expect(isInboundToApproachCourse(149.88 + 90, 149.88)).toBe(false);
+    expect(isInboundToApproachCourse(329.88, 149.88)).toBe(false);
+    expect(isInboundToApproachCourse(347.88, 149.88)).toBe(false);
   });
 });
 

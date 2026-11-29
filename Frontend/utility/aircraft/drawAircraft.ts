@@ -26,6 +26,7 @@ import { MSAW_ALERTS, type MsawAlertDto } from "./msawAlert";
 import {
   findThresholdDistance,
   formatThresholdReadout,
+  isInboundToApproachCourse,
   timeToDistanceSeconds,
   type RunwayApproachGeometry,
 } from "@/utility/measure/rangeBearing";
@@ -259,8 +260,10 @@ class DrawAircraft {
     if (result == null) {
       return null;
     }
-    // Past the threshold on the departure side (negative along-track).
-    if (result.alongTrackNm < 0) {
+    const groundTrackDeg = aircraft.vector.track ?? aircraft.vector.heading;
+    if (
+      !isInboundToApproachCourse(groundTrackDeg, result.approachCourseHeading)
+    ) {
       return null;
     }
     const timeSec = timeToDistanceSeconds(
