@@ -424,6 +424,31 @@ describe("AircraftRouteEditor", () => {
     ).toBeInTheDocument();
   });
 
+  it("rejects cruise 0 with the same message and does not save", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <AircraftRouteEditor
+        aircraft={baseAircraft}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, "0");
+    await user.tab();
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+    expect(alt).toHaveValue(0);
+    expectNothingCommitted(onApplyRoute);
+  });
+
   it("T6: clears cruise altitude error on edit, aircraft switch, and success", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();

@@ -6,3 +6,4 @@ Frontend/reports
 Frontend/.stryker-tmp
 Frontend/.stryker-changed*.json
 Frontend/.stryker-changed*.conf.json
+Frontend/changed-all.conf.json
