@@ -12,6 +12,7 @@
 /.stryker-tmp
 .stryker-changed*.json
 .stryker-changed*.conf.json
+/changed-all.conf.json
 
 # next.js
 /.next/
