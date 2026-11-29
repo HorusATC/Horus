@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-11-29 | 位置ポーリング失敗をレーダー上で示す（[20261129-poll-error-indicator](20261129-poll-error-indicator/spec.md)）。機は残し、琥珀色の途絶表示。API 不変。 |
 | 2026-11-29 | VAMOS 出発サンプルを 34L 始端から DEPART で離陸（[20261129-vamos-runway-depart](20261129-vamos-runway-depart/spec.md)）。SID VA 手戻し・出発フェーズ MSAW 抑制。到着既定と `POST /depart` 契約は不変。 |
 | 2026-11-29 | 既定到着クイックスタートで UNABLE ALT を出さない（[20261129-quickstart-no-unable-alt](20261129-quickstart-no-unable-alt/spec.md)）。 |
 | 2026-11-23 | SID/STAR 高度制約の先読み誘導（[20261123-altitude-constraints](20261123-altitude-constraints/spec.md)）。機種上限内で公示制約を満たし、到達不能はフラグ。10分サンプルは不変。 |

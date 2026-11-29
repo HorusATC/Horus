@@ -16,7 +16,9 @@ import {
   createLocationPollGate,
   finishLocationPoll,
 } from "@/utility/api/locationPollGate";
+import { nextPositionFeedStatus } from "@/utility/api/locationPollStatus";
 import { fetchSimulationSpeed } from "@/utility/api/simulation";
+import PositionDataLostBanner from "@/components/positionDataLostBanner";
 import {
   DATA_BLOCK_HIT_LEFT_PAD_PX,
   DrawAircraft,
@@ -76,6 +78,7 @@ const RadarCanvas: React.FC = () => {
     null
   );
   const [squawkFilterInput, setSquawkFilterInput] = useState("");
+  const [positionFeedLost, setPositionFeedLost] = useState(false);
   const selectedAircraftRef = useRef(selectedAircraft);
   const [atsRouteData, setAtsRouteData] = useState<Awaited<
     ReturnType<typeof loadAtsRoutes>
@@ -721,6 +724,13 @@ const RadarCanvas: React.FC = () => {
           if (speed != null) {
             simulationSpeedMultiplierRef.current = speed.speedMultiplier;
           }
+          setPositionFeedLost((prev) => {
+            const next = nextPositionFeedStatus(
+              prev ? "lost" : "live",
+              locationResult.kind === "ok" ? "ok" : "error"
+            );
+            return next === "lost";
+          });
           const updatedAircrafts = finishLocationPoll(
             pollGate,
             seq,
@@ -735,6 +745,7 @@ const RadarCanvas: React.FC = () => {
           });
         } catch (error) {
           pollGate.inFlight = false;
+          setPositionFeedLost(true);
           console.error("Error fetching or setting aircraft locations:", error);
         }
       })();
@@ -782,7 +793,16 @@ const RadarCanvas: React.FC = () => {
           Reset label offsets
         </button>
       </div>
-      <canvas ref={canvasRefs[0]} className="w-full h-full bg-black"></canvas>
+      <PositionDataLostBanner visible={positionFeedLost} />
+      <canvas
+        ref={canvasRefs[0]}
+        className={
+          positionFeedLost
+            ? "h-full w-full bg-black opacity-80"
+            : "h-full w-full bg-black"
+        }
+        data-position-feed={positionFeedLost ? "lost" : "live"}
+      ></canvas>
       <canvas ref={canvasRefs[1]} className="w-full hidden"></canvas>
     </div>
   );

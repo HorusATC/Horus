@@ -152,6 +152,7 @@ Frontend/
 │   └── layout.tsx         # 共通レイアウト
 ├── components/            # 再利用可能なコンポーネント
 │   ├── radarCanvas.tsx    # レーダー表示キャンバス
+│   ├── positionDataLostBanner.tsx # 位置ポーリング失敗時の途絶表示（レーダー左下）
 │   ├── conflictSummaryStrip.tsx # STCA 統計をレーダー左上にポーリング表示
 │   ├── atisPanel.tsx      # 使用滑走路・ATIS 本文（Controller 編集可 / Operator 読取専用）
 │   ├── separationViolationAlerts.tsx # 新規違反ペア / Sep 増のバナー（レーダー下）
@@ -319,7 +320,7 @@ React Context APIを使用して、以下の状態を管理しています：
 
 クライアントは同一オリジン（`/api/*`）を呼び出し、Next.js BFF が Java バックエンドへプロキシします。主なエンドポイント：
 
-- `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗や例外では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
+- `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗や例外では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。失敗中は Controller / Operator のレーダー左下に琥珀色の「POSITION DATA LOST / 位置データ途絶」状態表示を出し、キャンバスをやや薄くして最終受信のままであることを示す（公式 CST シンボルではない。次の成功ポーリングで消える）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
 - `POST /api/aircraft/create-haneda-samples` - Haneda Samples（約28機）作成
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
