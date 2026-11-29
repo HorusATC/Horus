@@ -636,6 +636,152 @@ describe("InstructionMemo", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("T-M1: rejected draft survives deferred location fetch resolve", async () => {
+      const user = userEvent.setup();
+      const locationPayload = [
+        locationDto({
+          altitude: 10000,
+          groundSpeed: 200,
+          heading: 180,
+        }),
+      ];
+      let resolveLocation: (() => void) | null = null;
+      let locationReady = false;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        if (locationReady) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(locationPayload),
+          });
+        }
+        return new Promise((resolve) => {
+          resolveLocation = () => {
+            locationReady = true;
+            resolve({
+              ok: true,
+              json: () => Promise.resolve(locationPayload),
+            });
+          };
+        });
+      });
+      (postAtcClearance as jest.Mock).mockClear();
+
+      expect(10000).not.toBe(3000);
+      expect("1e3").not.toBe("10000");
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("");
+      });
+      expect(screen.getByLabelText("Speed")).toHaveDisplayValue("");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("");
+      expect(screen.queryByText(/Current state/i)).not.toBeInTheDocument();
+
+      await user.clear(screen.getByLabelText("Altitude"));
+      await user.type(screen.getByLabelText("Altitude"), "1e3");
+      await user.clear(screen.getByLabelText("Speed"));
+      await user.type(screen.getByLabelText("Speed"), "250");
+      await user.clear(screen.getByLabelText("Heading"));
+      await user.type(screen.getByLabelText("Heading"), "90");
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expect(postAtcClearance).not.toHaveBeenCalled();
+
+      expect(resolveLocation).not.toBeNull();
+      resolveLocation!();
+
+      await waitFor(() => {
+        expect(screen.getByText("10000ft / 200kts / 180°")).toBeInTheDocument();
+      });
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+      expect(screen.getByLabelText("Speed")).toHaveDisplayValue("250");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expect(postAtcClearance).not.toHaveBeenCalled();
+    });
+
+    it("T-M2: clearing last field error before deferred fetch lets drafts follow location", async () => {
+      const user = userEvent.setup();
+      const locationPayload = [
+        locationDto({
+          altitude: 10000,
+          groundSpeed: 200,
+          heading: 180,
+        }),
+      ];
+      let resolveLocation: (() => void) | null = null;
+      let locationReady = false;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        if (locationReady) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(locationPayload),
+          });
+        }
+        return new Promise((resolve) => {
+          resolveLocation = () => {
+            locationReady = true;
+            resolve({
+              ok: true,
+              json: () => Promise.resolve(locationPayload),
+            });
+          };
+        });
+      });
+      (postAtcClearance as jest.Mock).mockClear();
+
+      expect(3000).not.toBe(10000);
+      expect(250).not.toBe(200);
+      expect(90).not.toBe(180);
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("");
+      });
+
+      await user.type(screen.getByLabelText("Altitude"), "1e3");
+      await user.type(screen.getByLabelText("Speed"), "250");
+      await user.type(screen.getByLabelText("Heading"), "90");
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expect(postAtcClearance).not.toHaveBeenCalled();
+
+      await user.clear(screen.getByLabelText("Altitude"));
+      await user.type(screen.getByLabelText("Altitude"), "3000");
+      expect(
+        screen.queryByText(/Enter a whole number/i)
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
+      expect(screen.getByLabelText("Speed")).toHaveDisplayValue("250");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
+
+      expect(resolveLocation).not.toBeNull();
+      resolveLocation!();
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+      });
+      expect(screen.getByLabelText("Speed")).toHaveDisplayValue("200");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
+      expect(screen.getByText("10000ft / 200kts / 180°")).toBeInTheDocument();
+    });
+
     it("T8: rejected draft survives same-callsign re-render; switch clears", async () => {
       const user = userEvent.setup();
       (global.fetch as jest.Mock).mockImplementation(() =>
@@ -819,6 +965,37 @@ describe("InstructionMemo", () => {
       await renderMemoReady();
       (postAtcClearance as jest.Mock).mockClear();
       await blurUntouched(screen.getByLabelText("Altitude"));
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
+
+    it("T-PH: empty altitude has no 0 placeholder and still rejects empty RECORD", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      (postAtcClearance as jest.Mock).mockClear();
+
+      const altitude = screen.getByLabelText("Altitude");
+      expect(altitude).not.toHaveAttribute("placeholder", "0");
+      expect(screen.getByLabelText("Speed")).not.toHaveAttribute(
+        "placeholder",
+        "0"
+      );
+      expect(screen.getByLabelText("Heading")).not.toHaveAttribute(
+        "placeholder",
+        "0"
+      );
+
+      await user.clear(altitude);
+      expect(altitude).toHaveDisplayValue("");
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
       expectNothingCommitted(postAtcClearance as jest.Mock);
     });
   });

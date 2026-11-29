@@ -116,7 +116,6 @@ const InputAircraftInfo = () => {
               <input
                 type="text"
                 id={key}
-                placeholder="0"
                 value={drafts[key]}
                 inputMode="numeric"
                 onKeyDown={(event) => handleDraftStepKeyDown(key, event)}
