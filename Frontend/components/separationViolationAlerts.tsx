@@ -6,7 +6,10 @@ import {
   fetchConflictAll,
   type ConflictAlertDto,
 } from "@/utility/api/conflict";
-import { formatConflictPairLine } from "@/utility/conflict/pairId";
+import {
+  formatConflictPairLine,
+  isSeparationViolationAlert,
+} from "@/utility/conflict/pairId";
 import { findNewIdsInSet } from "@/utility/conflict/violationDiff";
 
 const COOLDOWN_MS = 30_000;
@@ -78,7 +81,9 @@ const SeparationViolationAlerts: React.FC = () => {
         return;
       }
       const rows = allConflicts;
-      const violations = rows.filter((risk) => risk.conflictPredicted);
+      const violations = rows.filter((risk) =>
+        isSeparationViolationAlert(risk)
+      );
       const critical = rows.filter(
         (risk) => risk.alertLevel === "RED_CONFLICT"
       );

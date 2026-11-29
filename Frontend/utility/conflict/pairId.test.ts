@@ -1,4 +1,8 @@
-import { formatConflictPairLine, getOtherCallsignFromPair } from "./pairId";
+import {
+  formatConflictPairLine,
+  getOtherCallsignFromPair,
+  isSeparationViolationAlert,
+} from "./pairId";
 
 describe("getOtherCallsignFromPair", () => {
   it("returns opposite callsign from structured pair", () => {
@@ -57,5 +61,42 @@ describe("formatConflictPairLine", () => {
         horizontalMinimumKind: "ENROUTE",
       })
     ).toBe("H 0.0 NM / req 5.0 NM ENROUTE · V 0 ft · R0 · TCPA —");
+  });
+
+  it("prefixes CURRENT when currentSeparationViolation is true", () => {
+    expect(
+      formatConflictPairLine({
+        closestHorizontalDistance: 2.8,
+        closestVerticalDistance: 0,
+        riskLevel: 30,
+        timeToClosest: Number.POSITIVE_INFINITY,
+        requiredHorizontalSeparationNm: 3.0,
+        horizontalMinimumKind: "TERMINAL",
+        currentSeparationViolation: true,
+      })
+    ).toBe("CURRENT · H 2.8 NM / req 3.0 NM TERMINAL · V 0 ft · R30 · TCPA —");
+  });
+});
+
+describe("isSeparationViolationAlert", () => {
+  it("is true for current or predicted", () => {
+    expect(
+      isSeparationViolationAlert({
+        conflictPredicted: false,
+        currentSeparationViolation: true,
+      })
+    ).toBe(true);
+    expect(
+      isSeparationViolationAlert({
+        conflictPredicted: true,
+        currentSeparationViolation: false,
+      })
+    ).toBe(true);
+    expect(
+      isSeparationViolationAlert({
+        conflictPredicted: false,
+        currentSeparationViolation: false,
+      })
+    ).toBe(false);
   });
 });

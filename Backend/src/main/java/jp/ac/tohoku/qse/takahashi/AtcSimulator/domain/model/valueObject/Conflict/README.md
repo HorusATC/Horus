@@ -283,6 +283,12 @@ return aircraft;
 管制間隔欠如は、**水平と垂直の両方が同時に基準を下回る場合**にのみ真の違反として判定されます：
 
 ```java
+/**
+ * CPA 距離に基づく欠如判定。現在の測地隔離欠如は
+ * {@code isCurrentSeparationViolation()} / DTO の {@code currentSeparationViolation}。
+ * Sep と違反 API は現在 ∨ 予測（{@code isSeparationAlert()}）。
+ * 訓練用近似であり公式 STCA ではない。
+ */
 public boolean isSeparationViolation() {
     return closestHorizontalDistance < requiredHorizontalSeparationNm
             && closestVerticalDistance < 1000.0;

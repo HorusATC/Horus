@@ -108,15 +108,15 @@ public class ConflictAlertService {
     }
 
     /**
-     * 管制間隔欠如が予測されるコンフリクトアラートを取得
+     * 管制間隔欠如（現在または予測）のコンフリクトアラートを取得
      *
-     * @return 管制間隔欠如予測のあるコンフリクトのリスト
+     * @return 現在欠如または CPA 予測のあるコンフリクトのリスト
      */
     public List<ConflictAlertDto> getSeparationViolationAlerts() {
         Map<ConflictPair, RiskAssessment> allConflicts = getAllConflictAlerts();
 
         return allConflicts.entrySet().stream()
-            .filter(entry -> entry.getValue().isConflictPredicted())
+            .filter(entry -> entry.getValue().isSeparationAlert())
             .map(entry -> toDto(entry.getKey(), entry.getValue()))
             .sorted(Comparator.comparing(ConflictAlertDto::timeToClosest))
             .collect(Collectors.toList());
@@ -161,7 +161,7 @@ public class ConflictAlertService {
             } else if (a.getAlertLevel() == AlertLevel.RED_CONFLICT) {
                 redConflictCount++;
             }
-            if (a.isConflictPredicted()) {
+            if (a.isSeparationAlert()) {
                 separationViolationCount++;
             }
             double r = a.getRiskLevel();
@@ -189,6 +189,7 @@ public class ConflictAlertService {
             assessment.getClosestHorizontalDistance(),
             assessment.getClosestVerticalDistance(),
             assessment.isConflictPredicted(),
+            assessment.isCurrentSeparationViolation(),
             applied.requiredNm(),
             applied.kind(),
             WakeCategoryCode.from(applied.wakeLeaderCategory()),

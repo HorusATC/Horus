@@ -210,4 +210,39 @@ class ConflictAlertServiceTest {
         assertThat(result.maxRiskLevel()).isEqualTo(85.0);
         assertThat(result.avgRiskLevel()).isEqualTo((10.0 + 50.0 + 60.0 + 85.0) / 4.0);
     }
+
+    @Test
+    @DisplayName("DTO exposes currentSeparationViolation; Sep counts current OR predicted")
+    void separationAlerts_includeCurrentOrPredicted() {
+        RiskAssessment currentOnly = new RiskAssessment(
+                12.6, Double.POSITIVE_INFINITY, 2.8, 0.0, false, true,
+                AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
+        RiskAssessment predictedOnly = new RiskAssessment(
+                55.0, 90.0, 2.5, 400.0, true, false,
+                AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
+        RiskAssessment neither = new RiskAssessment(
+                10.0, 200.0, 8.0, 2000.0, false, false,
+                AppliedHorizontalSeparation.base(5.0, HorizontalMinimumKind.ENROUTE));
+        when(conflictDetector.calculateAllConflicts(anyList()))
+                .thenReturn(Map.of(
+                        new ConflictDetector.ConflictPair("CUR1", "CUR2"), currentOnly,
+                        new ConflictDetector.ConflictPair("PRED1", "PRED2"), predictedOnly,
+                        new ConflictDetector.ConflictPair("OK1", "OK2"), neither));
+
+        List<ConflictAlertDto> sep = conflictAlertService.getSeparationViolationAlerts();
+        assertThat(sep).hasSize(2);
+        assertThat(sep).anySatisfy(dto -> {
+            assertThat(dto.currentSeparationViolation()).isTrue();
+            assertThat(dto.conflictPredicted()).isFalse();
+            assertThat(dto.alertLevel()).isNotEqualTo("SAFE");
+            assertThat(dto.riskLevel()).isGreaterThanOrEqualTo(30.0);
+        });
+        assertThat(sep).anySatisfy(dto -> {
+            assertThat(dto.conflictPredicted()).isTrue();
+            assertThat(dto.currentSeparationViolation()).isFalse();
+        });
+
+        ConflictStatisticsDto stats = conflictAlertService.getConflictStatistics();
+        assertThat(stats.separationViolationCount()).isEqualTo(2);
+    }
 }

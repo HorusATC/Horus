@@ -31,6 +31,7 @@ export function formatConflictPairLine(alert: {
   horizontalMinimumKind: HorizontalMinimumKind;
   wakeLeaderCategory?: WakeCategoryCode | null;
   wakeFollowerCategory?: WakeCategoryCode | null;
+  currentSeparationViolation?: boolean;
 }): string {
   const h = alert.closestHorizontalDistance;
   const v = alert.closestVerticalDistance;
@@ -44,5 +45,14 @@ export function formatConflictPairLine(alert: {
   const tcpa = Number.isFinite(alert.timeToClosest)
     ? `${alert.timeToClosest.toFixed(0)}s`
     : "—";
-  return `H ${h.toFixed(1)} NM / req ${req.toFixed(1)} NM ${kind}${wake} · V ${Math.round(v)} ft · R${Math.round(alert.riskLevel)} · TCPA ${tcpa}`;
+  const currentPrefix = alert.currentSeparationViolation ? "CURRENT · " : "";
+  return `${currentPrefix}H ${h.toFixed(1)} NM / req ${req.toFixed(1)} NM ${kind}${wake} · V ${Math.round(v)} ft · R${Math.round(alert.riskLevel)} · TCPA ${tcpa}`;
+}
+
+/** Sep / banner: current geodetic loss or CPA prediction. */
+export function isSeparationViolationAlert(alert: {
+  conflictPredicted: boolean;
+  currentSeparationViolation?: boolean;
+}): boolean {
+  return Boolean(alert.currentSeparationViolation) || alert.conflictPredicted;
 }

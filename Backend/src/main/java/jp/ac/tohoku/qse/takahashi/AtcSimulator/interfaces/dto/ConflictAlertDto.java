@@ -19,6 +19,7 @@ public record ConflictAlertDto(
     double closestHorizontalDistance,
     double closestVerticalDistance,
     boolean conflictPredicted,
+    boolean currentSeparationViolation,
     double requiredHorizontalSeparationNm,
     HorizontalMinimumKind horizontalMinimumKind,
     WakeCategoryCode wakeLeaderCategory,

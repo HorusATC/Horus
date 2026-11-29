@@ -10,6 +10,9 @@ import java.util.Objects;
  */
 public class RiskAssessment {
 
+    /** WHITE_CONFLICT 下限。現在の間隔欠如では SAFE に落とさない。 */
+    private static final double MIN_RISK_FOR_CURRENT_VIOLATION = 30.0;
+
     /**
      * 危険度レベル（0-100）
      * 0: 完全に安全, 100: 極めて危険
@@ -39,6 +42,11 @@ public class RiskAssessment {
     private final boolean isConflictPredicted;
 
     /**
+     * 現在の測地隔離が適用海里未満かつ垂直 1000 ft 未満のとき true（TCPA / EPSILON 非依存）。
+     */
+    private final boolean currentSeparationViolation;
+
+    /**
      * アラートレベル
      */
     private final AlertLevel alertLevel;
@@ -54,12 +62,14 @@ public class RiskAssessment {
      * @param closestHorizontalDistance 最接近時の水平距離（海里）
      * @param closestVerticalDistance 最接近時の垂直距離（フィート）
      * @param isConflictPredicted 管制間隔欠如予測フラグ
+     * @param currentSeparationViolation 現在の測地隔離欠如フラグ
      * @param appliedHorizontalSeparation 当該ペアに適用した水平間隔基準
      * @throws IllegalArgumentException 無効な値が渡された場合
      */
     public RiskAssessment(double riskLevel, double timeToClosest,
                          double closestHorizontalDistance, double closestVerticalDistance,
                          boolean isConflictPredicted,
+                         boolean currentSeparationViolation,
                          AppliedHorizontalSeparation appliedHorizontalSeparation) {
         validateRiskLevel(riskLevel);
         validateDistance(closestHorizontalDistance, "水平距離");
@@ -68,20 +78,32 @@ public class RiskAssessment {
             throw new IllegalArgumentException("appliedHorizontalSeparation must not be null");
         }
 
-        this.riskLevel = riskLevel;
+        // Current infringement must never remain SAFE (parallel / post-CPA discount).
+        this.riskLevel = currentSeparationViolation
+                ? Math.max(riskLevel, MIN_RISK_FOR_CURRENT_VIOLATION)
+                : riskLevel;
         this.timeToClosest = timeToClosest;
         this.closestHorizontalDistance = closestHorizontalDistance;
         this.closestVerticalDistance = closestVerticalDistance;
         this.isConflictPredicted = isConflictPredicted;
+        this.currentSeparationViolation = currentSeparationViolation;
         this.appliedHorizontalSeparation = appliedHorizontalSeparation;
-        this.alertLevel = AlertLevel.fromRiskLevel(riskLevel);
+        this.alertLevel = AlertLevel.fromRiskLevel(this.riskLevel);
+    }
+
+    public RiskAssessment(double riskLevel, double timeToClosest,
+                         double closestHorizontalDistance, double closestVerticalDistance,
+                         boolean isConflictPredicted,
+                         AppliedHorizontalSeparation appliedHorizontalSeparation) {
+        this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
+                isConflictPredicted, false, appliedHorizontalSeparation);
     }
 
     public RiskAssessment(double riskLevel, double timeToClosest,
                          double closestHorizontalDistance, double closestVerticalDistance,
                          boolean isConflictPredicted, double requiredHorizontalSeparationNm) {
         this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
-                isConflictPredicted,
+                isConflictPredicted, false,
                 AppliedHorizontalSeparation.base(requiredHorizontalSeparationNm, HorizontalMinimumKind.ENROUTE));
     }
 
@@ -131,6 +153,17 @@ public class RiskAssessment {
         return isConflictPredicted;
     }
 
+    public boolean isCurrentSeparationViolation() {
+        return currentSeparationViolation;
+    }
+
+    /**
+     * Sep / 違反バナー対象: 現在の欠如または CPA 予測のいずれか。
+     */
+    public boolean isSeparationAlert() {
+        return currentSeparationViolation || isConflictPredicted;
+    }
+
     public AlertLevel getAlertLevel() {
         return alertLevel;
     }
@@ -148,10 +181,10 @@ public class RiskAssessment {
     }
 
     /**
-     * 管制間隔基準に基づく危険性判定
-     * 航空管制では水平と垂直の両方が同時に不足している場合のみ真の管制間隔違反となる
+     * CPA 距離に基づく間隔欠如判定（現在隔離ではない）。
+     * API / Sep の「現在違反」信号には使わないこと。
      *
-     * @return 水平基準未満かつ垂直1000フィート未満の場合true
+     * @return CPA 水平が基準未満かつ垂直 1000 フィート未満の場合 true
      */
     public boolean isSeparationViolation() {
         return closestHorizontalDistance < getRequiredHorizontalSeparationNm()
@@ -177,6 +210,7 @@ public class RiskAssessment {
                Double.compare(that.closestHorizontalDistance, closestHorizontalDistance) == 0 &&
                Double.compare(that.closestVerticalDistance, closestVerticalDistance) == 0 &&
                isConflictPredicted == that.isConflictPredicted &&
+               currentSeparationViolation == that.currentSeparationViolation &&
                alertLevel == that.alertLevel &&
                Objects.equals(appliedHorizontalSeparation, that.appliedHorizontalSeparation);
     }
@@ -184,8 +218,8 @@ public class RiskAssessment {
     @Override
     public int hashCode() {
         return Objects.hash(riskLevel, timeToClosest, closestHorizontalDistance,
-                           closestVerticalDistance, isConflictPredicted, alertLevel,
-                           appliedHorizontalSeparation);
+                           closestVerticalDistance, isConflictPredicted, currentSeparationViolation,
+                           alertLevel, appliedHorizontalSeparation);
     }
 
     @Override
@@ -193,9 +227,10 @@ public class RiskAssessment {
         return String.format(
             "RiskAssessment{riskLevel=%.2f, timeToClosest=%.2f, " +
             "horizontalDistance=%.2f NM, verticalDistance=%.0f ft, " +
-            "conflictPredicted=%s, alertLevel=%s, requiredNm=%.1f, kind=%s}",
+            "conflictPredicted=%s, currentSeparationViolation=%s, alertLevel=%s, " +
+            "requiredNm=%.1f, kind=%s}",
             riskLevel, timeToClosest, closestHorizontalDistance,
-            closestVerticalDistance, isConflictPredicted, alertLevel,
+            closestVerticalDistance, isConflictPredicted, currentSeparationViolation, alertLevel,
             getRequiredHorizontalSeparationNm(), getHorizontalMinimumKind()
         );
     }

@@ -32,11 +32,14 @@
   - それ以外 → 基数 **5.0 NM**（`ENROUTE`）
   - 後続幾何（リーダー相対方位 135–225°・針路差 30° 以内・水平 15 NM 以内・垂直 1,000 ft 以内）があるとき、訓練用ウェイク表との **大きい方**を適用。ウェイクが勝つとき kind は `WAKE`
   - ウェイク表（先行→後続、海里。空欄は上乗せなし）: J–H 5 / J–M 7 / J–L 8 / H–H 4 / H–M 5 / H–L 6 / M–L 5。A388 は **Super（J）**（Heavy ではない）。RECAT-JP（A–G）は未実装
-- **コンフリクト API 加算フィールド**（既存キーは不変）: `requiredHorizontalSeparationNm`、`horizontalMinimumKind`（`TERMINAL` | `ENROUTE` | `WAKE`）、`wakeLeaderCategory` / `wakeFollowerCategory`（`J`|`H`|`M`|`L`、kind が `WAKE` のとき）
+- **コンフリクト API 加算フィールド**（既存キーは不変）: `requiredHorizontalSeparationNm`、`horizontalMinimumKind`（`TERMINAL` | `ENROUTE` | `WAKE`）、`wakeLeaderCategory` / `wakeFollowerCategory`（`J`|`H`|`M`|`L`、kind が `WAKE` のとき）、`currentSeparationViolation`（現在の測地水平が適用海里未満かつ垂直 1000 ft 未満。TCPA / EPSILON 非依存）
 - **予測時間**: 最大5分先まで
+- **訓練用近似**: 本 STCA はシミュレータの安全ネット近似であり、公式 STCA の再現・運用使用を主張しない。
 
-#### リスク合成ポリシー（2026-05）
-- 管制間隔欠如予測（`conflictPredicted`）は **CPA 時点で水平・垂直の両方が不足**した場合のみ true。
+#### リスク合成ポリシー（2026-05 / 現在欠如 2026-11）
+- 管制間隔欠如予測（`conflictPredicted`）は **CPA 時点で水平・垂直の両方が不足**し、かつ有限で非負の TCPA（最大 5 分）の場合のみ true。現在欠如は含めない。
+- 現在の間隔欠如（`currentSeparationViolation`）は測地の現在水平・垂直を適用基準と比較する。平行同速（TCPA 無限大）や発散中（TCPA 負）でも、現在が基準内なら true。過去の CPA だけが基準内で現在は十分離れているペアは false（CPA 基準の `isSeparationViolation()` を現在信号に使わない）。
+- Sep カウント・`/api/conflict/violations`・違反バナーは **現在欠如または予測**のいずれかで発火。現在欠如があるときアラートは SAFE にしない（少なくとも WHITE）。
 - `riskLevel` は水平/垂直の各リスクを合成して算出するが、**片側だけが高いケースは抑制**し、両側が同時に高い場合に強く上がるよう調整。
 
 #### パフォーマンス特性
@@ -60,7 +63,7 @@ GET /api/conflict/filtered?level={SAFE|WHITE_CONFLICT|RED_CONFLICT}
 # 緊急度の高いコンフリクト（赤コンフリクト）を取得
 GET /api/conflict/critical
 
-# 管制間隔欠如が予測されるコンフリクトを取得
+# 管制間隔欠如（現在または予測）のコンフリクトを取得
 GET /api/conflict/violations
 
 # 特定航空機に関連するコンフリクトを取得
@@ -101,7 +104,10 @@ curl http://localhost:8080/api/conflict/statistics
     "closestHorizontalDistance": 3.2,
     "closestVerticalDistance": 500.0,
     "conflictPredicted": true,
-    "alertLevel": "RED_CONFLICT"
+    "currentSeparationViolation": false,
+    "alertLevel": "RED_CONFLICT",
+    "requiredHorizontalSeparationNm": 3.0,
+    "horizontalMinimumKind": "TERMINAL"
   }
 ]
 ```
