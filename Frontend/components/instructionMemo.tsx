@@ -4,6 +4,10 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { postAtcClearance } from "@/utility/api/atcClearance";
 import type { AircraftLocationDto } from "@/utility/api/location";
+import {
+  formatDisplayWholeNumber,
+  toDisplayWholeNumber,
+} from "@/utility/display/formatWholeNumber";
 
 interface MemoEntry {
   altitude: number;
@@ -13,10 +17,14 @@ interface MemoEntry {
 
 function memoEntryFromLocation(loc: AircraftLocationDto): MemoEntry {
   return {
-    altitude: loc.position.altitude,
-    groundSpeed: loc.vector.groundSpeed,
-    heading: loc.vector.heading,
+    altitude: toDisplayWholeNumber(loc.position.altitude),
+    groundSpeed: toDisplayWholeNumber(loc.vector.groundSpeed),
+    heading: toDisplayWholeNumber(loc.vector.heading),
   };
+}
+
+function formatMemoStatusLine(entry: MemoEntry): string {
+  return `${formatDisplayWholeNumber(entry.altitude)}ft / ${formatDisplayWholeNumber(entry.groundSpeed)}kts / ${formatDisplayWholeNumber(entry.heading)}°`;
 }
 
 async function fetchSelectedAircraftLocation(
@@ -73,9 +81,9 @@ const InstructionMemo = () => {
       if (cancelled || !loc) return;
       const entry = memoEntryFromLocation(loc);
       setCurrentState(entry);
-      setAltitude(Math.round(entry.altitude));
-      setGroundSpeed(Math.round(entry.groundSpeed));
-      setHeading(Math.round(entry.heading));
+      setAltitude(entry.altitude);
+      setGroundSpeed(entry.groundSpeed);
+      setHeading(entry.heading);
     })();
     return () => {
       cancelled = true;
@@ -112,7 +120,11 @@ const InstructionMemo = () => {
         setRecordError("Failed to save clearance to server.");
         return;
       }
-      setMemo({ altitude, groundSpeed, heading });
+      setMemo({
+        altitude: toDisplayWholeNumber(altitude),
+        groundSpeed: toDisplayWholeNumber(groundSpeed),
+        heading: toDisplayWholeNumber(heading),
+      });
     } finally {
       setRecording(false);
     }
@@ -174,8 +186,7 @@ const InstructionMemo = () => {
             Current state
           </div>
           <div className="text-sm font-mono text-atc-text">
-            {currentState.altitude}ft / {currentState.groundSpeed}kts /{" "}
-            {currentState.heading}°
+            {formatMemoStatusLine(currentState)}
           </div>
           <button
             type="button"
@@ -201,7 +212,10 @@ const InstructionMemo = () => {
               id={`memo-${key}`}
               placeholder="0"
               value={value || ""}
-              onChange={(e) => setter(parseInt(e.target.value, 10) || 0)}
+              onChange={(e) => {
+                const parsed = Number(e.target.value);
+                setter(Number.isFinite(parsed) ? parsed : 0);
+              }}
               className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                          text-atc-text text-sm font-mono placeholder-atc-text-muted
                          focus:outline-none focus:border-atc-accent
@@ -238,9 +252,7 @@ const InstructionMemo = () => {
             <div className="font-semibold text-atc-text mb-1">
               Recorded memo:
             </div>
-            <div>
-              {memo.altitude}ft / {memo.groundSpeed}kts / {memo.heading}°
-            </div>
+            <div>{formatMemoStatusLine(memo)}</div>
           </div>
         )}
       </div>

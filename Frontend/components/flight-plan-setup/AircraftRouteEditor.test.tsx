@@ -26,6 +26,128 @@ const aircraft: ScenarioAircraft = {
 };
 
 describe("AircraftRouteEditor", () => {
+  it("shows cruise altitude as whole feet when the plan has float noise", () => {
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 30999.6,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={jest.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+    ).toHaveValue(31000);
+  });
+
+  it("does not save when cruise altitude is blurred without an edit", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 30999.6,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    await user.click(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+    );
+    await user.tab();
+    expect(onApplyRoute).not.toHaveBeenCalled();
+  });
+
+  it("keeps the original cruise altitude when only cruise speed is edited", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 30999.6,
+        cruiseSpeed: 450,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    await user.clear(
+      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
+    );
+    await user.type(
+      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" }),
+      "460"
+    );
+    await user.tab();
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["KOITO", "BOKJO"],
+        cruiseAltitude: 30999.6,
+        cruiseSpeed: 460,
+      },
+      undefined
+    );
+  });
+
+  it("saves a newly typed cruise altitude", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 30999.6,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    await user.clear(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+    );
+    await user.type(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" }),
+      "32000"
+    );
+    await user.tab();
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["KOITO", "BOKJO"],
+        cruiseAltitude: 32000,
+        cruiseSpeed: 450,
+      },
+      undefined
+    );
+  });
+
   it("reorders a fix without a separate apply step", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();

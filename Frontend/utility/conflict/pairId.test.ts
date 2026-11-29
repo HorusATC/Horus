@@ -22,7 +22,7 @@ describe("getOtherCallsignFromPair", () => {
 });
 
 describe("formatConflictPairLine", () => {
-  it("formats predicted-only lines with CPA label", () => {
+  it("formats predicted-only lines with CPA H and V under the same CPA label (M1)", () => {
     expect(
       formatConflictPairLine({
         closestHorizontalDistance: 2.5,
@@ -32,10 +32,20 @@ describe("formatConflictPairLine", () => {
         requiredHorizontalSeparationNm: 3.0,
         horizontalMinimumKind: "TERMINAL",
       })
-    ).toBe("CPA H 2.5 NM / req 3.0 NM TERMINAL · V 400 ft · R72 · TCPA 30s");
+    ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA 30s");
+    expect(
+      formatConflictPairLine({
+        closestHorizontalDistance: 2.5,
+        closestVerticalDistance: 400,
+        riskLevel: 72,
+        timeToClosest: 30,
+        requiredHorizontalSeparationNm: 3.0,
+        horizontalMinimumKind: "TERMINAL",
+      })
+    ).not.toMatch(/\/ req .* · V /);
   });
 
-  it("includes wake categories when kind is WAKE (M2)", () => {
+  it("includes wake categories when kind is WAKE", () => {
     expect(
       formatConflictPairLine({
         closestHorizontalDistance: 4.2,
@@ -47,7 +57,7 @@ describe("formatConflictPairLine", () => {
         wakeLeaderCategory: "H",
         wakeFollowerCategory: "M",
       })
-    ).toBe("CPA H 4.2 NM / req 5.0 NM WAKE H-M · V 800 ft · R55 · TCPA 90s");
+    ).toBe("CPA H 4.2 NM V 800 ft / req 5.0 NM WAKE H-M · R55 · TCPA 90s");
   });
 
   it("shows em dash for non-finite TCPA", () => {
@@ -60,7 +70,7 @@ describe("formatConflictPairLine", () => {
         requiredHorizontalSeparationNm: 5.0,
         horizontalMinimumKind: "ENROUTE",
       })
-    ).toBe("CPA H 0.0 NM / req 5.0 NM ENROUTE · V 0 ft · R0 · TCPA —");
+    ).toBe("CPA H 0.0 NM V 0 ft / req 5.0 NM ENROUTE · R0 · TCPA —");
   });
 
   it("shows now distances for current violation, not CPA as primary", () => {

@@ -9,6 +9,10 @@ import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
+import {
+  formatDisplayWholeNumber,
+  resolveWholeNumberDisplayInput,
+} from "@/utility/display/formatWholeNumber";
 
 export type AircraftRouteDef = {
   waypoints: string[];
@@ -36,7 +40,7 @@ export function AircraftRouteEditor({
 }: AircraftRouteEditorProps) {
   const [suggesting, setSuggesting] = useState(false);
   const [cruiseAltText, setCruiseAltText] = useState(() =>
-    String(aircraft?.flightPlan.cruiseAltitude ?? 31000)
+    formatDisplayWholeNumber(aircraft?.flightPlan.cruiseAltitude ?? 31000)
   );
   const [cruiseSpdText, setCruiseSpdText] = useState(() =>
     String(aircraft?.flightPlan.cruiseSpeed ?? 450)
@@ -71,7 +75,9 @@ export function AircraftRouteEditor({
 
   useEffect(() => {
     if (!aircraft) return;
-    setCruiseAltText(String(aircraft.flightPlan.cruiseAltitude));
+    setCruiseAltText(
+      formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
+    );
     setCruiseSpdText(String(aircraft.flightPlan.cruiseSpeed));
     setFixSearch("");
   }, [aircraft]);
@@ -82,20 +88,34 @@ export function AircraftRouteEditor({
     return value;
   };
 
+  /** Prefer original cruise altitude when the buffer is only the rounded display. */
+  const resolveCruiseAltitude = (
+    text: string,
+    original: number
+  ): number | null => {
+    const resolved = resolveWholeNumberDisplayInput(text, original);
+    if (resolved == null) return null;
+    if (text === formatDisplayWholeNumber(original)) {
+      return original;
+    }
+    if (resolved <= 0) return null;
+    return resolved;
+  };
+
   const commit = (
     waypoints: string[],
     altitude?: number,
     speed?: number,
     applyOptions?: { callsign: string }
   ) => {
+    const savedAltitude = aircraft?.flightPlan.cruiseAltitude ?? 31000;
     onApplyRoute(
       {
         waypoints,
         cruiseAltitude:
           altitude ??
-          positiveNumber(cruiseAltText) ??
-          aircraft?.flightPlan.cruiseAltitude ??
-          31000,
+          resolveCruiseAltitude(cruiseAltText, savedAltitude) ??
+          savedAltitude,
         cruiseSpeed:
           speed ??
           positiveNumber(cruiseSpdText) ??
@@ -111,14 +131,15 @@ export function AircraftRouteEditor({
     const fp = aircraft.flightPlan;
     const altitude =
       field === "altitude"
-        ? positiveNumber(cruiseAltText)
-        : (positiveNumber(cruiseAltText) ?? fp.cruiseAltitude);
+        ? resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude)
+        : (resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude) ??
+          fp.cruiseAltitude);
     const speed =
       field === "speed"
         ? positiveNumber(cruiseSpdText)
         : (positiveNumber(cruiseSpdText) ?? fp.cruiseSpeed);
     if (field === "altitude" && altitude == null) {
-      setCruiseAltText(String(fp.cruiseAltitude));
+      setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
       return;
     }
     if (field === "speed" && speed == null) {
@@ -126,7 +147,7 @@ export function AircraftRouteEditor({
       return;
     }
     if (altitude == null || speed == null) return;
-    setCruiseAltText(String(altitude));
+    setCruiseAltText(formatDisplayWholeNumber(altitude));
     setCruiseSpdText(String(speed));
     if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
     commit(
