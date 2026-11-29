@@ -55,8 +55,8 @@ PR 作成前に [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality
 - **変異テスト**: `cd Frontend && npm run test:mutation:changed -- --base origin/main`
   - `utility/**` の変更行: Survived / NoCoverage は CI 失敗
   - 他パス: 報告のみ。未検出は PR 本文でトリアージ
-- **PR 本文**: `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` が必須（欠落・空・TODO のみは `pr-body.yml` が失敗）
-- **表示丸め**: 非テストコードで `toFixed(0)` / `toFixed()` 禁止 → `formatDisplayWholeNumber`
+- **PR 本文**: `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` が必須（欠落・空・テンプレートの TODO 表／コードブロック内 TODO・「該当なし:」に理由なし は `.github/scripts/check_pr_body.py` が失敗）。ローカル: `PR_BODY='...' python3 .github/scripts/check_pr_body.py` / `python3 .github/scripts/check_pr_body.py --self-test`
+- **表示丸め**: 非テストコードで `toFixed(0)` / `toFixed()` 禁止。高度などは `formatDisplayWholeNumber`。TCPA 秒表示は旧 `toFixed(0)` と bit 同一のヘルパー（`formatTcpaSecondsLabel`）を使う（`Math.round` とは負の半端で異なる）
 
 ## 関連ドキュメント
 

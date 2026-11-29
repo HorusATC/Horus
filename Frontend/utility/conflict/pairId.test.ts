@@ -1,8 +1,15 @@
 import {
   formatConflictPairLine,
+  formatIntegerMatchingToFixed0,
+  formatTcpaSecondsLabel,
   getOtherCallsignFromPair,
   isSeparationViolationAlert,
 } from "./pairId";
+
+/** Reference: pre-migration TCPA branch used Number.isFinite ? toFixed(0)+"s" : "—". */
+function legacyTcpaLabel(timeToClosest: number): string {
+  return Number.isFinite(timeToClosest) ? `${timeToClosest.toFixed(0)}s` : "—";
+}
 
 describe("getOtherCallsignFromPair", () => {
   it("returns opposite callsign from structured pair", () => {
@@ -18,6 +25,71 @@ describe("getOtherCallsignFromPair", () => {
         "SKY605"
       )
     ).toBe("ANA601");
+  });
+});
+
+describe("formatIntegerMatchingToFixed0 / formatTcpaSecondsLabel", () => {
+  it("matches toFixed(0) for the review table cases (and differs from Math.round)", () => {
+    const table: Array<{
+      value: number;
+      toFixed0: string;
+      label: string;
+    }> = [
+      { value: -0.4, toFixed0: "-0", label: "-0s" },
+      { value: -0.5, toFixed0: "-1", label: "-1s" },
+      { value: -1.5, toFixed0: "-2", label: "-2s" },
+      { value: -10.5, toFixed0: "-11", label: "-11s" },
+      { value: 0.5, toFixed0: "1", label: "1s" },
+      { value: 2.5, toFixed0: "3", label: "3s" },
+    ];
+    for (const row of table) {
+      expect(row.value.toFixed(0)).toBe(row.toFixed0);
+      expect(formatIntegerMatchingToFixed0(row.value)).toBe(row.toFixed0);
+      expect(formatTcpaSecondsLabel(row.value)).toBe(row.label);
+      // formatDisplayWholeNumber / Math.round would diverge on several of these
+      expect(formatIntegerMatchingToFixed0(row.value)).toBe(
+        row.value.toFixed(0)
+      );
+    }
+    // Math.round half/negative behaviour differs from toFixed(0)
+    expect(String(Math.round(-0.4))).toBe("0");
+    expect((-0.4).toFixed(0)).toBe("-0");
+    expect((-0.4).toFixed(0)).not.toBe(String(Math.round(-0.4)));
+    expect((-1.5).toFixed(0)).toBe("-2");
+    expect(Math.round(-1.5)).toBe(-1);
+    expect((-1.5).toFixed(0)).not.toBe(String(Math.round(-1.5)));
+    expect((-0.5).toFixed(0)).toBe("-1");
+    expect(String(Math.round(-0.5))).toBe("0");
+  });
+
+  it("matches legacy toFixed(0) TCPA labels across many finite values", () => {
+    const samples = [
+      -10.5, -2.5, -1.5, -1.1, -1, -0.6, -0.5, -0.4, -0.1, -0, 0, 0.1, 0.4, 0.5,
+      0.6, 1, 1.4, 1.5, 1.6, 2.5, 10.5, 30, 90, 147.4, 147.5, 147.6, -57,
+      31000.4, -31000.4,
+    ];
+    for (const value of samples) {
+      expect(formatIntegerMatchingToFixed0(value)).toBe(value.toFixed(0));
+      expect(formatTcpaSecondsLabel(value)).toBe(legacyTcpaLabel(value));
+    }
+  });
+
+  it("uses em dash for NaN and ±Infinity (same as legacy isFinite guard)", () => {
+    expect(formatTcpaSecondsLabel(Number.NaN)).toBe("—");
+    expect(formatTcpaSecondsLabel(Number.POSITIVE_INFINITY)).toBe("—");
+    expect(formatTcpaSecondsLabel(Number.NEGATIVE_INFINITY)).toBe("—");
+    expect(formatTcpaSecondsLabel(Number.NaN)).toBe(
+      legacyTcpaLabel(Number.NaN)
+    );
+    expect(formatTcpaSecondsLabel(Number.POSITIVE_INFINITY)).toBe(
+      legacyTcpaLabel(Number.POSITIVE_INFINITY)
+    );
+    expect(formatTcpaSecondsLabel(Number.NEGATIVE_INFINITY)).toBe(
+      legacyTcpaLabel(Number.NEGATIVE_INFINITY)
+    );
+    // toFixed alone would not produce "—"
+    expect(Number.NaN.toFixed(0)).toBe("NaN");
+    expect(Number.POSITIVE_INFINITY.toFixed(0)).toBe("Infinity");
   });
 });
 
@@ -73,7 +145,7 @@ describe("formatConflictPairLine", () => {
     ).toBe("CPA H 0.0 NM V 0 ft / req 5.0 NM ENROUTE · R0 · TCPA —");
   });
 
-  it("formats finite TCPA with formatDisplayWholeNumber (147.4 → 147s)", () => {
+  it("formats finite TCPA matching toFixed(0) (147.4 → 147s)", () => {
     expect(
       formatConflictPairLine({
         closestHorizontalDistance: 2.5,
@@ -86,7 +158,7 @@ describe("formatConflictPairLine", () => {
     ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA 147s");
   });
 
-  it('formats near-zero negative TCPA as 0s (not toFixed(0) "-0")', () => {
+  it('formats near-zero negative TCPA as "-0s" (toFixed(0) bit-identical)', () => {
     expect(
       formatConflictPairLine({
         closestHorizontalDistance: 2.5,
@@ -96,7 +168,7 @@ describe("formatConflictPairLine", () => {
         requiredHorizontalSeparationNm: 3.0,
         horizontalMinimumKind: "TERMINAL",
       })
-    ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA 0s");
+    ).toBe("CPA H 2.5 NM V 400 ft / req 3.0 NM TERMINAL · R72 · TCPA -0s");
     expect((-0.4).toFixed(0)).toBe("-0");
   });
 

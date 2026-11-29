@@ -197,30 +197,20 @@ function runStrykerCombined(mutate) {
       stdio: "inherit",
       cwd: FRONTEND_ROOT,
     });
-  } catch {
-    // "No tests were found" leaves no JSON report — caller synthesizes NoCoverage.
+  } catch (err) {
     if (!existsSync(reportPath)) {
-      console.warn(
-        "[mutation] Stryker produced no report (likely no related tests); treating mutants as NoCoverage"
+      console.error(
+        "[mutation] Stryker failed without writing a report; exiting 1"
       );
-      return null;
+      throw err;
     }
   } finally {
     if (existsSync(confPath)) rmSync(confPath, { force: true });
   }
+  if (!existsSync(reportPath)) {
+    throw new Error("[mutation] Stryker finished without a JSON report");
+  }
   return JSON.parse(readFileSync(reportPath, "utf8"));
-}
-
-/**
- * @param {string[]} mutate
- * @returns {string[]}
- */
-function synthesizeNoCoverage(mutate) {
-  return mutate.map((spec) => {
-    const file = spec.split(":")[0];
-    const start = (spec.split(":")[1] || "1").split("-")[0];
-    return `${file}:${start} NoCoverage NoCoverage -> "(no related tests)"`;
-  });
 }
 
 /**
@@ -328,11 +318,18 @@ function main() {
     process.exit(1);
   }
 
-  const report = runStrykerCombined(allMutate);
-  /** @type {string[]} */
-  const unkilled = report
-    ? collectUnkilled(report)
-    : synthesizeNoCoverage(allMutate);
+  let report;
+  try {
+    report = runStrykerCombined(allMutate);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  }
+  if (!report) {
+    console.error("[mutation] internal error: empty mutate produced no report");
+    process.exit(1);
+  }
+  const unkilled = collectUnkilled(report);
   const utilityBad = partitionUnkilled(unkilled, "utility");
   const otherBad = partitionUnkilled(unkilled, "other");
 

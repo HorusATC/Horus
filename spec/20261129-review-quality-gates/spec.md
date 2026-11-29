@@ -7,7 +7,7 @@
 - **Date**: 2026-11-29
 - **リポジトリ配置**: `spec/20261129-review-quality-gates/spec.md`
 - **前提 main**: `e89fb8d`（#154 マージ後）。#155 がマージ済みなら、その上に載せる
-- **API / シミュレーション**: 変えない。`Backend/src/main`、`Frontend/app/api`、`Frontend/data`、`aip` の差分は空であること（例外は §影響範囲 の `pairId.ts` 1 行だけで、表示文字列は同一）
+- **API / シミュレーション**: 変えない。`Backend/src/main`、`Frontend/app/api`、`Frontend/data`、`aip` の差分は空であること（例外は §影響範囲 の `pairId.ts`。TCPA 表示は旧 `toFixed(0)` と bit 単位で同一の文字列を返すこと）
 
 ## 概要
 
@@ -84,14 +84,14 @@
      - `## 変異テスト（変更行）`（`test:mutation:changed` の要約と、未検出の各変異の扱い。テストを追加した／等価（理由）／既存・範囲外）
      - `## 既存テストの変更`（R7。なければ「なし」）
      - `## 触れないファイル`（spec が触れないとしたパスと、`git diff --stat` が空であることの貼り付け）
-   - `.github/workflows/pr-body.yml` を足す。`pull_request` の `opened, edited, synchronize, reopened` で動く。PR 本文に上の 5 見出しがすべてあり、どの見出しの直下も空・テンプレートの HTML コメントだけ・`TODO` でないことを確かめる。シェルか `actions/github-script` で 1 ステップ、10 秒以内。本文は `github.event.pull_request.body` を環境変数経由で読む（スクリプトに直接埋め込まない）。
+   - `.github/workflows/pr-body.yml` を足す。`pull_request` の `opened, edited, synchronize, reopened` で動く。PR 本文に上の 5 見出しがすべてあり、どの見出しの直下も空・テンプレートの HTML コメントだけ・`TODO`（表の TODO 行、コードブロック内の TODO を含む）でないことを確かめる。「該当なし:」は理由必須。チェック本体は `.github/scripts/check_pr_body.py` に切り出し、`--self-test` でローカル検証可能。本文は `github.event.pull_request.body` を環境変数経由で読む（スクリプトに直接埋め込まない）。
 5. **ESLint: `toFixed(0)` の禁止**
    - `Frontend/.eslintrc.json` の非テストファイルに `no-restricted-syntax` を足す。
      - 対象: `CallExpression[callee.property.name='toFixed'][arguments.length=0]`
      - 対象: `CallExpression[callee.property.name='toFixed'][arguments.0.value=0]`
      - メッセージ: 「整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）」
    - `app/api/**` の既存 override とセレクタ配列を合わせる。override は後勝ちで上書きされるので、両方のセレクタを持たせる。
-   - 既存の違反 1 件（`utility/conflict/pairId.ts` の TCPA `toFixed(0)`）を `formatDisplayWholeNumber` に置き換える。有限値の表示は同一である。負の値の扱い（`-0.4` → `"0"`）はテストで固定する。
+   - 既存の違反 1 件（`utility/conflict/pairId.ts` の TCPA `toFixed(0)`）は、`toFixed(0)` と bit 単位で同じ文字列を返すヘルパー（符号を分けて half-away-from-zero）に置き換える。表示は変えない。`formatDisplayWholeNumber`（`Math.round`）とは負の半端で一致しない。`-0.4` → `"-0s"`、`-0.5` → `"-1s"`、`-1.5` → `"-2s"`、非有限 → `—` をテストで固定する。
 6. **テスト helper**
    - `Frontend/test-utils/commit.ts` を足す。tsconfig と ESLint の対象に含め、Jest のテスト探索からは外す。
      - `blurUntouched(input: HTMLElement)`: user-event で focus → blur だけを行う
@@ -127,10 +127,10 @@
 - [ ] 理由のない `// Stryker disable` を検出する。理由のないものがあれば、スクリプトが失敗する。テストかスクリプトの自己テストで確かめる。
 - [ ] 本 PR 自身の実行時間を CI で記録する。`Frontend mutation (changed lines)` のジョブ時間を PR 本文に書き、10 分以内であること。目安は 3 分以内。全体の待ち時間（最初のジョブの開始から最後のジョブの終了まで）が、main の直近 run（約 2 分 15 秒）に比べて +2 分以内であること。
 - [ ] `.cursor/rules/pr-quality-gates.mdc` が `alwaysApply: true` で R1〜R10 を持ち、`AGENTS.md` から辿れる。
-- [ ] `.github/PULL_REQUEST_TEMPLATE.md` に 5 つの見出しがある。`pr-body.yml` は、見出しが 1 つでも欠けた本文、または見出しの直下がテンプレートのコメントだけの本文で失敗し、すべて埋めた本文で成功する。両方の run を PR 本文に記録する（本文を一時的に欠けさせて確かめる）。本 PR の本文は、5 見出しをすべて埋めて合格する。
+- [ ] `.github/PULL_REQUEST_TEMPLATE.md` に 5 つの見出しがある。`pr-body.yml` / `check_pr_body.py` は、見出し欠落、テンプレートのまま（表の TODO 行・コードブロック内 TODO・「該当なし」に理由なし）で失敗し、すべて埋めた本文で成功する。5 セクションそれぞれのテンプレート失敗を `--self-test` で固定する。両方の run を PR 本文に記録する。本 PR の本文は、5 見出しをすべて埋めて合格する。
 - [ ] `npm run lint` で、`x.toFixed(0)` と `x.toFixed()` が非テストファイルではエラーになる（一時ファイルで確かめ、出力を貼る）。テストファイルと `toFixed(1)` はエラーにならない。`app/api/**` の既存 2 種のセレクタも引き続きエラーになる（一時ファイルで確かめる）。
-- [ ] `pairId.ts` の TCPA を `formatDisplayWholeNumber` に置き換えても、既存の全テストが通る。表示文字列は、147.4 → `147s`、非有限値 → `—`、-0.4 → `0s` が `pairId.test.ts` で固定され、`toFixed(0)` に戻すと -0.4 のテストが落ちる。
-- [ ] `Frontend/test-utils/commit.ts` がある。#154 の未編集 blur テスト 2 件がこれを使っている。helper の中身を空にすると（`expectNothingCommitted` が何もしない）、少なくとも 1 件のテストが落ちる。
+- [ ] `pairId.ts` の TCPA は旧 `toFixed(0)` と bit 同一の文字列を返す。147.4 → `147s`、非有限 → `—`、-0.4 → `-0s`、-0.5 → `-1s`、-1.5 → `-2s` 等が `pairId.test.ts` で固定され、旧実装との多数値一致テストがある。`formatDisplayWholeNumber` に差し替えると -0.4 / -1.5 のテストが落ちる。
+- [ ] `Frontend/test-utils/commit.ts` がある。#154 の未編集 blur テスト 2 件がこれを使っている。`blurUntouched` を no-op にしても、`expectNothingCommitted` を空にしても、helper 専用テストが落ちる（commit-on-blur のデモコンポーネントと throw 断言）。
 - [ ] Frontend の typecheck / lint / format:check / tailwind:check / test / build がすべて合格する。Backend の `spotlessCheck test` も合格する（Backend は無変更）。CI 4 ジョブと新しい 2 ジョブがすべて合格する。
 - [ ] `git diff main --stat -- Backend/src/main Frontend/app/api Frontend/data aip` が空である。
 - [ ] ルート README と `Frontend/README.md` に、`npm run test:mutation:changed` の使い方、`utility/**` はブロッキングで他は報告のみであること、PR 本文の必須見出しを書く。実装したことだけを書く。`spec/spec.md` の一覧に本 spec を足し、Status を Done にする。

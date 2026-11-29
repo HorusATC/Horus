@@ -2,7 +2,6 @@ import type {
   HorizontalMinimumKind,
   WakeCategoryCode,
 } from "@/utility/api/conflict";
-import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 
 export function getOtherCallsignFromPair(
   pair: { callsignA: string; callsignB: string },
@@ -20,6 +19,36 @@ function formatWakeSuffix(
     return ` ${leader}-${follower}`;
   }
   return "";
+}
+
+/**
+ * Integer string matching `Number.prototype.toFixed(0)` bit-for-bit
+ * (half away from zero; negative zero stays "-0"), without calling toFixed
+ * (banned by ESLint for display paths that should use formatDisplayWholeNumber).
+ * TCPA labels must not change when migrating off the banned call.
+ */
+export function formatIntegerMatchingToFixed0(value: number): string {
+  // (-0).toFixed(0) === "0"; (-0.4).toFixed(0) === "-0"
+  if (Object.is(value, -0)) {
+    return "0";
+  }
+  const negative = value < 0;
+  const absRounded = Math.floor(Math.abs(value) + 0.5);
+  if (negative && absRounded === 0) {
+    return "-0";
+  }
+  if (negative) {
+    return String(-absRounded);
+  }
+  return String(absRounded);
+}
+
+/** Backend TCPA seconds → label; non-finite → em dash (same as pre-migration). */
+export function formatTcpaSecondsLabel(timeToClosest: number): string {
+  if (!Number.isFinite(timeToClosest)) {
+    return "—";
+  }
+  return `${formatIntegerMatchingToFixed0(timeToClosest)}s`;
 }
 
 export type ConflictPairLineAlert = {
@@ -45,8 +74,7 @@ export function formatConflictPairLine(alert: ConflictPairLineAlert): string {
     alert.wakeLeaderCategory,
     alert.wakeFollowerCategory
   );
-  const tcpaWhole = formatDisplayWholeNumber(alert.timeToClosest);
-  const tcpa = tcpaWhole === "—" ? "—" : `${tcpaWhole}s`;
+  const tcpa = formatTcpaSecondsLabel(alert.timeToClosest);
   const risk = `R${Math.round(alert.riskLevel)}`;
   const reqPart = `req ${req.toFixed(1)} NM ${kind}${wake}`;
   const cpaH = alert.closestHorizontalDistance;

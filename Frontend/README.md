@@ -435,7 +435,7 @@ npm run test:mutation:changed -- --base origin/main  # 変更行の変異テス�
 
 `test:mutation:changed` は `git diff` で変わった `components|utility|context|app` の非テスト行だけを変異する。`utility/**` に Survived / NoCoverage があると失敗し、それ以外のパスは報告のみ（終了コード 0）。等価変異は `// Stryker disable next-line <Mutator>: <理由>` で除外できる（理由必須）。
 
-整数の表示整形に `toFixed(0)` / `toFixed()` は使わない（ESLint）。`formatDisplayWholeNumber` を使う。未編集 blur で何も確定しないことのテストには `test-utils/commit.ts`（`blurUntouched` / `expectNothingCommitted`）を使う。
+整数の表示整形に `toFixed(0)` / `toFixed()` は使わない（ESLint）。高度などは `formatDisplayWholeNumber`（`Math.round`）を使う。STCA の TCPA 秒表示は旧 `toFixed(0)` と bit 同一の `formatTcpaSecondsLabel` を使う（負の半端で `Math.round` と一致しない）。未編集 blur で何も確定しないことのテストには `test-utils/commit.ts`（`blurUntouched` / `expectNothingCommitted`）を使う。
 
 ### PR 作成前のチェック
 

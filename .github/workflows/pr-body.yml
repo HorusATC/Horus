@@ -4,104 +4,21 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
+permissions:
+  contents: read
+
 jobs:
   required-sections:
     name: Required PR sections
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
+      - uses: actions/checkout@v4
+
       - name: Check required headings are filled
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import os, re, sys
-
-          body = os.environ.get("PR_BODY") or ""
-          if not body.strip():
-              print("PR body is empty")
-              sys.exit(1)
-
-          headings = [
-              "## 反証テスト",
-              "## 確定経路",
-              "## 変異テスト（変更行）",
-              "## 既存テストの変更",
-              "## 触れないファイル",
-          ]
-
-          missing = [h for h in headings if h not in body]
-          if missing:
-              print("Missing required headings:")
-              for h in missing:
-                  print(f"  - {h}")
-              sys.exit(1)
-
-          parts = re.split(r"(?=^## )", body, flags=re.M)
-          sections = {}
-          for part in parts:
-              for h in headings:
-                  if part.startswith(h + "\n") or part.startswith(h + "\r") or part == h:
-                      sections[h] = part[len(h) :]
-                      break
-                  if part.startswith(h):
-                      # heading may be followed by space/newline
-                      rest = part[len(h) :]
-                      if rest == "" or rest[0] in "\r\n":
-                          sections[h] = rest
-                          break
-
-          def strip_comments(raw: str) -> str:
-              return re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip()
-
-          def is_placeholder(text: str) -> bool:
-              if not text:
-                  return True
-              if text == "TODO" or text.startswith("TODO\n"):
-                  return True
-              # table whose data cells are only TODO
-              if "|" in text and "TODO" in text:
-                  rows = [
-                      ln
-                      for ln in text.splitlines()
-                      if ln.strip().startswith("|")
-                      and not re.match(r"^\s*\|?\s*[-:]+", ln.strip())
-                  ]
-                  data_rows = []
-                  for i, ln in enumerate(rows):
-                      cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-                      # skip header-looking first row if present
-                      if i == 0 and cells and not any(c == "TODO" for c in cells):
-                          continue
-                      data_rows.append(cells)
-                  if data_rows and all(
-                      all(c == "TODO" or c == "" for c in row) for row in data_rows
-                  ):
-                      return True
-              return False
-
-          failures = []
-          for h in headings:
-              raw = sections.get(h)
-              if raw is None:
-                  failures.append(f"{h} (section not parsed)")
-                  continue
-              text = strip_comments(raw)
-              if h == "## 既存テストの変更" and text == "なし":
-                  continue
-              if h in ("## 反証テスト", "## 確定経路") and re.match(
-                  r"該当なし\s*[:：].+", text
-              ):
-                  continue
-              if is_placeholder(text):
-                  failures.append(h)
-
-          if failures:
-              print("Empty or placeholder-only sections:")
-              for h in failures:
-                  print(f"  - {h}")
-              sys.exit(1)
-
-          print("All required PR sections are present and non-empty.")
-          PY
+          python3 .github/scripts/check_pr_body.py
+          python3 .github/scripts/check_pr_body.py --self-test

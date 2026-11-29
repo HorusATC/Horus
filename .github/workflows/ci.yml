@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   changes:
     name: Detect changed paths
@@ -179,7 +182,9 @@ jobs:
         run: npm ci
 
       - name: Mutation test on changed lines
-        run: npm run test:mutation:changed -- --base origin/${{ github.base_ref }}
+        env:
+          MUTATION_BASE_REF: origin/${{ github.base_ref }}
+        run: npm run test:mutation:changed -- --base "$MUTATION_BASE_REF"
 
   docker:
     name: Docker Compose (build and integration test)
