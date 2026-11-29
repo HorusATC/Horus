@@ -8,13 +8,14 @@
     "dev:clean": "rm -rf .next && next dev -p 3333",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint --dir app --dir components --dir utility --dir context --dir types",
+    "lint": "next lint --dir app --dir components --dir utility --dir context --dir types --dir test-utils",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "tailwind:check": "sh scripts/check-tailwind-content.sh",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:mutation:changed": "node scripts/mutation-changed.mjs"
   },
   "dependencies": {
     "caniuse-lite": "^1.0.30001669",
@@ -23,6 +24,8 @@
     "react-dom": "^18"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^8.7.1",
+    "@stryker-mutator/jest-runner": "^8.7.1",
     "@testing-library/jest-dom": "^6.4.2",
     "@testing-library/react": "^14.2.1",
     "@testing-library/user-event": "^14.5.2",

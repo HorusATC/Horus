@@ -2,3 +2,7 @@ node_modules
 .next
 Backend/build
 *.lock
+Frontend/reports
+Frontend/.stryker-tmp
+Frontend/.stryker-changed*.json
+Frontend/.stryker-changed*.conf.json

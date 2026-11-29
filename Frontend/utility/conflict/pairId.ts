@@ -21,6 +21,40 @@ function formatWakeSuffix(
   return "";
 }
 
+/** Matches Number#toFixed(0) for finite values (ESLint bans calling toFixed(0)). */
+const TO_FIXED0_ABS_USE_STRING = 1e21;
+const TO_FIXED0_BIGINT_THRESHOLD = 2 ** 53;
+
+/**
+ * Integer string aligned with `Number.prototype.toFixed(0)` for the cases we
+ * pin in tests (halves, values just below .5, ≥2^52 odds, |v|≥1e21).
+ * Avoids `Math.floor(abs+0.5)` (wrong just below .5 / large odds) and bare
+ * `String(rounded)` (short form above 2^53). Does not call toFixed (ESLint).
+ */
+export function formatIntegerMatchingToFixed0(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= TO_FIXED0_ABS_USE_STRING) {
+    return String(value);
+  }
+  const roundedAbs = Math.round(abs);
+  // At 2^53 String(r)===BigInt(r); always-BigInt also matches toFixed(0) for ints.
+  const body =
+    // Stryker disable next-line EqualityOperator,ConditionalExpression: String===BigInt at 2^53; always-BigInt equivalent for rounded ints
+    roundedAbs >= TO_FIXED0_BIGINT_THRESHOLD
+      ? BigInt(roundedAbs).toString()
+      : String(roundedAbs);
+  // v < 0 → leading '-'; (-0 < 0) is false so -0 stays "0"; -0.4 → "-0"
+  return value < 0 ? `-${body}` : body;
+}
+
+/** Backend TCPA seconds → label; non-finite → em dash (same as pre-migration). */
+export function formatTcpaSecondsLabel(timeToClosest: number): string {
+  if (!Number.isFinite(timeToClosest)) {
+    return "—";
+  }
+  return `${formatIntegerMatchingToFixed0(timeToClosest)}s`;
+}
+
 export type ConflictPairLineAlert = {
   closestHorizontalDistance: number;
   closestVerticalDistance: number;
@@ -44,9 +78,7 @@ export function formatConflictPairLine(alert: ConflictPairLineAlert): string {
     alert.wakeLeaderCategory,
     alert.wakeFollowerCategory
   );
-  const tcpa = Number.isFinite(alert.timeToClosest)
-    ? `${alert.timeToClosest.toFixed(0)}s`
-    : "—";
+  const tcpa = formatTcpaSecondsLabel(alert.timeToClosest);
   const risk = `R${Math.round(alert.riskLevel)}`;
   const reqPart = `req ${req.toFixed(1)} NM ${kind}${wake}`;
   const cpaH = alert.closestHorizontalDistance;

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InitialPositionEditor } from "./InitialPositionEditor";
 import type { ScenarioAircraft } from "@/types/scenario";
+import { blurUntouched, expectNothingCommitted } from "@/test-utils/commit";
 
 const aircraft: ScenarioAircraft = {
   flightPlan: {
@@ -29,14 +30,11 @@ describe("InitialPositionEditor", () => {
   });
 
   it("does not save when Alt is blurred without an edit", async () => {
-    const user = userEvent.setup();
     const onUpdate = jest.fn();
     render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
 
-    const alt = screen.getByDisplayValue("31000");
-    await user.click(alt);
-    await user.tab();
-    expect(onUpdate).not.toHaveBeenCalled();
+    await blurUntouched(screen.getByDisplayValue("31000"));
+    expectNothingCommitted(onUpdate);
   });
 
   it("keeps the original altitude when another field is edited", async () => {
