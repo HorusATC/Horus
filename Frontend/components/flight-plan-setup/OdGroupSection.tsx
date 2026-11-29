@@ -73,64 +73,70 @@ export function OdGroupSection({
     setCruiseAltError(null);
   }, [routeByOd, key]);
 
-  const resolveGroupCruiseAltitude = (): number | null => {
+  const resolveGroupCruiseAltitude = (): {
+    altitude: number;
+    rejected: boolean;
+  } => {
     if (cruiseAlt === current.cruiseAltitude) {
-      setCruiseAltError(null);
-      return cruiseAlt;
+      return { altitude: cruiseAlt, rejected: false };
     }
     if (!isAtcAltitudeMultipleOf100(cruiseAlt)) {
-      setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
-      return null;
+      return { altitude: current.cruiseAltitude, rejected: true };
     }
-    setCruiseAltError(null);
-    return cruiseAlt;
+    return { altitude: cruiseAlt, rejected: false };
   };
 
-  const applyToGroup = () => {
-    const altitude = resolveGroupCruiseAltitude();
-    if (altitude == null) return;
-    const wps = waypointsText
-      .split(/[,\s]+/)
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-    onRouteChange(key, {
-      waypoints: wps,
-      cruiseAltitude: altitude,
-      cruiseSpeed: cruiseSpd,
-    });
-  };
-
-  const handleAtsSelect = (waypoints: string[]) => {
-    const altitude = resolveGroupCruiseAltitude();
-    if (altitude == null) return;
-    setWaypointsText(waypoints.join(", "));
+  const applyResolvedCruise = (
+    waypoints: string[],
+    options?: { announce?: string }
+  ) => {
+    const { altitude, rejected } = resolveGroupCruiseAltitude();
+    if (rejected) {
+      setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+    } else {
+      setCruiseAltError(null);
+    }
+    const sameWaypoints =
+      waypoints.length === current.waypoints.length &&
+      waypoints.every((wp, i) => wp === current.waypoints[i]);
+    if (rejected && sameWaypoints && cruiseSpd === current.cruiseSpeed) {
+      return;
+    }
     onRouteChange(key, {
       waypoints,
       cruiseAltitude: altitude,
       cruiseSpeed: cruiseSpd,
     });
-    onSuggestStatus?.(
-      `Applied ATS to all ${aircraft.length} in group (${waypoints.length} waypoints)`
-    );
+    if (options?.announce) {
+      onSuggestStatus?.(options.announce);
+    }
+  };
+
+  const applyToGroup = () => {
+    const wps = waypointsText
+      .split(/[,\s]+/)
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    applyResolvedCruise(wps);
+  };
+
+  const handleAtsSelect = (waypoints: string[]) => {
+    setWaypointsText(waypoints.join(", "));
+    applyResolvedCruise(waypoints, {
+      announce: `Applied ATS to all ${aircraft.length} in group (${waypoints.length} waypoints)`,
+    });
   };
 
   const handleSuggestRoute = async () => {
-    const altitude = resolveGroupCruiseAltitude();
-    if (altitude == null) return;
     setSuggesting(true);
     onSuggestStatus?.(null);
     const result = await suggestRoute(origin, destination);
     setSuggesting(false);
     if ("waypoints" in result && result.waypoints.length > 0) {
       setWaypointsText(result.waypoints.join(", "));
-      onRouteChange(key, {
-        waypoints: result.waypoints,
-        cruiseAltitude: altitude,
-        cruiseSpeed: cruiseSpd,
+      applyResolvedCruise(result.waypoints, {
+        announce: `Suggested route for all ${aircraft.length} in group (${result.waypoints.length} waypoints)`,
       });
-      onSuggestStatus?.(
-        `Suggested route for all ${aircraft.length} in group (${result.waypoints.length} waypoints)`
-      );
     } else {
       onSuggestStatus?.(
         "error" in result
@@ -222,6 +228,7 @@ export function OdGroupSection({
             <input
               type="number"
               step={ATC_ALTITUDE_STEP_FT}
+              min={0}
               value={cruiseAlt}
               onChange={(e) => {
                 setCruiseAltError(null);

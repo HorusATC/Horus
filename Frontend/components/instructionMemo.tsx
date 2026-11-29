@@ -73,6 +73,7 @@ const InstructionMemo = () => {
   }, [callsign]);
 
   useEffect(() => {
+    setRecordError(null);
     if (!callsign || callsign.length < 2) {
       setAltitude(0);
       setGroundSpeed(0);
@@ -222,7 +223,11 @@ const InstructionMemo = () => {
               placeholder="0"
               value={value || ""}
               step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
+              min={key === "altitude" ? 0 : undefined}
               onChange={(e) => {
+                if (key === "altitude") {
+                  setRecordError(null);
+                }
                 const parsed = Number(e.target.value);
                 setter(Number.isFinite(parsed) ? parsed : 0);
               }}

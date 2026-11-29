@@ -86,6 +86,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const onRouteChange = renderGroup(routeByOd);
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    expect(alt).toHaveAttribute("min", "0");
     await user.clear(alt);
     await user.type(alt, "3050");
     await user.click(
@@ -97,6 +98,45 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     ).toBeInTheDocument();
     expect(onRouteChange).not.toHaveBeenCalled();
     expect(alt).toHaveValue(3050);
+  });
+
+  it("does not leak a rejected 3050 cruise into a later speed apply", async () => {
+    const user = userEvent.setup();
+    const routeByOd = new Map([
+      [
+        "RJTT→RJAA",
+        { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
+      ],
+    ]);
+    const onRouteChange = renderGroup(routeByOd);
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, "3050");
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(onRouteChange).not.toHaveBeenCalled();
+
+    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    await user.clear(spd);
+    await user.type(spd, "460");
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+
+    expect(onRouteChange).toHaveBeenCalledWith("RJTT→RJAA", {
+      waypoints: ["KOITO"],
+      cruiseAltitude: 35000,
+      cruiseSpeed: 460,
+    });
+    expect(onRouteChange).not.toHaveBeenCalledWith(
+      "RJTT→RJAA",
+      expect.objectContaining({ cruiseAltitude: 3050 })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
   });
 
   it("keeps an untouched fractional cruise altitude on apply (M3)", async () => {

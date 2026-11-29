@@ -198,6 +198,125 @@ describe("InstructionMemo", () => {
     expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
   });
 
+  it("rejects a negative altitude without posting", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 10000 })]),
+    });
+    (postAtcClearance as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+    });
+    const alt = screen.getByLabelText("Altitude");
+    expect(alt).toHaveAttribute("min", "0");
+    fireEvent.change(alt, { target: { value: "-100" } });
+    await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(postAtcClearance).not.toHaveBeenCalled();
+  });
+
+  it("clears a stale RECORD error when the altitude field is edited", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 10000 })]),
+    });
+
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+    });
+    fireEvent.change(screen.getByLabelText("Altitude"), {
+      target: { value: "3050" },
+    });
+    await user.click(screen.getByRole("button", { name: /RECORD/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Altitude"), {
+      target: { value: "3100" },
+    });
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("clears a stale RECORD error when another aircraft is selected", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockImplementation(() =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationDto({ altitude: 10000 }),
+            {
+              ...locationDto({ altitude: 12000 }),
+              callsign: "ANA456",
+            },
+          ]),
+      })
+    );
+
+    function SwitchableMemo() {
+      const [cs, setCs] = React.useState<string | null>("JAL123");
+      return (
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign={cs} />
+          <InstructionMemo />
+          <button type="button" onClick={() => setCs("ANA456")}>
+            switch-aircraft
+          </button>
+        </SelectedAircraftProvider>
+      );
+    }
+
+    render(<SwitchableMemo />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+    });
+    fireEvent.change(screen.getByLabelText("Altitude"), {
+      target: { value: "3050" },
+    });
+    await user.click(screen.getByRole("button", { name: /RECORD/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /switch-aircraft/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("Refresh inputs from current copies whole-foot altitude", async () => {
     const user = userEvent.setup();
     (global.fetch as jest.Mock).mockResolvedValue({

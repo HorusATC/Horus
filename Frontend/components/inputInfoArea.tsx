@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { controlAircraft as sendControlAircraft } from "@/utility/api/controlAircraft";
 import {
@@ -16,6 +16,10 @@ const InputAircraftInfo = () => {
     applyInstructedVectorToRadar,
   } = useSelectedAircraft();
   const [altitudeError, setAltitudeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAltitudeError(null);
+  }, [callsign]);
 
   const handleExecute = async () => {
     if (!isAtcAltitudeMultipleOf100(instructedVector.altitude)) {
@@ -56,12 +60,16 @@ const InputAircraftInfo = () => {
                 placeholder="0"
                 value={instructedVector[key]}
                 step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
-                onChange={(e) =>
+                min={key === "altitude" ? 0 : undefined}
+                onChange={(e) => {
+                  if (key === "altitude") {
+                    setAltitudeError(null);
+                  }
                   setInstructedVector((prev) => ({
                     ...prev,
                     [key]: parseInt(e.target.value, 10) || 0,
-                  }))
-                }
+                  }));
+                }}
                 className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                            text-atc-text text-sm font-mono placeholder-atc-text-muted
                            focus:outline-none focus:border-atc-accent

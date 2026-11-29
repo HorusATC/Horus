@@ -172,6 +172,7 @@ export function AircraftRouteEditor({
       setCruiseSpdText(String(fp.cruiseSpeed));
       return;
     }
+    setCruiseAltError(null);
     setCruiseAltText(formatDisplayWholeNumber(altitude));
     setCruiseSpdText(String(speed));
     if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
@@ -345,6 +346,7 @@ export function AircraftRouteEditor({
           <input
             type="number"
             step={ATC_ALTITUDE_STEP_FT}
+            min={0}
             value={cruiseAltText}
             onChange={(event) => {
               setCruiseAltError(null);
