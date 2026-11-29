@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 日付 | 内容 |
 |------|------|
 | 2026-11-29 | レビュー品質ゲート（[20261129-review-quality-gates](20261129-review-quality-gates/spec.md)、**Done**）。変更行の変異テスト・PR 自己点検ルール・本文必須見出し・`toFixed(0)` 禁止・未編集 blur helper。API・シミュレーション不変。 |
+| 2026-11-29 | 指示入力（メモ / ControlAircraft / InputAircraftInfo）は十進整数のみ（[20261129-instruction-input-integers](20261129-instruction-input-integers/spec.md)）。`1e3`・小数は拒否。針路 361 はクランプしない。API 不変。 |
 | 2026-11-29 | 拒否した巡航高度を速度・経路保存後も保持（[20261129-rejected-altitude-preserved](20261129-rejected-altitude-preserved/spec.md)）。機ごと・O/D グループ。API 不変。 |
 | 2026-11-29 | 管制指示・巡航高度入力の 100 ft 刻み（[20261129-altitude-input-100ft](20261129-altitude-input-100ft/spec.md)）。確定時に倍数以外は拒否。開始高度・JSON 取り込み・Backend は不変。ICAO Doc 9432 §2.4。 |
 | 2026-11-29 | 表示値の一貫性（[20261129-display-value-consistency](20261129-display-value-consistency/spec.md)）。予測のみ STCA 行の CPA 鉛直ラベル、Instruction memo 等の整フィート表示。API・シミュレーション不変。 |

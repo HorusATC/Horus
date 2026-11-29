@@ -1,12 +1,15 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { controlAircraft as sendControlAircraft } from "@/utility/api/controlAircraft";
 import {
-  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  ATC_ALTITUDE_STEP_FT,
-  isAtcAltitudeMultipleOf100,
-} from "@/utility/display/atcAltitudeStep";
+  draftsFromInstructedVector,
+  parseInstructionFieldDrafts,
+  type InstructionFieldDrafts,
+  type InstructionFieldErrors,
+  type InstructionFieldKey,
+} from "@/utility/display/instructionIntegerInput";
+import { stepInstructionFieldDraft } from "@/utility/display/instructionFieldStepper";
 
 const ControlAircraft = () => {
   const {
@@ -17,28 +20,85 @@ const ControlAircraft = () => {
     setSpeedAsIndicatedAirspeed,
     applyInstructedVectorToRadar,
   } = useSelectedAircraft();
-  const [altitudeError, setAltitudeError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<InstructionFieldDrafts>(() =>
+    draftsFromInstructedVector(instructedVector)
+  );
+  const [fieldErrors, setFieldErrors] = useState<InstructionFieldErrors>({});
+  const rejectedDraftRef = useRef(false);
+  const prevCallsignRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setAltitudeError(null);
-  }, [callsign]);
-
-  const handleExecute = async () => {
-    if (!isAtcAltitudeMultipleOf100(instructedVector.altitude)) {
-      setAltitudeError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+    const callsignChanged = prevCallsignRef.current !== callsign;
+    prevCallsignRef.current = callsign;
+    if (callsignChanged) {
+      rejectedDraftRef.current = false;
+      setFieldErrors({});
+      setDrafts(draftsFromInstructedVector(instructedVector));
       return;
     }
-    setAltitudeError(null);
+    if (!rejectedDraftRef.current) {
+      setDrafts(draftsFromInstructedVector(instructedVector));
+    }
+  }, [callsign, instructedVector]);
+
+  const handleDraftChange = (key: InstructionFieldKey, raw: string) => {
+    setFieldErrors((prev) => {
+      if (prev[key] === undefined) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      // Keep draft protection until every rejected field has been edited.
+      if (Object.keys(next).length === 0) {
+        rejectedDraftRef.current = false;
+      }
+      return next;
+    });
+    setDrafts((prev) => ({ ...prev, [key]: raw }));
+  };
+
+  const handleDraftStepKeyDown = (
+    key: InstructionFieldKey,
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+      return;
+    }
+    const nextDraft = stepInstructionFieldDraft(
+      key,
+      drafts[key],
+      event.key === "ArrowUp" ? "up" : "down"
+    );
+    if (nextDraft === null) {
+      return;
+    }
+    if (nextDraft === drafts[key]) {
+      return;
+    }
+    event.preventDefault();
+    handleDraftChange(key, nextDraft);
+  };
+
+  const handleExecute = async () => {
+    const parsed = parseInstructionFieldDrafts(drafts);
+    if (!parsed.ok) {
+      setFieldErrors(parsed.errors);
+      rejectedDraftRef.current = true;
+      return;
+    }
+    setFieldErrors({});
+    setInstructedVector(parsed.value);
     const ok = await sendControlAircraft(
       callsign ?? "",
-      instructedVector,
+      parsed.value,
       speedAsIndicatedAirspeed
     );
     if (ok && callsign) {
+      rejectedDraftRef.current = false;
       applyInstructedVectorToRadar(
         callsign,
-        instructedVector,
-        speedAsIndicatedAirspeed ? instructedVector.groundSpeed : null
+        parsed.value,
+        speedAsIndicatedAirspeed ? parsed.value.groundSpeed : null
       );
     }
   };
@@ -75,20 +135,14 @@ const ControlAircraft = () => {
             </label>
             <div className="relative">
               <input
-                type="number"
+                type="text"
                 id={key}
                 placeholder="0"
-                value={instructedVector[key]}
-                step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
-                min={key === "altitude" ? 0 : undefined}
+                value={drafts[key]}
+                inputMode="numeric"
+                onKeyDown={(event) => handleDraftStepKeyDown(key, event)}
                 onChange={(e) => {
-                  if (key === "altitude") {
-                    setAltitudeError(null);
-                  }
-                  setInstructedVector((prev) => ({
-                    ...prev,
-                    [key]: parseInt(e.target.value, 10) || 0,
-                  }));
+                  handleDraftChange(key, e.target.value);
                 }}
                 className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                            text-atc-text text-sm font-mono placeholder-atc-text-muted
@@ -99,6 +153,11 @@ const ControlAircraft = () => {
                 {unit}
               </span>
             </div>
+            {fieldErrors[key] && (
+              <p className="mt-1 text-xs text-red-400 font-mono" role="alert">
+                {fieldErrors[key]}
+              </p>
+            )}
           </div>
         ))}
 
@@ -114,12 +173,6 @@ const ControlAircraft = () => {
         >
           EXECUTE COMMAND
         </button>
-
-        {altitudeError && (
-          <p className="mt-2 text-xs text-red-400 font-mono" role="alert">
-            {altitudeError}
-          </p>
-        )}
       </div>
     </div>
   );

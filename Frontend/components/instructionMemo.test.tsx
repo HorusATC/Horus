@@ -9,6 +9,7 @@ import {
   useSelectedAircraft,
 } from "@/context/selectedAircraftContext";
 import type { AircraftLocationDto } from "@/utility/api/location";
+import { blurUntouched, expectNothingCommitted } from "@/test-utils/commit";
 
 import { postAtcClearance } from "@/utility/api/atcClearance";
 
@@ -85,7 +86,7 @@ describe("InstructionMemo", () => {
       expect(screen.getByText(/11654ft/)).toBeInTheDocument();
     });
     expect(screen.queryByText(/11653\.999999999904/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11654);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11654");
   });
 
   it("rounds .5 and negative altitudes with Math.round (M3)", async () => {
@@ -104,7 +105,7 @@ describe("InstructionMemo", () => {
     await waitFor(() => {
       expect(screen.getByText(/-1ft/)).toBeInTheDocument();
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(-1);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("-1");
   });
 
   it("accepts a 100 ft multiple altitude and records it", async () => {
@@ -124,14 +125,13 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
 
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3000" },
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
-    expect(screen.getByLabelText("Altitude")).toHaveAttribute("step", "100");
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
     await waitFor(() => {
@@ -142,7 +142,9 @@ describe("InstructionMemo", () => {
     });
   });
 
-  it("rejects an off-step altitude such as 11653.5 without posting", async () => {
+  it("rejects a fractional altitude such as 11653.5 as non-integer without posting", async () => {
+    // Spec 20261129-instruction-input-integers: format check before lattice;
+    // decimals get "Enter a whole number", not the 100 ft message.
     const user = userEvent.setup();
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
@@ -158,13 +160,44 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
 
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "11653.5" },
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11653.5);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11653.5");
+    await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+    });
+    expect(postAtcClearance).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11653.5");
+  });
+
+  it("T6: rejects integer off-step altitude 3050 with the 100 ft message", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 10000 })]),
+    });
+    (postAtcClearance as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+    });
+    fireEvent.change(screen.getByLabelText("Altitude"), {
+      target: { value: "3050" },
+    });
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
     await waitFor(() => {
@@ -173,8 +206,6 @@ describe("InstructionMemo", () => {
       ).toBeInTheDocument();
     });
     expect(postAtcClearance).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11653.5);
   });
 
   it("keeps an untouched fractional Current state without recording", async () => {
@@ -214,10 +245,9 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     const alt = screen.getByLabelText("Altitude");
-    expect(alt).toHaveAttribute("min", "0");
     fireEvent.change(alt, { target: { value: "-100" } });
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
@@ -244,7 +274,7 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3050" },
@@ -296,7 +326,7 @@ describe("InstructionMemo", () => {
     render(<SwitchableMemo />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3050" },
@@ -344,13 +374,452 @@ describe("InstructionMemo", () => {
 
     await user.clear(screen.getByLabelText("Altitude"));
     await user.type(screen.getByLabelText("Altitude"), "5000");
-    expect(screen.getByLabelText("Altitude")).toHaveValue(5000);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("5000");
 
     await user.click(
       screen.getByRole("button", { name: /Refresh inputs from current/i })
     );
-    expect(screen.getByLabelText("Altitude")).toHaveValue(10001);
-    expect(screen.getByLabelText("Speed")).toHaveValue(250);
-    expect(screen.getByLabelText("Heading")).toHaveValue(180);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10001");
+    expect(screen.getByLabelText("Speed")).toHaveDisplayValue("250");
+    expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
+  });
+
+  describe("instruction integer input (T1–T8)", () => {
+    const invalidStrings = ["0x10", "abc", "1e", ""] as const;
+
+    async function renderMemoReady() {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationDto({
+              altitude: 10000,
+              groundSpeed: 200,
+              heading: 180,
+            }),
+          ]),
+      });
+      (postAtcClearance as jest.Mock).mockResolvedValue(true);
+      (postAtcClearance as jest.Mock).mockClear();
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+      });
+    }
+
+    async function expectMemoRejectsFieldValue(
+      label: "Altitude" | "Speed" | "Heading",
+      raw: string
+    ) {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      fireEvent.change(screen.getByLabelText(label), {
+        target: { value: raw },
+      });
+
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+      expect(screen.getByLabelText(label)).toHaveDisplayValue(raw);
+    }
+
+    it("T1: paste 1e3 into altitude then RECORD posts nothing and keeps draft", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      expect("1e3").not.toBe("1000");
+      expect(Number("1e3")).toBe(1000);
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+      expect(postAtcClearance).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ instructedAltitude: 1000 })
+      );
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+    });
+
+    it("T2: speed 250.5 and heading 90.4 RECORD posts nothing", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      expect(250.5).not.toBe(251);
+      expect(90.4).not.toBe(90);
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250.5" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90.4" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.getAllByText(/Enter a whole number/i).length
+        ).toBeGreaterThan(0);
+      });
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+      expect(postAtcClearance).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ instructedGroundSpeed: 251 })
+      );
+      expect(postAtcClearance).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ instructedHeading: 90 })
+      );
+    });
+
+    it.each(invalidStrings)(
+      "rejects %j in memo altitude without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Altitude", raw);
+      }
+    );
+
+    it.each(invalidStrings)(
+      "rejects %j in memo speed without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Speed", raw);
+      }
+    );
+
+    it.each(invalidStrings)(
+      "rejects %j in memo heading without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Heading", raw);
+      }
+    );
+
+    it("T4: heading 361 RECORD posts nothing and does not clamp to 360", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      expect(361).not.toBe(360);
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "361" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Heading must be 0–360/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+      expect(postAtcClearance).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ instructedHeading: 360 })
+      );
+    });
+
+    it("T5: legal integers 3000 / 250 / 090 and 360 are recorded", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "090" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalledWith("JAL123", {
+          instructedAltitude: 3000,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+        });
+      });
+
+      (postAtcClearance as jest.Mock).mockClear();
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "360" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalledWith(
+          "JAL123",
+          expect.objectContaining({ instructedHeading: 360 })
+        );
+      });
+    });
+
+    it("T7: field error clears on edit; other-field edit keeps rejected draft", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "260" },
+      });
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      expect(
+        screen.queryByText(/Enter a whole number/i)
+      ).not.toBeInTheDocument();
+    });
+
+    it("T7: success clears field errors", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalled();
+      });
+      expect(
+        screen.queryByText(/Enter a whole number/i)
+      ).not.toBeInTheDocument();
+    });
+
+    it("T8: rejected draft survives same-callsign re-render; switch clears", async () => {
+      const user = userEvent.setup();
+      (global.fetch as jest.Mock).mockImplementation(() =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve([
+              locationDto({
+                altitude: 10000,
+                groundSpeed: 200,
+                heading: 180,
+              }),
+              {
+                ...locationDto({ altitude: 12000 }),
+                callsign: "ANA456",
+              },
+            ]),
+        })
+      );
+      (postAtcClearance as jest.Mock).mockClear();
+
+      function SwitchableMemo() {
+        const [cs, setCs] = React.useState<string | null>("JAL123");
+        const [, setTick] = React.useState(0);
+        return (
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign={cs} />
+            <InstructionMemo />
+            <button type="button" onClick={() => setTick((t) => t + 1)}>
+              same-callsign-rerender
+            </button>
+            <button type="button" onClick={() => setCs("ANA456")}>
+              switch-aircraft
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<SwitchableMemo />);
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+      });
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /same-callsign-rerender/i })
+      );
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/Enter a whole number/i)
+        ).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("12000");
+      });
+    });
+
+    it("T8b: without rejected draft, Refresh follows new current values", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "5000" },
+      });
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("5000");
+      await user.click(
+        screen.getByRole("button", { name: /Refresh inputs from current/i })
+      );
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+    });
+
+    it("Refresh inputs from current clears memo field errors", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "361" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Heading must be 0–360/i)).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /Refresh inputs from current/i })
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/Heading must be 0–360/i)
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
+    });
+
+    it("ArrowUp/ArrowDown step memo drafts and preserve invalid rejected drafts", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      const altitude = screen.getByLabelText("Altitude");
+      const speed = screen.getByLabelText("Speed");
+      const heading = screen.getByLabelText("Heading");
+
+      fireEvent.change(altitude, { target: { value: "" } });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("100");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+
+      fireEvent.change(speed, { target: { value: "0" } });
+      fireEvent.keyDown(speed, { key: "ArrowUp" });
+      expect(speed).toHaveDisplayValue("1");
+      fireEvent.keyDown(speed, { key: "ArrowDown" });
+      expect(speed).toHaveDisplayValue("0");
+
+      fireEvent.change(heading, { target: { value: "360" } });
+      fireEvent.keyDown(heading, { key: "ArrowUp" });
+      expect(heading).toHaveDisplayValue("360");
+      fireEvent.change(heading, { target: { value: "001" } });
+      fireEvent.keyDown(heading, { key: "ArrowDown" });
+      expect(heading).toHaveDisplayValue("0");
+
+      // Non-arrow keys must still type (kills always-step / key-guard mutants).
+      fireEvent.change(altitude, { target: { value: "" } });
+      await user.type(altitude, "5");
+      expect(altitude).toHaveDisplayValue("5");
+
+      fireEvent.change(altitude, { target: { value: "1e3" } });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("1e3");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
+
+    it("ArrowUp from off-step altitude snaps to lattice then RECORD sends snapped value", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      (postAtcClearance as jest.Mock).mockClear();
+
+      // Literal expected: 3050 ↑ → 3100 (not ±100 from 3050).
+      expect(3050 + 100).not.toBe(3100);
+      const altitude = screen.getByLabelText("Altitude");
+      fireEvent.change(altitude, { target: { value: "3050" } });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("3100");
+
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalledWith("JAL123", {
+          instructedAltitude: 3100,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+        });
+      });
+    });
+
+    it("R5: untouched blur commits nothing", async () => {
+      await renderMemoReady();
+      (postAtcClearance as jest.Mock).mockClear();
+      await blurUntouched(screen.getByLabelText("Altitude"));
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
   });
 });

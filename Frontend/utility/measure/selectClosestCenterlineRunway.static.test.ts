@@ -24,7 +24,14 @@ const ALLOWED_NAME_FILES = new Set([
   "Backend/README.md",
 ]);
 
-const SKIP_DIR = new Set(["node_modules", ".git", "build", ".next", ".gradle"]);
+const SKIP_DIR = new Set([
+  "node_modules",
+  ".git",
+  "build",
+  ".next",
+  ".gradle",
+  ".stryker-tmp",
+]);
 
 function walkFiles(dir: string, out: string[]): void {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
