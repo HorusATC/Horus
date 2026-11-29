@@ -98,6 +98,45 @@ class InitialClimbTest {
                 new InstructedVector(new Heading(90), new Altitude(7000), new GroundSpeed(200)));
         assertFalse(aircraft.isInitialClimbActive());
         assertNull(aircraft.getInitialClimbStartLatitude());
+        assertFalse(aircraft.isDeparturePhaseMsawInhibitActive());
+    }
+
+    @Test
+    void plainDepartDoesNotArmSidBeyondCorridorMsawInhibit() {
+        AircraftBase aircraft = createTestAircraft();
+        aircraft.beginInitialClimb(START_LAT, START_LON, START_ELEV, RUNWAY_HDG, DER_ELEV, null, 3000);
+        assertTrue(aircraft.isInitialClimbActive());
+        assertFalse(
+                aircraft.isDeparturePhaseMsawInhibitActive(),
+                "plain DEPART must not arm beyond-corridor SID MSAW suppress");
+    }
+
+    @Test
+    void sidVaHandbackAtVaAltitudeLeavesInitialClimbWithoutLevelOff() {
+        AircraftBase aircraft = createTestAircraft();
+        aircraft.beginInitialClimb(START_LAT, START_LON, START_ELEV, RUNWAY_HDG, DER_ELEV, null, 9000);
+        assertFalse(aircraft.isDeparturePhaseMsawInhibitActive());
+        aircraft.armSidHandbackAfterInitialClimb(
+                new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure
+                        .ProcedureVaConstraint(330.0, 700));
+        assertTrue(aircraft.isInitialClimbActive());
+        assertTrue(aircraft.isDeparturePhaseMsawInhibitActive());
+        assertEquals(9000, aircraft.getInstructedVector().instructedAltitude.toDouble(), 0.01);
+
+        aircraft.setAircraftPosition(new AircraftPosition(
+                new Latitude(START_LAT),
+                new Longitude(START_LON),
+                new Altitude(700)));
+        aircraft.calculateNextAircraftVector(1.0);
+
+        assertFalse(aircraft.isInitialClimbActive());
+        assertTrue(aircraft.isDeparturePhaseMsawInhibitActive());
+        assertEquals(NavigationMode.HEADING, aircraft.getNavigationMode());
+        assertEquals(
+                9000,
+                aircraft.getInstructedVector().instructedAltitude.toDouble(),
+                0.01,
+                "must keep climb clearance; must not level at VA 700");
     }
 
     @Test

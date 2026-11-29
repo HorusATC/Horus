@@ -27,12 +27,14 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.InitialPositionDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioAtisSeedDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioDepartDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
 
@@ -122,6 +124,11 @@ public class ScenarioController {
             return atisError;
         }
 
+        ResponseEntity<Map<String, Object>> departError = validateDepartSeeds(dto.aircraft());
+        if (departError != null) {
+            return departError;
+        }
+
         GlobalVariables.isSimulationRunning = false;
         aircraftRepository.clear();
         atisService.resetToDefaults();
@@ -141,6 +148,10 @@ public class ScenarioController {
             } else {
                 FlightPlan fp = flightPlanConverter.toDomain(ac.flightPlan());
                 aircraft.setFlightPlan(fp);
+            }
+            ResponseEntity<Map<String, Object>> appliedDepart = applyDepartSeed((AircraftBase) aircraft, ac, result);
+            if (appliedDepart != null) {
+                return appliedDepart;
             }
             scenarioService.spawnAircraft(aircraft);
             count++;
@@ -187,6 +198,84 @@ public class ScenarioController {
         for (ScenarioAtisSeedDto seed : seeds) {
             atisService.updateAtis(seed.icao(), seed.runwayInUse(), null);
         }
+    }
+
+    private ResponseEntity<Map<String, Object>> validateDepartSeeds(List<SpawnWithFlightPlanDto> aircraft) {
+        for (SpawnWithFlightPlanDto ac : aircraft) {
+            ScenarioDepartDto depart = ac.depart();
+            if (depart == null) {
+                continue;
+            }
+            var runway = runwayCatalog.findRunway(depart.airportIcao(), depart.runwayDesignator());
+            if (runway.isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "Runway not found: "
+                                        + depart.airportIcao()
+                                        + " "
+                                        + depart.runwayDesignator()));
+            }
+            var endpoints = runwayCatalog.resolveDepartureEndpoints(runway.get());
+            if (endpoints.isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "Runway not found: "
+                                        + depart.airportIcao()
+                                        + " "
+                                        + depart.runwayDesignator()));
+            }
+            double startAltitudeFt = InitialClimbGeometry.startAltitudeFt(endpoints.get().startElevationFt());
+            if (!InitialClimbGeometry.climbAltitudeValid(depart.climbAltitudeFt(), startAltitudeFt)) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "Departure climb altitude must be at least 500 ft above the start altitude"));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Applies optional scenario {@code depart} via the same catalog DEPART placement as
+     * {@code POST /api/aircraft/{callsign}/depart}, then arms SID VA handback when mapped.
+     */
+    private ResponseEntity<Map<String, Object>> applyDepartSeed(
+            AircraftBase aircraft,
+            SpawnWithFlightPlanDto ac,
+            ProcedureSpawnSupport.ResolveResult result) {
+        ScenarioDepartDto depart = ac.depart();
+        if (depart == null) {
+            return null;
+        }
+        var runway = runwayCatalog.findRunway(depart.airportIcao(), depart.runwayDesignator()).orElseThrow();
+        var dep = runwayCatalog.resolveDepartureEndpoints(runway).orElseThrow();
+        try {
+            aircraft.beginInitialClimb(
+                    dep.startLatitude(),
+                    dep.startLongitude(),
+                    dep.startElevationFt(),
+                    dep.runwayHeadingDeg(),
+                    dep.derElevationFt(),
+                    depart.initialHeadingDeg(),
+                    depart.climbAltitudeFt());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", ex.getMessage()));
+        }
+        if (result.kind() == ProcedureSpawnSupport.ResolveKind.OK
+                && result.mapped() != null
+                && result.mapped().vaConstraint() != null) {
+            aircraft.armSidHandbackAfterInitialClimb(result.mapped().vaConstraint());
+        }
+        return null;
     }
 
     private CommercialAircraft createAircraftFromSpawn(FlightPlanDto fpDto, InitialPositionDto pos) {

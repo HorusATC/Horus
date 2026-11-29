@@ -12,6 +12,20 @@ public final class InitialClimbGeometry {
     public static final double DEFAULT_DEPARTURE_GROUND_SPEED_KT = 180.0;
     public static final double MSAW_DEPARTURE_CORRIDOR_LENGTH_NM = 5.0;
     public static final double MSAW_DEPARTURE_CORRIDOR_HALF_WIDTH_NM = 1.0;
+    /**
+     * Beyond-corridor SID-phase MSAW suppress radius (NM from DEPART origin).
+     *
+     * <p>Derivation: climb from screen height (~53 ft at RJTT 34L) to the Kanto training
+     * area MSA (2500 ft) at commercial max climb 1640 ft/min takes
+     * {@code (2500 - 53) / 1640 ≈ 89 s}. At DEPART default 180 kt that is
+     * {@code 180 × 89 / 3600 ≈ 4.5 NM} along track. The instrumented VAMOS sample
+     * clears MSA about 3.5 NM from the 34L origin after the VA turn. Use 8 NM
+     * (~1.8× the straight-line climb distance) so the VA turn off the 5 NM
+     * corridor stays covered without over-suppressing plain DEPART traffic.
+     * Plain DEPART (no SID VA handback) does not use this radius — only the
+     * 5 NM × ±1 NM corridor while {@code initialClimb}.
+     */
+    public static final double MSAW_SID_DEPARTURE_PHASE_RADIUS_NM = 8.0;
     /** Headings within this band are treated as runway heading (no deferred turn). */
     public static final double HEADING_EQUALITY_EPSILON_DEG = 0.5;
 
