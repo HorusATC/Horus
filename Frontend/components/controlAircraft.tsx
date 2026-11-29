@@ -69,7 +69,10 @@ const ControlAircraft = () => {
       drafts[key],
       event.key === "ArrowUp" ? "up" : "down"
     );
-    if (nextDraft === null || nextDraft === drafts[key]) {
+    if (nextDraft === null) {
+      return;
+    }
+    if (nextDraft === drafts[key]) {
       return;
     }
     event.preventDefault();
