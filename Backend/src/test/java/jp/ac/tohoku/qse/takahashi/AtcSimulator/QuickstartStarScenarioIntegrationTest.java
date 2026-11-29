@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAltitudeTargetResolver;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
@@ -40,6 +44,8 @@ class QuickstartStarScenarioIntegrationTest {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final int CONFLICT_FREE_SIM_SECONDS = 600;
+    /** Long enough for the slowest sample STAR to pass every published altitude constraint. */
+    private static final int CONSTRAINT_PASS_SIM_SECONDS = 2400;
     private static final List<String> EXPECTED_PROCEDURE_IDS =
             List.of("OSHIMA1A", "AKSEL1K", "AROSA2C", "AKSEL2C", "GODIN2A");
 
@@ -132,7 +138,8 @@ class QuickstartStarScenarioIntegrationTest {
     }
 
     @Test
-    void defaultSampleStaysConflictAndMsawFreeForTenSimulatedMinutes() throws Exception {
+    void defaultSampleStaysConflictMsawAndUnableFreeAndMeetsConstraintsAtFirstFlyBy()
+            throws Exception {
         JsonNode root = readQuickstartSample();
         @SuppressWarnings("unchecked")
         Map<String, Object> body = OBJECT_MAPPER.convertValue(root, Map.class);
@@ -142,11 +149,45 @@ class QuickstartStarScenarioIntegrationTest {
         assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(aircraftRepository.findAll()).hasSize(5);
 
+        Map<String, Integer> lastWaypointIndex = new HashMap<>();
+        Map<String, Set<String>> expectedConstraintFixes = new HashMap<>();
+        Map<String, Set<String>> metConstraintFixes = new HashMap<>();
+        Map<String, Map<String, Double>> firstFlyByAltitudesFt = new HashMap<>();
+        for (Aircraft aircraft : aircraftRepository.findAll()) {
+            AircraftBase base = (AircraftBase) aircraft;
+            String callsign = base.getCallsign().toString();
+            lastWaypointIndex.put(callsign, base.getCurrentWaypointIndex());
+            Set<String> constrained = new HashSet<>();
+            for (FlightPlanWaypoint wp : base.getFlightPlan().getWaypoints()) {
+                if (wp.hasAltitudeConstraint()
+                        && wp.getAltitudeConstraint() != AltitudeConstraint.NONE
+                        && wp.getTargetAltitude() != null) {
+                    constrained.add(wp.getFixName());
+                }
+            }
+            expectedConstraintFixes.put(callsign, constrained);
+            metConstraintFixes.put(callsign, new HashSet<>());
+            firstFlyByAltitudesFt.put(callsign, new HashMap<>());
+            assertThat(base.getUnreachableAltitudeConstraintFixes())
+                    .as("%s must seed with empty unreachableAltitudeConstraints", callsign)
+                    .isEmpty();
+        }
+
         GlobalVariables.isSimulationRunning = true;
         double dt = SimulationTiming.SIM_DELTA_SECONDS;
-        for (int second = 0; second <= CONFLICT_FREE_SIM_SECONDS; second++) {
-            assertConflictAndMsawClean(second);
-            if (second == CONFLICT_FREE_SIM_SECONDS) {
+        for (int second = 0; second <= CONSTRAINT_PASS_SIM_SECONDS; second++) {
+            if (second <= CONFLICT_FREE_SIM_SECONDS) {
+                assertConflictAndMsawClean(second);
+            }
+            assertUnableAltClean(second);
+            recordFirstFlyByConstraintPasses(
+                    lastWaypointIndex, metConstraintFixes, firstFlyByAltitudesFt, second);
+
+            if (allConstraintsMet(expectedConstraintFixes, metConstraintFixes)
+                    && second >= CONFLICT_FREE_SIM_SECONDS) {
+                break;
+            }
+            if (second == CONSTRAINT_PASS_SIM_SECONDS) {
                 break;
             }
             for (Aircraft aircraft : aircraftRepository.findAll()) {
@@ -154,6 +195,15 @@ class QuickstartStarScenarioIntegrationTest {
                 base.calculateNextAircraftVector(dt);
                 base.calculateNextAircraftPosition(dt);
             }
+        }
+
+        for (Map.Entry<String, Set<String>> entry : expectedConstraintFixes.entrySet()) {
+            assertThat(metConstraintFixes.get(entry.getKey()))
+                    .as(
+                            "%s must meet every published altitude constraint at first fly-by; altitudes=%s",
+                            entry.getKey(),
+                            firstFlyByAltitudesFt.get(entry.getKey()))
+                    .containsExactlyInAnyOrderElementsOf(entry.getValue());
         }
     }
 
@@ -226,6 +276,67 @@ class QuickstartStarScenarioIntegrationTest {
                     .as("MSAW must stay clean for %s at t=%ds", aircraft.getCallsign(), simSecond)
                     .isNull();
         }
+    }
+
+    private void assertUnableAltClean(int simSecond) {
+        for (Aircraft aircraft : aircraftRepository.findAll()) {
+            AircraftBase base = (AircraftBase) aircraft;
+            assertThat(base.getUnreachableAltitudeConstraintFixes())
+                    .as(
+                            "%s unreachableAltitudeConstraints must stay empty at t=%ds",
+                            base.getCallsign(),
+                            simSecond)
+                    .isEmpty();
+        }
+    }
+
+    private void recordFirstFlyByConstraintPasses(
+            Map<String, Integer> lastWaypointIndex,
+            Map<String, Set<String>> metConstraintFixes,
+            Map<String, Map<String, Double>> firstFlyByAltitudesFt,
+            int simSecond) {
+        for (Aircraft aircraft : aircraftRepository.findAll()) {
+            AircraftBase base = (AircraftBase) aircraft;
+            String callsign = base.getCallsign().toString();
+            int previous = lastWaypointIndex.getOrDefault(callsign, 0);
+            int current = base.getCurrentWaypointIndex();
+            if (current <= previous) {
+                continue;
+            }
+            List<FlightPlanWaypoint> waypoints = base.getFlightPlan().getWaypoints();
+            double altitudeFt = base.getAircraftPosition().altitude.toDouble();
+            for (int i = previous; i < current && i < waypoints.size(); i++) {
+                FlightPlanWaypoint wp = waypoints.get(i);
+                if (!wp.hasAltitudeConstraint()
+                        || wp.getAltitudeConstraint() == AltitudeConstraint.NONE
+                        || wp.getTargetAltitude() == null) {
+                    continue;
+                }
+                assertThat(WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt))
+                        .as(
+                                "%s must meet %s %s %.0f at first fly-by (t=%ds alt=%.1f)",
+                                callsign,
+                                wp.getFixName(),
+                                wp.getAltitudeConstraint(),
+                                wp.getTargetAltitude().toDouble(),
+                                simSecond,
+                                altitudeFt)
+                        .isTrue();
+                metConstraintFixes.get(callsign).add(wp.getFixName());
+                firstFlyByAltitudesFt.get(callsign).put(wp.getFixName(), altitudeFt);
+            }
+            lastWaypointIndex.put(callsign, current);
+        }
+    }
+
+    private static boolean allConstraintsMet(
+            Map<String, Set<String>> expected, Map<String, Set<String>> met) {
+        for (Map.Entry<String, Set<String>> entry : expected.entrySet()) {
+            if (!met.getOrDefault(entry.getKey(), Set.of()).containsAll(entry.getValue())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private JsonNode readQuickstartSample() throws Exception {
