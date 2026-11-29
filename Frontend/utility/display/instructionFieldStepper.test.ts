@@ -1,7 +1,4 @@
-import {
-  nextInstructionDraftFromArrowKey,
-  stepInstructionFieldDraft,
-} from "./instructionFieldStepper";
+import { stepInstructionFieldDraft } from "./instructionFieldStepper";
 
 describe("stepInstructionFieldDraft", () => {
   it("steps altitude by 100 on-step and clamps at 0", () => {
@@ -58,25 +55,5 @@ describe("stepInstructionFieldDraft", () => {
     expect(stepInstructionFieldDraft("groundSpeed", " 250 ", "up")).toBe("251");
     expect(stepInstructionFieldDraft("altitude", "   ", "down")).toBe("0");
     expect(stepInstructionFieldDraft("altitude", " 3050 ", "up")).toBe("3100");
-  });
-});
-
-describe("nextInstructionDraftFromArrowKey", () => {
-  it("returns null for non-arrow keys so typing is not intercepted", () => {
-    expect(
-      nextInstructionDraftFromArrowKey("altitude", "3000", "5")
-    ).toBeNull();
-    expect(
-      nextInstructionDraftFromArrowKey("altitude", "3000", "ArrowLeft")
-    ).toBeNull();
-  });
-
-  it("returns the stepped draft for ArrowUp/ArrowDown", () => {
-    expect(
-      nextInstructionDraftFromArrowKey("altitude", "3000", "ArrowUp")
-    ).toBe("3100");
-    expect(
-      nextInstructionDraftFromArrowKey("altitude", "3050", "ArrowDown")
-    ).toBe("3000");
   });
 });

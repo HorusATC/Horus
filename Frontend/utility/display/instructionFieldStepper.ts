@@ -13,7 +13,8 @@ type StepRule = {
   /**
    * When true, ArrowUp/ArrowDown from an off-step integer snaps to the next
    * lattice value in that direction (HTML number input step/min behaviour).
-   * On-step values still move by ±step.
+   * On-step values still move by ±step. Only altitude enables this; altitude
+   * has no max, so the snap path does not re-apply max clamping.
    */
   snapToStep?: boolean;
 };
@@ -54,10 +55,7 @@ function stepValue(
       direction === "up"
         ? Math.ceil(value / rule.step) * rule.step
         : Math.floor(value / rule.step) * rule.step;
-    const lowerBounded = Math.max(rule.min, snapped);
-    return rule.max === undefined
-      ? lowerBounded
-      : Math.min(rule.max, lowerBounded);
+    return Math.max(rule.min, snapped);
   }
 
   const lowerBoundedValue = Math.max(rule.min, value + delta);
@@ -83,24 +81,4 @@ export function stepInstructionFieldDraft(
   }
 
   return String(stepValue(parsed.value, rule, direction));
-}
-
-/** Shared ArrowUp/ArrowDown draft update; returns null for other keys or no-ops. */
-export function nextInstructionDraftFromArrowKey(
-  field: InstructionFieldKey,
-  currentDraft: string,
-  key: string
-): string | null {
-  if (key !== "ArrowUp" && key !== "ArrowDown") {
-    return null;
-  }
-  const next = stepInstructionFieldDraft(
-    field,
-    currentDraft,
-    key === "ArrowUp" ? "up" : "down"
-  );
-  if (next === null || next === currentDraft) {
-    return null;
-  }
-  return next;
 }
