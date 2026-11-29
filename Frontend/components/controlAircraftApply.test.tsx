@@ -10,6 +10,7 @@ import {
   useSelectedAircraft,
 } from "@/context/selectedAircraftContext";
 import * as controlAircraftApi from "@/utility/api/controlAircraft";
+import { blurUntouched, expectNothingCommitted } from "@/test-utils/commit";
 
 jest.mock("@/utility/api/controlAircraft");
 
@@ -225,6 +226,7 @@ describe("pilot altitude 100 ft step", () => {
   ] as const)(
     "%s keeps an untouched fractional altitude without sending",
     async (_, Component, buttonMatcher) => {
+      // Spec instruction-input-integers: fractional strings fail format first.
       const user = userEvent.setup();
 
       render(
@@ -247,9 +249,7 @@ describe("pilot altitude 100 ft step", () => {
       await user.click(screen.getByRole("button", { name: buttonMatcher }));
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/Altitude must be a multiple of 100 ft/i)
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       });
       expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalled();
       expect(screen.getByLabelText("Altitude")).toHaveValue(31000.4);
@@ -404,4 +404,359 @@ describe("pilot altitude 100 ft step", () => {
       });
     }
   );
+});
+
+describe("pilot instruction integer input (T3–T8)", () => {
+  beforeEach(() => {
+    jest.spyOn(controlAircraftApi, "controlAircraft").mockResolvedValue(true);
+    (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+  });
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T3: %s does not send speed 1e3 as 1 or 1000, nor 250.5 as 250",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      expect("1e3").not.toBe("1");
+      expect("1e3").not.toBe("1000");
+      expect(parseInt("1e3", 10)).toBe(1);
+      expect(Number("1e3")).toBe(1000);
+      expect(250.5).not.toBe(250);
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 200,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/^Speed/)).toHaveValue(200);
+      });
+
+      fireEvent.change(screen.getByLabelText(/^Speed/), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("1e3");
+
+      fireEvent.change(screen.getByLabelText(/^Speed/), {
+        target: { value: "250.5" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ groundSpeed: 250 }),
+        expect.anything()
+      );
+      expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ groundSpeed: 250 })
+      );
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T4: %s rejects heading 361 without clamping to 360",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      expect(361).not.toBe(360);
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Heading")).toHaveValue(90);
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "361" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Heading must be 0–360/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T5: %s sends legal integers including 090 → 90",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 0,
+              groundSpeed: 0,
+              heading: 0,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toBeInTheDocument();
+      });
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Speed/), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "090" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+
+      await waitFor(() => {
+        expect(controlAircraftApi.controlAircraft).toHaveBeenCalled();
+      });
+      const lastCall = jest
+        .mocked(controlAircraftApi.controlAircraft)
+        .mock.calls.at(-1);
+      expect(lastCall?.[1]).toEqual({
+        altitude: 3000,
+        groundSpeed: 250,
+        heading: 90,
+      });
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T7: %s keeps altitude error when another field is edited",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+      });
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      fireEvent.change(screen.getByLabelText(/^Speed/), {
+        target: { value: "260" },
+      });
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T8: %s keeps rejected draft when same callsign gets new instructedVector",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+
+      function Harness() {
+        const [callsign, setCallsign] = React.useState("JAL123");
+        const [instructedVector, setInstructedVector] = React.useState({
+          altitude: 3000,
+          groundSpeed: 250,
+          heading: 90,
+        });
+        return (
+          <SelectedAircraftProvider>
+            <StateSetter
+              callsign={callsign}
+              instructedVector={instructedVector}
+            />
+            <Component />
+            <button
+              type="button"
+              onClick={() =>
+                setInstructedVector({
+                  altitude: 35000,
+                  groundSpeed: 300,
+                  heading: 180,
+                })
+              }
+            >
+              same-callsign-new-vector
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCallsign("ANA456");
+                setInstructedVector({
+                  altitude: 20000,
+                  groundSpeed: 220,
+                  heading: 45,
+                });
+              }}
+            >
+              switch-aircraft
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<Harness />);
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+      });
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "1e3" },
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /same-callsign-new-vector/i })
+      );
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/Enter a whole number/i)
+        ).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(20000);
+      });
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo],
+    ["ControlAircraft", ControlAircraft],
+  ] as const)(
+    "T8b: %s without rejected draft follows new instructedVector",
+    async (_, Component) => {
+      const user = userEvent.setup();
+
+      function Harness() {
+        const [instructedVector, setInstructedVector] = React.useState({
+          altitude: 3000,
+          groundSpeed: 250,
+          heading: 90,
+        });
+        return (
+          <SelectedAircraftProvider>
+            <StateSetter
+              callsign="JAL123"
+              instructedVector={instructedVector}
+            />
+            <Component />
+            <button
+              type="button"
+              onClick={() =>
+                setInstructedVector({
+                  altitude: 35000,
+                  groundSpeed: 300,
+                  heading: 180,
+                })
+              }
+            >
+              update-vector
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<Harness />);
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+      });
+      await user.click(screen.getByRole("button", { name: /update-vector/i }));
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(35000);
+      });
+      expect(screen.getByLabelText(/^Speed/)).toHaveValue(300);
+      expect(screen.getByLabelText("Heading")).toHaveValue(180);
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo],
+    ["ControlAircraft", ControlAircraft],
+  ] as const)("R5: %s untouched blur commits nothing", async (_, Component) => {
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 3000,
+            groundSpeed: 250,
+            heading: 90,
+          }}
+        />
+        <Component />
+      </SelectedAircraftProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+    });
+    (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+    await blurUntouched(screen.getByLabelText("Altitude"));
+    expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { postAtcClearance } from "@/utility/api/atcClearance";
 import type { AircraftLocationDto } from "@/utility/api/location";
@@ -8,11 +8,14 @@ import {
   formatDisplayWholeNumber,
   toDisplayWholeNumber,
 } from "@/utility/display/formatWholeNumber";
+import { ATC_ALTITUDE_STEP_FT } from "@/utility/display/atcAltitudeStep";
 import {
-  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  ATC_ALTITUDE_STEP_FT,
-  isAtcAltitudeMultipleOf100,
-} from "@/utility/display/atcAltitudeStep";
+  draftsFromInstructedVector,
+  parseInstructionFieldDrafts,
+  type InstructionFieldDrafts,
+  type InstructionFieldErrors,
+  type InstructionFieldKey,
+} from "@/utility/display/instructionIntegerInput";
 
 interface MemoEntry {
   altitude: number;
@@ -49,15 +52,26 @@ async function fetchSelectedAircraftLocation(
   }
 }
 
+const EMPTY_DRAFTS: InstructionFieldDrafts = {
+  altitude: "",
+  groundSpeed: "",
+  heading: "",
+};
+
 const InstructionMemo = () => {
   const { callsign } = useSelectedAircraft();
-  const [altitude, setAltitude] = useState(0);
-  const [groundSpeed, setGroundSpeed] = useState(0);
-  const [heading, setHeading] = useState(0);
+  const [drafts, setDrafts] = useState<InstructionFieldDrafts>(EMPTY_DRAFTS);
+  const [fieldErrors, setFieldErrors] = useState<InstructionFieldErrors>({});
   const [memo, setMemo] = useState<MemoEntry | null>(null);
   const [currentState, setCurrentState] = useState<MemoEntry | null>(null);
   const [recording, setRecording] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
+  // After a rejected RECORD, keep drafts across same-callsign location refresh.
+  const rejectedDraftRef = useRef(false);
+
+  const applyEntryToDrafts = useCallback((entry: MemoEntry) => {
+    setDrafts(draftsFromInstructedVector(entry));
+  }, []);
 
   const refreshCurrentDisplay = useCallback(async () => {
     if (!callsign || callsign.length < 2) {
@@ -73,11 +87,11 @@ const InstructionMemo = () => {
   }, [callsign]);
 
   useEffect(() => {
+    setFieldErrors({});
     setRecordError(null);
+    rejectedDraftRef.current = false;
     if (!callsign || callsign.length < 2) {
-      setAltitude(0);
-      setGroundSpeed(0);
-      setHeading(0);
+      setDrafts(EMPTY_DRAFTS);
       setCurrentState(null);
       return;
     }
@@ -87,14 +101,14 @@ const InstructionMemo = () => {
       if (cancelled || !loc) return;
       const entry = memoEntryFromLocation(loc);
       setCurrentState(entry);
-      setAltitude(entry.altitude);
-      setGroundSpeed(entry.groundSpeed);
-      setHeading(entry.heading);
+      if (!rejectedDraftRef.current) {
+        applyEntryToDrafts(entry);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [callsign]);
+  }, [callsign, applyEntryToDrafts]);
 
   useEffect(() => {
     if (!callsign || callsign.length < 2) return;
@@ -106,35 +120,58 @@ const InstructionMemo = () => {
 
   const handleFillFromCurrent = () => {
     if (currentState) {
-      setAltitude(currentState.altitude);
-      setGroundSpeed(currentState.groundSpeed);
-      setHeading(currentState.heading);
+      applyEntryToDrafts(currentState);
+      setFieldErrors({});
+      setRecordError(null);
+      rejectedDraftRef.current = false;
     }
+  };
+
+  const handleDraftChange = (key: InstructionFieldKey, raw: string) => {
+    setRecordError(null);
+    setFieldErrors((prev) => {
+      if (prev[key] === undefined) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      if (Object.keys(next).length === 0) {
+        rejectedDraftRef.current = false;
+      }
+      return next;
+    });
+    setDrafts((prev) => ({ ...prev, [key]: raw }));
   };
 
   const handleRecord = async () => {
     if (!callsign || callsign.length < 2) return;
     setRecordError(null);
-    if (!isAtcAltitudeMultipleOf100(altitude)) {
-      setRecordError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+    const parsed = parseInstructionFieldDrafts(drafts);
+    if (!parsed.ok) {
+      setFieldErrors(parsed.errors);
+      rejectedDraftRef.current = true;
       return;
     }
+    setFieldErrors({});
     setRecording(true);
     try {
+      const { altitude, groundSpeed, heading } = parsed.value;
       const ok = await postAtcClearance(callsign, {
-        instructedAltitude: Math.round(altitude),
-        instructedGroundSpeed: Math.round(groundSpeed),
-        instructedHeading: Math.min(360, Math.max(0, Math.round(heading))),
+        instructedAltitude: altitude,
+        instructedGroundSpeed: groundSpeed,
+        instructedHeading: heading,
       });
       if (!ok) {
         setRecordError("Failed to save clearance to server.");
         return;
       }
+      rejectedDraftRef.current = false;
       setMemo({
         altitude: toDisplayWholeNumber(altitude),
         groundSpeed: toDisplayWholeNumber(groundSpeed),
         heading: toDisplayWholeNumber(heading),
       });
+      setDrafts(draftsFromInstructedVector(parsed.value));
     } finally {
       setRecording(false);
     }
@@ -145,22 +182,16 @@ const InstructionMemo = () => {
       key: "altitude" as const,
       label: "Altitude",
       unit: "ft",
-      value: altitude,
-      setter: setAltitude,
     },
     {
       key: "groundSpeed" as const,
       label: "Speed",
       unit: "kts",
-      value: groundSpeed,
-      setter: setGroundSpeed,
     },
     {
       key: "heading" as const,
       label: "Heading",
       unit: "°",
-      value: heading,
-      setter: setHeading,
     },
   ] as const;
 
@@ -187,7 +218,8 @@ const InstructionMemo = () => {
         radar clients). Same JSON shape as pilot control; semantics are
         controller clearance memo only. Leave a field at 0 to skip recording
         that axis (radar memo only shows differences for recorded axes; use 360°
-        for north).
+        for north). Whole decimal integers only — decimals and exponents (e.g.
+        1e3) are rejected.
       </p>
 
       {currentState && (
@@ -209,7 +241,7 @@ const InstructionMemo = () => {
       )}
 
       <div className="space-y-4">
-        {fields.map(({ key, label, unit, value, setter }) => (
+        {fields.map(({ key, label, unit }) => (
           <div key={key} className="group relative">
             <label
               htmlFor={`memo-${key}`}
@@ -221,15 +253,11 @@ const InstructionMemo = () => {
               type="number"
               id={`memo-${key}`}
               placeholder="0"
-              value={value || ""}
-              step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
+              value={drafts[key]}
+              step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : 1}
               min={key === "altitude" ? 0 : undefined}
               onChange={(e) => {
-                if (key === "altitude") {
-                  setRecordError(null);
-                }
-                const parsed = Number(e.target.value);
-                setter(Number.isFinite(parsed) ? parsed : 0);
+                handleDraftChange(key, e.target.value);
               }}
               className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                          text-atc-text text-sm font-mono placeholder-atc-text-muted
@@ -239,6 +267,11 @@ const InstructionMemo = () => {
             <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-atc-text-muted font-mono">
               {unit}
             </span>
+            {fieldErrors[key] && (
+              <p className="mt-1 text-xs text-red-400 font-mono" role="alert">
+                {fieldErrors[key]}
+              </p>
+            )}
           </div>
         ))}
 
