@@ -248,11 +248,19 @@ class DrawAircraft {
     aircraft: Aircraft,
     runways: readonly RunwayApproachGeometry[]
   ): string | null {
+    // DEPART / initial-climb traffic is not on final; hide approach threshold readout.
+    if (aircraft.initialClimb) {
+      return null;
+    }
     if (runways.length === 0) {
       return null;
     }
     const result = findThresholdDistance(aircraft.geoPosition, runways);
     if (result == null) {
+      return null;
+    }
+    // Past the threshold on the departure side (negative along-track).
+    if (result.alongTrackNm < 0) {
       return null;
     }
     const timeSec = timeToDistanceSeconds(

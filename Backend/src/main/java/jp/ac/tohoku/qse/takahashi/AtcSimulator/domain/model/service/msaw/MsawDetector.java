@@ -52,10 +52,9 @@ public class MsawDetector {
             return null;
         }
 
-        // Departure-phase inhibit (real MSAW departure inhibit framing): only aircraft armed by
-        // beginInitialClimb, near the departure origin, while below the training area MSA.
-        // Arrivals and other low aircraft never arm this flag.
-        if (aircraft instanceof AircraftBase base && isDeparturePhaseMsawSuppressed(base, position)) {
+        // SID-phase beyond-corridor suppress: DEPART+SID with pending/completed VA handback only.
+        // Plain DEPART stays on the 5 NM × ±1 NM corridor rule above. Arrivals never arm.
+        if (aircraft instanceof AircraftBase base && isSidDepartureMsawSuppressed(base, position)) {
             return null;
         }
 
@@ -114,13 +113,14 @@ public class MsawDetector {
                 bearing);
     }
 
-    private boolean isDeparturePhaseMsawSuppressed(AircraftBase base, AircraftPosition position) {
+    private boolean isSidDepartureMsawSuppressed(AircraftBase base, AircraftPosition position) {
         if (!base.isDeparturePhaseMsawInhibitActive()) {
             return false;
         }
         Double originLat = base.getDepartureMsawInhibitOriginLatitude();
         Double originLon = base.getDepartureMsawInhibitOriginLongitude();
         if (originLat == null || originLon == null) {
+            base.endSidDepartureMsawInhibit();
             return false;
         }
         AircraftPosition origin = new AircraftPosition(
@@ -128,16 +128,24 @@ public class MsawDetector {
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude(originLon),
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(0.0));
         double distanceNm = GeodeticUtils.calculateHorizontalDistance(position, origin);
-        if (distanceNm > InitialClimbGeometry.MSAW_DEPARTURE_PHASE_RADIUS_NM) {
+        if (distanceNm > InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM) {
+            // Left the SID-phase radius: end permanently.
+            base.endSidDepartureMsawInhibit();
             return false;
         }
         Double highestMinimum = findHighestMinimumAltitude(position);
         if (highestMinimum == null) {
             return false;
         }
+        double instructedAlt = base.getInstructedVector().instructedAltitude.toDouble();
+        // Cleared to / descending toward an altitude below area MSA → end permanently.
+        if (instructedAlt < highestMinimum - ALTITUDE_FLOOR_EPSILON_FT) {
+            base.endSidDepartureMsawInhibit();
+            return false;
+        }
         if (!isBelowMinimum(position.altitude.toDouble(), highestMinimum)) {
-            // Climbed through the area MSA: end departure inhibit (do not re-arm on later descent).
-            base.clearDeparturePhaseMsawInhibit();
+            // Climbed through the area MSA: end permanently (never re-arm on later descent).
+            base.endSidDepartureMsawInhibit();
             return false;
         }
         return true;

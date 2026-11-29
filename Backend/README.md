@@ -252,8 +252,8 @@ npm run dev
 - 機体を物理進入端へ**訓練用に移動**して空中開始する（連続タクシーではない）。高度は当該端標高 + 35 ft。
 - 既定針路はカタログ真方位。横風では機首は滑走路方位のままトラックが偏流してよい（WCA なし）。
 - IAS 指示があれば維持。無ければ指示 GS 180 kt。
-- `initialClimb` 中かつ出発端から滑走路方位に沿って 5 NM・左右 1.0 NM の廊内では MSAW を抑制する。
-- シナリオ読込の任意 `depart` シードは、手続き割当のあと既存 `DEPART` 相当を適用し、VA 高度で SID へ自動移行する（`POST /depart` 契約は変えない）。出発フェーズ中（空港近傍かつエリア MSA 未満）も MSAW を抑制する（到着機には武装しない。実運用の MSAW 出発 inhibit に相当）。
+- `initialClimb` 中かつ出発端から滑走路方位に沿って 5 NM・左右 1.0 NM の廊内では MSAW を抑制する（plain DEPART はこの廊のみ）。
+- シナリオ読込の任意 `depart` シードは、手続き割当のあと既存 `DEPART` 相当を適用し、VA 高度で SID へ自動移行する（`POST /depart` 契約は変えない）。**DEPART+SID（VA 手戻し）** のときだけ、始端から 8 NM 以内かつエリア MSA 未満で廊外も抑制する（上昇距離の導出は `InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM`。MSA 到達・半径外・SID 離脱・MSA 未満クリアで恒久解除。到着機には武装しない）。
 - 拒否されたタワー移管は `DEPART` 状態（延期針路・滑走路方位・MSAW 抑制の根拠）を消さない。[spec/20261123-nav-mode-validate](../spec/20261123-nav-mode-validate/spec.md)。
 
 **航法モード（横方向）** — [spec/20261123-nav-mode-validate](../spec/20261123-nav-mode-validate/spec.md):
@@ -442,8 +442,8 @@ RESTful APIを提供しており、詳細なAPI仕様は`UranosAPI.yml`ファイ
 - 検出はドメインサービス `MsawDetector` が行い、位置 API の `msawAlert` に載せる（専用エンドポイントなし）。
 - 区域最低高度はクラスパス `fix/msa-areas.json`（訓練用の簡略ポリゴン）。**AIP Japan の公式 MVA / MSA / 障害物データではない。**
 - 現在高度、またはカタログ定数の先読み秒数（45 s）後の予測高度が区域最低高度未満なら `MSA`。進入廊内（進入端から外側最大 10 NM=`approachCorridorExtensionNm`・左右 1.0 NM）では簡略フロア未満で `LOW`。重なる進入廊では Frontend の進入端距離と同じ最寄り中心線規則（`selectClosestCenterlineRunway`: `|xtk|` 最小、同値なら沿トラック短い方）で末端を選び、その沿トラックでフロアを計算する。進入端から 1.0 NM 未満は抑制。
-- `initialClimb` が真で、出発物理進入端から滑走路方位に沿って **5 NM 以内・左右 1.0 NM 以内**にいるあいだも抑制（廊の外またはフラグ解除後は通常どおり）。
-- `DEPART` で武装した出発フェーズ抑制: 出発原点から **25 NM** 以内かつ当該位置のエリア MSA 未満のあいだ抑制（VA 旋回で廊を外れても SID 中は抑止。エリア MSA 到達で解除。到着機には武装しない）。
+- `initialClimb` が真で、出発物理進入端から滑走路方位に沿って **5 NM 以内・左右 1.0 NM 以内**にいるあいだも抑制（廊の外またはフラグ解除後は通常どおり）。plain DEPART はこれのみ。
+- **DEPART+SID（VA 手戻しあり）** のみ: 始端から **8 NM** 以内かつエリア MSA 未満なら廊外も抑制（`(2500−53)/1640×180/3600≈4.5 NM` に VA 旋回余白）。MSA 到達・半径外・SID 離脱・MSA 未満への指示で恒久解除（再武装なし）。到着機には武装しない。
 - 詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md)、[spec/20261122-initial-climb/spec.md](../spec/20261122-initial-climb/spec.md)、[spec/20261129-vamos-runway-depart/spec.md](../spec/20261129-vamos-runway-depart/spec.md)。
 
 3. **シミュレーション・シナリオ**

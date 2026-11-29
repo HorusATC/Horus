@@ -120,12 +120,14 @@ public abstract class AircraftBase implements Aircraft {
      */
     private ProcedureVaConstraint pendingSidVaAfterInitialClimb;
     /**
-     * Armed by {@link #beginInitialClimb}: MSAW departure-phase inhibit near the origin while
-     * below the area MSA (real MSAW departure inhibit framing). Not set for arrivals.
+     * Beyond-corridor MSAW suppress for DEPART+SID only (pending or completed VA handback).
+     * Plain DEPART never arms this — corridor-only rules apply. Ends permanently (never
+     * re-arms on later descent) at area MSA, radius exit, SID vector-off, or clearance
+     * below area MSA. Not set for arrivals.
      */
-    private boolean departurePhaseMsawInhibit;
-    private Double departureMsawInhibitOriginLat;
-    private Double departureMsawInhibitOriginLon;
+    private boolean sidDepartureMsawInhibit;
+    private Double sidDepartureMsawInhibitOriginLat;
+    private Double sidDepartureMsawInhibitOriginLon;
 
     public static final double MAX_TOWER_HANDOFF_DISTANCE_NM = 10.0;
     public static final double TOWER_HANDOFF_REMOVAL_NM = 0.5;
@@ -1008,22 +1010,37 @@ public abstract class AircraftBase implements Aircraft {
         return lateral.projectedInitialClimb();
     }
 
+    /**
+     * True while DEPART+SID beyond-corridor MSAW suppress is armed (pending or completed VA
+     * handback). Plain DEPART never sets this.
+     */
     public boolean isDeparturePhaseMsawInhibitActive() {
-        return departurePhaseMsawInhibit;
+        return sidDepartureMsawInhibit;
     }
 
     public Double getDepartureMsawInhibitOriginLatitude() {
-        return departureMsawInhibitOriginLat;
+        return sidDepartureMsawInhibitOriginLat;
     }
 
     public Double getDepartureMsawInhibitOriginLongitude() {
-        return departureMsawInhibitOriginLon;
+        return sidDepartureMsawInhibitOriginLon;
+    }
+
+    /** Permanently ends SID-phase beyond-corridor MSAW suppress (never re-arms on descent). */
+    public void endSidDepartureMsawInhibit() {
+        this.sidDepartureMsawInhibit = false;
+        this.sidDepartureMsawInhibitOriginLat = null;
+        this.sidDepartureMsawInhibitOriginLon = null;
     }
 
     public void clearDeparturePhaseMsawInhibit() {
-        this.departurePhaseMsawInhibit = false;
-        this.departureMsawInhibitOriginLat = null;
-        this.departureMsawInhibitOriginLon = null;
+        endSidDepartureMsawInhibit();
+    }
+
+    private void armSidDepartureMsawInhibit(double originLat, double originLon) {
+        this.sidDepartureMsawInhibit = true;
+        this.sidDepartureMsawInhibitOriginLat = originLat;
+        this.sidDepartureMsawInhibitOriginLon = originLon;
     }
 
     public Double getInitialClimbStartLatitude() {
@@ -1084,7 +1101,7 @@ public abstract class AircraftBase implements Aircraft {
         Double approachCourseFromCurrent = lateral.approachCourseHeadingOrNull();
         this.lateral = new LateralNavigation.TowerHandoff(threshold, approachCourseFromCurrent);
         this.pendingSidVaAfterInitialClimb = null;
-        clearDeparturePhaseMsawInhibit();
+        endSidDepartureMsawInhibit();
     }
 
     /**
@@ -1279,21 +1296,33 @@ public abstract class AircraftBase implements Aircraft {
         this.lateral = new LateralNavigation.InitialClimb(
                 startLatitude, startLongitude, runwayHeading, deferred, derElevationFt);
         this.pendingSidVaAfterInitialClimb = sidVa;
-        this.departurePhaseMsawInhibit = true;
-        this.departureMsawInhibitOriginLat = startLatitude;
-        this.departureMsawInhibitOriginLon = startLongitude;
+        // Beyond-corridor MSAW suppress only when a SID VA will be handed back.
+        // Plain DEPART keeps corridor-only suppression via isInitialClimbActive().
+        if (sidVa != null) {
+            armSidDepartureMsawInhibit(startLatitude, startLongitude);
+        } else {
+            endSidDepartureMsawInhibit();
+        }
         reseedUnreachableAfterDepart(sidVa);
     }
 
     /**
      * Arms SID VA handback after DEPART when assign skipped VA because the placeholder
-     * spawn altitude was already above the published AT_OR_ABOVE.
+     * spawn altitude was already above the published AT_OR_ABOVE. Also arms beyond-corridor
+     * SID-phase MSAW suppress from the DEPART origin (or current position).
      */
     public void armSidHandbackAfterInitialClimb(ProcedureVaConstraint va) {
         if (va == null) {
             return;
         }
         this.pendingSidVaAfterInitialClimb = va;
+        Double originLat = getInitialClimbStartLatitude();
+        Double originLon = getInitialClimbStartLongitude();
+        if (originLat == null || originLon == null) {
+            originLat = aircraftPosition.latitude.toDouble();
+            originLon = aircraftPosition.longitude.toDouble();
+        }
+        armSidDepartureMsawInhibit(originLat, originLon);
         reseedUnreachableAfterDepart(va);
     }
 
@@ -1350,7 +1379,7 @@ public abstract class AircraftBase implements Aircraft {
         }
         this.pendingSidVaAfterInitialClimb = null;
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
-        // Keep departurePhaseMsawInhibit through the SID until area MSA.
+        // Keep sidDepartureMsawInhibit until a permanent end condition (MSA / radius / vector-off).
         if (flightPlan != null) {
             this.lateral = new LateralNavigation.FlightPlanNav();
         } else {
@@ -1366,6 +1395,8 @@ public abstract class AircraftBase implements Aircraft {
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
         clearHoldingState();
         this.lateral = LateralNavigation.DirectToNav.joinFinal(approachCourseHeading);
+        this.pendingSidVaAfterInitialClimb = null;
+        endSidDepartureMsawInhibit();
     }
 
     public InstructedVector getAtcClearance() {
@@ -1474,6 +1505,8 @@ public abstract class AircraftBase implements Aircraft {
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
         clearHoldingState();
         this.lateral = LateralNavigation.DirectToNav.plain();
+        this.pendingSidVaAfterInitialClimb = null;
+        endSidDepartureMsawInhibit();
     }
 
     public void setHoldAtFix(FixPosition fix, HoldInstruction instruction) {
@@ -1516,6 +1549,8 @@ public abstract class AircraftBase implements Aircraft {
         this.resumeFlightPlanAfterDirectTo = false;
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
         this.lateral = new LateralNavigation.HoldingNav();
+        this.pendingSidVaAfterInitialClimb = null;
+        endSidDepartureMsawInhibit();
     }
 
     /** Exposed for geometry / turn-direction unit tests. */
@@ -1706,16 +1741,18 @@ public abstract class AircraftBase implements Aircraft {
 
     public void setNavigationMode(NavigationMode mode) {
         requireApproachControl();
-        boolean leavingInitialClimb = lateral instanceof LateralNavigation.InitialClimb;
         this.lateral = switch (mode) {
             case HEADING -> new LateralNavigation.PlainHeading();
             case FLIGHT_PLAN -> new LateralNavigation.FlightPlanNav();
             case DIRECT_TO -> LateralNavigation.DirectToNav.plain();
             case HOLDING -> new LateralNavigation.HoldingNav();
         };
-        if (leavingInitialClimb) {
+        // Leaving SID / DEPART for controller vectoring ends beyond-corridor suppress permanently.
+        if (mode == NavigationMode.HEADING
+                || mode == NavigationMode.DIRECT_TO
+                || mode == NavigationMode.HOLDING) {
             this.pendingSidVaAfterInitialClimb = null;
-            clearDeparturePhaseMsawInhibit();
+            endSidDepartureMsawInhibit();
         }
     }
 

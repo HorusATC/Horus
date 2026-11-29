@@ -211,7 +211,7 @@ VAMOS の VA 真方位 330.0° と 34L の 329.88° の差は 0.12° で、`HEAD
 
 - シナリオ JSON に任意の `depart`（`airportIcao` / `runwayDesignator` / `climbAltitudeFt`、任意 `initialHeadingDeg`）を足す。無ければ今日と同じ。到着既定には付けない。
 - `DEPART` 後もフライトプランと VA を保持し、VA 高度到達で `ProcedureVa`／`FlightPlanNav` へ自動移行する（`Resume` は使わない）。`DEP` 射影は `InitialClimb` 中のみ（VA 移行で消えてよい）。
-- MSAW: 実運用の MSAW 出発 inhibit（空港近傍の出発機を、区域最低高度に達するまで抑制する考え方。訓練 MSA カタログは公式 MVA ではない）に合わせ、`beginInitialClimb` で武装した出発フェーズ抑制を、出発空港近傍かつ当該位置のエリア MSA 未満のあいだだけ適用する。到着機や DEPART していない低高度機には武装しない。廊（5 NM×±1 NM）抑制は既存のまま残す。
+- MSAW: **plain DEPART** は既存どおり廊（5 NM×±1 NM）のみ。**DEPART+SID（VA 手戻し pending/完了）** だけが、始端から 8 NM（画面高度→エリア MSA の上昇距離 ≈4.5 NM＋VA 旋回余白）以内かつエリア MSA 未満で廊外も抑制する。恒久解除（再武装なし）: エリア MSA 到達、半径外、SID 離脱（針路／Direct To／Hold 等）、エリア MSA 未満へのクリア。到着機には武装しない。公式 MSAW 出発 inhibit そのものではない（訓練用の狭い継ぎ）。
 - DEPART の `climbAltitudeFt` は巡航 9000。VA 700 で水平しない。
 
 ## 未解決事項（Unresolved Questions）

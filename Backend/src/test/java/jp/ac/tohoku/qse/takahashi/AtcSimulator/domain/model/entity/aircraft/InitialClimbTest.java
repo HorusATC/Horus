@@ -102,9 +102,20 @@ class InitialClimbTest {
     }
 
     @Test
+    void plainDepartDoesNotArmSidBeyondCorridorMsawInhibit() {
+        AircraftBase aircraft = createTestAircraft();
+        aircraft.beginInitialClimb(START_LAT, START_LON, START_ELEV, RUNWAY_HDG, DER_ELEV, null, 3000);
+        assertTrue(aircraft.isInitialClimbActive());
+        assertFalse(
+                aircraft.isDeparturePhaseMsawInhibitActive(),
+                "plain DEPART must not arm beyond-corridor SID MSAW suppress");
+    }
+
+    @Test
     void sidVaHandbackAtVaAltitudeLeavesInitialClimbWithoutLevelOff() {
         AircraftBase aircraft = createTestAircraft();
         aircraft.beginInitialClimb(START_LAT, START_LON, START_ELEV, RUNWAY_HDG, DER_ELEV, null, 9000);
+        assertFalse(aircraft.isDeparturePhaseMsawInhibitActive());
         aircraft.armSidHandbackAfterInitialClimb(
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure
                         .ProcedureVaConstraint(330.0, 700));
