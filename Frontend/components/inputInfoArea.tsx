@@ -1,7 +1,12 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { controlAircraft as sendControlAircraft } from "@/utility/api/controlAircraft";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 const InputAircraftInfo = () => {
   const {
@@ -10,8 +15,14 @@ const InputAircraftInfo = () => {
     setInstructedVector,
     applyInstructedVectorToRadar,
   } = useSelectedAircraft();
+  const [altitudeError, setAltitudeError] = useState<string | null>(null);
 
   const handleExecute = async () => {
+    if (!isAtcAltitudeMultipleOf100(instructedVector.altitude)) {
+      setAltitudeError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+      return;
+    }
+    setAltitudeError(null);
     const ok = await sendControlAircraft(callsign ?? "", instructedVector);
     if (ok && callsign) {
       applyInstructedVectorToRadar(callsign, instructedVector, null);
@@ -44,6 +55,7 @@ const InputAircraftInfo = () => {
                 id={key}
                 placeholder="0"
                 value={instructedVector[key]}
+                step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
                 onChange={(e) =>
                   setInstructedVector((prev) => ({
                     ...prev,
@@ -75,6 +87,12 @@ const InputAircraftInfo = () => {
         >
           CONFIRM
         </button>
+
+        {altitudeError && (
+          <p className="mt-2 text-xs text-red-400 font-mono" role="alert">
+            {altitudeError}
+          </p>
+        )}
       </div>
     </div>
   );

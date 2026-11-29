@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InputAircraftInfo from "./inputInfoArea";
 import ControlAircraft from "./controlAircraft";
@@ -130,6 +130,129 @@ describe("applyInstructedVectorToRadar on control API success", () => {
         expect(controlAircraftApi.controlAircraft).toHaveBeenCalled();
       });
       expect(applySpy).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe("pilot altitude 100 ft step", () => {
+  beforeEach(() => {
+    jest.spyOn(controlAircraftApi, "controlAircraft").mockResolvedValue(true);
+    (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+  });
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "%s accepts a 100 ft multiple and sends it",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+      });
+      expect(screen.getByLabelText("Altitude")).toHaveAttribute("step", "100");
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+
+      await waitFor(() => {
+        expect(controlAircraftApi.controlAircraft).toHaveBeenCalled();
+      });
+      const lastCall = jest
+        .mocked(controlAircraftApi.controlAircraft)
+        .mock.calls.at(-1);
+      expect(lastCall).toBeDefined();
+      expect(lastCall?.[0]).toBe("JAL123");
+      expect(lastCall?.[1]).toMatchObject({ altitude: 3000 });
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "%s rejects 3050 without sending",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
+      });
+      const alt = screen.getByLabelText("Altitude");
+      fireEvent.change(alt, { target: { value: "3050" } });
+      expect(alt).toHaveValue(3050);
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(/Altitude must be a multiple of 100 ft/i)
+        ).toBeInTheDocument();
+      });
+      expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalled();
+      expect(alt).toHaveValue(3050);
+    }
+  );
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "%s keeps an untouched fractional altitude without sending",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 31000.4,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveValue(31000.4);
+      });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(/Altitude must be a multiple of 100 ft/i)
+        ).toBeInTheDocument();
+      });
+      expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Altitude")).toHaveValue(31000.4);
     }
   );
 });
