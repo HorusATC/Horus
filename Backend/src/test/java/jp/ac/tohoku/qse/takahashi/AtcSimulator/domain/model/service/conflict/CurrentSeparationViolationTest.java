@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -231,36 +233,22 @@ class CurrentSeparationViolationTest {
 
     @Test
     @DisplayName("水平ちょうど適用海里は欠如でない（厳密 < required）")
-    void horizontalBoundary_exactlyAtMinimumIsNotCurrentViolation() {
-        Aircraft a = aircraftAt("HBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
+    void horizontalBoundary_exactlyAtMinimumIsNotCurrentViolation() throws Exception {
         final double requiredNm = 3.0;
+        // Real geodetic placement rarely yields bit-exact H == required; invoke the detector's
+        // comparison with exact doubles so mutating < to <= flips the result.
+        Method compare = ConflictDetector.class.getDeclaredMethod(
+                "isCurrentSeparationViolation", double.class, double.class, double.class);
+        compare.setAccessible(true);
 
-        // Binary-search offset so geodetic H equals required exactly
-        double lo = 2.9;
-        double hi = 3.1;
-        Aircraft bEq = null;
-        double hEq = 0;
-        for (int i = 0; i < 60; i++) {
-            double mid = (lo + hi) / 2.0;
-            double[] pos = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, mid);
-            Aircraft cand = aircraftAt("HEQ", pos[0], pos[1], HEADING_DEG, GS_KT, ALT_FT);
-            double h = GeodeticUtils.calculateHorizontalDistance(
-                    a.getAircraftPosition(), cand.getAircraftPosition());
-            if (h < requiredNm) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-            bEq = cand;
-            hEq = h;
-        }
-        assertEquals(requiredNm, hEq, 1e-9, "search must land exactly on the horizontal minimum");
-        RiskAssessment eq = conflictDetector.calculateConflictRisk(a, bEq);
-        assertEquals(requiredNm, eq.getRequiredHorizontalSeparationNm(), 0.01);
-        assertEquals(requiredNm, eq.getCurrentHorizontalDistance(), 1e-9);
-        assertFalse(eq.isCurrentSeparationViolation(),
+        assertFalse(
+                (boolean) compare.invoke(conflictDetector, requiredNm, 0.0, requiredNm),
                 "H == required must not flag when comparison is strict <");
+        assertTrue(
+                (boolean) compare.invoke(conflictDetector, Math.nextDown(requiredNm), 0.0, requiredNm),
+                "H just under required must flag");
 
+        Aircraft a = aircraftAt("HBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
         double[] under = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, 2.95);
         Aircraft bUnder = aircraftAt("HUND", under[0], under[1], HEADING_DEG, GS_KT, ALT_FT);
         RiskAssessment und = conflictDetector.calculateConflictRisk(a, bUnder);
