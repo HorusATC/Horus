@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Implemented
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-11-30
 - **関連**: [spec/20261129-instruction-input-integers/spec.md](../20261129-instruction-input-integers/spec.md)、[spec/20261129-rejected-altitude-preserved/spec.md](../20261129-rejected-altitude-preserved/spec.md)、[spec/20261129-review-quality-gates/spec.md](../20261129-review-quality-gates/spec.md)
@@ -167,7 +167,7 @@ T-P4 / T-M2 は、「送信せずに直し切ったあとの未送信ドラフ�
 
 - 最後のエラーを消したあとも、確定または機体切替まで未送信ドラフトを残すか（案 B）。本スライスでは今の追従を固定する。
 - メモの 3 秒間隔で、保護が下りていれば下書きも実測更新するか（案 C）。やらない。
-- プレースホルダ修正をこの PR に含めるか。小さいので含めてよい。含めない場合は次の候補にする。
+- プレースホルダ修正をこの PR に含めるか → **含めた**（3 コンポーネントから `placeholder="0"` を削除、T-PH、Frontend README）。
 
 ## 関連ドキュメント
 
