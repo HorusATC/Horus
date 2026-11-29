@@ -1,6 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.ApproachControlReleasedException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.behavior.FlightBehavior;
@@ -18,6 +20,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ho
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldingPatternGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.ProcedureVerticalGuidance;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.VerticalConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.VerticalConstraints;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAltitudeTargetResolver;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindTriangle;
@@ -96,6 +101,19 @@ public abstract class AircraftBase implements Aircraft {
     protected int resumeFlightPlanIndexAfterHold;
     protected Integer instructedIndicatedAirspeedKnots;
     private UniformWind ambientWind = UniformWind.missing();
+    /**
+     * When true (after {@link #assignProcedureRoute}), vertical targeting look-ahead applies.
+     * Plain {@link #setFlightPlan} leaves this false so off-procedure motion stays unchanged.
+     */
+    private boolean procedureVerticalGuidance;
+    private final Set<String> unreachableAltitudeConstraintFixes = new LinkedHashSet<>();
+    /** Last published AT / ceiling to hold while JIT has spare rate toward a later lower level. */
+    private Double procedureHoldAltitudeFt;
+    /**
+     * True when {@link #procedureHoldAltitudeFt} came from an at-or-below pass. Delays the next
+     * hard-AT TOD so STAR pairs do not descend in lockstep with a sub-1000 ft offset (STCA).
+     */
+    private boolean procedureHoldFromAtOrBelow;
 
     public static final double MAX_TOWER_HANDOFF_DISTANCE_NM = 10.0;
     public static final double TOWER_HANDOFF_REMOVAL_NM = 0.5;
@@ -574,6 +592,19 @@ public abstract class AircraftBase implements Aircraft {
                 || flightPlan == null) {
             return instructedVector.instructedAltitude;
         }
+        if (procedureVerticalGuidance) {
+            List<FlightPlanWaypoint> remaining =
+                    ProcedureVerticalGuidance.remainingFrom(flightPlan, currentWaypointIndex);
+            ProcedureVerticalGuidance.Resolution resolution = ProcedureVerticalGuidance.resolve(
+                    remaining,
+                    aircraftPosition,
+                    flightPlan.getCruiseAltitude().toDouble(),
+                    characteristics.getMaxClimbRate(),
+                    aircraftVector.groundSpeed.toDouble(),
+                    procedureHoldAltitudeFt,
+                    procedureHoldFromAtOrBelow);
+            return resolution.targetAltitude();
+        }
         double currentAlt = aircraftPosition.altitude.toDouble();
         return flightPlan.getNextWaypoint(currentWaypointIndex)
                 .map(wp -> {
@@ -680,8 +711,6 @@ public abstract class AircraftBase implements Aircraft {
 
         boolean withinThreshold = currentDistance < threshold;
         boolean movingAway = currentDistance > previousDistanceToWaypoint;
-        boolean passed = withinThreshold && movingAway;
-        previousDistanceToWaypoint = currentDistance;
 
         if (WP_DEBUG && currentDistance < threshold * 2
                 && (lateral instanceof LateralNavigation.FlightPlanNav
@@ -689,16 +718,14 @@ public abstract class AircraftBase implements Aircraft {
             String targetName = lateral instanceof LateralNavigation.DirectToNav
                     ? directToFixName
                     : flightPlan.getNextWaypoint(currentWaypointIndex).map(w -> w.getFixName()).orElse("?");
-            System.out.printf("[WP_DEBUG] %s %s dist=%.4f NM thresh=%.4f NM within=%s movingAway=%s passed=%s%n",
-                    callsign, targetName, currentDistance, threshold, withinThreshold, movingAway, passed);
+            System.out.printf("[WP_DEBUG] %s %s dist=%.4f NM thresh=%.4f NM within=%s movingAway=%s%n",
+                    callsign, targetName, currentDistance, threshold, withinThreshold, movingAway);
         }
+
+        previousDistanceToWaypoint = currentDistance;
 
         if (!withinThreshold || !movingAway) {
             return;
-        }
-
-        if (WP_DEBUG) {
-            System.out.printf("[WP_DEBUG] %s *** WAYPOINT PASSED ***%n", callsign);
         }
 
         if (lateral instanceof LateralNavigation.DirectToNav) {
@@ -744,9 +771,41 @@ public abstract class AircraftBase implements Aircraft {
     }
 
     private void onWaypointPassed(FlightPlanWaypoint wp) {
-        if (!WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(
-                wp, aircraftPosition.altitude.toDouble())) {
-            return;
+        double altitudeFt = aircraftPosition.altitude.toDouble();
+        if (!procedureVerticalGuidance) {
+            // Off-procedure (plain setFlightPlan): bit-identical with main — stay on the
+            // waypoint until the domain altitude constraint is met.
+            if (!WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)) {
+                return;
+            }
+        } else {
+            // Procedure: evaluate at the first geometric fly-by only (spec §6). Never delay
+            // the pass to hide a miss. Clear UNABLE only when the published band is met now.
+            if (WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt)) {
+                unreachableAltitudeConstraintFixes.remove(wp.getFixName());
+            }
+            VerticalConstraint passedConstraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
+            switch (passedConstraint) {
+                case VerticalConstraint.At(double atFt) -> {
+                    procedureHoldAltitudeFt = atFt;
+                    procedureHoldFromAtOrBelow = false;
+                }
+                case VerticalConstraint.AtOrBelow(double ceilingFt) -> {
+                    procedureHoldAltitudeFt = Math.min(altitudeFt, ceilingFt);
+                    procedureHoldFromAtOrBelow = true;
+                }
+                case VerticalConstraint.Window(double minFt, double maxFt) -> {
+                    if (altitudeFt < minFt) {
+                        procedureHoldAltitudeFt = minFt;
+                        procedureHoldFromAtOrBelow = false;
+                    } else {
+                        procedureHoldAltitudeFt = altitudeFt;
+                        procedureHoldFromAtOrBelow = false;
+                    }
+                }
+                default -> {
+                }
+            }
         }
         if (wp.shouldRemoveAircraft()) {
             markedForRemoval = true;
@@ -1240,10 +1299,22 @@ public abstract class AircraftBase implements Aircraft {
         this.flightPlan = flightPlan;
         this.currentWaypointIndex = 0;
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
+        this.procedureVerticalGuidance = false;
+        this.unreachableAltitudeConstraintFixes.clear();
+        this.procedureHoldAltitudeFt = null;
+        this.procedureHoldFromAtOrBelow = false;
         clearHoldingState();
         this.lateral = flightPlan != null
                 ? new LateralNavigation.FlightPlanNav()
                 : new LateralNavigation.PlainHeading();
+    }
+
+    public List<String> getUnreachableAltitudeConstraintFixes() {
+        return List.copyOf(unreachableAltitudeConstraintFixes);
+    }
+
+    public boolean isProcedureVerticalGuidance() {
+        return procedureVerticalGuidance;
     }
 
     /**
@@ -1259,6 +1330,10 @@ public abstract class AircraftBase implements Aircraft {
         this.flightPlan = flightPlan;
         this.currentWaypointIndex = 0;
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
+        this.procedureVerticalGuidance = true;
+        this.unreachableAltitudeConstraintFixes.clear();
+        this.procedureHoldAltitudeFt = null;
+        this.procedureHoldFromAtOrBelow = false;
         clearHoldingState();
         this.directToTarget = null;
         this.directToFixName = null;
@@ -1270,6 +1345,17 @@ public abstract class AircraftBase implements Aircraft {
         } else {
             this.lateral = new LateralNavigation.FlightPlanNav();
         }
+        // Seed unreachable flags from the actually flown path (VA + turn geometry + fly-by)
+        // using the speed profile the sim will fly and acceptance bands.
+        unreachableAltitudeConstraintFixes.addAll(ProcedureVerticalGuidance.findUnreachableFixes(
+                flightPlan.getWaypoints(),
+                aircraftPosition,
+                characteristics.getMaxClimbRate(),
+                aircraftVector.groundSpeed.toDouble(),
+                flightPlan.getCruiseSpeed().toDouble(),
+                characteristics.getMaxAcceleration(),
+                va));
+        resolveTargetAltitude();
     }
 
     public boolean isProcedureVaActive() {
@@ -1434,9 +1520,14 @@ public abstract class AircraftBase implements Aircraft {
         if (!(lateral instanceof LateralNavigation.ProcedureVa va)) {
             return;
         }
-        Altitude climbTarget = flightPlan != null
-                ? flightPlan.getCruiseAltitude()
-                : instructedVector.instructedAltitude;
+        Altitude climbTarget;
+        if (procedureVerticalGuidance && flightPlan != null) {
+            climbTarget = resolveTargetAltitude();
+        } else {
+            climbTarget = flightPlan != null
+                    ? flightPlan.getCruiseAltitude()
+                    : instructedVector.instructedAltitude;
+        }
         if (climbTarget.toDouble() < va.atOrAboveAltitudeFt()) {
             climbTarget = new Altitude(va.atOrAboveAltitudeFt());
         }
