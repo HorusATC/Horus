@@ -28,10 +28,8 @@ function formatWakeSuffix(
  * TCPA labels must not change when migrating off the banned call.
  */
 export function formatIntegerMatchingToFixed0(value: number): string {
-  // (-0).toFixed(0) === "0"; (-0.4).toFixed(0) === "-0"
-  if (Object.is(value, -0)) {
-    return "0";
-  }
+  // (-0).toFixed(0) === "0" because (-0 < 0) is false, so -0 takes the
+  // non-negative path. (-0.4).toFixed(0) === "-0" via the negative+zero branch.
   const negative = value < 0;
   const absRounded = Math.floor(Math.abs(value) + 0.5);
   if (negative && absRounded === 0) {
