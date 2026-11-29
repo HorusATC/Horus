@@ -51,12 +51,13 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 
 ### 決定方針（Decision）
 
-1. **位置ポーリングの失敗を、レーダー上の状態表示にする。** `fetchAircraftLocation` が `{ kind: "error" }` を返したとき、またはポーリングを包む例外が出たとき、Controller と Operator のレーダー（`RadarCanvas`）に、消えない表示を出す。1 回の失敗で出してよい（間隔は 1 秒）。次の `{ kind: "ok" }` で消す。
+1. **位置ポーリングの失敗を、レーダー上の状態表示にする。** `fetchAircraftLocation` が `{ kind: "error" }` を返したとき、またはポーリングを包む例外が出たとき、Controller と Operator のレーダー（`RadarCanvas`）に、消えない表示を出す。1 回の失敗で出してよい（間隔は 1 秒）。次の `{ kind: "ok" }` で消す。状態は `PositionFeedStatus`（`"live"` | `"lost"`）を保持し、遷移は `nextPositionFeedStatus` のみが決める。
 2. **機は消さない。** #144 どおり、失敗では最後に適用した機リストとピン留めラベルを残す。表示を足すだけで、空配列化やキャンバスクリアはしない。
 3. **警報と混ぜない。** STCA（赤/白）や MSAW バナー、緊急スクオークと同じ見た目・同じ場所に重ねない。状態（途絶）であり、間隔違反ではない。地の色は警告の赤を避け、琥珀色または同等のステータス帯とする。文言は短く、日英どちらか（または併記）で「位置データ途絶」／ `POSITION DATA LOST` が分かること。`aria-live="polite"` を付ける。
-4. **API は変えない。** `GET /api/aircraft/location/all` のパス、ステータス、DTO キー、BFF のプロキシ契約を変えない。新しいエンドポイントを足さない。フロントの `FetchResult` だけを見る。
-5. **範囲は位置ポーリングに閉じる。** ATIS・STCA・MSAW・飛行計画パネルの個別ポーリング失敗は、本スライスでは必須にしない（位置が途絶えていれば主表示で足りる）。速度ポーリングの失敗だけでこの表示は出さない。
-6. **#149 の 16R 進入端行は含めない。** 後述。別ゴールに残す。
+4. **ハングしたバックエンドも途絶にする。** `fetchAircraftLocation` は `AbortController` で `LOCATION_FETCH_TIMEOUT_MS`（**5000 ms**）後に中断する。値の根拠: ローカル BFF の通常レイテンシ（100 ms 未満）とポーリング間隔（1 s）を十分上回る一方、無応答 TCP を数秒で検出し、飛行中ガードを解放してバナーを出せる。タイムアウトは `{ kind: "error" }` と同じ扱いで表示を出す。
+5. **API は変えない。** `GET /api/aircraft/location/all` のパス、ステータス、DTO キー、BFF のプロキシ契約を変えない。新しいエンドポイントを足さない。フロントの `FetchResult` だけを見る。
+6. **範囲は位置ポーリングに閉じる。** ATIS・STCA・MSAW・飛行計画パネルの個別ポーリング失敗は、本スライスでは必須にしない（位置が途絶えていれば主表示で足りる）。速度ポーリングの失敗だけでこの表示は出さない。
+7. **#149 の 16R 進入端行は含めない。** 後述。別ゴールに残す。
 
 ### 検討した他案（Alternatives Considered）
 
@@ -77,12 +78,12 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 
 ## 完了条件（Success Criteria）
 
-1. **失敗が見える。** 位置ポーリングが `{ kind: "error" }` または例外になったとき、Controller と Operator のレーダーに状態表示が出る。成功（`kind: "ok"`）で消える。
+1. **失敗が見える。** 位置ポーリングが `{ kind: "error" }` または例外・タイムアウトになったとき、Controller と Operator のレーダーに状態表示が出る。成功（`kind: "ok"`）で消える。
 2. **機は残る。** 失敗中も、直前まで見えていた機とピン留めラベルがキャンバス上に残る。空配列で消えない（既存の `locationAndPanel` / `location.controllerPoll` 契約を緩めない）。
-3. **テスト。** 状態遷移（ok→error で表示、error→ok で非表示、error を `[]` として扱わない）を Jest が断言する。`RadarCanvas` または切り出した小さな状態モジュールを、製品コードから import してテストする。既存のポーリング回帰を壊さない。
+3. **テスト。** 状態遷移（ok→error で表示、error→ok で非表示、error を `[]` として扱わない）を Jest が断言する。`RadarCanvas` の RTL（モック fetch）でバナー配線を mutation-proof にする（バナー JSX 削除やクリア不能な setter で落ちる）。タイムアウト経路のテストあり。既存のポーリング回帰を壊さない。
 4. **Frontend ビルド。** `cd Frontend && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build` が通る。Backend のテストはこのスライスで変える必要は無いが、触った場合は通す。
 5. **ブラウザ。** 「START WITH SAMPLE」で機が見えることを確認したあと、位置 API が失敗する状態（バックエンド停止、または `/api/aircraft/location/all` を 5xx / 切断にする）にする。状態表示が出て、機は残る。復旧後、表示が消え、機が再び動く（または次の成功ポーリングで更新される）。スクリーンショットを、成功時・失敗時・復旧時で残す。
-6. **README。** Frontend README の位置ポーリングの段落（失敗しても機を残す、と書いてある箇所）に、失敗中はレーダーに状態表示が出ることを足す。ルート README がポーリングや Controller 画面に触れていれば一行揃える。Backend README は API を変えない限り必須ではない。
+6. **README。** Frontend README の位置ポーリングの段落（失敗しても機を残す、と書いてある箇所）に、失敗中はレーダーに状態表示が出ることと 5 秒タイムアウトを足す。ルート README がポーリングや Controller 画面に触れていれば一行揃える。Backend README は API を変えない限り必須ではない。
 7. **API を変えていない。** 位置 API のキー・ステータス・パスが本スライスで変わっていないことを、既存のフロント契約テストまたは差分で確認する。
 8. **範囲外リスト**が実装 PR に残っている。
 
@@ -112,8 +113,10 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 
 ## 検証
 
-- [x] 失敗で表示が出て、成功で消えるテストが通る
+- [x] 失敗で表示が出て、成功で消えるテストが通る（RTL + 純関数）
 - [x] 失敗で機リストが空にならない既存テストが通る
+- [x] バナー削除 / クリア不能 setter の mutation で RTL が落ちることをローカル確認
+- [x] ハング fetch のタイムアウト経路テストが通る
 - [x] Frontend typecheck / lint / format:check / test / build
 - [x] ブラウザ: サンプル開始 → 位置 API 失敗で表示あり・機は残る → 復旧で表示が消え更新が再開。スクリーンショットあり
 - [x] 位置 API のパスと DTO キーが変わっていない
@@ -135,7 +138,7 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 
 ## README
 
-- **Frontend README**: 位置一覧取得に失敗しても最後の機とピンを残す、という既存の文に、失敗中はレーダーに位置データ途絶の状態表示が出ること、成功で消えることを足す。
+- **Frontend README**: 位置一覧取得に失敗しても最後の機とピンを残す、という既存の文に、失敗中はレーダーに位置データ途絶の状態表示が出ること、成功で消えること、`LOCATION_FETCH_TIMEOUT_MS`（5 秒）でハングも途絶扱いになることを足す。
 - **ルート README**: Controller / クイックスタートの説明がレーダー更新に触れていれば、同じ一行を足す。無ければ変えなくてよい。
 - **Backend README**: 位置 API を変えない限り更新不要。
 
@@ -143,5 +146,6 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 
 ## 未解決事項（Unresolved Questions）
 
-- 表示を 1 回の失敗で出すか、連続 2 回（約 2 秒）で出すか。どちらでも、テストとブラウザ確認が同じ規則を使えばよい。推奨は 1 回（遅れを最小にする）。
-- 文言の最終形（`POSITION DATA LOST` と「位置データ途絶」の併記か、一方か）は実装で選んでよい。意味が画面で分かること。
+- 表示を 1 回の失敗で出すか、連続 2 回（約 2 秒）で出すか → **採用: 1 回**。
+- 文言 → **採用: `POSITION DATA LOST` と「位置データ途絶」併記**。
+- タイムアウト値 → **採用: 5000 ms**（上記 Decision 4）。

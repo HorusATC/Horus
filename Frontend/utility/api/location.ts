@@ -13,6 +13,7 @@ import {
   type HoldingPatternPointDto,
 } from "../aircraft/holdingPattern";
 import { parseMsawAlert, type MsawAlertDto } from "../aircraft/msawAlert";
+import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import {
   computeLabelPlacements,
@@ -203,6 +204,11 @@ export const fetchAircraftLocation = async (
   centerCoordinate: Coordinate,
   displayRange: DisplayRange
 ): Promise<FetchResult<Aircraft[]>> => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    GLOBAL_CONSTANTS.LOCATION_FETCH_TIMEOUT_MS
+  );
   try {
     const response = await fetch("/api/aircraft/location/all", {
       method: "GET",
@@ -210,6 +216,7 @@ export const fetchAircraftLocation = async (
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -228,6 +235,8 @@ export const fetchAircraftLocation = async (
   } catch (error) {
     console.error("Error occurred while fetching aircraft location:", error);
     return { kind: "error" };
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 

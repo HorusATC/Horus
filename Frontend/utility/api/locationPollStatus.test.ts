@@ -6,7 +6,6 @@ import {
 } from "./locationPollGate";
 import {
   nextPositionFeedStatus,
-  positionFeedStatusFromFetchKind,
   type PositionFeedStatus,
 } from "./locationPollStatus";
 
@@ -34,24 +33,22 @@ function seed(callsign: string, lat: number): Aircraft {
 
 describe("position feed status (poll error indicator)", () => {
   it("ok → error shows lost", () => {
-    expect(nextPositionFeedStatus("live", "error")).toBe("lost");
-    expect(positionFeedStatusFromFetchKind("error")).toBe("lost");
+    expect(nextPositionFeedStatus("error")).toBe("lost");
   });
 
   it("error → ok clears lost", () => {
-    expect(nextPositionFeedStatus("lost", "ok")).toBe("live");
-    expect(positionFeedStatusFromFetchKind("ok")).toBe("live");
+    expect(nextPositionFeedStatus("ok")).toBe("live");
   });
 
   it("stays lost across consecutive errors and live across successes", () => {
     let status: PositionFeedStatus = "live";
-    status = nextPositionFeedStatus(status, "error");
+    status = nextPositionFeedStatus("error");
     expect(status).toBe("lost");
-    status = nextPositionFeedStatus(status, "error");
+    status = nextPositionFeedStatus("error");
     expect(status).toBe("lost");
-    status = nextPositionFeedStatus(status, "ok");
+    status = nextPositionFeedStatus("ok");
     expect(status).toBe("live");
-    status = nextPositionFeedStatus(status, "ok");
+    status = nextPositionFeedStatus("ok");
     expect(status).toBe("live");
   });
 
@@ -68,7 +65,7 @@ describe("position feed status (poll error indicator)", () => {
     let status: PositionFeedStatus = "live";
     const seqErr = beginLocationPoll(gate);
     const applied = finishLocationPoll(gate, seqErr!, { kind: "error" });
-    status = nextPositionFeedStatus(status, "error");
+    status = nextPositionFeedStatus("error");
 
     expect(applied).toBeNull();
     expect(applied).not.toEqual([]);
