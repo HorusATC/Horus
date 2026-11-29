@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-11-29
 - **関連**: [spec/20261123-sid-star-slice2/spec.md](../20261123-sid-star-slice2/spec.md)（VAMOS 出発サンプル、#145）、[spec/20261122-initial-climb/spec.md](../20261122-initial-climb/spec.md)（`DEPART`、Done）、[spec/20261123-altitude-constraints/spec.md](../20261123-altitude-constraints/spec.md)（#147）、[spec/20261122-runway-catalog/spec.md](../20261122-runway-catalog/spec.md)、[spec/20261129-quickstart-no-unable-alt/spec.md](../20261129-quickstart-no-unable-alt/spec.md)（#148、到着既定。本スライスでは触れない）
@@ -173,14 +173,14 @@ VAMOS の VA 真方位 330.0° と 34L の 329.88° の差は 0.12° で、`HEAD
 
 ## 検証
 
-- [ ] 読込直後、JAL900 が 34L 始端 0.1 NM 以内・53.2 ft 付近・329.88° 付近。`initialClimb` 真、`DEP` 表示
-- [ ] 700 ft 付近で TT502 へ向かい、LOCUP / VAMOS / UTIBO を順に通過する。700 ft で水平しない
-- [ ] 0〜600 秒、STCA / MSAW / `unreachableAltitudeConstraints` が空。LOCUP +5000・VAMOS +9000 が許容内（届く場合）
-- [ ] 到着サンプルと `QuickstartStarScenarioIntegrationTest` が差分なし
-- [ ] `POST /depart` の既存テストが通る
-- [ ] Frontend typecheck / lint / format:check / test / build、Backend テスト（`-Werror`）
-- [ ] ブラウザ: 出発ボタン → 滑走路から `DEP`、上昇、SID 旋回、UNABLE なし、STCA 0。スクリーンショットあり
-- [ ] README と出典一行
+- [x] 読込直後、JAL900 が 34L 始端 0.1 NM 以内・53.2 ft 付近・329.88° 付近。`initialClimb` 真、`DEP` 表示
+- [x] 700 ft 付近で TT502 へ向かい、LOCUP / VAMOS / UTIBO を順に通過する。700 ft で水平しない
+- [x] 0〜600 秒、STCA / MSAW / `unreachableAltitudeConstraints` が空。LOCUP +5000・VAMOS +9000 が許容内（届く場合）
+- [x] 到着サンプルと `QuickstartStarScenarioIntegrationTest` が差分なし
+- [x] `POST /depart` の既存テストが通る
+- [x] Frontend typecheck / lint / format:check / test / build、Backend テスト（`-Werror`）
+- [x] ブラウザ: 出発ボタン → 滑走路から `DEP`、上昇、SID 旋回、UNABLE なし、STCA 0。スクリーンショットあり
+- [x] README と出典一行
 
 ---
 
