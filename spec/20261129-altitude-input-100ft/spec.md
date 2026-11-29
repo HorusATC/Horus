@@ -36,8 +36,8 @@ Omotenus を読んだ高度入力と、隣接する非入力の一覧。
 
 | 場所 | コンポーネント / 経路 | 現状 | 本スライス |
 |---|---|---|---|
-| Instruction memo の Altitude | `components/instructionMemo.tsx`（Controller。RECORD は `POST` 管制クリアランス。0 はその軸を記録しない） | `type="number"`、`step` なし。表示・現在値コピーは #154 で整フィート。RECORD は `Math.round` するだけ | **刻みを強制。** 現行実装は `type="text" inputMode="numeric"` で生文字列を保持し、RECORD 時に 100 の倍数でなければ拒否して API を送らない。ArrowUp / ArrowDown は utility で `step="100" min={0}` 相当を再現し、空欄または 0 から ArrowUp で 100、ArrowDown は 0 で止まる。0 は倍数なので「この軸をスキップ」の既定は維持。航空機選択時や「Refresh inputs from current」は実測の整フィート（11654 など刻み外もあり得る）を欄に出してよい。それは確定ではない。Current state の読み取り専用表示は #154 のまま |
-| パイロット EXECUTE の Altitude | `components/controlAircraft.tsx`（Operator） | `type="number"`、`step` なし。選択時は `radarCanvas.tsx` が整フィートで埋める | **刻みを強制。** 現行実装は `type="text" inputMode="numeric"` で生文字列を保持し、EXECUTE 時に拒否する。ArrowUp / ArrowDown は `step="100" min={0}` 相当で、空欄または 0 から ArrowUp で 100、ArrowDown は 0 で止まる |
+| Instruction memo の Altitude | `components/instructionMemo.tsx`（Controller。RECORD は `POST` 管制クリアランス。0 はその軸を記録しない） | `type="number"`、`step` なし。表示・現在値コピーは #154 で整フィート。RECORD は `Math.round` するだけ | **刻みを強制。** 現行実装は `type="text" inputMode="numeric"` で生文字列を保持し、RECORD 時に 100 の倍数でなければ拒否して API を送らない。ArrowUp / ArrowDown は `utility/display/instructionFieldStepper.ts` が HTML `step="100" min={0}` と同じ lattice snap を再現する（on-step は ±100、off-step は押した方向の次の百へ。例: 3050↑→3100、3050↓→3000、空欄↑→100、0↓→0）。0 は倍数なので「この軸をスキップ」の既定は維持。航空機選択時や「Refresh inputs from current」は実測の整フィート（11654 など刻み外もあり得る）を欄に出してよい。それは確定ではない。Current state の読み取り専用表示は #154 のまま |
+| パイロット EXECUTE の Altitude | `components/controlAircraft.tsx`（Operator） | `type="number"`、`step` なし。選択時は `radarCanvas.tsx` が整フィートで埋める | **刻みを強制。** 現行実装は `type="text" inputMode="numeric"` で生文字列を保持し、EXECUTE 時に拒否する。ArrowUp / ArrowDown は HTML `step="100" min={0}` と同じ lattice snap（on-step ±100、off-step は方向の次の百。空欄↑→100、0↓→0） |
 | パイロット CONFIRM の Altitude | `components/inputInfoArea.tsx`（`InputAircraftInfo`。ページには載っていないが、`controlAircraftApply.test.tsx` で EXECUTE 系と同じ系統としてテストされている） | 同上（`parseInt`） | **刻みを強制。** controlAircraft と同じ規則（系統を分岐させない） |
 | GO AROUND 上昇高度 | `components/flightPlanControl.tsx`（既定 `"3000"`、`placeholder="Climb altitude ft"`、`inputMode="numeric"` のテキスト） | 有限数なら送る。バックエンドは 1000–45000 かつ現在高度+500 ft | **刻みを強制。** `type="number"` `step="100"` に揃え、ボタン確定時に拒否 |
 | DEPART 上昇高度 | 同上（既定 `"3000"`。開始位置の標高+35 ft とは別欄） | 同上（開始高度+500 ft） | **刻みを強制。** GO AROUND と同じ |
@@ -89,7 +89,7 @@ Frontend だけに刻みを置く。API の契約を変えず、既存クライ�
 ### 決定方針
 
 1. **対象は「管制指示または巡航高度としてユーザーが確定する入力」に限る。** 上表の Instruction memo、ControlAircraft、InputAircraftInfo、GO AROUND / DEPART 上昇、AircraftRouteEditor 巡航、OdGroupSection 巡航。開始高度・制約表示・JSON 取り込み・ハードコードの割当クルーズ・バックエンドは変えない。
-2. **100 ft 刻みの UI と確定時バリデーションを両立する。** number 入力の欄は `step="100"` を使う。instruction 系 3 欄は `type="text" inputMode="numeric"` に替わったので、ArrowUp / ArrowDown を utility で処理し、少なくとも高度は `step="100" min={0}` と同じ増減（空欄または 0 から ArrowUp で 100、ArrowDown は 0 で停止）を再現する。手入力の刻み外は、ブラウザの UI だけに頼らず、確定処理で拒否する。
+2. **100 ft 刻みの UI と確定時バリデーションを両立する。** number 入力の欄は `step="100"` を使う。instruction 系 3 欄は `type="text" inputMode="numeric"` に替わったので、ArrowUp / ArrowDown を utility で処理し、高度は HTML `step="100" min={0}` と同じ lattice snap を再現する（on-step は ±100、off-step は押した方向の次の 100 倍数へ。空欄↑→100、ArrowDown は 0 で停止）。手入力の刻み外は、ブラウザの UI だけに頼らず、確定処理で拒否する。
 3. **刻み外は拒否し、スナップしない。** 3050 を 3000 や 3100 に黙って寄せると、指示が 50 ft 以上変わることに気づきにくい。拒否し、短いメッセージを出し（既存の英語エラーに合わせる。例: `Altitude must be a multiple of 100 ft`）、API / シナリオ保存には書かない。無効な入力は欄に残して修正できるようにしてよい。直前の確定済み（格納）値は変えない。
 4. **#154 の保持規則を維持する。** 格納値が端数または刻み外でも、その欄を編集しなければ保持する。巡航高度は、バッファが `formatDisplayWholeNumber(original)` と同一なら `original` を書く（`resolveCruiseAltitude` の既存枝）。開始高度の保持テスト（例: 30999.6）は、開始高度を対象外とするためそのまま通る。
 5. **実測のコピーは確定ではない。** Instruction memo の現在値コピーや、機体選択でパイロット入力に入る整フィート実測が刻み外でも、欄に出してよい。RECORD / EXECUTE / CONFIRM で拒否する。Existing の `instructionMemo.test.tsx` は、`11653.5` を RECORD して整フィート表示することを固定している。本スライスではそのケースを「RECORD は拒否、API なし」に更新する（Current state の整フィート表示テストは残す）。
@@ -115,7 +115,7 @@ Frontend だけに刻みを置く。API の契約を変えず、既存クライ�
 
 ## 完了条件
 
-1. **対象の各入力**（Instruction memo、ControlAircraft、InputAircraftInfo、GO AROUND 上昇、DEPART 上昇、AircraftRouteEditor 巡航、OdGroupSection 巡航）が 100 ft 刻みの UI を持ち、**3000 など 100 の倍数は確定でき**、API / 保存にその値が出る。instruction 系 3 欄は `step` 属性ではなく ArrowUp / ArrowDown の 100 ft 増減でこれを満たす。
+1. **対象の各入力**（Instruction memo、ControlAircraft、InputAircraftInfo、GO AROUND 上昇、DEPART 上昇、AircraftRouteEditor 巡航、OdGroupSection 巡航）が 100 ft 刻みの UI を持ち、**3000 など 100 の倍数は確定でき**、API / 保存にその値が出る。instruction 系 3 欄は `step` 属性ではなく ArrowUp / ArrowDown の lattice snap（on-step ±100、off-step は方向の次の百）でこれを満たす。
 2. **同じ各入力で、3050 や 11653.5 など刻み外は確定できない。** メッセージが出る。API / `onApplyRoute` / グループ適用は呼ばれない。直前の格納値は変わらない。
 3. **未編集の元値は保持する。** 巡航高度に端数（例: 31000.4）や刻み外の格納値があるとき、表示だけ触って確定しても元値が残る（#154）。Instruction memo の Current state は引き続き整フィート表示（実測の刻み外を読み取り専用で出してよい）。
 4. **開始高度は 100 ft 制約を付けない。** 53 を表示・保存できる。ユーザーが 54 や 30999 を入力しても拒否しない（既存の有限・正の規則は維持）。
