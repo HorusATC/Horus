@@ -92,6 +92,75 @@ class CurrentSeparationViolationTest {
     }
 
     @Test
+    @DisplayName("発散・現在基準内: current H/V は現在測地で CPA と一致しない")
+    void divergingInsideMinimum_currentDistancesArePresentGeometryNotCpa() {
+        // Past CPA, still inside terminal min; relative vertical motion so CPA V ≠ now V
+        Aircraft west = aircraftAt("DIVW", RJTT_LAT, RJTT_LON, 270.0, GS_KT, ALT_FT, 1500.0);
+        double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 90.0, LATERAL_NM);
+        Aircraft east = aircraftAt("DIVE", offset[0], offset[1], 90.0, GS_KT, ALT_FT + 400.0, -1500.0);
+
+        double expectedH = GeodeticUtils.calculateHorizontalDistance(
+                west.getAircraftPosition(), east.getAircraftPosition());
+        double expectedV = GeodeticUtils.calculateVerticalDistance(
+                west.getAircraftPosition(), east.getAircraftPosition());
+
+        RiskAssessment result = conflictDetector.calculateConflictRisk(west, east);
+
+        assertTrue(result.getTimeToClosest() < 0.0, "past CPA / diverging");
+        assertTrue(expectedH < 3.0 && expectedV < 1000.0);
+        assertTrue(result.isCurrentSeparationViolation());
+        assertFalse(result.isConflictPredicted());
+
+        assertEquals(expectedH, result.getCurrentHorizontalDistance(), 1e-9);
+        assertEquals(expectedV, result.getCurrentVerticalDistance(), 1e-9);
+        assertTrue(
+                Math.abs(result.getCurrentHorizontalDistance() - result.getClosestHorizontalDistance()) > 0.05,
+                "current H must differ from CPA H (got now="
+                        + result.getCurrentHorizontalDistance()
+                        + " cpa="
+                        + result.getClosestHorizontalDistance()
+                        + ")");
+        assertTrue(
+                Math.abs(result.getCurrentVerticalDistance() - result.getClosestVerticalDistance()) > 50.0,
+                "current V must differ from CPA V (got now="
+                        + result.getCurrentVerticalDistance()
+                        + " cpa="
+                        + result.getClosestVerticalDistance()
+                        + ")");
+    }
+
+    @Test
+    @DisplayName("接近中・現在は基準外だが予測欠如: current H/V は現在測地で CPA と一致しない")
+    void convergingPredictedOutsideNow_currentDistancesArePresentGeometryNotCpa() {
+        // Head-on ~8 NM apart; vertical closing so CPA is under both minima while now is clear
+        Aircraft eastbound = aircraftAt("APP1", RJTT_LAT, RJTT_LON, 90.0, GS_KT, ALT_FT, 1200.0);
+        double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 90.0, 8.0);
+        Aircraft westbound =
+                aircraftAt("APP2", offset[0], offset[1], 270.0, GS_KT, ALT_FT + 1800.0, -1200.0);
+
+        double expectedH = GeodeticUtils.calculateHorizontalDistance(
+                eastbound.getAircraftPosition(), westbound.getAircraftPosition());
+        double expectedV = GeodeticUtils.calculateVerticalDistance(
+                eastbound.getAircraftPosition(), westbound.getAircraftPosition());
+
+        RiskAssessment result = conflictDetector.calculateConflictRisk(eastbound, westbound);
+
+        assertTrue(result.getTimeToClosest() > 0.0 && Double.isFinite(result.getTimeToClosest()));
+        assertTrue(expectedH >= 3.0 || expectedV >= 1000.0, "present geometry outside simultaneous min");
+        assertFalse(result.isCurrentSeparationViolation());
+        assertTrue(result.isConflictPredicted());
+
+        assertEquals(expectedH, result.getCurrentHorizontalDistance(), 1e-9);
+        assertEquals(expectedV, result.getCurrentVerticalDistance(), 1e-9);
+        assertTrue(
+                Math.abs(result.getCurrentHorizontalDistance() - result.getClosestHorizontalDistance()) > 0.5,
+                "current H must differ from CPA H");
+        assertTrue(
+                Math.abs(result.getCurrentVerticalDistance() - result.getClosestVerticalDistance()) > 100.0,
+                "current V must differ from CPA V");
+    }
+
+    @Test
     @DisplayName("過去 CPA は基準内だが現在は基準外: current false (M2)")
     void pastCpaButNowClear_notFlaggedCurrent() {
         // Opposite tracks already well past CPA; current >> minimum, CPA was close
@@ -143,41 +212,35 @@ class CurrentSeparationViolationTest {
     }
 
     @Test
-    @DisplayName("垂直 999 ft は現在欠如、1000 ft ちょうどは欠如でない（1000 ft 閾値ピン）")
-    void verticalBoundary_pinsThousandFootThreshold() {
+    @DisplayName("垂直ちょうど 1000 ft は欠如でない（厳密 < 1000）")
+    void verticalBoundary_exactlyThousandFeetIsNotCurrentViolation() {
         Aircraft base = aircraftAt("VBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
         double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, LATERAL_NM);
 
         Aircraft under = aircraftAt("V999", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 999.0);
         RiskAssessment underResult = conflictDetector.calculateConflictRisk(base, under);
-        assertTrue(underResult.getCurrentVerticalDistance() < 1000.0);
+        assertEquals(999.0, underResult.getCurrentVerticalDistance(), 1e-9);
         assertTrue(underResult.isCurrentSeparationViolation());
 
         Aircraft atLimit = aircraftAt("V1000", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 1000.0);
         RiskAssessment atLimitResult = conflictDetector.calculateConflictRisk(base, atLimit);
-        assertEquals(1000.0, atLimitResult.getCurrentVerticalDistance(), 0.1);
-        assertFalse(atLimitResult.isCurrentSeparationViolation());
-
-        // Pins against raising the vertical threshold to 2000 ft
-        Aircraft mid = aircraftAt("V1500", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 1500.0);
-        RiskAssessment midResult = conflictDetector.calculateConflictRisk(base, mid);
-        assertTrue(midResult.getCurrentVerticalDistance() > 1000.0
-                && midResult.getCurrentVerticalDistance() < 2000.0);
-        assertFalse(midResult.isCurrentSeparationViolation());
+        assertEquals(1000.0, atLimitResult.getCurrentVerticalDistance(), 1e-9);
+        assertFalse(atLimitResult.isCurrentSeparationViolation(),
+                "V == 1000 ft must not flag when comparison is strict <");
     }
 
     @Test
-    @DisplayName("水平ちょうど適用海里は欠如でない（< であり <= ではない）")
-    void horizontalBoundary_pinsStrictLessThan() {
+    @DisplayName("水平ちょうど適用海里は欠如でない（厳密 < required）")
+    void horizontalBoundary_exactlyAtMinimumIsNotCurrentViolation() {
         Aircraft a = aircraftAt("HBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
         final double requiredNm = 3.0;
 
-        // Binary-search offset so geodetic H equals required (pins strict < vs <=)
+        // Binary-search offset so geodetic H equals required exactly
         double lo = 2.9;
         double hi = 3.1;
         Aircraft bEq = null;
         double hEq = 0;
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 60; i++) {
             double mid = (lo + hi) / 2.0;
             double[] pos = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, mid);
             Aircraft cand = aircraftAt("HEQ", pos[0], pos[1], HEADING_DEG, GS_KT, ALT_FT);
@@ -191,10 +254,10 @@ class CurrentSeparationViolationTest {
             bEq = cand;
             hEq = h;
         }
-        assertEquals(requiredNm, hEq, 1e-6, "search must land on the horizontal minimum");
+        assertEquals(requiredNm, hEq, 1e-9, "search must land exactly on the horizontal minimum");
         RiskAssessment eq = conflictDetector.calculateConflictRisk(a, bEq);
         assertEquals(requiredNm, eq.getRequiredHorizontalSeparationNm(), 0.01);
-        assertEquals(requiredNm, eq.getCurrentHorizontalDistance(), 1e-6);
+        assertEquals(requiredNm, eq.getCurrentHorizontalDistance(), 1e-9);
         assertFalse(eq.isCurrentSeparationViolation(),
                 "H == required must not flag when comparison is strict <");
 
@@ -203,22 +266,6 @@ class CurrentSeparationViolationTest {
         RiskAssessment und = conflictDetector.calculateConflictRisk(a, bUnder);
         assertTrue(und.getCurrentHorizontalDistance() < requiredNm);
         assertTrue(und.isCurrentSeparationViolation());
-    }
-
-    @Test
-    @DisplayName("DTO 用に現在距離が RiskAssessment に載る")
-    void currentDistancesExposedOnAssessment() {
-        Aircraft a = aircraftAt("PAR1", RJTT_LAT, RJTT_LON, GS_KT);
-        double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, LATERAL_NM);
-        Aircraft b = aircraftAt("PAR2", offset[0], offset[1], GS_KT);
-
-        double expectedH = GeodeticUtils.calculateHorizontalDistance(
-                a.getAircraftPosition(), b.getAircraftPosition());
-        RiskAssessment result = conflictDetector.calculateConflictRisk(a, b);
-
-        assertEquals(expectedH, result.getCurrentHorizontalDistance(), 1e-6);
-        assertEquals(0.0, result.getCurrentVerticalDistance(), 1e-6);
-        assertTrue(result.isCurrentSeparationViolation());
     }
 
     private void assertCurrentOnBothSidesOfEpsilon(double deltaGsKt) {
@@ -240,16 +287,22 @@ class CurrentSeparationViolationTest {
     }
 
     private static Aircraft aircraftAt(String callsign, double lat, double lon, double groundSpeedKt) {
-        return aircraftAt(callsign, lat, lon, HEADING_DEG, groundSpeedKt, ALT_FT);
+        return aircraftAt(callsign, lat, lon, HEADING_DEG, groundSpeedKt, ALT_FT, 0.0);
     }
 
     private static Aircraft aircraftAt(String callsign, double lat, double lon,
                                        double headingDeg, double groundSpeedKt) {
-        return aircraftAt(callsign, lat, lon, headingDeg, groundSpeedKt, ALT_FT);
+        return aircraftAt(callsign, lat, lon, headingDeg, groundSpeedKt, ALT_FT, 0.0);
     }
 
     private static Aircraft aircraftAt(String callsign, double lat, double lon,
                                        double headingDeg, double groundSpeedKt, double altitudeFt) {
+        return aircraftAt(callsign, lat, lon, headingDeg, groundSpeedKt, altitudeFt, 0.0);
+    }
+
+    private static Aircraft aircraftAt(String callsign, double lat, double lon,
+                                       double headingDeg, double groundSpeedKt,
+                                       double altitudeFt, double verticalSpeedFpm) {
         return new CommercialAircraft(
                 new Callsign(callsign),
                 new AircraftType("B738"),
@@ -257,7 +310,7 @@ class CurrentSeparationViolationTest {
                 new AircraftVector(
                         new Heading(headingDeg),
                         new GroundSpeed(groundSpeedKt),
-                        new VerticalSpeed(0)),
+                        new VerticalSpeed(verticalSpeedFpm)),
                 "HND", "RJTT", "ITM", "RJOO", "2026-11-29T00:00:00Z");
     }
 }

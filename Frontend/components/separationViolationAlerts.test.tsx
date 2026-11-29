@@ -89,4 +89,37 @@ describe("SeparationViolationAlerts", () => {
     expect(text).toContain("CPA H 2.7 NM V 2330 ft");
     expect(text).not.toMatch(/CURRENT · H 2\.7/);
   });
+
+  it("CURRENT banner now-line comes from current fields when they differ from CPA", async () => {
+    const distinct: ConflictAlertDto = {
+      ...currentOnlyAlert,
+      closestHorizontalDistance: 1.2,
+      closestVerticalDistance: 4500,
+      currentHorizontalDistance: 4.4,
+      currentVerticalDistance: 220,
+    };
+    (conflictApi.fetchConflictAll as jest.Mock)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([distinct]);
+
+    render(<SeparationViolationAlerts />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+    const text = screen.getByRole("alert").textContent ?? "";
+    expect(text).toContain("now H 4.4 NM V 220 ft");
+    expect(text).toContain("CPA H 1.2 NM V 4500 ft");
+    expect(text).not.toContain("now H 1.2");
+    expect(text).not.toContain("now H 4.4 NM V 4500");
+  });
 });
