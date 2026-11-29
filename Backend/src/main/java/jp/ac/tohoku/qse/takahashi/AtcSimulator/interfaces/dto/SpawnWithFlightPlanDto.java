@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
  * @param spawnTime       Seconds from simulation start to spawn. null or 0 = immediate. Reserved for future delayed spawn.
  * @param procedureId     Optional catalog procedure id; when set, route is mapped like assign-procedure
  * @param transitionId    Optional SID enroute transition id (only with procedureId)
+ * @param depart          Optional DEPART seed; when set, scenario load places the aircraft via catalog DEPART
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SpawnWithFlightPlanDto(
@@ -20,6 +21,7 @@ public record SpawnWithFlightPlanDto(
         @Valid InitialPositionDto initialPosition,
         Integer spawnTime,
         String procedureId,
-        String transitionId
+        String transitionId,
+        @Valid ScenarioDepartDto depart
 ) {
 }

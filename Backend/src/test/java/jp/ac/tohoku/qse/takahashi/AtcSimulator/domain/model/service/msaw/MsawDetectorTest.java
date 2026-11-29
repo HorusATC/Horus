@@ -287,9 +287,81 @@ class MsawDetectorTest {
                     new Latitude(outside[0]),
                     new Longitude(outside[1]),
                     new Altitude(200)));
-            MsawAlert outsideAlert = msawDetector.detectAlert(aircraft);
-            assertNotNull(outsideAlert,
-                    "Beyond 5 NM departure corridor MSAW must apply with existing rules");
+            // Still near the aerodrome and below MSA with departure-phase inhibit armed.
+            assertNull(msawDetector.detectAlert(aircraft),
+                    "departure-phase inhibit still suppresses beyond corridor while below area MSA");
+        }
+
+        @Test
+        @DisplayName("departure-phase MSAW inhibit does not apply to arrivals below MSA")
+        void testDeparturePhaseInhibitDoesNotApplyToArrivals() {
+            // Arrival-like traffic below Kanto MSA, outside threshold suppression, never DEPART'd.
+            double distanceNm = 2.0;
+            double floorFt = RJTT_ELEVATION_FT + FLOOR_GRADIENT_FT_PER_NM * distanceNm;
+            double[] point = pointOnFinalNm(distanceNm);
+            Aircraft arrival = createAircraft(
+                    "TEST_ARR_NO_INHIBIT",
+                    point[0],
+                    point[1],
+                    Math.min(floorFt - 100, 2000),
+                    RJTT_APPROACH_HEADING,
+                    150,
+                    0);
+
+            assertFalse(
+                    arrival instanceof CommercialAircraft c && c.isDeparturePhaseMsawInhibitActive(),
+                    "arrivals must not arm departure-phase MSAW inhibit");
+            MsawAlert alert = msawDetector.detectAlert(arrival);
+            assertNotNull(alert, "arrival below floor/MSA without DEPART must still alert");
+        }
+
+        @Test
+        @DisplayName("after SID handback, departure-phase inhibit still suppresses below MSA off corridor")
+        void testDeparturePhaseInhibitAfterSidHandback() {
+            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
+            CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
+                    "TEST_DEP_PHASE",
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    200,
+                    endpoints.runwayHeadingDeg(),
+                    180,
+                    0);
+            aircraft.beginInitialClimb(
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    endpoints.startElevationFt(),
+                    endpoints.runwayHeadingDeg(),
+                    endpoints.derElevationFt(),
+                    null,
+                    9000);
+            aircraft.armSidHandbackAfterInitialClimb(
+                    new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure
+                            .ProcedureVaConstraint(330.0, 700));
+
+            // Simulate VA altitude handback: leave InitialClimb for flight-plan nav while below MSA.
+            aircraft.setAircraftPosition(new AircraftPosition(
+                    new Latitude(endpoints.startLatitude()),
+                    new Longitude(endpoints.startLongitude()),
+                    new Altitude(700)));
+            aircraft.calculateNextAircraftVector(1.0);
+            assertFalse(aircraft.isInitialClimbActive());
+            assertTrue(aircraft.isDeparturePhaseMsawInhibitActive());
+
+            // East of runway heading (off corridor) at 800 ft near origin — would MSA without inhibit.
+            double[] offCorridor = GeodeticUtils.offsetPointNm(
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    90.0,
+                    3.0);
+            aircraft.setAircraftPosition(new AircraftPosition(
+                    new Latitude(offCorridor[0]),
+                    new Longitude(offCorridor[1]),
+                    new Altitude(800)));
+            assertNull(
+                    msawDetector.detectAlert(aircraft),
+                    "SID-phase departure below MSA near origin must stay suppressed");
         }
     }
 

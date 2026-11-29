@@ -114,6 +114,18 @@ public abstract class AircraftBase implements Aircraft {
      * hard-AT TOD so STAR pairs do not descend in lockstep with a sub-1000 ft offset (STCA).
      */
     private boolean procedureHoldFromAtOrBelow;
+    /**
+     * SID VA to resume after {@link LateralNavigation.InitialClimb} reaches the published
+     * AT_OR_ABOVE. Null when DEPART was issued without a pending SID VA.
+     */
+    private ProcedureVaConstraint pendingSidVaAfterInitialClimb;
+    /**
+     * Armed by {@link #beginInitialClimb}: MSAW departure-phase inhibit near the origin while
+     * below the area MSA (real MSAW departure inhibit framing). Not set for arrivals.
+     */
+    private boolean departurePhaseMsawInhibit;
+    private Double departureMsawInhibitOriginLat;
+    private Double departureMsawInhibitOriginLon;
 
     public static final double MAX_TOWER_HANDOFF_DISTANCE_NM = 10.0;
     public static final double TOWER_HANDOFF_REMOVAL_NM = 0.5;
@@ -189,6 +201,7 @@ public abstract class AircraftBase implements Aircraft {
     @Override
     public void calculateNextAircraftVector(double simDeltaSeconds) {
         maybeReleaseInitialClimbTurn();
+        maybeHandbackInitialClimbToSid();
         maybeCompleteProcedureVa();
         updateInstructedVectorFromNavigation();
         advanceHoldingPhase(simDeltaSeconds);
@@ -995,6 +1008,24 @@ public abstract class AircraftBase implements Aircraft {
         return lateral.projectedInitialClimb();
     }
 
+    public boolean isDeparturePhaseMsawInhibitActive() {
+        return departurePhaseMsawInhibit;
+    }
+
+    public Double getDepartureMsawInhibitOriginLatitude() {
+        return departureMsawInhibitOriginLat;
+    }
+
+    public Double getDepartureMsawInhibitOriginLongitude() {
+        return departureMsawInhibitOriginLon;
+    }
+
+    public void clearDeparturePhaseMsawInhibit() {
+        this.departurePhaseMsawInhibit = false;
+        this.departureMsawInhibitOriginLat = null;
+        this.departureMsawInhibitOriginLon = null;
+    }
+
     public Double getInitialClimbStartLatitude() {
         return lateral instanceof LateralNavigation.InitialClimb climb ? climb.startLatitude() : null;
     }
@@ -1052,6 +1083,8 @@ public abstract class AircraftBase implements Aircraft {
         }
         Double approachCourseFromCurrent = lateral.approachCourseHeadingOrNull();
         this.lateral = new LateralNavigation.TowerHandoff(threshold, approachCourseFromCurrent);
+        this.pendingSidVaAfterInitialClimb = null;
+        clearDeparturePhaseMsawInhibit();
     }
 
     /**
@@ -1189,6 +1222,11 @@ public abstract class AircraftBase implements Aircraft {
             throw new IllegalArgumentException(
                     "Departure climb altitude must be at least 500 ft above the start altitude");
         }
+        // Preserve SID VA across DEPART so InitialClimb does not permanently overwrite ProcedureVa.
+        ProcedureVaConstraint sidVa = pendingSidVaAfterInitialClimb;
+        if (lateral instanceof LateralNavigation.ProcedureVa va) {
+            sidVa = new ProcedureVaConstraint(va.courseTrueDeg(), va.atOrAboveAltitudeFt());
+        }
         double runwayHeading = InitialClimbGeometry.normalizeHeading(runwayHeadingDeg);
         Double deferred = null;
         if (initialHeadingDeg != null
@@ -1240,6 +1278,39 @@ public abstract class AircraftBase implements Aircraft {
         this.aircraftVector = nextVector;
         this.lateral = new LateralNavigation.InitialClimb(
                 startLatitude, startLongitude, runwayHeading, deferred, derElevationFt);
+        this.pendingSidVaAfterInitialClimb = sidVa;
+        this.departurePhaseMsawInhibit = true;
+        this.departureMsawInhibitOriginLat = startLatitude;
+        this.departureMsawInhibitOriginLon = startLongitude;
+        reseedUnreachableAfterDepart(sidVa);
+    }
+
+    /**
+     * Arms SID VA handback after DEPART when assign skipped VA because the placeholder
+     * spawn altitude was already above the published AT_OR_ABOVE.
+     */
+    public void armSidHandbackAfterInitialClimb(ProcedureVaConstraint va) {
+        if (va == null) {
+            return;
+        }
+        this.pendingSidVaAfterInitialClimb = va;
+        reseedUnreachableAfterDepart(va);
+    }
+
+    private void reseedUnreachableAfterDepart(ProcedureVaConstraint va) {
+        if (!procedureVerticalGuidance || flightPlan == null) {
+            return;
+        }
+        unreachableAltitudeConstraintFixes.clear();
+        unreachableAltitudeConstraintFixes.addAll(ProcedureVerticalGuidance.findUnreachableFixes(
+                flightPlan.getWaypoints(),
+                aircraftPosition,
+                characteristics.getMaxClimbRate(),
+                aircraftVector.groundSpeed.toDouble(),
+                flightPlan.getCruiseSpeed().toDouble(),
+                characteristics.getMaxAcceleration(),
+                va));
+        resolveTargetAltitude();
     }
 
     private void maybeReleaseInitialClimbTurn() {
@@ -1259,6 +1330,31 @@ public abstract class AircraftBase implements Aircraft {
                     climb.runwayHeadingDeg(),
                     null,
                     climb.derElevationFt());
+        }
+    }
+
+    /**
+     * At VA AT_OR_ABOVE, leave InitialClimb for the preserved SID (FlightPlanNav when VA
+     * is met). Does not use Resume, which would skip an unsatisfied VA.
+     */
+    private void maybeHandbackInitialClimbToSid() {
+        if (!(lateral instanceof LateralNavigation.InitialClimb)) {
+            return;
+        }
+        ProcedureVaConstraint va = pendingSidVaAfterInitialClimb;
+        if (va == null) {
+            return;
+        }
+        if (!va.isSatisfiedByAltitudeFt(aircraftPosition.altitude.toDouble())) {
+            return;
+        }
+        this.pendingSidVaAfterInitialClimb = null;
+        this.previousDistanceToWaypoint = Double.MAX_VALUE;
+        // Keep departurePhaseMsawInhibit through the SID until area MSA.
+        if (flightPlan != null) {
+            this.lateral = new LateralNavigation.FlightPlanNav();
+        } else {
+            this.lateral = new LateralNavigation.PlainHeading();
         }
     }
 
@@ -1610,12 +1706,17 @@ public abstract class AircraftBase implements Aircraft {
 
     public void setNavigationMode(NavigationMode mode) {
         requireApproachControl();
+        boolean leavingInitialClimb = lateral instanceof LateralNavigation.InitialClimb;
         this.lateral = switch (mode) {
             case HEADING -> new LateralNavigation.PlainHeading();
             case FLIGHT_PLAN -> new LateralNavigation.FlightPlanNav();
             case DIRECT_TO -> LateralNavigation.DirectToNav.plain();
             case HOLDING -> new LateralNavigation.HoldingNav();
         };
+        if (leavingInitialClimb) {
+            this.pendingSidVaAfterInitialClimb = null;
+            clearDeparturePhaseMsawInhibit();
+        }
     }
 
     public FlightPlan getFlightPlan() {

@@ -12,6 +12,11 @@ public final class InitialClimbGeometry {
     public static final double DEFAULT_DEPARTURE_GROUND_SPEED_KT = 180.0;
     public static final double MSAW_DEPARTURE_CORRIDOR_LENGTH_NM = 5.0;
     public static final double MSAW_DEPARTURE_CORRIDOR_HALF_WIDTH_NM = 1.0;
+    /**
+     * Near-aerodrome radius for departure-phase MSAW inhibit (below area MSA).
+     * Covers the SID VA turn off the runway corridor while still near the departure airport.
+     */
+    public static final double MSAW_DEPARTURE_PHASE_RADIUS_NM = 25.0;
     /** Headings within this band are treated as runway heading (no deferred turn). */
     public static final double HEADING_EQUALITY_EPSILON_DEG = 0.5;
 

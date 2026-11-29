@@ -30,6 +30,14 @@ export interface ScenarioAtisSeed {
   runwayInUse: string;
 }
 
+/** Optional DEPART seed on scenario load (same fields as POST /depart). */
+export interface ScenarioDepart {
+  airportIcao: string;
+  runwayDesignator: string;
+  climbAltitudeFt: number;
+  initialHeadingDeg?: number;
+}
+
 export interface ScenarioAircraft {
   flightPlan: FlightPlanDto;
   initialPosition: InitialPositionDto;
@@ -39,6 +47,8 @@ export interface ScenarioAircraft {
   procedureId?: string;
   /** Optional SID enroute transition id (only with procedureId). */
   transitionId?: string;
+  /** Optional DEPART seed; backend applies catalog DEPART after procedure assign. */
+  depart?: ScenarioDepart;
 }
 
 export interface ScenarioJson {

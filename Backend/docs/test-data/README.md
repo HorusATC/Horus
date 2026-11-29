@@ -34,6 +34,7 @@
 | ファイル | 用途 |
 |----------|------|
 | quickstart-arrival-sample.json | 既定 START WITH SAMPLE 相当。OSHIMA1A / AKSEL1K / AROSA2C / AKSEL2C / GODIN2A + ATIS `34L`。開始状態は公示高度制約を機種上限内で満たし UNABLE 空（`Frontend/data/` と同内容） |
+| quickstart-departure-sample.json | VAMOS FOUR 出発サンプル。`VAMOS4.RWY34L_34R` + TATEYAMA、`depart` で RJTT 34L 始端から DEPART、VA 後 SID（`Frontend/data/` とバイト同期） |
 | quickstart-arrival-open-vector.json | 旧い空ルート到着 5 機（非既定。アップロード比較用） |
 | scenario-load-minimal.json | `POST /api/scenario/load` 用。1 機・空の route（Swagger / 手動の最小例）。コールサイン `SCLOAD01` |
 | spawn-with-flightplan-sample.json | T09 セクター（伊豆・駿河湾付近）。KOITO→BOKJO→AOIKU。spawn は KOITO 東約 5km |
