@@ -17,13 +17,10 @@ export type ParseWholeNumberResult =
 
 /**
  * Trim surrounding whitespace, then accept only an optional sign and decimal digits.
- * Empty (after trim) is 0 (memo skip / empty pilot field).
+ * Blank is rejected so an omitted field is never silently sent as 0.
  */
 export function parseWholeNumberString(raw: string): ParseWholeNumberResult {
   const trimmed = raw.trim();
-  if (trimmed === "") {
-    return { ok: true, value: 0 };
-  }
   if (!WHOLE_NUMBER_PATTERN.test(trimmed)) {
     return { ok: false };
   }

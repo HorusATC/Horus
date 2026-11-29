@@ -21,9 +21,9 @@ describe("parseWholeNumberString", () => {
     }
   );
 
-  it("treats empty / whitespace-only as 0", () => {
-    expect(parseWholeNumberString("")).toEqual({ ok: true, value: 0 });
-    expect(parseWholeNumberString("   ")).toEqual({ ok: true, value: 0 });
+  it("rejects empty / whitespace-only strings", () => {
+    expect(parseWholeNumberString("")).toEqual({ ok: false });
+    expect(parseWholeNumberString("   ")).toEqual({ ok: false });
   });
 
   it.each([
@@ -168,6 +168,22 @@ describe("parseInstructionFieldDrafts", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errors.groundSpeed).toBe(WHOLE_NUMBER_ERROR_MESSAGE);
+    }
+  });
+
+  it("rejects blank drafts instead of silently turning them into 0", () => {
+    const result = parseInstructionFieldDrafts({
+      altitude: "",
+      groundSpeed: "",
+      heading: "",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toEqual({
+        altitude: WHOLE_NUMBER_ERROR_MESSAGE,
+        groundSpeed: WHOLE_NUMBER_ERROR_MESSAGE,
+        heading: WHOLE_NUMBER_ERROR_MESSAGE,
+      });
     }
   });
 });

@@ -2,7 +2,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { controlAircraft as sendControlAircraft } from "@/utility/api/controlAircraft";
-import { ATC_ALTITUDE_STEP_FT } from "@/utility/display/atcAltitudeStep";
 import {
   draftsFromInstructedVector,
   parseInstructionFieldDrafts,
@@ -113,12 +112,11 @@ const ControlAircraft = () => {
             </label>
             <div className="relative">
               <input
-                type="number"
+                type="text"
                 id={key}
                 placeholder="0"
                 value={drafts[key]}
-                step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : 1}
-                min={key === "altitude" ? 0 : undefined}
+                inputMode="numeric"
                 onChange={(e) => {
                   handleDraftChange(key, e.target.value);
                 }}

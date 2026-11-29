@@ -8,7 +8,6 @@ import {
   formatDisplayWholeNumber,
   toDisplayWholeNumber,
 } from "@/utility/display/formatWholeNumber";
-import { ATC_ALTITUDE_STEP_FT } from "@/utility/display/atcAltitudeStep";
 import {
   draftsFromInstructedVector,
   parseInstructionFieldDrafts,
@@ -250,12 +249,11 @@ const InstructionMemo = () => {
               {label}
             </label>
             <input
-              type="number"
+              type="text"
               id={`memo-${key}`}
               placeholder="0"
               value={drafts[key]}
-              step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : 1}
-              min={key === "altitude" ? 0 : undefined}
+              inputMode="numeric"
               onChange={(e) => {
                 handleDraftChange(key, e.target.value);
               }}

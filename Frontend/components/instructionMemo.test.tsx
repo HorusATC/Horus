@@ -86,7 +86,7 @@ describe("InstructionMemo", () => {
       expect(screen.getByText(/11654ft/)).toBeInTheDocument();
     });
     expect(screen.queryByText(/11653\.999999999904/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11654);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11654");
   });
 
   it("rounds .5 and negative altitudes with Math.round (M3)", async () => {
@@ -105,7 +105,7 @@ describe("InstructionMemo", () => {
     await waitFor(() => {
       expect(screen.getByText(/-1ft/)).toBeInTheDocument();
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(-1);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("-1");
   });
 
   it("accepts a 100 ft multiple altitude and records it", async () => {
@@ -125,14 +125,13 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
 
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3000" },
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(3000);
-    expect(screen.getByLabelText("Altitude")).toHaveAttribute("step", "100");
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
     await waitFor(() => {
@@ -161,13 +160,13 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
 
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "11653.5" },
     });
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11653.5);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11653.5");
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
     await waitFor(() => {
@@ -175,7 +174,7 @@ describe("InstructionMemo", () => {
     });
     expect(postAtcClearance).not.toHaveBeenCalled();
     expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Altitude")).toHaveValue(11653.5);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("11653.5");
   });
 
   it("T6: rejects integer off-step altitude 3050 with the 100 ft message", async () => {
@@ -194,7 +193,7 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3050" },
@@ -246,10 +245,9 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     const alt = screen.getByLabelText("Altitude");
-    expect(alt).toHaveAttribute("min", "0");
     fireEvent.change(alt, { target: { value: "-100" } });
     await user.click(screen.getByRole("button", { name: /RECORD/i }));
 
@@ -276,7 +274,7 @@ describe("InstructionMemo", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3050" },
@@ -328,7 +326,7 @@ describe("InstructionMemo", () => {
     render(<SwitchableMemo />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
     });
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3050" },
@@ -376,17 +374,19 @@ describe("InstructionMemo", () => {
 
     await user.clear(screen.getByLabelText("Altitude"));
     await user.type(screen.getByLabelText("Altitude"), "5000");
-    expect(screen.getByLabelText("Altitude")).toHaveValue(5000);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("5000");
 
     await user.click(
       screen.getByRole("button", { name: /Refresh inputs from current/i })
     );
-    expect(screen.getByLabelText("Altitude")).toHaveValue(10001);
-    expect(screen.getByLabelText("Speed")).toHaveValue(250);
-    expect(screen.getByLabelText("Heading")).toHaveValue(180);
+    expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10001");
+    expect(screen.getByLabelText("Speed")).toHaveDisplayValue("250");
+    expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
   });
 
   describe("instruction integer input (T1–T8)", () => {
+    const invalidStrings = ["0x10", "abc", "1e", ""] as const;
+
     async function renderMemoReady() {
       (global.fetch as jest.Mock).mockResolvedValue({
         ok: true,
@@ -410,8 +410,35 @@ describe("InstructionMemo", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
       });
+    }
+
+    async function expectMemoRejectsFieldValue(
+      label: "Altitude" | "Speed" | "Heading",
+      raw: string
+    ) {
+      const user = userEvent.setup();
+      await renderMemoReady();
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "3000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "250" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "90" },
+      });
+      fireEvent.change(screen.getByLabelText(label), {
+        target: { value: raw },
+      });
+
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+      expect(screen.getByLabelText(label)).toHaveDisplayValue(raw);
     }
 
     it("T1: paste 1e3 into altitude then RECORD posts nothing and keeps draft", async () => {
@@ -469,6 +496,27 @@ describe("InstructionMemo", () => {
         expect.objectContaining({ instructedHeading: 90 })
       );
     });
+
+    it.each(invalidStrings)(
+      "rejects %j in memo altitude without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Altitude", raw);
+      }
+    );
+
+    it.each(invalidStrings)(
+      "rejects %j in memo speed without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Speed", raw);
+      }
+    );
+
+    it.each(invalidStrings)(
+      "rejects %j in memo heading without POST",
+      async (raw) => {
+        await expectMemoRejectsFieldValue("Heading", raw);
+      }
+    );
 
     it("T4: heading 361 RECORD posts nothing and does not clamp to 360", async () => {
       const user = userEvent.setup();
@@ -628,7 +676,7 @@ describe("InstructionMemo", () => {
 
       render(<SwitchableMemo />);
       await waitFor(() => {
-        expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
       });
 
       fireEvent.change(screen.getByLabelText("Altitude"), {
@@ -654,7 +702,7 @@ describe("InstructionMemo", () => {
         ).not.toBeInTheDocument();
       });
       await waitFor(() => {
-        expect(screen.getByLabelText("Altitude")).toHaveValue(12000);
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("12000");
       });
     });
 
@@ -664,11 +712,34 @@ describe("InstructionMemo", () => {
       fireEvent.change(screen.getByLabelText("Altitude"), {
         target: { value: "5000" },
       });
-      expect(screen.getByLabelText("Altitude")).toHaveValue(5000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("5000");
       await user.click(
         screen.getByRole("button", { name: /Refresh inputs from current/i })
       );
-      expect(screen.getByLabelText("Altitude")).toHaveValue(10000);
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+    });
+
+    it("Refresh inputs from current clears memo field errors", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "361" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Heading must be 0–360/i)).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /Refresh inputs from current/i })
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText(/Heading must be 0–360/i)
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
     });
 
     it("R5: untouched blur commits nothing", async () => {
