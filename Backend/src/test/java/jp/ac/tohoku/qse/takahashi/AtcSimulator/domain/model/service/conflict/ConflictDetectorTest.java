@@ -412,10 +412,13 @@ class ConflictDetectorTest {
 
             RiskAssessment result = conflictDetector.calculateConflictRisk(parallel1, parallel2);
 
-            // 並行飛行でも間隔不足の場合は危険度が上がる（ただし動的リスクほどではない）
-            assertTrue(result.getRiskLevel() > 0.0 && result.getRiskLevel() <= 50.0,
-                "並行飛行でも間隔不足では適度な危険度");
+            // 現在欠如は TCPA 無限大でも警報（下限 WHITE）
+            assertTrue(result.isCurrentSeparationViolation());
+            assertFalse(result.isConflictPredicted());
+            assertTrue(result.getRiskLevel() >= 30.0 && result.getRiskLevel() <= 70.0,
+                "並行飛行でも現在欠如では WHITE 帯");
             assertEquals(Double.POSITIVE_INFINITY, result.getTimeToClosest());
+            assertNotEquals(AlertLevel.SAFE, result.getAlertLevel());
         }
 
         @Test

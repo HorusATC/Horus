@@ -21,8 +21,7 @@ function formatWakeSuffix(
   return "";
 }
 
-/** Backend units: horizontal NM, vertical ft, TCPA seconds (RiskAssessment). */
-export function formatConflictPairLine(alert: {
+export type ConflictPairLineAlert = {
   closestHorizontalDistance: number;
   closestVerticalDistance: number;
   riskLevel: number;
@@ -31,9 +30,13 @@ export function formatConflictPairLine(alert: {
   horizontalMinimumKind: HorizontalMinimumKind;
   wakeLeaderCategory?: WakeCategoryCode | null;
   wakeFollowerCategory?: WakeCategoryCode | null;
-}): string {
-  const h = alert.closestHorizontalDistance;
-  const v = alert.closestVerticalDistance;
+  currentSeparationViolation?: boolean;
+  currentHorizontalDistance?: number;
+  currentVerticalDistance?: number;
+};
+
+/** Backend units: horizontal NM, vertical ft, TCPA seconds (RiskAssessment). */
+export function formatConflictPairLine(alert: ConflictPairLineAlert): string {
   const req = alert.requiredHorizontalSeparationNm;
   const kind = alert.horizontalMinimumKind;
   const wake = formatWakeSuffix(
@@ -44,5 +47,24 @@ export function formatConflictPairLine(alert: {
   const tcpa = Number.isFinite(alert.timeToClosest)
     ? `${alert.timeToClosest.toFixed(0)}s`
     : "—";
-  return `H ${h.toFixed(1)} NM / req ${req.toFixed(1)} NM ${kind}${wake} · V ${Math.round(v)} ft · R${Math.round(alert.riskLevel)} · TCPA ${tcpa}`;
+  const risk = `R${Math.round(alert.riskLevel)}`;
+  const reqPart = `req ${req.toFixed(1)} NM ${kind}${wake}`;
+  const cpaH = alert.closestHorizontalDistance;
+  const cpaV = alert.closestVerticalDistance;
+
+  if (alert.currentSeparationViolation) {
+    const nowH = alert.currentHorizontalDistance ?? cpaH;
+    const nowV = alert.currentVerticalDistance ?? cpaV;
+    return `CURRENT · now H ${nowH.toFixed(1)} NM V ${Math.round(nowV)} ft / ${reqPart} · CPA H ${cpaH.toFixed(1)} NM V ${Math.round(cpaV)} ft · ${risk} · TCPA ${tcpa}`;
+  }
+
+  return `CPA H ${cpaH.toFixed(1)} NM / ${reqPart} · V ${Math.round(cpaV)} ft · ${risk} · TCPA ${tcpa}`;
+}
+
+/** Sep / banner: current geodetic loss or CPA prediction. */
+export function isSeparationViolationAlert(alert: {
+  conflictPredicted: boolean;
+  currentSeparationViolation?: boolean;
+}): boolean {
+  return Boolean(alert.currentSeparationViolation) || alert.conflictPredicted;
 }

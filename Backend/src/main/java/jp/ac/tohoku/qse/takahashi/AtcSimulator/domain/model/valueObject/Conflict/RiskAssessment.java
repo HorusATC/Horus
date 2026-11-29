@@ -10,6 +10,9 @@ import java.util.Objects;
  */
 public class RiskAssessment {
 
+    /** WHITE_CONFLICT 下限。現在の間隔欠如では SAFE に落とさない。 */
+    private static final double MIN_RISK_FOR_CURRENT_VIOLATION = 30.0;
+
     /**
      * 危険度レベル（0-100）
      * 0: 完全に安全, 100: 極めて危険
@@ -33,10 +36,25 @@ public class RiskAssessment {
     private final double closestVerticalDistance;
 
     /**
+     * 現在の測地水平距離（海里）
+     */
+    private final double currentHorizontalDistance;
+
+    /**
+     * 現在の測地垂直距離（フィート）
+     */
+    private final double currentVerticalDistance;
+
+    /**
      * 管制間隔欠如予測フラグ
      * true: 適用した水平基準未満かつ垂直 1000 フィート未満の予測
      */
     private final boolean isConflictPredicted;
+
+    /**
+     * 現在の測地隔離が適用海里未満かつ垂直 1000 ft 未満のとき true（TCPA / EPSILON 非依存）。
+     */
+    private final boolean currentSeparationViolation;
 
     /**
      * アラートレベル
@@ -54,34 +72,65 @@ public class RiskAssessment {
      * @param closestHorizontalDistance 最接近時の水平距離（海里）
      * @param closestVerticalDistance 最接近時の垂直距離（フィート）
      * @param isConflictPredicted 管制間隔欠如予測フラグ
+     * @param currentSeparationViolation 現在の測地隔離欠如フラグ
+     * @param currentHorizontalDistance 現在の測地水平距離（海里）
+     * @param currentVerticalDistance 現在の測地垂直距離（フィート）
      * @param appliedHorizontalSeparation 当該ペアに適用した水平間隔基準
      * @throws IllegalArgumentException 無効な値が渡された場合
      */
     public RiskAssessment(double riskLevel, double timeToClosest,
                          double closestHorizontalDistance, double closestVerticalDistance,
                          boolean isConflictPredicted,
+                         boolean currentSeparationViolation,
+                         double currentHorizontalDistance, double currentVerticalDistance,
                          AppliedHorizontalSeparation appliedHorizontalSeparation) {
         validateRiskLevel(riskLevel);
         validateDistance(closestHorizontalDistance, "水平距離");
         validateDistance(closestVerticalDistance, "垂直距離");
+        validateDistance(currentHorizontalDistance, "現在水平距離");
+        validateDistance(currentVerticalDistance, "現在垂直距離");
         if (appliedHorizontalSeparation == null) {
             throw new IllegalArgumentException("appliedHorizontalSeparation must not be null");
         }
 
-        this.riskLevel = riskLevel;
+        // Current infringement must never remain SAFE (parallel / post-CPA discount).
+        this.riskLevel = currentSeparationViolation
+                ? Math.max(riskLevel, MIN_RISK_FOR_CURRENT_VIOLATION)
+                : riskLevel;
         this.timeToClosest = timeToClosest;
         this.closestHorizontalDistance = closestHorizontalDistance;
         this.closestVerticalDistance = closestVerticalDistance;
+        this.currentHorizontalDistance = currentHorizontalDistance;
+        this.currentVerticalDistance = currentVerticalDistance;
         this.isConflictPredicted = isConflictPredicted;
+        this.currentSeparationViolation = currentSeparationViolation;
         this.appliedHorizontalSeparation = appliedHorizontalSeparation;
-        this.alertLevel = AlertLevel.fromRiskLevel(riskLevel);
+        this.alertLevel = AlertLevel.fromRiskLevel(this.riskLevel);
+    }
+
+    public RiskAssessment(double riskLevel, double timeToClosest,
+                         double closestHorizontalDistance, double closestVerticalDistance,
+                         boolean isConflictPredicted,
+                         boolean currentSeparationViolation,
+                         AppliedHorizontalSeparation appliedHorizontalSeparation) {
+        this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
+                isConflictPredicted, currentSeparationViolation,
+                closestHorizontalDistance, closestVerticalDistance, appliedHorizontalSeparation);
+    }
+
+    public RiskAssessment(double riskLevel, double timeToClosest,
+                         double closestHorizontalDistance, double closestVerticalDistance,
+                         boolean isConflictPredicted,
+                         AppliedHorizontalSeparation appliedHorizontalSeparation) {
+        this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
+                isConflictPredicted, false, appliedHorizontalSeparation);
     }
 
     public RiskAssessment(double riskLevel, double timeToClosest,
                          double closestHorizontalDistance, double closestVerticalDistance,
                          boolean isConflictPredicted, double requiredHorizontalSeparationNm) {
         this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
-                isConflictPredicted,
+                isConflictPredicted, false,
                 AppliedHorizontalSeparation.base(requiredHorizontalSeparationNm, HorizontalMinimumKind.ENROUTE));
     }
 
@@ -92,25 +141,18 @@ public class RiskAssessment {
                 isConflictPredicted, ENROUTE_HORIZONTAL_NM);
     }
 
-    /**
-     * 危険度の妥当性を検証
-     */
     private void validateRiskLevel(double riskLevel) {
         if (riskLevel < 0.0 || riskLevel > 100.0) {
             throw new IllegalArgumentException("危険度は0-100の範囲で指定してください: " + riskLevel);
         }
     }
 
-    /**
-     * 距離の妥当性を検証
-     */
     private void validateDistance(double distance, String type) {
         if (distance < 0.0) {
             throw new IllegalArgumentException(type + "は負の値にできません: " + distance);
         }
     }
 
-    // Getters
     public double getRiskLevel() {
         return riskLevel;
     }
@@ -127,8 +169,27 @@ public class RiskAssessment {
         return closestVerticalDistance;
     }
 
+    public double getCurrentHorizontalDistance() {
+        return currentHorizontalDistance;
+    }
+
+    public double getCurrentVerticalDistance() {
+        return currentVerticalDistance;
+    }
+
     public boolean isConflictPredicted() {
         return isConflictPredicted;
+    }
+
+    public boolean isCurrentSeparationViolation() {
+        return currentSeparationViolation;
+    }
+
+    /**
+     * Sep / 違反バナー対象: 現在の欠如または CPA 予測のいずれか。
+     */
+    public boolean isSeparationAlert() {
+        return currentSeparationViolation || isConflictPredicted;
     }
 
     public AlertLevel getAlertLevel() {
@@ -148,21 +209,16 @@ public class RiskAssessment {
     }
 
     /**
-     * 管制間隔基準に基づく危険性判定
-     * 航空管制では水平と垂直の両方が同時に不足している場合のみ真の管制間隔違反となる
+     * CPA 距離に基づく間隔欠如判定（現在隔離ではない）。
+     * API / Sep の「現在違反」信号には使わないこと。
      *
-     * @return 水平基準未満かつ垂直1000フィート未満の場合true
+     * @return CPA 水平が基準未満かつ垂直 1000 フィート未満の場合 true
      */
     public boolean isSeparationViolation() {
         return closestHorizontalDistance < getRequiredHorizontalSeparationNm()
                 && closestVerticalDistance < 1000.0;
     }
 
-    /**
-     * 緊急性の判定（1分以内の接近）
-     *
-     * @return 最接近まで60秒以内の場合true
-     */
     public boolean isUrgent() {
         return timeToClosest >= 0 && timeToClosest <= 60.0;
     }
@@ -176,7 +232,10 @@ public class RiskAssessment {
                Double.compare(that.timeToClosest, timeToClosest) == 0 &&
                Double.compare(that.closestHorizontalDistance, closestHorizontalDistance) == 0 &&
                Double.compare(that.closestVerticalDistance, closestVerticalDistance) == 0 &&
+               Double.compare(that.currentHorizontalDistance, currentHorizontalDistance) == 0 &&
+               Double.compare(that.currentVerticalDistance, currentVerticalDistance) == 0 &&
                isConflictPredicted == that.isConflictPredicted &&
+               currentSeparationViolation == that.currentSeparationViolation &&
                alertLevel == that.alertLevel &&
                Objects.equals(appliedHorizontalSeparation, that.appliedHorizontalSeparation);
     }
@@ -184,18 +243,21 @@ public class RiskAssessment {
     @Override
     public int hashCode() {
         return Objects.hash(riskLevel, timeToClosest, closestHorizontalDistance,
-                           closestVerticalDistance, isConflictPredicted, alertLevel,
-                           appliedHorizontalSeparation);
+                           closestVerticalDistance, currentHorizontalDistance, currentVerticalDistance,
+                           isConflictPredicted, currentSeparationViolation,
+                           alertLevel, appliedHorizontalSeparation);
     }
 
     @Override
     public String toString() {
         return String.format(
             "RiskAssessment{riskLevel=%.2f, timeToClosest=%.2f, " +
-            "horizontalDistance=%.2f NM, verticalDistance=%.0f ft, " +
-            "conflictPredicted=%s, alertLevel=%s, requiredNm=%.1f, kind=%s}",
-            riskLevel, timeToClosest, closestHorizontalDistance,
-            closestVerticalDistance, isConflictPredicted, alertLevel,
+            "cpaH=%.2f NM, cpaV=%.0f ft, nowH=%.2f NM, nowV=%.0f ft, " +
+            "conflictPredicted=%s, currentSeparationViolation=%s, alertLevel=%s, " +
+            "requiredNm=%.1f, kind=%s}",
+            riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
+            currentHorizontalDistance, currentVerticalDistance,
+            isConflictPredicted, currentSeparationViolation, alertLevel,
             getRequiredHorizontalSeparationNm(), getHorizontalMinimumKind()
         );
     }

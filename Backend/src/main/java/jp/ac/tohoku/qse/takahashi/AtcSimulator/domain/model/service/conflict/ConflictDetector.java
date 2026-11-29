@@ -128,6 +128,9 @@ public class ConflictDetector {
             // 危険度評価の実行（現在隔離は測地距離、最接近は CPA 結果）
             double riskLevel = assessRiskLevel(cpaResult, currentHorizontalNm, currentVerticalFt, minHorizontalNm);
             boolean isConflictPredicted = predictSeparationViolation(cpaResult, minHorizontalNm);
+            // Geodetic now vs applied minimum — independent of TCPA / EPSILON.
+            boolean currentSeparationViolation = isCurrentSeparationViolation(
+                    currentHorizontalNm, currentVerticalFt, minHorizontalNm);
 
             return new RiskAssessment(
                 riskLevel,
@@ -135,6 +138,9 @@ public class ConflictDetector {
                 cpaResult.horizontalDistance,
                 cpaResult.verticalDistance,
                 isConflictPredicted,
+                currentSeparationViolation,
+                currentHorizontalNm,
+                currentVerticalFt,
                 applied
             );
         } catch (Exception e) {
@@ -386,7 +392,7 @@ public class ConflictDetector {
     }
 
     /**
-     * CPA結果に基づく管制間隔欠如予測
+     * CPA結果に基づく管制間隔欠如予測（有限・非負 TCPA のみ。現在欠如は含めない）
      */
     private boolean predictSeparationViolation(CPAResult cpaResult, double minHorizontalNm) {
         if (cpaResult.timeToClosest < 0 || cpaResult.timeToClosest == Double.POSITIVE_INFINITY) {
@@ -396,6 +402,15 @@ public class ConflictDetector {
         return cpaResult.timeToClosest >= 0 && cpaResult.timeToClosest <= MAX_PREDICTION_TIME &&
                (cpaResult.horizontalDistance < minHorizontalNm &&
                 cpaResult.verticalDistance < MINIMUM_VERTICAL_SEPARATION);
+    }
+
+    /**
+     * 現在の測地隔離が適用水平基準未満かつ垂直 1000 ft 未満か（TCPA 非依存）
+     */
+    private boolean isCurrentSeparationViolation(double currentHorizontalNm, double currentVerticalFt,
+                                                 double minHorizontalNm) {
+        return currentHorizontalNm < minHorizontalNm
+                && currentVerticalFt < MINIMUM_VERTICAL_SEPARATION;
     }
 
     /**

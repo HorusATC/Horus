@@ -15,6 +15,12 @@ export interface ConflictAlertDto {
   /** Feet. */
   closestVerticalDistance: number;
   conflictPredicted: boolean;
+  /** True when current geodetic separation is below the applied minimum (independent of TCPA). */
+  currentSeparationViolation: boolean;
+  /** Current geodetic horizontal separation (NM). */
+  currentHorizontalDistance: number;
+  /** Current geodetic vertical separation (ft). */
+  currentVerticalDistance: number;
   /** Applied horizontal minimum (NM) for this pair. */
   requiredHorizontalSeparationNm: number;
   horizontalMinimumKind: HorizontalMinimumKind;

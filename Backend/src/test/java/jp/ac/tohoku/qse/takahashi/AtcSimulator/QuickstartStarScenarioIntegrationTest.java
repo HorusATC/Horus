@@ -267,9 +267,13 @@ class QuickstartStarScenarioIntegrationTest {
     }
 
     private void assertConflictAndMsawClean(int simSecond) {
-        List<ConflictAlertDto> violations = conflictAlertService.getSeparationViolationAlerts();
-        assertThat(violations)
-                .as("conflict/violations must stay empty at t=%ds", simSecond)
+        // Sample remains free of CPA-predicted LOS for 600s; current-only alerts may fire
+        // (geodetic now under minimum with non-positive TCPA) and are intentional for STCA training.
+        List<ConflictAlertDto> predicted = conflictAlertService.getSeparationViolationAlerts().stream()
+                .filter(ConflictAlertDto::conflictPredicted)
+                .toList();
+        assertThat(predicted)
+                .as("predicted conflict/violations must stay empty at t=%ds", simSecond)
                 .isEmpty();
         for (Aircraft aircraft : aircraftRepository.findAll()) {
             assertThat(msawDetector.detectAlert(aircraft))

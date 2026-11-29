@@ -284,9 +284,11 @@ class QuickstartDepartureScenarioIntegrationTest {
     }
 
     private void assertConflictAndMsawClean(int simSecond) {
-        List<ConflictAlertDto> violations = conflictAlertService.getSeparationViolationAlerts();
-        assertThat(violations)
-                .as("conflict/violations must stay empty at t=%ds", simSecond)
+        List<ConflictAlertDto> predicted = conflictAlertService.getSeparationViolationAlerts().stream()
+                .filter(ConflictAlertDto::conflictPredicted)
+                .toList();
+        assertThat(predicted)
+                .as("predicted conflict/violations must stay empty at t=%ds", simSecond)
                 .isEmpty();
         for (Aircraft aircraft : aircraftRepository.findAll()) {
             assertThat(msawDetector.detectAlert(aircraft))

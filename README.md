@@ -15,7 +15,7 @@ cd Horus
 1. ブラウザで [http://localhost:3333](http://localhost:3333) を開く
 2. 「**START WITH SAMPLE (サンプルで始める)**」をクリック
 
-RJTT RNAV STAR（`OSHIMA1A` / `AKSEL1K` / `AROSA2C` / `AKSEL2C` / `GODIN2A`、RWY 34L/34R カタログ）を割り当てた到着機 5 機が読み込まれ、ATIS の使用滑走路は 34L に揃い、シミュレーションが始まり、Controller レーダーへ遷移します。開始状態は機種の上昇・降下率上限の範囲で公示高度制約を満たすため、レーダーに `UNABLE ALT` は出ません。追加の手続き割当は不要です。停止は Ctrl-C（両方のプロセスを止めます）。
+RJTT RNAV STAR（`OSHIMA1A` / `AKSEL1K` / `AROSA2C` / `AKSEL2C` / `GODIN2A`、RWY 34L/34R カタログ）を割り当てた到着機 5 機が読み込まれ、ATIS の使用滑走路は 34L に揃い、シミュレーションが始まり、Controller レーダーへ遷移します。開始状態は機種の上昇・降下率上限の範囲で公示高度制約を満たすため、レーダーに `UNABLE ALT` は出ません。追加の手続き割当は不要です。無操作の 1x 再生では、約 6 分付近で ANA404–SKY303 がターミナル 40 NM 外の航空路最低（5 NM）を現在測地で欠くコンフリクトが出る（訓練に使える。サンプル JSON はそのまま。公式 STCA ではない）。停止は Ctrl-C（両方のプロセスを止めます）。
 
 **VAMOS 出発サンプル（別シナリオ）**: 到着既定はそのままです。出発を試すときはトップの「**START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)**」を押すか、`Frontend/data/quickstart-departure-sample.json`（`VAMOS4.RWY34L_34R` + TATEYAMA、使用滑走路 34L）を「LOAD SCENARIO JSON FILE」で読み込みます。読込時に既存の `DEPART` と同じ配置で **RJTT 34L 始端**（標高+35 ft・滑走路真方位・既定 180 kt、レーダーに `DEP`）から離陸し、VA 700 ft のあと SID（TT502 → LOCUP → VAMOS → UTIBO）を追います。0 kt からの地上滑走はありません。SID/STAR カタログは `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3: RJTT RNAV SID 66・RJAA RNAV SID/STAR 48）を結合して読みます。Operator から RJTT / RJAA を選んで割当できます。割当した SID/STAR 機は機種の上昇・降下率上限の範囲で公示高度制約を先読みして満たします（後続 AT があるあいだは高度を保持し、先の AT を越えて上昇せず、降下は just-in-time TOD。通過は初回 fly-by のみ）。到達不能は実際に飛ぶ経路・速度プロファイル・通過許容帯で判定し、届かない制約だけを位置 API の `unreachableAltitudeConstraints` とレーダーの `UNABLE ALT` 印で示します（上昇率の引き上げや座標改変はしません。手続き外機の垂直運動は main と同一）。既定到着サンプルの開始状態は現行の到達判定で全制約が届くため `UNABLE ALT` を出しません。VISIP と従来方式プレートは未コード（不足プレートの残りは `aip/slice2-20261101.md`）。Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.
 
@@ -73,7 +73,7 @@ docker compose up --build
 
 - **リアルタイムシミュレーション**: 航空機の位置、高度、速度などをリアルタイムで計算・表示
 - **管制指示機能**: 高度、針路、速度などの管制指示を航空機に送信可能
-- **セーフティネット（簡易）**: STCA（航空機間コンフリクト。水平はペアごと 3 NM ターミナル / 5 NM 航空路、後続時は訓練用ウェイク表との大きい方。適用海里と理由はコンフリクト API・選択機パネルに表示。公式管制間隔・RECAT-JP ではない）に加え、訓練用区域高度に基づく MSAW（`MSA` / `LOW`）。区域値は公式 MVA ではない。`DEPART` の `initialClimb` 中は出発廊（5 NM×±1 NM）内で MSAW を抑制する。加えて **DEPART+SID（VA 手戻しあり）** のときだけ、始端から約 8 NM（画面高度→エリア MSA までの上昇距離に余白）以内かつエリア MSA 未満で廊外も抑制する（MSA 到達・半径外・SID 離脱・MSA 未満へのクリアで恒久解除。到着機や plain DEPART には広げない）
+- **セーフティネット（簡易）**: STCA（航空機間コンフリクト。水平はペアごと 3 NM ターミナル / 5 NM 航空路、後続時は訓練用ウェイク表との大きい方。適用海里と理由はコンフリクト API・選択機パネルに表示。**現在の測地隔離欠如**（`currentSeparationViolation`）も TCPA に関係なく警報し、Sep / 違反バナーは現在または CPA 予測のいずれかで発火。訓練用の安全ネット近似であり公式 STCA・管制間隔・RECAT-JP ではない）に加え、訓練用区域高度に基づく MSAW（`MSA` / `LOW`）。区域値は公式 MVA ではない。`DEPART` の `initialClimb` 中は出発廊（5 NM×±1 NM）内で MSAW を抑制する。加えて **DEPART+SID（VA 手戻しあり）** のときだけ、始端から約 8 NM（画面高度→エリア MSA までの上昇距離に余白）以内かつエリア MSA 未満で廊外も抑制する（MSA 到達・半径外・SID 離脱・MSA 未満へのクリアで恒久解除。到着機や plain DEPART には広げない）
 - **シナリオベース**: 事前定義されたシナリオファイルを使用して様々な状況をシミュレーション
 - **オープンソース**: 研究・教育目的で自由に利用可能
 - **拡張性**: モジュール化された設計により、新機能の追加が容易
