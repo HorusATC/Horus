@@ -716,84 +716,20 @@ public abstract class AircraftBase implements Aircraft {
                     callsign, targetName, currentDistance, threshold, withinThreshold, movingAway);
         }
 
+        previousDistanceToWaypoint = currentDistance;
+
+        if (!withinThreshold || !movingAway) {
+            return;
+        }
+
         if (lateral instanceof LateralNavigation.DirectToNav) {
-            if (!withinThreshold || !movingAway) {
-                previousDistanceToWaypoint = currentDistance;
-                return;
-            }
-            previousDistanceToWaypoint = currentDistance;
             onDirectToTargetReached();
             return;
         }
 
         if (lateral instanceof LateralNavigation.FlightPlanNav && flightPlan != null) {
-            FlightPlanWaypoint wp = flightPlan.getNextWaypoint(currentWaypointIndex).orElse(null);
-            if (withinThreshold && movingAway) {
-                if (wp != null && shouldHoldProcedureWaypointForAltitude(wp)) {
-                    // Domain not yet met (or still capturing published band) — do not burn the
-                    // fly-by edge so a later tick can complete the pass.
-                    previousDistanceToWaypoint = Math.min(previousDistanceToWaypoint, currentDistance);
-                    return;
-                }
-                previousDistanceToWaypoint = currentDistance;
-                if (wp != null) {
-                    onWaypointPassed(wp);
-                }
-                return;
-            }
-            // Left the pass bubble while still holding for published-band capture on a reachable AT.
-            if (!withinThreshold
-                    && movingAway
-                    && wp != null
-                    && procedureVerticalGuidance
-                    && previousDistanceToWaypoint < threshold
-                    && shouldForceProcedureFlyByOnExit(wp)) {
-                previousDistanceToWaypoint = currentDistance;
-                onWaypointPassed(wp);
-                return;
-            }
+            flightPlan.getNextWaypoint(currentWaypointIndex).ifPresent(this::onWaypointPassed);
         }
-        previousDistanceToWaypoint = currentDistance;
-    }
-
-    /**
-     * Hold geometric advance while altitude is not ready. Unreachable hard AT fixes advance on
-     * the first fly-by so the recorded pass matches physics (LUBLAG@REGZA). Other constraints
-     * keep the legacy domain wait (preserves STAR quickstart geometry for AT_OR_BELOW).
-     * Reachable ATs that are still above the published band while descending defer briefly.
-     */
-    private boolean shouldHoldProcedureWaypointForAltitude(FlightPlanWaypoint wp) {
-        if (!procedureVerticalGuidance || wp == null || !wp.hasAltitudeConstraint()) {
-            return false;
-        }
-        double altitudeFt = aircraftPosition.altitude.toDouble();
-        VerticalConstraint constraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
-        boolean unreachable = unreachableAltitudeConstraintFixes.contains(wp.getFixName());
-        if (unreachable && constraint instanceof VerticalConstraint.At) {
-            return false;
-        }
-        if (!WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)) {
-            return true;
-        }
-        if (unreachable) {
-            return false;
-        }
-        if (WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt)) {
-            return false;
-        }
-        return aircraftVector.verticalSpeed.toDouble() < -100.0;
-    }
-
-    private boolean shouldForceProcedureFlyByOnExit(FlightPlanWaypoint wp) {
-        if (wp == null || !wp.hasAltitudeConstraint()) {
-            return false;
-        }
-        if (unreachableAltitudeConstraintFixes.contains(wp.getFixName())) {
-            return false;
-        }
-        double altitudeFt = aircraftPosition.altitude.toDouble();
-        return WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)
-                && !WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt);
     }
 
     private void onDirectToTargetReached() {
@@ -830,26 +766,34 @@ public abstract class AircraftBase implements Aircraft {
 
     private void onWaypointPassed(FlightPlanWaypoint wp) {
         double altitudeFt = aircraftPosition.altitude.toDouble();
-        // Flags are seeded at assign from the start-state envelope. Clear when the published
-        // band is met; do not add new flags from domain-only near-misses at pass.
-        if (WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt)) {
-            unreachableAltitudeConstraintFixes.remove(wp.getFixName());
-        }
-        VerticalConstraint passedConstraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
-        switch (passedConstraint) {
-            case VerticalConstraint.At(double atFt) -> procedureHoldAltitudeFt = atFt;
-            case VerticalConstraint.AtOrBelow(double ceilingFt) ->
-                    procedureHoldAltitudeFt = Math.min(altitudeFt, ceilingFt);
-            case VerticalConstraint.Window(double minFt, double maxFt) -> {
-                if (altitudeFt > maxFt) {
-                    procedureHoldAltitudeFt = maxFt;
-                } else if (altitudeFt < minFt) {
-                    procedureHoldAltitudeFt = minFt;
-                } else {
-                    procedureHoldAltitudeFt = altitudeFt;
-                }
+        if (!procedureVerticalGuidance) {
+            // Off-procedure (plain setFlightPlan): bit-identical with main — stay on the
+            // waypoint until the domain altitude constraint is met.
+            if (!WaypointAltitudeTargetResolver.satisfiesConstraintAtPass(wp, altitudeFt)) {
+                return;
             }
-            default -> {
+        } else {
+            // Procedure: evaluate at the first geometric fly-by only (spec §6). Never delay
+            // the pass to hide a miss. Clear UNABLE only when the published band is met now.
+            if (WaypointAltitudeTargetResolver.meetsPublishedConstraint(wp, altitudeFt)) {
+                unreachableAltitudeConstraintFixes.remove(wp.getFixName());
+            }
+            VerticalConstraint passedConstraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
+            switch (passedConstraint) {
+                case VerticalConstraint.At(double atFt) -> procedureHoldAltitudeFt = atFt;
+                case VerticalConstraint.AtOrBelow(double ceilingFt) ->
+                        // Keep the actual pass altitude. Forcing down to the ceiling after a
+                        // high miss collapses vertical separation on shared STAR corridors.
+                        procedureHoldAltitudeFt = altitudeFt;
+                case VerticalConstraint.Window(double minFt, double maxFt) -> {
+                    if (altitudeFt < minFt) {
+                        procedureHoldAltitudeFt = minFt;
+                    } else {
+                        procedureHoldAltitudeFt = altitudeFt;
+                    }
+                }
+                default -> {
+                }
             }
         }
         if (wp.shouldRemoveAircraft()) {

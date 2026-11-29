@@ -27,8 +27,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPos
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 
 /**
- * REGZA-focused regressions from PR #147 r2 review: SUPOKG reachable in band and unflagged;
- * LUBLAG unreachable and flagged without a physics-defying in-band pass; vertical rate ≤ 1640.
+ * REGZA regressions (PR #147 r3): evaluate at first fly-by on the flown path. SUPOKG is short
+ * (~8155 floor vs AT 8000) and flagged; LUBLAG remains unreachable and flagged; rate ≤ 1640.
  */
 class RegzaAltitudeConstraintRegressionTest {
 
@@ -36,8 +36,8 @@ class RegzaAltitudeConstraintRegressionTest {
     private static final double MAX_ACCEL = 3.0;
 
     @Test
-    @DisplayName("SUPOKG@REGZA: envelope reachable, unflagged, pass inside AT ±100")
-    void supokgRegzaMetInBandAndUnflagged() {
+    @DisplayName("SUPOKG@REGZA: flown-path envelope unreachable, flagged at first fly-by")
+    void supokgRegzaFlaggedOnFlownPath() {
         var harness = new AltitudeConstraintSweepHarness();
         var catalog = new ProcedureCatalog();
         var mapper = new ProcedureFlightPlanMapper(new AtsRouteFixPositionRepository());
@@ -46,12 +46,12 @@ class RegzaAltitudeConstraintRegressionTest {
         var start = harness.startState(primary, mapped);
         var wps = mapped.flightPlan().getWaypoints();
         int regzaIdx = indexOf(wps, "REGZA");
-        double pathNm = ProcedureVerticalGuidance.pathNmAlong(start.position(), wps, regzaIdx);
+        double pathNm = ProcedureVerticalGuidance.pathNmAlongFlown(start.position(), wps, regzaIdx);
         double cruiseGs = mapped.flightPlan().getCruiseSpeed().toDouble();
         double floor = ProcedureVerticalGuidance.descentFloorFt(
                 start.altitudeFt(), pathNm, start.groundSpeedKt(), cruiseGs, MAX_ACCEL, MAX_FPM);
         var constraint = VerticalConstraints.fromFlightPlanWaypoint(wps.get(regzaIdx));
-        assertTrue(
+        assertFalse(
                 ProcedureVerticalGuidance.isReachableFromStart(
                         start.altitudeFt(),
                         pathNm,
@@ -60,26 +60,44 @@ class RegzaAltitudeConstraintRegressionTest {
                         MAX_ACCEL,
                         MAX_FPM,
                         constraint),
-                () -> String.format("SUPOKG@REGZA should be reachable: floor=%.1f pathNm=%.2f", floor, pathNm));
+                () -> String.format(
+                        "SUPOKG@REGZA should be unreachable on flown path: floor=%.1f pathNm=%.2f",
+                        floor,
+                        pathNm));
         assertTrue(
-                floor <= 8000.0 + ProcedureVerticalGuidance.REACHABILITY_AT_BAND_FT,
-                () -> String.format("expected floor ≤ 8100, got %.1f", floor));
+                floor > 8000.0 + ProcedureVerticalGuidance.REACHABILITY_AT_BAND_FT,
+                () -> String.format("expected floor > 8100, got %.1f", floor));
+        assertTrue(
+                floor >= 8100.0 && floor <= 8200.0,
+                () -> String.format("expected floor ~8155, got %.1f", floor));
 
         var result = harness.fly(new AltitudeConstraintSweepHarness.CaseSpec("SUPOKG", null));
-        assertFalse(
+        assertTrue(
                 result.unreachableConstraintFixes().contains("REGZA"),
-                "SUPOKG@REGZA must not be flagged: " + result.unreachableConstraintFixes());
+                "SUPOKG@REGZA must be flagged: " + result.unreachableConstraintFixes());
         AltitudeConstraintSweepHarness.FixPass pass = result.passes().stream()
                 .filter(p -> "REGZA".equals(p.fix()))
                 .findFirst()
                 .orElseThrow();
         assertTrue(
+                pass.t() - pass.closestApproachT() <= 5,
+                () -> String.format(
+                        "SUPOKG@REGZA must pass at first fly-by; caT=%d passT=%d",
+                        pass.closestApproachT(),
+                        pass.t()));
+        assertFalse(
                 AltitudeConstraintSweepHarness.withinAcceptance(
                         AltitudeConstraint.AT,
                         AltitudeConstraintSweepHarness.strictDelta(
                                 AltitudeConstraint.AT, pass.publishedFt(), pass.altFt())),
                 () -> String.format(
-                        "SUPOKG@REGZA pass out of band: alt=%.1f floor=%.1f", pass.altFt(), floor));
+                        "SUPOKG@REGZA must not record an in-band pass; alt=%.1f floor=%.1f",
+                        pass.altFt(),
+                        floor));
+        assertTrue(
+                pass.altFt() >= floor - 50.0,
+                () -> String.format(
+                        "SUPOKG@REGZA pass alt=%.1f below physical floor=%.1f", pass.altFt(), floor));
     }
 
     @Test
@@ -93,7 +111,7 @@ class RegzaAltitudeConstraintRegressionTest {
         var start = harness.startState(primary, mapped);
         var wps = mapped.flightPlan().getWaypoints();
         int regzaIdx = indexOf(wps, "REGZA");
-        double pathNm = ProcedureVerticalGuidance.pathNmAlong(start.position(), wps, regzaIdx);
+        double pathNm = ProcedureVerticalGuidance.pathNmAlongFlown(start.position(), wps, regzaIdx);
         double cruiseGs = mapped.flightPlan().getCruiseSpeed().toDouble();
         double floor = ProcedureVerticalGuidance.descentFloorFt(
                 start.altitudeFt(), pathNm, start.groundSpeedKt(), cruiseGs, MAX_ACCEL, MAX_FPM);
@@ -120,7 +138,6 @@ class RegzaAltitudeConstraintRegressionTest {
                 .filter(p -> "REGZA".equals(p.fix()))
                 .findFirst()
                 .orElseThrow();
-        // First fly-by must not claim an in-band altitude below the physical floor.
         assertTrue(
                 pass.altFt() >= floor - 50.0,
                 () -> String.format(
@@ -155,7 +172,7 @@ class RegzaAltitudeConstraintRegressionTest {
                 aircraft.calculateNextAircraftPosition(1.0);
                 double alt = aircraft.getAircraftPosition().altitude.toDouble();
                 double vs = aircraft.getAircraftVector().verticalSpeed.toDouble();
-                double tickRate = Math.abs(alt - prevAlt) * 60.0; // ft/min over 1s
+                double tickRate = Math.abs(alt - prevAlt) * 60.0;
                 if (Math.abs(vs) > MAX_FPM + 1.0) {
                     fail(id + " verticalSpeed exceeds 1640 at t=" + t + " vs=" + vs);
                 }
@@ -176,7 +193,6 @@ class RegzaAltitudeConstraintRegressionTest {
             jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure
                     primary,
             ProcedureFlightPlanMapper.MappedProcedureRoute mapped) {
-        // Fly via harness to reuse spawn; then re-create from start state for rate sampling.
         var start = harness.startState(primary, mapped);
         double hdg = bearing(start, mapped.flightPlan().getWaypoints().size() > 1
                 ? mapped.flightPlan().getWaypoints().get(1)

@@ -70,7 +70,11 @@ public final class AltitudeConstraintSweepHarness {
             double altFt,
             double distNm,
             AltitudeConstraint constraint,
-            Double publishedFt) {}
+            Double publishedFt,
+            int closestApproachT,
+            double closestApproachAltFt,
+            double closestApproachDistNm,
+            int thresholdEntriesBeforePass) {}
 
     public record ConstraintMiss(
             String procedureId,
@@ -132,10 +136,31 @@ public final class AltitudeConstraintSweepHarness {
         int observedIndex = 0;
         boolean completed = false;
         int endSecond = MAX_SECONDS;
+        int closestT = 0;
+        double closestAlt = aircraft.getAircraftPosition().altitude.toDouble();
+        double closestDist = Double.MAX_VALUE;
+        int thresholdEntries = 0;
+        boolean wasWithinThreshold = false;
 
         for (int t = 1; t <= MAX_SECONDS; t++) {
             aircraft.calculateNextAircraftVector(1.0);
             aircraft.calculateNextAircraftPosition(1.0);
+
+            if (observedIndex < waypoints.size()) {
+                FlightPlanWaypoint nextWp = waypoints.get(observedIndex);
+                double nextDist =
+                        GeodeticUtils.distanceToFix(aircraft.getAircraftPosition(), nextWp.getPosition());
+                if (nextDist < closestDist) {
+                    closestDist = nextDist;
+                    closestT = t;
+                    closestAlt = aircraft.getAircraftPosition().altitude.toDouble();
+                }
+                boolean within = nextDist < 1.5;
+                if (within && !wasWithinThreshold) {
+                    thresholdEntries++;
+                }
+                wasWithinThreshold = within;
+            }
 
             int idx = aircraft.getCurrentWaypointIndex();
             while (observedIndex < idx && observedIndex < waypoints.size()) {
@@ -147,8 +172,17 @@ public final class AltitudeConstraintSweepHarness {
                         aircraft.getAircraftPosition().altitude.toDouble(),
                         dist,
                         wp.getAltitudeConstraint(),
-                        wp.getTargetAltitude() != null ? wp.getTargetAltitude().toDouble() : null));
+                        wp.getTargetAltitude() != null ? wp.getTargetAltitude().toDouble() : null,
+                        closestT,
+                        closestAlt,
+                        closestDist,
+                        thresholdEntries));
                 observedIndex++;
+                closestT = t;
+                closestAlt = aircraft.getAircraftPosition().altitude.toDouble();
+                closestDist = Double.MAX_VALUE;
+                thresholdEntries = 0;
+                wasWithinThreshold = false;
             }
 
             if (observedIndex >= waypoints.size()) {

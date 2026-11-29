@@ -96,7 +96,7 @@
         "departureAirport": "RJSM",
         "arrivalAirport": "RJTT",
         "cruiseAltitude": 20000,
-        "cruiseSpeed": 270,
+        "cruiseSpeed": 250,
         "route": []
       },
       "initialPosition": {
@@ -104,7 +104,7 @@
         "longitude": 140.282192,
         "altitude": 20000,
         "heading": 189,
-        "groundSpeed": 270,
+        "groundSpeed": 250,
         "verticalSpeed": 0
       }
     }

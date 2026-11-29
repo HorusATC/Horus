@@ -17,16 +17,23 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
  * When the next fix is unconstrained but a later AT / at-or-below / window lies ahead, the
  * aircraft holds level (or climbs toward that level) instead of falling back to cruise.
  * Descent uses just-in-time TOD: start down only when remaining path time at max rate requires
- * it. Reachability flags use full path distance with the speed profile the sim will fly
- * (start GS → cruise at type accel) and the same acceptance bands as pass evaluation.
+ * it. Climb is capped by the next AT / at-or-below ahead so a later hard level is not overrun.
+ * Reachability uses the flown-path estimate (fix-to-fix with fly-by corner cuts at intermediate
+ * fixes), the start→cruise speed profile, and the same acceptance bands as pass evaluation.
  */
 public final class ProcedureVerticalGuidance {
 
     /**
      * Fly-by lead used only for just-in-time TOD timing so the aircraft is level by the
-     * evaluation point. Reachability flags always use full path distance (no subtraction).
+     * evaluation point. Reachability uses {@link #pathNmAlongFlown} (corner cuts), not this.
      */
     static final double TOD_FLYBY_LEAD_NM = 3.0;
+
+    /**
+     * Per intermediate fly-by fix, path shortening from turn anticipation (matches closest-
+     * approach timing vs fix-to-fix polyline on STAR descents such as SUPOKG@REGZA).
+     */
+    public static final double FLYBY_CORNER_CUT_NM = 0.135;
 
     /** Matches published AT / window acceptance (±100 ft). */
     public static final double REACHABILITY_AT_BAND_FT = 100.0;
@@ -52,7 +59,9 @@ public final class ProcedureVerticalGuidance {
         }
 
         double currentAlt = position.altitude.toDouble();
+        // Climb floors from at-or-above / window mins only — AT levels cap climb separately.
         double climbFloorFt = cruiseAltitudeFt;
+        Double climbCapFt = null;
         List<HardLevel> hardLevels = new ArrayList<>();
         double nmAlong = 0.0;
         FixPosition prev = new FixPosition(position.latitude, position.longitude);
@@ -71,14 +80,22 @@ public final class ProcedureVerticalGuidance {
                     climbFloorFt = Math.max(climbFloorFt, floorFt);
                 }
                 case VerticalConstraint.At(double atFt) -> {
-                    climbFloorFt = Math.max(climbFloorFt, atFt);
+                    if (climbCapFt == null) {
+                        climbCapFt = atFt;
+                    }
                     hardLevels.add(new HardLevel(wp.getFixName(), atFt, nmAlong, constraint));
                 }
                 case VerticalConstraint.AtOrBelow(double ceilingFt) -> {
+                    if (climbCapFt == null) {
+                        climbCapFt = ceilingFt;
+                    }
                     hardLevels.add(new HardLevel(wp.getFixName(), ceilingFt, nmAlong, constraint));
                 }
                 case VerticalConstraint.Window(double minFt, double maxFt) -> {
                     climbFloorFt = Math.max(climbFloorFt, minFt);
+                    if (climbCapFt == null) {
+                        climbCapFt = maxFt;
+                    }
                     double level = currentAlt > maxFt ? maxFt : minFt;
                     hardLevels.add(new HardLevel(wp.getFixName(), level, nmAlong, constraint));
                 }
@@ -92,25 +109,50 @@ public final class ProcedureVerticalGuidance {
                     currentAlt,
                     cruiseAltitudeFt,
                     climbFloorFt,
+                    climbCapFt,
                     hardLevels,
                     maxClimbRateFpm,
                     groundSpeedKt,
                     holdAltitudeFt);
             case VerticalConstraint.AtOrAbove(double floorFt) -> {
                 double targetFt = Math.max(climbFloorFt, floorFt);
-                if (currentAlt >= floorFt) {
+                if (climbCapFt != null) {
+                    // Cap climb at the next AT / at-or-below (e.g. LEWIS after BRUCE).
+                    targetFt = Math.min(targetFt, climbCapFt);
+                    if (currentAlt > climbCapFt + 1.0) {
+                        targetFt = climbCapFt;
+                    }
+                } else if (currentAlt >= floorFt) {
                     targetFt = Math.max(currentAlt, targetFt);
                 }
                 yield new Altitude(targetFt);
             }
-            case VerticalConstraint.At(double altitudeFt) -> new Altitude(altitudeFt);
-            case VerticalConstraint.AtOrBelow(double altitudeFt) -> new Altitude(altitudeFt);
+            case VerticalConstraint.At(double altitudeFt) -> justInTimeLevel(
+                    currentAlt,
+                    altitudeFt,
+                    hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
+                    maxClimbRateFpm,
+                    groundSpeedKt,
+                    holdAltitudeFt);
+            case VerticalConstraint.AtOrBelow(double altitudeFt) -> justInTimeLevel(
+                    currentAlt,
+                    altitudeFt,
+                    hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
+                    maxClimbRateFpm,
+                    groundSpeedKt,
+                    holdAltitudeFt);
             case VerticalConstraint.Window(double minFt, double maxFt) -> {
                 if (currentAlt < minFt) {
                     yield new Altitude(minFt);
                 }
                 if (currentAlt > maxFt) {
-                    yield new Altitude(maxFt);
+                    yield justInTimeLevel(
+                            currentAlt,
+                            maxFt,
+                            hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
+                            maxClimbRateFpm,
+                            groundSpeedKt,
+                            holdAltitudeFt);
                 }
                 yield new Altitude(currentAlt);
             }
@@ -123,39 +165,65 @@ public final class ProcedureVerticalGuidance {
             double currentAlt,
             double cruiseAltitudeFt,
             double climbFloorFt,
+            Double climbCapFt,
             List<HardLevel> hardLevels,
             double maxClimbRateFpm,
             double groundSpeedKt,
             Double holdAltitudeFt) {
         if (climbFloorFt > cruiseAltitudeFt && currentAlt < climbFloorFt) {
-            return new Altitude(climbFloorFt);
+            double climbTarget = climbFloorFt;
+            if (climbCapFt != null) {
+                climbTarget = Math.min(climbTarget, climbCapFt);
+            }
+            return new Altitude(climbTarget);
         }
         if (hardLevels.isEmpty()) {
-            return new Altitude(cruiseAltitudeFt);
+            double cruiseTarget = cruiseAltitudeFt;
+            if (climbCapFt != null) {
+                cruiseTarget = Math.min(cruiseTarget, climbCapFt);
+            }
+            return new Altitude(cruiseTarget);
         }
 
         HardLevel nextHard = hardLevels.get(0);
-        double level = nextHard.levelFt();
-        if (currentAlt < level - 1.0) {
-            return new Altitude(level);
+        return justInTimeLevel(
+                currentAlt,
+                nextHard.levelFt(),
+                nextHard.pathNm(),
+                maxClimbRateFpm,
+                groundSpeedKt,
+                holdAltitudeFt);
+    }
+
+    /**
+     * Climb immediately when below a hard level; when above, hold until just-in-time TOD.
+     */
+    private static Altitude justInTimeLevel(
+            double currentAlt,
+            double levelFt,
+            double pathNm,
+            double maxClimbRateFpm,
+            double groundSpeedKt,
+            Double holdAltitudeFt) {
+        if (currentAlt < levelFt - 1.0) {
+            return new Altitude(levelFt);
         }
-        if (currentAlt > level + 1.0) {
-            double todPathNm = Math.max(0.0, nextHard.pathNm() - TOD_FLYBY_LEAD_NM);
+        if (currentAlt > levelFt + 1.0) {
+            double todPathNm = Math.max(0.0, pathNm - TOD_FLYBY_LEAD_NM);
             double minutes = minutesToCoverNm(todPathNm, groundSpeedKt);
-            double need = currentAlt - level;
+            double need = currentAlt - levelFt;
             if (minutes <= 0 || need / minutes >= maxClimbRateFpm) {
-                return new Altitude(level);
+                return new Altitude(levelFt);
             }
-            // Already started down toward this level — do not re-hold when GS drops mid-path.
             if (holdAltitudeFt != null && currentAlt < holdAltitudeFt - 1.0) {
-                return new Altitude(level);
+                return new Altitude(levelFt);
             }
-            if (holdAltitudeFt != null && holdAltitudeFt > level) {
+            if (holdAltitudeFt != null && holdAltitudeFt > levelFt) {
                 return new Altitude(holdAltitudeFt);
             }
             return new Altitude(currentAlt);
         }
-        return new Altitude(level);
+        return new Altitude(levelFt);
     }
 
     /**
@@ -184,7 +252,7 @@ public final class ProcedureVerticalGuidance {
             if (constraint instanceof VerticalConstraint.None) {
                 continue;
             }
-            double pathNm = pathNmAlong(from, waypoints, i);
+            double pathNm = pathNmAlongFlown(from, waypoints, i);
             if (!isReachableFromStart(
                     startAlt,
                     pathNm,
@@ -341,6 +409,20 @@ public final class ProcedureVerticalGuidance {
             prev = next;
         }
         return nm;
+    }
+
+    /**
+     * Fix-to-fix path shortened by fly-by corner cuts at each intermediate waypoint before
+     * {@code toIndex}. Matches closest-approach timing on the actually flown track better than
+     * the raw polyline (e.g. AA657 before REGZA).
+     */
+    public static double pathNmAlongFlown(
+            FixPosition from, List<FlightPlanWaypoint> waypoints, int toIndex) {
+        double raw = pathNmAlong(from, waypoints, toIndex);
+        if (toIndex <= 0) {
+            return raw;
+        }
+        return Math.max(0.0, raw - toIndex * FLYBY_CORNER_CUT_NM);
     }
 
     public static List<FlightPlanWaypoint> remainingFrom(FlightPlan plan, int currentIndex) {
