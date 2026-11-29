@@ -129,9 +129,9 @@ class CurrentSeparationViolationTest {
     @Test
     @DisplayName("接近中の予測は conflictPredicted のまま (M4)")
     void approachingPredictedPair_keepsConflictPredictedSemantics() {
-        Aircraft a = aircraftAt("APP1", RJTT_LAT, RJTT_LON, 90.0, GS_KT);
+        Aircraft a = aircraftAt("APP1", RJTT_LAT, RJTT_LON, 90.0, GS_KT, ALT_FT);
         double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 90.0, 8.0);
-        Aircraft b = aircraftAt("APP2", offset[0], offset[1], 270.0, GS_KT);
+        Aircraft b = aircraftAt("APP2", offset[0], offset[1], 270.0, GS_KT, ALT_FT);
 
         RiskAssessment result = conflictDetector.calculateConflictRisk(a, b);
 
@@ -140,6 +140,85 @@ class CurrentSeparationViolationTest {
         assertTrue(result.isConflictPredicted());
         // May also be currently inside once close, but prediction path unchanged
         assertTrue(result.isSeparationAlert());
+    }
+
+    @Test
+    @DisplayName("垂直 999 ft は現在欠如、1000 ft ちょうどは欠如でない（1000 ft 閾値ピン）")
+    void verticalBoundary_pinsThousandFootThreshold() {
+        Aircraft base = aircraftAt("VBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
+        double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, LATERAL_NM);
+
+        Aircraft under = aircraftAt("V999", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 999.0);
+        RiskAssessment underResult = conflictDetector.calculateConflictRisk(base, under);
+        assertTrue(underResult.getCurrentVerticalDistance() < 1000.0);
+        assertTrue(underResult.isCurrentSeparationViolation());
+
+        Aircraft atLimit = aircraftAt("V1000", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 1000.0);
+        RiskAssessment atLimitResult = conflictDetector.calculateConflictRisk(base, atLimit);
+        assertEquals(1000.0, atLimitResult.getCurrentVerticalDistance(), 0.1);
+        assertFalse(atLimitResult.isCurrentSeparationViolation());
+
+        // Pins against raising the vertical threshold to 2000 ft
+        Aircraft mid = aircraftAt("V1500", offset[0], offset[1], HEADING_DEG, GS_KT, ALT_FT + 1500.0);
+        RiskAssessment midResult = conflictDetector.calculateConflictRisk(base, mid);
+        assertTrue(midResult.getCurrentVerticalDistance() > 1000.0
+                && midResult.getCurrentVerticalDistance() < 2000.0);
+        assertFalse(midResult.isCurrentSeparationViolation());
+    }
+
+    @Test
+    @DisplayName("水平ちょうど適用海里は欠如でない（< であり <= ではない）")
+    void horizontalBoundary_pinsStrictLessThan() {
+        Aircraft a = aircraftAt("HBASE", RJTT_LAT, RJTT_LON, HEADING_DEG, GS_KT, ALT_FT);
+        final double requiredNm = 3.0;
+
+        // Binary-search offset so geodetic H equals required (pins strict < vs <=)
+        double lo = 2.9;
+        double hi = 3.1;
+        Aircraft bEq = null;
+        double hEq = 0;
+        for (int i = 0; i < 40; i++) {
+            double mid = (lo + hi) / 2.0;
+            double[] pos = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, mid);
+            Aircraft cand = aircraftAt("HEQ", pos[0], pos[1], HEADING_DEG, GS_KT, ALT_FT);
+            double h = GeodeticUtils.calculateHorizontalDistance(
+                    a.getAircraftPosition(), cand.getAircraftPosition());
+            if (h < requiredNm) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+            bEq = cand;
+            hEq = h;
+        }
+        assertEquals(requiredNm, hEq, 1e-6, "search must land on the horizontal minimum");
+        RiskAssessment eq = conflictDetector.calculateConflictRisk(a, bEq);
+        assertEquals(requiredNm, eq.getRequiredHorizontalSeparationNm(), 0.01);
+        assertEquals(requiredNm, eq.getCurrentHorizontalDistance(), 1e-6);
+        assertFalse(eq.isCurrentSeparationViolation(),
+                "H == required must not flag when comparison is strict <");
+
+        double[] under = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, 2.95);
+        Aircraft bUnder = aircraftAt("HUND", under[0], under[1], HEADING_DEG, GS_KT, ALT_FT);
+        RiskAssessment und = conflictDetector.calculateConflictRisk(a, bUnder);
+        assertTrue(und.getCurrentHorizontalDistance() < requiredNm);
+        assertTrue(und.isCurrentSeparationViolation());
+    }
+
+    @Test
+    @DisplayName("DTO 用に現在距離が RiskAssessment に載る")
+    void currentDistancesExposedOnAssessment() {
+        Aircraft a = aircraftAt("PAR1", RJTT_LAT, RJTT_LON, GS_KT);
+        double[] offset = GeodeticUtils.offsetPointNm(RJTT_LAT, RJTT_LON, 0.0, LATERAL_NM);
+        Aircraft b = aircraftAt("PAR2", offset[0], offset[1], GS_KT);
+
+        double expectedH = GeodeticUtils.calculateHorizontalDistance(
+                a.getAircraftPosition(), b.getAircraftPosition());
+        RiskAssessment result = conflictDetector.calculateConflictRisk(a, b);
+
+        assertEquals(expectedH, result.getCurrentHorizontalDistance(), 1e-6);
+        assertEquals(0.0, result.getCurrentVerticalDistance(), 1e-6);
+        assertTrue(result.isCurrentSeparationViolation());
     }
 
     private void assertCurrentOnBothSidesOfEpsilon(double deltaGsKt) {
@@ -161,15 +240,20 @@ class CurrentSeparationViolationTest {
     }
 
     private static Aircraft aircraftAt(String callsign, double lat, double lon, double groundSpeedKt) {
-        return aircraftAt(callsign, lat, lon, HEADING_DEG, groundSpeedKt);
+        return aircraftAt(callsign, lat, lon, HEADING_DEG, groundSpeedKt, ALT_FT);
     }
 
     private static Aircraft aircraftAt(String callsign, double lat, double lon,
                                        double headingDeg, double groundSpeedKt) {
+        return aircraftAt(callsign, lat, lon, headingDeg, groundSpeedKt, ALT_FT);
+    }
+
+    private static Aircraft aircraftAt(String callsign, double lat, double lon,
+                                       double headingDeg, double groundSpeedKt, double altitudeFt) {
         return new CommercialAircraft(
                 new Callsign(callsign),
                 new AircraftType("B738"),
-                new AircraftPosition(new Latitude(lat), new Longitude(lon), new Altitude(ALT_FT)),
+                new AircraftPosition(new Latitude(lat), new Longitude(lon), new Altitude(altitudeFt)),
                 new AircraftVector(
                         new Heading(headingDeg),
                         new GroundSpeed(groundSpeedKt),

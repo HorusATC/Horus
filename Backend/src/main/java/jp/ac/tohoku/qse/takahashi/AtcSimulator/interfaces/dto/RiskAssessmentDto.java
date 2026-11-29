@@ -18,6 +18,8 @@ public record RiskAssessmentDto(
     double closestVerticalDistance,
     boolean conflictPredicted,
     boolean currentSeparationViolation,
+    double currentHorizontalDistance,
+    double currentVerticalDistance,
     double requiredHorizontalSeparationNm,
     HorizontalMinimumKind horizontalMinimumKind,
     WakeCategoryCode wakeLeaderCategory,

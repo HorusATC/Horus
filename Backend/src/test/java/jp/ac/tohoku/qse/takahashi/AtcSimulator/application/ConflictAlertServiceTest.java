@@ -215,10 +215,12 @@ class ConflictAlertServiceTest {
     @DisplayName("DTO exposes currentSeparationViolation; Sep counts current OR predicted")
     void separationAlerts_includeCurrentOrPredicted() {
         RiskAssessment currentOnly = new RiskAssessment(
-                12.6, Double.POSITIVE_INFINITY, 2.8, 0.0, false, true,
+                12.6, Double.POSITIVE_INFINITY, 2.7, 2330.0, false, true,
+                3.1, 680.0,
                 AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
         RiskAssessment predictedOnly = new RiskAssessment(
                 55.0, 90.0, 2.5, 400.0, true, false,
+                4.0, 1200.0,
                 AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
         RiskAssessment neither = new RiskAssessment(
                 10.0, 200.0, 8.0, 2000.0, false, false,
@@ -236,6 +238,10 @@ class ConflictAlertServiceTest {
             assertThat(dto.conflictPredicted()).isFalse();
             assertThat(dto.alertLevel()).isNotEqualTo("SAFE");
             assertThat(dto.riskLevel()).isGreaterThanOrEqualTo(30.0);
+            assertThat(dto.currentHorizontalDistance()).isEqualTo(3.1);
+            assertThat(dto.currentVerticalDistance()).isEqualTo(680.0);
+            assertThat(dto.closestHorizontalDistance()).isEqualTo(2.7);
+            assertThat(dto.closestVerticalDistance()).isEqualTo(2330.0);
         });
         assertThat(sep).anySatisfy(dto -> {
             assertThat(dto.conflictPredicted()).isTrue();

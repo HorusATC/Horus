@@ -190,6 +190,8 @@ public class ConflictAlertService {
             assessment.getClosestVerticalDistance(),
             assessment.isConflictPredicted(),
             assessment.isCurrentSeparationViolation(),
+            assessment.getCurrentHorizontalDistance(),
+            assessment.getCurrentVerticalDistance(),
             applied.requiredNm(),
             applied.kind(),
             WakeCategoryCode.from(applied.wakeLeaderCategory()),

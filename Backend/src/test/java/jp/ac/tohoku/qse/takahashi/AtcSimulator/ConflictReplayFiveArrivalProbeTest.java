@@ -97,7 +97,9 @@ class ConflictReplayFiveArrivalProbeTest {
         allLines.add(header);
         currentOnlyLines.add(header);
 
-        GlobalVariables.isSimulationRunning = true;
+        // Keep simulation flag false so repository nextStep is not driven by the
+        // scheduler in parallel with this probe (avoids non-deterministic drift).
+        GlobalVariables.isSimulationRunning = false;
         double dt = SimulationTiming.SIM_DELTA_SECONDS;
         for (int second = 0; second <= REPLAY_SECONDS; second++) {
             var conflicts = conflictAlertService.getAllConflictAlerts();

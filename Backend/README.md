@@ -32,7 +32,7 @@
   - それ以外 → 基数 **5.0 NM**（`ENROUTE`）
   - 後続幾何（リーダー相対方位 135–225°・針路差 30° 以内・水平 15 NM 以内・垂直 1,000 ft 以内）があるとき、訓練用ウェイク表との **大きい方**を適用。ウェイクが勝つとき kind は `WAKE`
   - ウェイク表（先行→後続、海里。空欄は上乗せなし）: J–H 5 / J–M 7 / J–L 8 / H–H 4 / H–M 5 / H–L 6 / M–L 5。A388 は **Super（J）**（Heavy ではない）。RECAT-JP（A–G）は未実装
-- **コンフリクト API 加算フィールド**（既存キーは不変）: `requiredHorizontalSeparationNm`、`horizontalMinimumKind`（`TERMINAL` | `ENROUTE` | `WAKE`）、`wakeLeaderCategory` / `wakeFollowerCategory`（`J`|`H`|`M`|`L`、kind が `WAKE` のとき）、`currentSeparationViolation`（現在の測地水平が適用海里未満かつ垂直 1000 ft 未満。TCPA / EPSILON 非依存）
+- **コンフリクト API 加算フィールド**（既存キーは不変）: `requiredHorizontalSeparationNm`、`horizontalMinimumKind`（`TERMINAL` | `ENROUTE` | `WAKE`）、`wakeLeaderCategory` / `wakeFollowerCategory`（`J`|`H`|`M`|`L`、kind が `WAKE` のとき）、`currentSeparationViolation`（現在の測地水平が適用海里未満かつ垂直 1000 ft 未満。TCPA / EPSILON 非依存）、`currentHorizontalDistance`（NM）/ `currentVerticalDistance`（ft）
 - **予測時間**: 最大5分先まで
 - **訓練用近似**: 本 STCA はシミュレータの安全ネット近似であり、公式 STCA の再現・運用使用を主張しない。
 

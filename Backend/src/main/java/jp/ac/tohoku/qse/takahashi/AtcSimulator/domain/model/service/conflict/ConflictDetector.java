@@ -139,6 +139,8 @@ public class ConflictDetector {
                 cpaResult.verticalDistance,
                 isConflictPredicted,
                 currentSeparationViolation,
+                currentHorizontalNm,
+                currentVerticalFt,
                 applied
             );
         } catch (Exception e) {
