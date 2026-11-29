@@ -19,10 +19,14 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameterException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.HorizontalMinimumKind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.WakeTurbulenceCategory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.AircraftRepositoryInMemory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictAlertDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictStatisticsDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WakeCategoryCode;
 
 /**
  * Unit tests for ConflictAlertService.
@@ -62,7 +66,8 @@ class ConflictAlertServiceTest {
     @DisplayName("ConflictAlertDto has valid structure when conflicts detected")
     void getAircraftConflicts_returnsValidDtoStructureWhenConflictExists() {
         RiskAssessment assessment = new RiskAssessment(
-                50.0, 120.0, 3.0, 800.0, false);
+                50.0, 120.0, 3.0, 800.0, false,
+                AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
         when(conflictDetector.calculateAllConflicts(anyList()))
                 .thenReturn(Map.of(new ConflictDetector.ConflictPair("CF1", "CF2"), assessment));
 
@@ -74,6 +79,30 @@ class ConflictAlertServiceTest {
         assertThat(first.callsignB()).isEqualTo("CF2");
         assertThat(first.riskLevel()).isEqualTo(50.0);
         assertThat(first.alertLevel()).isEqualTo("WHITE_CONFLICT");
+        assertThat(first.requiredHorizontalSeparationNm()).isEqualTo(3.0);
+        assertThat(first.horizontalMinimumKind()).isEqualTo(HorizontalMinimumKind.TERMINAL);
+        assertThat(first.wakeLeaderCategory()).isNull();
+        assertThat(first.wakeFollowerCategory()).isNull();
+    }
+
+    @Test
+    @DisplayName("toDto exposes WAKE kind and H-M categories for heavy-then-medium (M1/M5)")
+    void getAircraftConflicts_exposesWakeMinimumOnDto() {
+        RiskAssessment assessment = new RiskAssessment(
+                55.0, 90.0, 4.2, 800.0, true,
+                AppliedHorizontalSeparation.wake(
+                        5.0, WakeTurbulenceCategory.HEAVY, WakeTurbulenceCategory.MEDIUM));
+        when(conflictDetector.calculateAllConflicts(anyList()))
+                .thenReturn(Map.of(new ConflictDetector.ConflictPair("Hvy1", "Med1"), assessment));
+
+        List<ConflictAlertDto> results = conflictAlertService.getAircraftConflicts("Med1");
+
+        assertThat(results).hasSize(1);
+        ConflictAlertDto first = results.get(0);
+        assertThat(first.requiredHorizontalSeparationNm()).isEqualTo(5.0);
+        assertThat(first.horizontalMinimumKind()).isEqualTo(HorizontalMinimumKind.WAKE);
+        assertThat(first.wakeLeaderCategory()).isEqualTo(WakeCategoryCode.H);
+        assertThat(first.wakeFollowerCategory()).isEqualTo(WakeCategoryCode.M);
     }
 
     @Test

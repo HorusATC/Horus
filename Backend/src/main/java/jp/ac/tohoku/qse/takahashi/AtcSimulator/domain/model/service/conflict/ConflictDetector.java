@@ -122,8 +122,8 @@ public class ConflictDetector {
             AircraftPosition pos2 = aircraft2.getAircraftPosition();
             double currentHorizontalNm = GeodeticUtils.calculateHorizontalDistance(pos1, pos2);
             double currentVerticalFt = GeodeticUtils.calculateVerticalDistance(pos1, pos2);
-            double minHorizontalNm = HorizontalSeparationRequirements.requiredHorizontalSeparationNm(
-                    aircraft1, aircraft2);
+            var applied = HorizontalSeparationRequirements.resolve(aircraft1, aircraft2);
+            double minHorizontalNm = applied.requiredNm();
 
             // 危険度評価の実行（現在隔離は測地距離、最接近は CPA 結果）
             double riskLevel = assessRiskLevel(cpaResult, currentHorizontalNm, currentVerticalFt, minHorizontalNm);
@@ -135,7 +135,7 @@ public class ConflictDetector {
                 cpaResult.horizontalDistance,
                 cpaResult.verticalDistance,
                 isConflictPredicted,
-                minHorizontalNm
+                applied
             );
         } catch (Exception e) {
             String errorMsg = String.format("コンフリクトリスク計算エラー: %s vs %s",
@@ -330,7 +330,7 @@ public class ConflictDetector {
     }
 
     /**
-     * 水平リスク評価（5海里基準）
+     * 水平リスク評価（ペア適用海里基準）
      */
     private double calculateHorizontalRisk(double horizontalDistance, double minHorizontalNm) {
         if (horizontalDistance >= minHorizontalNm) {

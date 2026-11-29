@@ -34,7 +34,7 @@ public class RiskAssessment {
 
     /**
      * 管制間隔欠如予測フラグ
-     * true: 管制間隔（水平5海里または垂直1000フィート）を下回る予測
+     * true: 適用した水平基準未満かつ垂直 1000 フィート未満の予測
      */
     private final boolean isConflictPredicted;
 
@@ -43,8 +43,8 @@ public class RiskAssessment {
      */
     private final AlertLevel alertLevel;
 
-    /** Minimum horizontal separation (NM) applied when evaluating this pair. */
-    private final double requiredHorizontalSeparationNm;
+    /** Pair-specific horizontal separation minimum applied for this assessment. */
+    private final AppliedHorizontalSeparation appliedHorizontalSeparation;
 
     /**
      * コンストラクタ
@@ -54,17 +54,18 @@ public class RiskAssessment {
      * @param closestHorizontalDistance 最接近時の水平距離（海里）
      * @param closestVerticalDistance 最接近時の垂直距離（フィート）
      * @param isConflictPredicted 管制間隔欠如予測フラグ
-     * @param requiredHorizontalSeparationNm 当該ペアに適用した水平間隔基準（海里）
+     * @param appliedHorizontalSeparation 当該ペアに適用した水平間隔基準
      * @throws IllegalArgumentException 無効な値が渡された場合
      */
     public RiskAssessment(double riskLevel, double timeToClosest,
                          double closestHorizontalDistance, double closestVerticalDistance,
-                         boolean isConflictPredicted, double requiredHorizontalSeparationNm) {
+                         boolean isConflictPredicted,
+                         AppliedHorizontalSeparation appliedHorizontalSeparation) {
         validateRiskLevel(riskLevel);
         validateDistance(closestHorizontalDistance, "水平距離");
         validateDistance(closestVerticalDistance, "垂直距離");
-        if (requiredHorizontalSeparationNm <= 0) {
-            throw new IllegalArgumentException("水平間隔基準は正の値である必要があります: " + requiredHorizontalSeparationNm);
+        if (appliedHorizontalSeparation == null) {
+            throw new IllegalArgumentException("appliedHorizontalSeparation must not be null");
         }
 
         this.riskLevel = riskLevel;
@@ -72,8 +73,16 @@ public class RiskAssessment {
         this.closestHorizontalDistance = closestHorizontalDistance;
         this.closestVerticalDistance = closestVerticalDistance;
         this.isConflictPredicted = isConflictPredicted;
-        this.requiredHorizontalSeparationNm = requiredHorizontalSeparationNm;
+        this.appliedHorizontalSeparation = appliedHorizontalSeparation;
         this.alertLevel = AlertLevel.fromRiskLevel(riskLevel);
+    }
+
+    public RiskAssessment(double riskLevel, double timeToClosest,
+                         double closestHorizontalDistance, double closestVerticalDistance,
+                         boolean isConflictPredicted, double requiredHorizontalSeparationNm) {
+        this(riskLevel, timeToClosest, closestHorizontalDistance, closestVerticalDistance,
+                isConflictPredicted,
+                AppliedHorizontalSeparation.base(requiredHorizontalSeparationNm, HorizontalMinimumKind.ENROUTE));
     }
 
     public RiskAssessment(double riskLevel, double timeToClosest,
@@ -126,8 +135,16 @@ public class RiskAssessment {
         return alertLevel;
     }
 
+    public AppliedHorizontalSeparation getAppliedHorizontalSeparation() {
+        return appliedHorizontalSeparation;
+    }
+
     public double getRequiredHorizontalSeparationNm() {
-        return requiredHorizontalSeparationNm;
+        return appliedHorizontalSeparation.requiredNm();
+    }
+
+    public HorizontalMinimumKind getHorizontalMinimumKind() {
+        return appliedHorizontalSeparation.kind();
     }
 
     /**
@@ -137,7 +154,8 @@ public class RiskAssessment {
      * @return 水平基準未満かつ垂直1000フィート未満の場合true
      */
     public boolean isSeparationViolation() {
-        return closestHorizontalDistance < requiredHorizontalSeparationNm && closestVerticalDistance < 1000.0;
+        return closestHorizontalDistance < getRequiredHorizontalSeparationNm()
+                && closestVerticalDistance < 1000.0;
     }
 
     /**
@@ -160,14 +178,14 @@ public class RiskAssessment {
                Double.compare(that.closestVerticalDistance, closestVerticalDistance) == 0 &&
                isConflictPredicted == that.isConflictPredicted &&
                alertLevel == that.alertLevel &&
-               Double.compare(that.requiredHorizontalSeparationNm, requiredHorizontalSeparationNm) == 0;
+               Objects.equals(appliedHorizontalSeparation, that.appliedHorizontalSeparation);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(riskLevel, timeToClosest, closestHorizontalDistance,
                            closestVerticalDistance, isConflictPredicted, alertLevel,
-                           requiredHorizontalSeparationNm);
+                           appliedHorizontalSeparation);
     }
 
     @Override
@@ -175,9 +193,10 @@ public class RiskAssessment {
         return String.format(
             "RiskAssessment{riskLevel=%.2f, timeToClosest=%.2f, " +
             "horizontalDistance=%.2f NM, verticalDistance=%.0f ft, " +
-            "conflictPredicted=%s, alertLevel=%s}",
+            "conflictPredicted=%s, alertLevel=%s, requiredNm=%.1f, kind=%s}",
             riskLevel, timeToClosest, closestHorizontalDistance,
-            closestVerticalDistance, isConflictPredicted, alertLevel
+            closestVerticalDistance, isConflictPredicted, alertLevel,
+            getRequiredHorizontalSeparationNm(), getHorizontalMinimumKind()
         );
     }
 }

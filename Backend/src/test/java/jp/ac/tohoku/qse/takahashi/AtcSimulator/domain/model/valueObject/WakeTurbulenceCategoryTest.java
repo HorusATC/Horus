@@ -12,6 +12,11 @@ class WakeTurbulenceCategoryTest {
     }
 
     @Test
+    void a388IsSuperNotHeavy() {
+        assertEquals(WakeTurbulenceCategory.SUPER, WakeTurbulenceCategory.fromAircraftType("A388"));
+    }
+
+    @Test
     void unknownDefaultsToMedium() {
         assertEquals(WakeTurbulenceCategory.MEDIUM, WakeTurbulenceCategory.fromAircraftType("ZZ999"));
     }
@@ -19,6 +24,11 @@ class WakeTurbulenceCategoryTest {
     @Test
     void e190IsMediumNotLight() {
         assertEquals(WakeTurbulenceCategory.MEDIUM, WakeTurbulenceCategory.fromAircraftType("E190"));
+    }
+
+    @Test
+    void b738IsMedium() {
+        assertEquals(WakeTurbulenceCategory.MEDIUM, WakeTurbulenceCategory.fromAircraftType("B738"));
     }
 
     @Test

@@ -1,4 +1,8 @@
 /** Distances match backend `RiskAssessment`: horizontal NM, vertical ft, TCPA seconds. */
+export type HorizontalMinimumKind = "TERMINAL" | "ENROUTE" | "WAKE";
+
+export type WakeCategoryCode = "J" | "H" | "M" | "L";
+
 export interface ConflictAlertDto {
   callsignA: string;
   callsignB: string;
@@ -11,6 +15,11 @@ export interface ConflictAlertDto {
   /** Feet. */
   closestVerticalDistance: number;
   conflictPredicted: boolean;
+  /** Applied horizontal minimum (NM) for this pair. */
+  requiredHorizontalSeparationNm: number;
+  horizontalMinimumKind: HorizontalMinimumKind;
+  wakeLeaderCategory?: WakeCategoryCode | null;
+  wakeFollowerCategory?: WakeCategoryCode | null;
 }
 
 export interface ConflictStatisticsDto {
