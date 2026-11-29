@@ -122,6 +122,45 @@ function SwitchableAircraftRouteEditor({
   );
 }
 
+/** External saved-value updates (group Apply / re-import) for the same callsign. */
+function ControllableAircraftRouteEditor({
+  initial,
+  onApplyRoute,
+}: {
+  initial: ScenarioAircraft;
+  onApplyRoute: jest.Mock;
+}) {
+  const [aircraft, setAircraft] = useState(initial);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          setAircraft((prev) => ({
+            ...prev,
+            flightPlan: {
+              ...prev.flightPlan,
+              cruiseAltitude: 37000,
+              cruiseSpeed: 480,
+            },
+          }))
+        }
+      >
+        Push saved 37000/480
+      </button>
+      <AircraftRouteEditor
+        aircraft={aircraft}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={(route, options) => {
+          onApplyRoute(route, options);
+          setAircraft((prev) => applyRouteToAircraft(prev, route));
+        }}
+      />
+    </div>
+  );
+}
+
 describe("AircraftRouteEditor", () => {
   it("shows cruise altitude as whole feet when the plan has float noise", () => {
     const noisy: ScenarioAircraft = {
@@ -447,6 +486,89 @@ describe("AircraftRouteEditor", () => {
     ).toBeInTheDocument();
     expect(alt).toHaveValue(0);
     expectNothingCommitted(onApplyRoute);
+  });
+
+  it("syncs altitude and speed from new saved props when not rejected, then route save sends them", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    expect(STORED_ALT).not.toBe(37000);
+    expect(450).not.toBe(480);
+    render(
+      <ControllableAircraftRouteEditor
+        initial={baseAircraft}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+    ).toHaveValue(37000);
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
+    ).toHaveValue(480);
+
+    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["BOKJO", "KOITO"],
+        cruiseAltitude: 37000,
+        cruiseSpeed: 480,
+      },
+      undefined
+    );
+  });
+
+  it("keeps rejected 3050 after new saved props but route save sends the new stored altitude and speed", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    expect(STORED_ALT).not.toBe(37000);
+    expect(REJECTED_ALT).not.toBe(37000);
+    render(
+      <ControllableAircraftRouteEditor
+        initial={baseAircraft}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.tab();
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
+    ).toHaveValue(480);
+
+    onApplyRoute.mockClear();
+    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["BOKJO", "KOITO"],
+        cruiseAltitude: 37000,
+        cruiseSpeed: 480,
+      },
+      undefined
+    );
+    expect(onApplyRoute).not.toHaveBeenCalledWith(
+      expect.objectContaining({ cruiseAltitude: REJECTED_ALT }),
+      expect.anything()
+    );
+    expect(alt).toHaveValue(REJECTED_ALT);
   });
 
   it("T6: clears cruise altitude error on edit, aircraft switch, and success", async () => {

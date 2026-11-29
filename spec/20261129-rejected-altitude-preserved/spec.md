@@ -18,7 +18,7 @@
 
 ### 現状（main `9d15120`、コードで確認）
 
-出典は #155 の r2/r3 レビュー（`/workspace/horus-verify-votes/pr155-r2-findings.txt`、`pr155-r3-findings.txt`）。ブラウザでは速度 blur や経路並べ替え、OdGroup Apply のあと 3050 とメッセージが消える。Jest は親の再レンダーを再現していないため、同じ穴を見逃している。
+出典は #155 の r2/r3 レビュー（PR #155 レビュー所見）。ブラウザでは速度 blur や経路並べ替え、OdGroup Apply のあと 3050 とメッセージが消える。Jest は親の再レンダーを再現していないため、同じ穴を見逃している。
 
 **機ごとの巡航（`Frontend/components/flight-plan-setup/AircraftRouteEditor.tsx`）**
 

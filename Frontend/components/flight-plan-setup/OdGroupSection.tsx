@@ -85,7 +85,6 @@ export function OdGroupSection({
     setCruiseSpd(c.cruiseSpeed);
     if (!cruiseAltDraftRejectedRef.current) {
       setCruiseAlt(c.cruiseAltitude);
-      setCruiseAltError(null);
     }
   }, [routeByOd, key]);
 

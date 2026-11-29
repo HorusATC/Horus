@@ -158,6 +158,79 @@ function SwitchableOdGroup({ onRouteChange }: { onRouteChange: jest.Mock }) {
   );
 }
 
+/** External routeByOd updates for the same O/D key (mirrors parent rebuild). */
+function ControllableOdGroup({
+  initialRouteByOd,
+  onRouteChange,
+}: {
+  initialRouteByOd: Map<string, GroupRoute>;
+  onRouteChange: jest.Mock;
+}) {
+  const [routeByOd, setRouteByOd] = useState(initialRouteByOd);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          setRouteByOd(
+            new Map([
+              [
+                KEY,
+                {
+                  waypoints: ["KOITO"],
+                  cruiseAltitude: 37000,
+                  cruiseSpeed: 480,
+                },
+              ],
+            ])
+          )
+        }
+      >
+        Push saved 37000/480
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          setRouteByOd(
+            new Map([
+              [
+                KEY,
+                {
+                  waypoints: ["KOITO"],
+                  cruiseAltitude: REJECTED_ALT,
+                  cruiseSpeed: 450,
+                },
+              ],
+            ])
+          )
+        }
+      >
+        Push saved 3050
+      </button>
+      <OdGroupSection
+        origin="RJTT"
+        destination="RJAA"
+        aircraft={aircraft}
+        routesDiverge={false}
+        expanded
+        onToggleExpanded={jest.fn()}
+        selectedCallsign={null}
+        onSelectAircraft={jest.fn()}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        routeByOd={routeByOd}
+        onRouteChange={(changedKey, route) => {
+          onRouteChange(changedKey, route);
+          setRouteByOd((prev) => {
+            const next = new Map(prev);
+            next.set(changedKey, route);
+            return next;
+          });
+        }}
+      />
+    </div>
+  );
+}
+
 describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("accepts a 100 ft multiple and applies it to the group", async () => {
     const user = userEvent.setup();
@@ -376,6 +449,179 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
+  });
+
+  it("T6c-success-clear: Apply of draft matching stored off-step clears error without typing", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    expect(STORED_ALT).not.toBe(REJECTED_ALT);
+    render(
+      <ControllableOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+    expectNothingCommitted(onRouteChange);
+
+    // Stored becomes the same off-step draft; rejected flag keeps the error.
+    await user.click(screen.getByRole("button", { name: "Push saved 3050" }));
+    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    // Draft === stored → not rejected; success path must clear the error.
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("syncs group altitude and speed from new saved routeByOd when not rejected", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    expect(STORED_ALT).not.toBe(37000);
+    render(
+      <ControllableOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
+      37000
+    );
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
+
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
+      waypoints: ["KOITO"],
+      cruiseAltitude: 37000,
+      cruiseSpeed: 480,
+    });
+  });
+
+  it("keeps rejected group draft after new saved routeByOd but Apply sends stored values", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    expect(REJECTED_ALT).not.toBe(37000);
+    render(
+      <ControllableOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
+
+    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    await user.clear(spd);
+    await user.type(spd, "490");
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
+      waypoints: ["KOITO"],
+      cruiseAltitude: 37000,
+      cruiseSpeed: 490,
+    });
+    expect(alt).toHaveValue(REJECTED_ALT);
+  });
+
+  it("clears rejected flag on edit so a later saved routeByOd syncs altitude", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    render(
+      <ControllableOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.type(alt, "1");
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(37000);
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("clears rejected flag on successful Apply so a later saved routeByOd syncs altitude", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    render(
+      <ControllableOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    await user.clear(alt);
+    await user.type(alt, "32000");
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(37000);
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
   });
 
   it("keeps an untouched fractional cruise altitude on apply (M3 / T7)", async () => {
