@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   AircraftRouteEditor,
@@ -569,6 +569,70 @@ describe("AircraftRouteEditor", () => {
       expect.anything()
     );
     expect(alt).toHaveValue(REJECTED_ALT);
+  });
+
+  it("clears rejected flag on edit so a later saved prop syncs altitude", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <ControllableAircraftRouteEditor
+        initial={baseAircraft}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.tab();
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    // onChange clears the rejected flag; fireEvent.click avoids blur-reject before sync.
+    fireEvent.change(alt, { target: { value: "30501" } });
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(37000);
+  });
+
+  it("clears rejected flag on successful altitude save so a later saved prop syncs", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <ControllableAircraftRouteEditor
+        initial={baseAircraft}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.tab();
+    await user.clear(alt);
+    await user.type(alt, "32000");
+    await user.tab();
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      expect.objectContaining({ cruiseAltitude: 32000 }),
+      undefined
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Push saved 37000/480" })
+    );
+    expect(alt).toHaveValue(37000);
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
+    ).toHaveValue(480);
   });
 
   it("T6: clears cruise altitude error on edit, aircraft switch, and success", async () => {
