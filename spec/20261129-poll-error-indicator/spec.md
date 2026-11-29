@@ -115,7 +115,7 @@ Controller / Operator のレーダーは 1 秒ごとに `GET /api/aircraft/locat
 - [x] 失敗で表示が出て、成功で消えるテストが通る
 - [x] 失敗で機リストが空にならない既存テストが通る
 - [x] Frontend typecheck / lint / format:check / test / build
-- [ ] ブラウザ: サンプル開始 → 位置 API 失敗で表示あり・機は残る → 復旧で表示が消え更新が再開。スクリーンショットあり
+- [x] ブラウザ: サンプル開始 → 位置 API 失敗で表示あり・機は残る → 復旧で表示が消え更新が再開。スクリーンショットあり
 - [x] 位置 API のパスと DTO キーが変わっていない
 - [x] Frontend README（と必要ならルート）の更新
 
