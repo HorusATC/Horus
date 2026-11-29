@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 
 import org.junit.jupiter.api.DisplayName;
@@ -27,14 +29,15 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatal
 /**
  * Inverted acceptance of {@code aip/altitude-constraint-sweep.json}.
  * Reachable constraints must meet acceptance tolerances. Flags must match an independent
- * start-state envelope along the flown path (corner cuts), start→cruise speed profile, 1640 fpm,
- * same acceptance bands as pass evaluation (AT ±100, at-or ±50). Passes are first fly-by only.
+ * start-state envelope along the actually flown path (VA + turn geometry for climbs;
+ * fly-by corner cuts for descents), start→cruise speed profile, 1640 fpm, same acceptance
+ * bands as pass evaluation (AT ±100, at-or ±50). Passes are first fly-by only. A seed flag
+ * must not later clear by meeting the constraint in band.
  */
 class AltitudeConstraintSweepAcceptanceTest {
 
     private static final double MAX_CLIMB_FPM = 1640.0;
     private static final double MAX_ACCEL_KT_S = 3.0;
-    /** Pass must be recorded near the first closest approach (no orbit/loop-back). */
     private static final int MAX_PASS_AFTER_CLOSEST_S = 15;
 
     @Test
@@ -52,6 +55,7 @@ class AltitudeConstraintSweepAcceptanceTest {
         TreeSet<String> flaggedUnreachable = new TreeSet<>();
         TreeSet<String> envelopeUnreachable = new TreeSet<>();
         int completed = 0;
+        int setThenCleared = 0;
 
         for (AltitudeConstraintSweepHarness.CaseSpec spec : cases) {
             AltitudeConstraintSweepHarness.FlightResult result = harness.fly(spec);
@@ -75,9 +79,18 @@ class AltitudeConstraintSweepAcceptanceTest {
                 if (!wp.hasAltitudeConstraint() || wp.getTargetAltitude() == null) {
                     continue;
                 }
-                double pathNm =
-                        ProcedureVerticalGuidance.pathNmAlongFlown(start.position(), waypoints, i);
                 var constraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
+                double pathNm = ProcedureVerticalGuidance.pathNmAlongActuallyFlown(
+                        start.position(),
+                        waypoints,
+                        i,
+                        mapped.vaConstraint(),
+                        start.altitudeFt(),
+                        MAX_CLIMB_FPM,
+                        start.groundSpeedKt(),
+                        cruiseGs,
+                        MAX_ACCEL_KT_S,
+                        constraint);
                 boolean reachable = ProcedureVerticalGuidance.isReachableFromStart(
                         start.altitudeFt(),
                         pathNm,
@@ -93,14 +106,41 @@ class AltitudeConstraintSweepAcceptanceTest {
                 }
             }
 
-            for (String fix : result.unreachableConstraintFixes()) {
+            Set<String> seedFlags = new HashSet<>(result.seedUnreachableFixes());
+            for (String fix : seedFlags) {
                 flaggedUnreachable.add(key(spec, fix));
                 if (!envelopeForFlight.contains(fix)) {
                     failures.add("false-flag " + key(spec, fix) + " (envelope reachable at 1640 fpm)");
                 }
+                Optional<AltitudeConstraintSweepHarness.FixPass> pass = result.passes().stream()
+                        .filter(p -> p.fix().equals(fix))
+                        .findFirst();
+                if (pass.isPresent()
+                        && pass.get().publishedFt() != null
+                        && pass.get().constraint() != null
+                        && pass.get().constraint() != AltitudeConstraint.NONE
+                        && AltitudeConstraintSweepHarness.withinAcceptance(
+                                pass.get().constraint(),
+                                AltitudeConstraintSweepHarness.strictDelta(
+                                        pass.get().constraint(),
+                                        pass.get().publishedFt(),
+                                        pass.get().altFt()))) {
+                    setThenCleared++;
+                    failures.add("set-then-cleared " + key(spec, fix)
+                            + String.format(
+                                    " seed then met in band alt=%.1f pub=%.0f",
+                                    pass.get().altFt(), pass.get().publishedFt()));
+                }
+            }
+            for (String fix : result.unreachableConstraintFixes()) {
+                flaggedUnreachable.add(key(spec, fix));
+                if (!envelopeForFlight.contains(fix)) {
+                    failures.add(
+                            "false-flag-end " + key(spec, fix) + " (envelope reachable at 1640 fpm)");
+                }
             }
             for (String fix : envelopeForFlight) {
-                if (result.unreachableConstraintFixes().contains(fix)) {
+                if (seedFlags.contains(fix) || result.unreachableConstraintFixes().contains(fix)) {
                     continue;
                 }
                 boolean startIf = waypoints.get(0).getFixName().equals(fix);
@@ -161,6 +201,12 @@ class AltitudeConstraintSweepAcceptanceTest {
                             pass.altFt(),
                             Math.abs(delta)));
                 }
+                if (!within
+                        && !seedFlags.contains(pass.fix())
+                        && !result.unreachableConstraintFixes().contains(pass.fix())) {
+                    failures.add("unflagged-miss " + key(spec, pass.fix())
+                            + String.format(" alt=%.1f pub=%.0f", pass.altFt(), pass.publishedFt()));
+                }
             }
         }
 
@@ -168,6 +214,8 @@ class AltitudeConstraintSweepAcceptanceTest {
             StringBuilder sb = new StringBuilder();
             sb.append("failures=")
                     .append(failures.size())
+                    .append(" setThenCleared=")
+                    .append(setThenCleared)
                     .append(" byType=")
                     .append(missesByType)
                     .append(" flagged=")
@@ -182,6 +230,7 @@ class AltitudeConstraintSweepAcceptanceTest {
             fail(sb.toString());
         }
 
+        assertEquals(0, setThenCleared, "no seed flag may later clear by meeting in band");
         assertTrue(completed >= 193, "completed flights=" + completed);
         assertTrue(
                 flaggedUnreachable.stream().anyMatch(s -> s.contains("@POLIX")),

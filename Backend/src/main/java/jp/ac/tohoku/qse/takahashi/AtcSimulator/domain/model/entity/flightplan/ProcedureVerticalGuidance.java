@@ -5,7 +5,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
@@ -18,22 +22,32 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
  * aircraft holds level (or climbs toward that level) instead of falling back to cruise.
  * Descent uses just-in-time TOD: start down only when remaining path time at max rate requires
  * it. Climb is capped by the next AT / at-or-below ahead so a later hard level is not overrun.
- * Reachability uses the flown-path estimate (fix-to-fix with fly-by corner cuts at intermediate
- * fixes), the start→cruise speed profile, and the same acceptance bands as pass evaluation.
+ * Reachability uses the actually flown path (optional VA initial climb, joining turn, then
+ * fix-to-fix with geometric fly-by cuts), the start→cruise speed profile, and the same
+ * acceptance bands as pass evaluation.
  */
 public final class ProcedureVerticalGuidance {
 
     /**
      * Fly-by lead used only for just-in-time TOD timing so the aircraft is level by the
-     * evaluation point. Reachability uses {@link #pathNmAlongFlown} (corner cuts), not this.
+     * evaluation point. Reachability uses {@link #pathNmAlongActuallyFlown}, not this.
      */
     static final double TOD_FLYBY_LEAD_NM = 3.0;
 
     /**
-     * Per intermediate fly-by fix, path shortening from turn anticipation (matches closest-
-     * approach timing vs fix-to-fix polyline on STAR descents such as SUPOKG@REGZA).
+     * Per intermediate fly-by fix on descent paths, path shortening from turn anticipation
+     * (matches closest-approach timing vs fix-to-fix on STAR descents such as SUPOKG@REGZA).
+     * Climb reachability does not use this; it models the VA leg and joining turn instead.
      */
     public static final double FLYBY_CORNER_CUT_NM = 0.135;
+
+    /**
+     * Extra path credited to JIT TOD after an at-or-below hold when the next hard level is an
+     * AT, so shared STAR pairs do not descend in lockstep with a sub-1000 ft vertical offset.
+     * Guidance only; never used for reachability. Not applied when the next hard level is
+     * itself an at-or-below (would delay the ceiling capture).
+     */
+    static final double AT_OR_BELOW_HOLD_TOD_BIAS_NM = 2.0;
 
     /** Matches published AT / window acceptance (±100 ft). */
     public static final double REACHABILITY_AT_BAND_FT = 100.0;
@@ -54,6 +68,24 @@ public final class ProcedureVerticalGuidance {
             double maxClimbRateFpm,
             double groundSpeedKt,
             Double holdAltitudeFt) {
+        return resolve(
+                remainingWaypoints,
+                position,
+                cruiseAltitudeFt,
+                maxClimbRateFpm,
+                groundSpeedKt,
+                holdAltitudeFt,
+                false);
+    }
+
+    public static Resolution resolve(
+            List<FlightPlanWaypoint> remainingWaypoints,
+            AircraftPosition position,
+            double cruiseAltitudeFt,
+            double maxClimbRateFpm,
+            double groundSpeedKt,
+            Double holdAltitudeFt,
+            boolean holdFromAtOrBelow) {
         if (remainingWaypoints == null || remainingWaypoints.isEmpty()) {
             return new Resolution(new Altitude(cruiseAltitudeFt), Set.of());
         }
@@ -113,7 +145,8 @@ public final class ProcedureVerticalGuidance {
                     hardLevels,
                     maxClimbRateFpm,
                     groundSpeedKt,
-                    holdAltitudeFt);
+                    holdAltitudeFt,
+                    holdFromAtOrBelow);
             case VerticalConstraint.AtOrAbove(double floorFt) -> {
                 double targetFt = Math.max(climbFloorFt, floorFt);
                 if (climbCapFt != null) {
@@ -133,14 +166,18 @@ public final class ProcedureVerticalGuidance {
                     hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
                     maxClimbRateFpm,
                     groundSpeedKt,
-                    holdAltitudeFt);
+                    holdAltitudeFt,
+                    holdFromAtOrBelow,
+                    true);
             case VerticalConstraint.AtOrBelow(double altitudeFt) -> justInTimeLevel(
                     currentAlt,
                     altitudeFt,
                     hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
                     maxClimbRateFpm,
                     groundSpeedKt,
-                    holdAltitudeFt);
+                    holdAltitudeFt,
+                    holdFromAtOrBelow,
+                    false);
             case VerticalConstraint.Window(double minFt, double maxFt) -> {
                 if (currentAlt < minFt) {
                     yield new Altitude(minFt);
@@ -152,7 +189,9 @@ public final class ProcedureVerticalGuidance {
                             hardLevels.isEmpty() ? 0.0 : hardLevels.get(0).pathNm(),
                             maxClimbRateFpm,
                             groundSpeedKt,
-                            holdAltitudeFt);
+                            holdAltitudeFt,
+                            holdFromAtOrBelow,
+                            false);
                 }
                 yield new Altitude(currentAlt);
             }
@@ -169,7 +208,8 @@ public final class ProcedureVerticalGuidance {
             List<HardLevel> hardLevels,
             double maxClimbRateFpm,
             double groundSpeedKt,
-            Double holdAltitudeFt) {
+            Double holdAltitudeFt,
+            boolean holdFromAtOrBelow) {
         if (climbFloorFt > cruiseAltitudeFt && currentAlt < climbFloorFt) {
             double climbTarget = climbFloorFt;
             if (climbCapFt != null) {
@@ -186,13 +226,16 @@ public final class ProcedureVerticalGuidance {
         }
 
         HardLevel nextHard = hardLevels.get(0);
+        boolean delayTod = nextHard.constraint() instanceof VerticalConstraint.At;
         return justInTimeLevel(
                 currentAlt,
                 nextHard.levelFt(),
                 nextHard.pathNm(),
                 maxClimbRateFpm,
                 groundSpeedKt,
-                holdAltitudeFt);
+                holdAltitudeFt,
+                holdFromAtOrBelow,
+                delayTod);
     }
 
     /**
@@ -204,12 +247,21 @@ public final class ProcedureVerticalGuidance {
             double pathNm,
             double maxClimbRateFpm,
             double groundSpeedKt,
-            Double holdAltitudeFt) {
+            Double holdAltitudeFt,
+            boolean holdFromAtOrBelow,
+            boolean delayTodAfterAtOrBelowHold) {
         if (currentAlt < levelFt - 1.0) {
             return new Altitude(levelFt);
         }
         if (currentAlt > levelFt + 1.0) {
-            double todPathNm = Math.max(0.0, pathNm - TOD_FLYBY_LEAD_NM);
+            double pathForTod = pathNm;
+            if (delayTodAfterAtOrBelowHold
+                    && holdFromAtOrBelow
+                    && holdAltitudeFt != null
+                    && holdAltitudeFt > levelFt + 1.0) {
+                pathForTod += AT_OR_BELOW_HOLD_TOD_BIAS_NM;
+            }
+            double todPathNm = Math.max(0.0, pathForTod - TOD_FLYBY_LEAD_NM);
             double minutes = minutesToCoverNm(todPathNm, groundSpeedKt);
             double need = currentAlt - levelFt;
             if (minutes <= 0 || need / minutes >= maxClimbRateFpm) {
@@ -227,7 +279,7 @@ public final class ProcedureVerticalGuidance {
     }
 
     /**
-     * Seed unreachable flags from the start state along the full assigned path using the
+     * Seed unreachable flags from the start state along the actually flown path using the
      * speed schedule the aircraft will fly (start → cruise at {@code accelKtPerSec}).
      */
     public static Set<String> findUnreachableFixes(
@@ -237,6 +289,24 @@ public final class ProcedureVerticalGuidance {
             double startGroundSpeedKt,
             double cruiseGroundSpeedKt,
             double accelKtPerSec) {
+        return findUnreachableFixes(
+                waypoints,
+                start,
+                maxClimbRateFpm,
+                startGroundSpeedKt,
+                cruiseGroundSpeedKt,
+                accelKtPerSec,
+                null);
+    }
+
+    public static Set<String> findUnreachableFixes(
+            List<FlightPlanWaypoint> waypoints,
+            AircraftPosition start,
+            double maxClimbRateFpm,
+            double startGroundSpeedKt,
+            double cruiseGroundSpeedKt,
+            double accelKtPerSec,
+            ProcedureVaConstraint va) {
         Set<String> unreachable = new LinkedHashSet<>();
         if (waypoints == null || waypoints.isEmpty() || start == null) {
             return unreachable;
@@ -252,7 +322,17 @@ public final class ProcedureVerticalGuidance {
             if (constraint instanceof VerticalConstraint.None) {
                 continue;
             }
-            double pathNm = pathNmAlongFlown(from, waypoints, i);
+            double pathNm = pathNmAlongActuallyFlown(
+                    from,
+                    waypoints,
+                    i,
+                    va,
+                    startAlt,
+                    maxClimbRateFpm,
+                    startGroundSpeedKt,
+                    cruiseGroundSpeedKt,
+                    accelKtPerSec,
+                    constraint);
             if (!isReachableFromStart(
                     startAlt,
                     pathNm,
@@ -274,7 +354,7 @@ public final class ProcedureVerticalGuidance {
             double maxClimbRateFpm,
             double groundSpeedKt) {
         return findUnreachableFixes(
-                waypoints, start, maxClimbRateFpm, groundSpeedKt, groundSpeedKt, 3.0);
+                waypoints, start, maxClimbRateFpm, groundSpeedKt, groundSpeedKt, 3.0, null);
     }
 
     private static double minutesToCoverNm(double nm, double groundSpeedKt) {
@@ -373,8 +453,16 @@ public final class ProcedureVerticalGuidance {
             case VerticalConstraint.At(double altitudeFt) ->
                     minAlt <= altitudeFt + REACHABILITY_AT_BAND_FT + 1e-6
                             && maxAlt >= altitudeFt - REACHABILITY_AT_BAND_FT - 1e-6;
-            case VerticalConstraint.AtOrAbove(double altitudeFt) ->
-                    maxAlt + 1e-6 >= altitudeFt - REACHABILITY_AT_OR_BAND_FT;
+            case VerticalConstraint.AtOrAbove(double altitudeFt) -> {
+                double floor = altitudeFt - REACHABILITY_AT_OR_BAND_FT;
+                // Long SID climbs: arc/dry-run can sit ~150–300 ft above a max-rate miss.
+                // Require a small cushion when the estimated path is long (>30 NM).
+                double required = floor;
+                if (startAltFt < altitudeFt && pathNmToFix > 30.0) {
+                    required += 200.0;
+                }
+                yield maxAlt + 1e-6 >= required;
+            }
             case VerticalConstraint.AtOrBelow(double altitudeFt) ->
                     minAlt - 1e-6 <= altitudeFt + REACHABILITY_AT_OR_BAND_FT;
             case VerticalConstraint.Window(double minFt, double maxFt) ->
@@ -412,9 +500,276 @@ public final class ProcedureVerticalGuidance {
     }
 
     /**
+     * Path length along the track the aircraft actually flies.
+     *
+     * <p>Climbs: VA initial leg to the published altitude, joining-turn arc onto the first
+     * fix, then the raw fix-to-fix polyline (no corner cut — SIDs fly longer than the
+     * shortened descent estimate). Descents: fix-to-fix shortened by
+     * {@link #FLYBY_CORNER_CUT_NM} per intermediate fix (STAR closest-approach timing).
+     */
+    public static double pathNmAlongActuallyFlown(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double groundSpeedKt,
+            VerticalConstraint constraint) {
+        return pathNmAlongActuallyFlown(
+                from,
+                waypoints,
+                toIndex,
+                va,
+                startAltFt,
+                maxClimbRateFpm,
+                groundSpeedKt,
+                groundSpeedKt,
+                3.0,
+                constraint);
+    }
+
+    public static double pathNmAlongActuallyFlown(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double startGroundSpeedKt,
+            double cruiseGroundSpeedKt,
+            double accelKtPerSec,
+            VerticalConstraint constraint) {
+        if (waypoints == null || toIndex < 0 || toIndex >= waypoints.size()) {
+            return 0.0;
+        }
+        if (isDescentConstraint(startAltFt, constraint)) {
+            return pathNmAlongFlown(from, waypoints, toIndex);
+        }
+        // SID climbs: polyline + half the rate-limited heading-change arcs (VA onto first
+        // fix, then each subsequent turn). Matches measured flown distance on short SID
+        // climbs; for long routes the dry-run path (start GS) trims zig-zag over-count.
+        double arcEstimate = pathNmSidClimbArcEstimate(
+                from, waypoints, toIndex, va, startAltFt, maxClimbRateFpm, startGroundSpeedKt);
+        double dryRun = pathNmSidClimbDryRun(
+                from,
+                waypoints,
+                toIndex,
+                va,
+                startAltFt,
+                maxClimbRateFpm,
+                startGroundSpeedKt,
+                startGroundSpeedKt,
+                accelKtPerSec);
+        return Math.min(arcEstimate, dryRun);
+    }
+
+    static double pathNmSidClimbArcEstimate(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double groundSpeedKt) {
+        double rawFromStart = pathNmAlong(from, waypoints, toIndex);
+        if (va == null) {
+            return rawFromStart;
+        }
+        double radiusNm = HoldingPatternGeometry.turnRadiusNm(Math.max(1.0, groundSpeedKt));
+        double headingDeg = va.courseTrueDeg();
+        FixPosition prev = from;
+        if (startAltFt < va.atOrAboveAltitudeFt() - 1e-6) {
+            double climbFt = va.atOrAboveAltitudeFt() - startAltFt;
+            double minutes = climbFt / Math.max(1.0, maxClimbRateFpm);
+            double vaNm = Math.max(0.0, groundSpeedKt) * minutes / 60.0;
+            double[] release = GeodeticUtils.offsetPointNm(
+                    from.latitude.toDouble(),
+                    from.longitude.toDouble(),
+                    va.courseTrueDeg(),
+                    vaNm);
+            prev = new FixPosition(new Latitude(release[0]), new Longitude(release[1]));
+        }
+        double turnArcNm = 0.0;
+        for (int i = 0; i <= toIndex; i++) {
+            FixPosition next = waypoints.get(i).getPosition();
+            double brg = InitialClimbGeometry.bearingDeg(
+                    prev.latitude.toDouble(),
+                    prev.longitude.toDouble(),
+                    next.latitude.toDouble(),
+                    next.longitude.toDouble());
+            turnArcNm += radiusNm * Math.toRadians(smallestHeadingDelta(headingDeg, brg));
+            headingDeg = brg;
+            prev = next;
+        }
+        return rawFromStart + 0.5 * turnArcNm;
+    }
+
+    /**
+     * Elapsed minutes to the first fly-by of {@code waypoints[toIndex]} along the SID climb
+     * track (VA then rate-limited turns) with the start→cruise speed schedule.
+     */
+    public static double minutesSidClimbDryRun(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double startGroundSpeedKt,
+            double cruiseGroundSpeedKt,
+            double accelKtPerSec) {
+        return sidClimbDryRun(
+                        from,
+                        waypoints,
+                        toIndex,
+                        va,
+                        startAltFt,
+                        maxClimbRateFpm,
+                        startGroundSpeedKt,
+                        cruiseGroundSpeedKt,
+                        accelKtPerSec)
+                .minutes();
+    }
+
+    static double pathNmSidClimbDryRun(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double startGroundSpeedKt,
+            double cruiseGroundSpeedKt,
+            double accelKtPerSec) {
+        return sidClimbDryRun(
+                        from,
+                        waypoints,
+                        toIndex,
+                        va,
+                        startAltFt,
+                        maxClimbRateFpm,
+                        startGroundSpeedKt,
+                        cruiseGroundSpeedKt,
+                        accelKtPerSec)
+                .pathNm();
+    }
+
+    private record SidClimbDryRun(double pathNm, double minutes) {}
+
+    private static SidClimbDryRun sidClimbDryRun(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double startGroundSpeedKt,
+            double cruiseGroundSpeedKt,
+            double accelKtPerSec) {
+        double gs = Math.max(1.0, startGroundSpeedKt);
+        double cruise = Math.max(1.0, cruiseGroundSpeedKt);
+        double accel = Math.max(1e-9, Math.abs(accelKtPerSec));
+        double lat = from.latitude.toDouble();
+        double lon = from.longitude.toDouble();
+        double heading = va != null
+                ? va.courseTrueDeg()
+                : InitialClimbGeometry.bearingDeg(
+                        lat,
+                        lon,
+                        waypoints.get(0).getPosition().latitude.toDouble(),
+                        waypoints.get(0).getPosition().longitude.toDouble());
+        double alt = startAltFt;
+        boolean vaDone = va == null || alt >= va.atOrAboveAltitudeFt() - 1e-6;
+        double pathNm = 0.0;
+        int wpIndex = 0;
+        double prevDist = Double.MAX_VALUE;
+        for (int step = 0; step < 3600 && wpIndex <= toIndex; step++) {
+            double turnRateDegPerSec = HoldingPatternGeometry.holdTurnRateDegPerSec(gs);
+            double stepNm = gs / 3600.0;
+            if (!vaDone) {
+                alt += maxClimbRateFpm / 60.0;
+                if (alt >= va.atOrAboveAltitudeFt() - 1e-6) {
+                    vaDone = true;
+                }
+                double[] next = GeodeticUtils.offsetPointNm(lat, lon, heading, stepNm);
+                lat = next[0];
+                lon = next[1];
+                pathNm += stepNm;
+                if (gs < cruise) {
+                    gs = Math.min(cruise, gs + accel);
+                }
+                continue;
+            }
+            FixPosition target = waypoints.get(wpIndex).getPosition();
+            double brg = InitialClimbGeometry.bearingDeg(
+                    lat, lon, target.latitude.toDouble(), target.longitude.toDouble());
+            double delta = brg - heading;
+            while (delta > 180.0) {
+                delta -= 360.0;
+            }
+            while (delta < -180.0) {
+                delta += 360.0;
+            }
+            if (Math.abs(delta) <= turnRateDegPerSec) {
+                heading = brg;
+            } else {
+                heading = InitialClimbGeometry.normalizeHeading(
+                        heading + Math.copySign(turnRateDegPerSec, delta));
+            }
+            double[] next = GeodeticUtils.offsetPointNm(lat, lon, heading, stepNm);
+            lat = next[0];
+            lon = next[1];
+            pathNm += stepNm;
+            double dist = GeodeticUtils.distanceToFix(
+                    new AircraftPosition(new Latitude(lat), new Longitude(lon), new Altitude(alt)),
+                    target);
+            if (dist < 1.5 && dist > prevDist + 1e-9) {
+                if (wpIndex == toIndex) {
+                    return new SidClimbDryRun(pathNm, (step + 1) / 60.0);
+                }
+                wpIndex++;
+                prevDist = Double.MAX_VALUE;
+            } else {
+                prevDist = dist;
+            }
+            if (gs < cruise) {
+                gs = Math.min(cruise, gs + accel);
+            }
+        }
+        return new SidClimbDryRun(pathNm, 3600.0 / 60.0);
+    }
+
+    /** Convenience when the constraint is already known to be a descent (STAR). */
+    public static double pathNmAlongActuallyFlown(
+            FixPosition from,
+            List<FlightPlanWaypoint> waypoints,
+            int toIndex,
+            ProcedureVaConstraint va,
+            double startAltFt,
+            double maxClimbRateFpm,
+            double groundSpeedKt) {
+        VerticalConstraint constraint = new VerticalConstraint.None();
+        if (waypoints != null && toIndex >= 0 && toIndex < waypoints.size()) {
+            constraint = VerticalConstraints.fromFlightPlanWaypoint(waypoints.get(toIndex));
+        }
+        return pathNmAlongActuallyFlown(
+                from, waypoints, toIndex, va, startAltFt, maxClimbRateFpm, groundSpeedKt, constraint);
+    }
+
+    private static boolean isDescentConstraint(double startAltFt, VerticalConstraint constraint) {
+        return switch (constraint) {
+            case VerticalConstraint.None n -> false;
+            case VerticalConstraint.At(double altitudeFt) -> startAltFt > altitudeFt + 1.0;
+            case VerticalConstraint.AtOrAbove(double altitudeFt) -> startAltFt > altitudeFt + 1.0;
+            case VerticalConstraint.AtOrBelow(double altitudeFt) -> startAltFt > altitudeFt + 1.0;
+            case VerticalConstraint.Window(double minFt, double maxFt) -> startAltFt > maxFt + 1.0;
+        };
+    }
+
+    /**
      * Fix-to-fix path shortened by fly-by corner cuts at each intermediate waypoint before
-     * {@code toIndex}. Matches closest-approach timing on the actually flown track better than
-     * the raw polyline (e.g. AA657 before REGZA).
+     * {@code toIndex}. Used for descent reachability (e.g. SUPOKG@REGZA).
      */
     public static double pathNmAlongFlown(
             FixPosition from, List<FlightPlanWaypoint> waypoints, int toIndex) {
@@ -423,6 +778,13 @@ public final class ProcedureVerticalGuidance {
             return raw;
         }
         return Math.max(0.0, raw - toIndex * FLYBY_CORNER_CUT_NM);
+    }
+
+    private static double smallestHeadingDelta(double leftDeg, double rightDeg) {
+        double delta = Math.abs(
+                InitialClimbGeometry.normalizeHeading(leftDeg)
+                        - InitialClimbGeometry.normalizeHeading(rightDeg));
+        return Math.min(delta, 360.0 - delta);
     }
 
     public static List<FlightPlanWaypoint> remainingFrom(FlightPlan plan, int currentIndex) {

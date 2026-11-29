@@ -109,6 +109,11 @@ public abstract class AircraftBase implements Aircraft {
     private final Set<String> unreachableAltitudeConstraintFixes = new LinkedHashSet<>();
     /** Last published AT / ceiling to hold while JIT has spare rate toward a later lower level. */
     private Double procedureHoldAltitudeFt;
+    /**
+     * True when {@link #procedureHoldAltitudeFt} came from an at-or-below pass. Delays the next
+     * hard-AT TOD so STAR pairs do not descend in lockstep with a sub-1000 ft offset (STCA).
+     */
+    private boolean procedureHoldFromAtOrBelow;
 
     public static final double MAX_TOWER_HANDOFF_DISTANCE_NM = 10.0;
     public static final double TOWER_HANDOFF_REMOVAL_NM = 0.5;
@@ -596,7 +601,8 @@ public abstract class AircraftBase implements Aircraft {
                     flightPlan.getCruiseAltitude().toDouble(),
                     characteristics.getMaxClimbRate(),
                     aircraftVector.groundSpeed.toDouble(),
-                    procedureHoldAltitudeFt);
+                    procedureHoldAltitudeFt,
+                    procedureHoldFromAtOrBelow);
             return resolution.targetAltitude();
         }
         double currentAlt = aircraftPosition.altitude.toDouble();
@@ -780,16 +786,21 @@ public abstract class AircraftBase implements Aircraft {
             }
             VerticalConstraint passedConstraint = VerticalConstraints.fromFlightPlanWaypoint(wp);
             switch (passedConstraint) {
-                case VerticalConstraint.At(double atFt) -> procedureHoldAltitudeFt = atFt;
-                case VerticalConstraint.AtOrBelow(double ceilingFt) ->
-                        // Keep the actual pass altitude. Forcing down to the ceiling after a
-                        // high miss collapses vertical separation on shared STAR corridors.
-                        procedureHoldAltitudeFt = altitudeFt;
+                case VerticalConstraint.At(double atFt) -> {
+                    procedureHoldAltitudeFt = atFt;
+                    procedureHoldFromAtOrBelow = false;
+                }
+                case VerticalConstraint.AtOrBelow(double ceilingFt) -> {
+                    procedureHoldAltitudeFt = Math.min(altitudeFt, ceilingFt);
+                    procedureHoldFromAtOrBelow = true;
+                }
                 case VerticalConstraint.Window(double minFt, double maxFt) -> {
                     if (altitudeFt < minFt) {
                         procedureHoldAltitudeFt = minFt;
+                        procedureHoldFromAtOrBelow = false;
                     } else {
                         procedureHoldAltitudeFt = altitudeFt;
+                        procedureHoldFromAtOrBelow = false;
                     }
                 }
                 default -> {
@@ -1291,6 +1302,7 @@ public abstract class AircraftBase implements Aircraft {
         this.procedureVerticalGuidance = false;
         this.unreachableAltitudeConstraintFixes.clear();
         this.procedureHoldAltitudeFt = null;
+        this.procedureHoldFromAtOrBelow = false;
         clearHoldingState();
         this.lateral = flightPlan != null
                 ? new LateralNavigation.FlightPlanNav()
@@ -1321,6 +1333,7 @@ public abstract class AircraftBase implements Aircraft {
         this.procedureVerticalGuidance = true;
         this.unreachableAltitudeConstraintFixes.clear();
         this.procedureHoldAltitudeFt = null;
+        this.procedureHoldFromAtOrBelow = false;
         clearHoldingState();
         this.directToTarget = null;
         this.directToFixName = null;
@@ -1332,15 +1345,16 @@ public abstract class AircraftBase implements Aircraft {
         } else {
             this.lateral = new LateralNavigation.FlightPlanNav();
         }
-        // Seed unreachable flags from the full start-state path using the speed profile the
-        // sim will fly (current → cruise at type acceleration) and acceptance bands.
+        // Seed unreachable flags from the actually flown path (VA + turn geometry + fly-by)
+        // using the speed profile the sim will fly and acceptance bands.
         unreachableAltitudeConstraintFixes.addAll(ProcedureVerticalGuidance.findUnreachableFixes(
                 flightPlan.getWaypoints(),
                 aircraftPosition,
                 characteristics.getMaxClimbRate(),
                 aircraftVector.groundSpeed.toDouble(),
                 flightPlan.getCruiseSpeed().toDouble(),
-                characteristics.getMaxAcceleration()));
+                characteristics.getMaxAcceleration(),
+                va));
         resolveTargetAltitude();
     }
 

@@ -94,6 +94,7 @@ public final class AltitudeConstraintSweepHarness {
             int endSecond,
             List<FixPass> passes,
             List<ConstraintMiss> acceptanceMisses,
+            List<String> seedUnreachableFixes,
             List<String> unreachableConstraintFixes) {}
 
     public List<CaseSpec> enumerateCases() {
@@ -130,6 +131,8 @@ public final class AltitudeConstraintSweepHarness {
                         ? spawnSid(primary, mapped)
                         : spawnStar(primary, mapped);
         aircraft.assignProcedureRoute(mapped.flightPlan(), mapped.vaConstraint());
+        List<String> seedUnreachable =
+                List.copyOf(aircraft.getUnreachableAltitudeConstraintFixes());
 
         List<FlightPlanWaypoint> waypoints = mapped.flightPlan().getWaypoints();
         List<FixPass> passes = new ArrayList<>();
@@ -228,6 +231,7 @@ public final class AltitudeConstraintSweepHarness {
                 endSecond,
                 passes,
                 acceptanceMisses,
+                seedUnreachable,
                 List.copyOf(unreachable));
     }
 

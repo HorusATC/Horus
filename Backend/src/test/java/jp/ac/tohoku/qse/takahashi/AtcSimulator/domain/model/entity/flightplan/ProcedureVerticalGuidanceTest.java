@@ -88,6 +88,23 @@ class ProcedureVerticalGuidanceTest {
     }
 
     @Test
+    void atOrBelowHoldDelaysNextHardAtTod() {
+        List<FlightPlanWaypoint> remaining = List.of(
+                wp("TT460", 35.10, 139.70, AltitudeConstraint.NONE, null),
+                wp("COACH", 35.40, 139.90, AltitudeConstraint.AT, 7000));
+        AircraftPosition here =
+                new AircraftPosition(new Latitude(35.10), new Longitude(139.70), new Altitude(11000));
+        var withoutBias =
+                ProcedureVerticalGuidance.resolve(remaining, here, 17000, 1640, 270, 11000.0, false);
+        var withBias =
+                ProcedureVerticalGuidance.resolve(remaining, here, 17000, 1640, 270, 11000.0, true);
+        // Without bias the long hold may already be at TOD; with bias must keep the hold.
+        assertEquals(11000, withBias.targetAltitude().toDouble(), 0.01);
+        assertTrue(
+                withBias.targetAltitude().toDouble() >= withoutBias.targetAltitude().toDouble() - 1e-6);
+    }
+
+    @Test
     void climbCapsAtNextAtAheadOfAtOrAbove() {
         // BRUCE at-or-above 15000 with LEWIS AT 17000 and later at-or-above 25000 ahead.
         List<FlightPlanWaypoint> remaining = List.of(

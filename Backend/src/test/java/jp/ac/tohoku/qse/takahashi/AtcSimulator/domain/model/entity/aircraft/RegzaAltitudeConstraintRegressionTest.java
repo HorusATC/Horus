@@ -46,7 +46,14 @@ class RegzaAltitudeConstraintRegressionTest {
         var start = harness.startState(primary, mapped);
         var wps = mapped.flightPlan().getWaypoints();
         int regzaIdx = indexOf(wps, "REGZA");
-        double pathNm = ProcedureVerticalGuidance.pathNmAlongFlown(start.position(), wps, regzaIdx);
+        double pathNm = ProcedureVerticalGuidance.pathNmAlongActuallyFlown(
+                start.position(),
+                wps,
+                regzaIdx,
+                null,
+                start.altitudeFt(),
+                MAX_FPM,
+                start.groundSpeedKt());
         double cruiseGs = mapped.flightPlan().getCruiseSpeed().toDouble();
         double floor = ProcedureVerticalGuidance.descentFloorFt(
                 start.altitudeFt(), pathNm, start.groundSpeedKt(), cruiseGs, MAX_ACCEL, MAX_FPM);
@@ -73,8 +80,11 @@ class RegzaAltitudeConstraintRegressionTest {
 
         var result = harness.fly(new AltitudeConstraintSweepHarness.CaseSpec("SUPOKG", null));
         assertTrue(
+                result.seedUnreachableFixes().contains("REGZA"),
+                "SUPOKG@REGZA must be seeded: " + result.seedUnreachableFixes());
+        assertTrue(
                 result.unreachableConstraintFixes().contains("REGZA"),
-                "SUPOKG@REGZA must be flagged: " + result.unreachableConstraintFixes());
+                "SUPOKG@REGZA must stay flagged: " + result.unreachableConstraintFixes());
         AltitudeConstraintSweepHarness.FixPass pass = result.passes().stream()
                 .filter(p -> "REGZA".equals(p.fix()))
                 .findFirst()
@@ -111,7 +121,14 @@ class RegzaAltitudeConstraintRegressionTest {
         var start = harness.startState(primary, mapped);
         var wps = mapped.flightPlan().getWaypoints();
         int regzaIdx = indexOf(wps, "REGZA");
-        double pathNm = ProcedureVerticalGuidance.pathNmAlongFlown(start.position(), wps, regzaIdx);
+        double pathNm = ProcedureVerticalGuidance.pathNmAlongActuallyFlown(
+                start.position(),
+                wps,
+                regzaIdx,
+                null,
+                start.altitudeFt(),
+                MAX_FPM,
+                start.groundSpeedKt());
         double cruiseGs = mapped.flightPlan().getCruiseSpeed().toDouble();
         double floor = ProcedureVerticalGuidance.descentFloorFt(
                 start.altitudeFt(), pathNm, start.groundSpeedKt(), cruiseGs, MAX_ACCEL, MAX_FPM);
@@ -132,8 +149,11 @@ class RegzaAltitudeConstraintRegressionTest {
 
         var result = harness.fly(new AltitudeConstraintSweepHarness.CaseSpec("LUBLAG", null));
         assertTrue(
+                result.seedUnreachableFixes().contains("REGZA"),
+                "LUBLAG@REGZA must be seeded: " + result.seedUnreachableFixes());
+        assertTrue(
                 result.unreachableConstraintFixes().contains("REGZA"),
-                "LUBLAG@REGZA must be flagged: " + result.unreachableConstraintFixes());
+                "LUBLAG@REGZA must stay flagged: " + result.unreachableConstraintFixes());
         AltitudeConstraintSweepHarness.FixPass pass = result.passes().stream()
                 .filter(p -> "REGZA".equals(p.fix()))
                 .findFirst()
