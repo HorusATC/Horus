@@ -52,15 +52,15 @@ private CPAResult calculateCPA(AircraftPosition pos1, AircraftVector vec1,
 
 #### a) 距離ベース評価
 
-**水平リスク評価（5海里基準）**：
+**水平リスク評価（ペア適用海里基準。ターミナル 3 / 航空路 5 / ウェイク表との max）**：
 ```java
-private double calculateHorizontalRisk(double horizontalDistance) {
-    if (horizontalDistance >= MINIMUM_HORIZONTAL_SEPARATION) {
-        return 0.0; // 安全（5海里以上）
-    } else if (horizontalDistance >= MINIMUM_HORIZONTAL_SEPARATION * 0.6) {
-        // 3-5海里：段階的増加
-        return 0.4 * (MINIMUM_HORIZONTAL_SEPARATION - horizontalDistance) /
-               (MINIMUM_HORIZONTAL_SEPARATION * 0.4);
+private double calculateHorizontalRisk(double horizontalDistance, double minHorizontalNm) {
+    if (horizontalDistance >= minHorizontalNm) {
+        return 0.0; // 安全（適用海里以上）
+    } else if (horizontalDistance >= minHorizontalNm * 0.6) {
+        // 適用海里の 60%〜100%：段階的増加
+        return 0.4 * (minHorizontalNm - horizontalDistance) /
+               (minHorizontalNm * 0.4);
     } else {
         // 3海里未満：急激な増加
         double factor = (MINIMUM_HORIZONTAL_SEPARATION * 0.6 - horizontalDistance) /
@@ -275,16 +275,17 @@ return aircraft;
 
 ## 管制間隔基準
 
-本システムでは国際民間航空機関（ICAO）の標準管制間隔を使用：
+訓練用の近似（公式の管制方式基準・RECAT-JP ではない。運航判断に使わない）：
 
-- **水平分離**: 5海里（約9.26km）
+- **水平分離**: ペアごと。暫定サイト 40 NM 以内なら基数 3 NM、以外 5 NM。後続時はウェイク表との大きい方（`HorizontalSeparationRequirements`）
 - **垂直分離**: 1000フィート（約305m）
 
 管制間隔欠如は、**水平と垂直の両方が同時に基準を下回る場合**にのみ真の違反として判定されます：
 
 ```java
 public boolean isSeparationViolation() {
-    return closestHorizontalDistance < 5.0 && closestVerticalDistance < 1000.0;
+    return closestHorizontalDistance < requiredHorizontalSeparationNm
+            && closestVerticalDistance < 1000.0;
 }
 ```
 

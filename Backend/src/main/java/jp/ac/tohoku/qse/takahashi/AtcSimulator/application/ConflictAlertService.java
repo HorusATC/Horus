@@ -9,9 +9,11 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictAlertDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictStatisticsDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WakeCategoryCode;
 
 /**
  * コンフリクトアラート機能のアプリケーションサービス
@@ -177,6 +179,7 @@ public class ConflictAlertService {
     }
 
     private static ConflictAlertDto toDto(ConflictPair pair, RiskAssessment assessment) {
+        AppliedHorizontalSeparation applied = assessment.getAppliedHorizontalSeparation();
         return new ConflictAlertDto(
             pair.callsignA(),
             pair.callsignB(),
@@ -185,7 +188,11 @@ public class ConflictAlertService {
             assessment.getTimeToClosest(),
             assessment.getClosestHorizontalDistance(),
             assessment.getClosestVerticalDistance(),
-            assessment.isConflictPredicted()
+            assessment.isConflictPredicted(),
+            applied.requiredNm(),
+            applied.kind(),
+            WakeCategoryCode.from(applied.wakeLeaderCategory()),
+            WakeCategoryCode.from(applied.wakeFollowerCategory())
         );
     }
 }
