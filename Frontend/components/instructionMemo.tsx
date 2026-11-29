@@ -8,6 +8,11 @@ import {
   formatDisplayWholeNumber,
   toDisplayWholeNumber,
 } from "@/utility/display/formatWholeNumber";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 interface MemoEntry {
   altitude: number;
@@ -68,6 +73,7 @@ const InstructionMemo = () => {
   }, [callsign]);
 
   useEffect(() => {
+    setRecordError(null);
     if (!callsign || callsign.length < 2) {
       setAltitude(0);
       setGroundSpeed(0);
@@ -109,6 +115,10 @@ const InstructionMemo = () => {
   const handleRecord = async () => {
     if (!callsign || callsign.length < 2) return;
     setRecordError(null);
+    if (!isAtcAltitudeMultipleOf100(altitude)) {
+      setRecordError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+      return;
+    }
     setRecording(true);
     try {
       const ok = await postAtcClearance(callsign, {
@@ -212,7 +222,12 @@ const InstructionMemo = () => {
               id={`memo-${key}`}
               placeholder="0"
               value={value || ""}
+              step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
+              min={key === "altitude" ? 0 : undefined}
               onChange={(e) => {
+                if (key === "altitude") {
+                  setRecordError(null);
+                }
                 const parsed = Number(e.target.value);
                 setter(Number.isFinite(parsed) ? parsed : 0);
               }}

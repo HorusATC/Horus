@@ -63,4 +63,20 @@ describe("InitialPositionEditor", () => {
     await user.tab();
     expect(onUpdate).toHaveBeenCalledWith("JAL101", { altitude: 32000 });
   });
+
+  it.each([53, 54, 30999] as const)(
+    "saves start Alt %s as typed without a 100 ft step rule (M4)",
+    async (value) => {
+      const user = userEvent.setup();
+      const onUpdate = jest.fn();
+      render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
+
+      const alt = screen.getByDisplayValue("31000");
+      expect(alt).not.toHaveAttribute("step", "100");
+      await user.clear(alt);
+      await user.type(alt, String(value));
+      await user.tab();
+      expect(onUpdate).toHaveBeenCalledWith("JAL101", { altitude: value });
+    }
+  );
 });

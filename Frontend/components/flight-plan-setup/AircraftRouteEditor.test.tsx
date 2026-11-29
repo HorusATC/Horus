@@ -130,13 +130,12 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    await user.clear(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
-    );
-    await user.type(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" }),
-      "32000"
-    );
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    expect(alt).toHaveAttribute("step", "100");
+    await user.clear(alt);
+    await user.type(alt, "32000");
     await user.tab();
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
@@ -146,6 +145,136 @@ describe("AircraftRouteEditor", () => {
       },
       undefined
     );
+  });
+
+  it("rejects an off-step cruise altitude such as 3050 without saving", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <AircraftRouteEditor
+        aircraft={aircraft}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    expect(alt).toHaveAttribute("min", "0");
+    await user.clear(alt);
+    await user.type(alt, "3050");
+    await user.tab();
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+    expect(onApplyRoute).not.toHaveBeenCalled();
+    expect(alt).toHaveValue(3050);
+  });
+
+  it("does not leak a rejected 3050 cruise into a later speed save", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <AircraftRouteEditor
+        aircraft={aircraft}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, "3050");
+    await user.tab();
+    expect(onApplyRoute).not.toHaveBeenCalled();
+
+    const spd = screen.getByRole("spinbutton", { name: "Cruise speed (kt)" });
+    await user.clear(spd);
+    await user.type(spd, "460");
+    await user.tab();
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["KOITO", "BOKJO"],
+        cruiseAltitude: 31000,
+        cruiseSpeed: 460,
+      },
+      undefined
+    );
+    expect(onApplyRoute).not.toHaveBeenCalledWith(
+      expect.objectContaining({ cruiseAltitude: 3050 }),
+      expect.anything()
+    );
+  });
+
+  it("does not leak a rejected 3050 cruise into a later route reorder", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    render(
+      <AircraftRouteEditor
+        aircraft={aircraft}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    await user.clear(alt);
+    await user.type(alt, "3050");
+    await user.tab();
+    onApplyRoute.mockClear();
+
+    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    expect(onApplyRoute).toHaveBeenCalledWith(
+      {
+        waypoints: ["BOKJO", "KOITO"],
+        cruiseAltitude: 31000,
+        cruiseSpeed: 450,
+      },
+      undefined
+    );
+    expect(onApplyRoute).not.toHaveBeenCalledWith(
+      expect.objectContaining({ cruiseAltitude: 3050 }),
+      expect.anything()
+    );
+  });
+
+  it("keeps an untouched fractional cruise altitude without saving (M3)", async () => {
+    const user = userEvent.setup();
+    const onApplyRoute = jest.fn();
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 31000.4,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={onApplyRoute}
+      />
+    );
+
+    const alt = screen.getByRole("spinbutton", {
+      name: "Cruise altitude (ft)",
+    });
+    expect(alt).toHaveValue(31000);
+    await user.click(alt);
+    await user.tab();
+    expect(onApplyRoute).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
   });
 
   it("reorders a fix without a separate apply step", async () => {

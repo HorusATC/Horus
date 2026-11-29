@@ -13,6 +13,11 @@ import {
   formatDisplayWholeNumber,
   resolveWholeNumberDisplayInput,
 } from "@/utility/display/formatWholeNumber";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 export type AircraftRouteDef = {
   waypoints: string[];
@@ -45,6 +50,7 @@ export function AircraftRouteEditor({
   const [cruiseSpdText, setCruiseSpdText] = useState(() =>
     String(aircraft?.flightPlan.cruiseSpeed ?? 450)
   );
+  const [cruiseAltError, setCruiseAltError] = useState<string | null>(null);
   const [fixSearch, setFixSearch] = useState("");
 
   const fixNameList = useMemo(() => {
@@ -79,6 +85,7 @@ export function AircraftRouteEditor({
       formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
     );
     setCruiseSpdText(String(aircraft.flightPlan.cruiseSpeed));
+    setCruiseAltError(null);
     setFixSearch("");
   }, [aircraft]);
 
@@ -99,6 +106,7 @@ export function AircraftRouteEditor({
       return original;
     }
     if (resolved <= 0) return null;
+    if (!isAtcAltitudeMultipleOf100(resolved)) return null;
     return resolved;
   };
 
@@ -129,24 +137,42 @@ export function AircraftRouteEditor({
   const commitCruiseField = (field: "altitude" | "speed") => {
     if (!aircraft) return;
     const fp = aircraft.flightPlan;
-    const altitude =
-      field === "altitude"
-        ? resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude)
-        : (resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude) ??
-          fp.cruiseAltitude);
-    const speed =
-      field === "speed"
-        ? positiveNumber(cruiseSpdText)
-        : (positiveNumber(cruiseSpdText) ?? fp.cruiseSpeed);
-    if (field === "altitude" && altitude == null) {
-      setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
+    if (field === "altitude") {
+      if (cruiseAltText === formatDisplayWholeNumber(fp.cruiseAltitude)) {
+        setCruiseAltError(null);
+        return;
+      }
+      const parsed = Number(cruiseAltText);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        setCruiseAltError(null);
+        setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
+        return;
+      }
+      if (!isAtcAltitudeMultipleOf100(parsed)) {
+        setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+        return;
+      }
+      setCruiseAltError(null);
+      const speed = positiveNumber(cruiseSpdText) ?? fp.cruiseSpeed;
+      setCruiseAltText(formatDisplayWholeNumber(parsed));
+      setCruiseSpdText(String(speed));
+      if (parsed === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
+      commit(
+        fp.route.map((waypoint) => waypoint.fix),
+        parsed,
+        speed
+      );
       return;
     }
-    if (field === "speed" && speed == null) {
+    const altitude =
+      resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude) ??
+      fp.cruiseAltitude;
+    const speed = positiveNumber(cruiseSpdText);
+    if (speed == null) {
       setCruiseSpdText(String(fp.cruiseSpeed));
       return;
     }
-    if (altitude == null || speed == null) return;
+    setCruiseAltError(null);
     setCruiseAltText(formatDisplayWholeNumber(altitude));
     setCruiseSpdText(String(speed));
     if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
@@ -319,11 +345,21 @@ export function AircraftRouteEditor({
           </span>
           <input
             type="number"
+            step={ATC_ALTITUDE_STEP_FT}
+            min={0}
             value={cruiseAltText}
-            onChange={(event) => setCruiseAltText(event.target.value)}
+            onChange={(event) => {
+              setCruiseAltError(null);
+              setCruiseAltText(event.target.value);
+            }}
             onBlur={() => commitCruiseField("altitude")}
             className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
           />
+          {cruiseAltError && (
+            <p className="mt-1 text-xs text-[#b91c1c]" role="alert">
+              {cruiseAltError}
+            </p>
+          )}
         </label>
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">

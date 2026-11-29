@@ -157,6 +157,223 @@ describe("FlightPlanControl", () => {
     );
   });
 
+  it("accepts a 100 ft GO AROUND climb and sends it", async () => {
+    (finalApproachApi.goAround as jest.Mock).mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    expect(goAroundClimb).toHaveAttribute("step", "100");
+    expect(goAroundClimb).toHaveAttribute("min", "0");
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "3000");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(finalApproachApi.goAround).toHaveBeenCalledWith(
+        "JAL123",
+        "RJTT",
+        "16R",
+        3000
+      );
+    });
+  });
+
+  it("rejects an off-step GO AROUND climb without sending", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.goAround as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.goAround).not.toHaveBeenCalled();
+    expect(goAroundClimb).toHaveValue(3050);
+  });
+
+  it("keeps an untouched fractional GO AROUND climb without sending", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.goAround as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "31000.4");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.goAround).not.toHaveBeenCalled();
+    expect(goAroundClimb).toHaveValue(31000.4);
+  });
+
+  it("accepts a 100 ft DEPART climb and sends it", async () => {
+    (finalApproachApi.depart as jest.Mock).mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    expect(departClimb).toHaveAttribute("step", "100");
+    expect(departClimb).toHaveAttribute("min", "0");
+    await user.clear(departClimb);
+    await user.type(departClimb, "4000");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(finalApproachApi.depart).toHaveBeenCalledWith(
+        "JAL123",
+        "RJTT",
+        "16R",
+        4000,
+        undefined
+      );
+    });
+  });
+
+  it("rejects an off-step DEPART climb without sending", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.depart as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    await user.clear(departClimb);
+    await user.type(departClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.depart).not.toHaveBeenCalled();
+    expect(departClimb).toHaveValue(3050);
+  });
+
+  it("keeps an untouched fractional DEPART climb without sending", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.depart as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    await user.clear(departClimb);
+    await user.type(departClimb, "31000.4");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.depart).not.toHaveBeenCalled();
+    expect(departClimb).toHaveValue(31000.4);
+  });
+
+  it("clears a stale GO AROUND altitude error when the field is edited", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.goAround as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    expect(goAroundClimb).toHaveAttribute("step", "100");
+    expect(goAroundClimb).toHaveAttribute("min", "0");
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+
+    await user.type(goAroundClimb, "0");
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("clears a stale DEPART altitude error when the field is edited", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.depart as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    expect(departClimb).toHaveAttribute("step", "100");
+    expect(departClimb).toHaveAttribute("min", "0");
+    await user.clear(departClimb);
+    await user.type(departClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+
+    await user.type(departClimb, "0");
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the backend message when tower handoff fails", async () => {
     (finalApproachApi.handOffToTower as jest.Mock).mockResolvedValue({
       ok: false,

@@ -1,7 +1,12 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { controlAircraft as sendControlAircraft } from "@/utility/api/controlAircraft";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 const InputAircraftInfo = () => {
   const {
@@ -10,8 +15,18 @@ const InputAircraftInfo = () => {
     setInstructedVector,
     applyInstructedVectorToRadar,
   } = useSelectedAircraft();
+  const [altitudeError, setAltitudeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAltitudeError(null);
+  }, [callsign]);
 
   const handleExecute = async () => {
+    if (!isAtcAltitudeMultipleOf100(instructedVector.altitude)) {
+      setAltitudeError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+      return;
+    }
+    setAltitudeError(null);
     const ok = await sendControlAircraft(callsign ?? "", instructedVector);
     if (ok && callsign) {
       applyInstructedVectorToRadar(callsign, instructedVector, null);
@@ -44,12 +59,17 @@ const InputAircraftInfo = () => {
                 id={key}
                 placeholder="0"
                 value={instructedVector[key]}
-                onChange={(e) =>
+                step={key === "altitude" ? ATC_ALTITUDE_STEP_FT : undefined}
+                min={key === "altitude" ? 0 : undefined}
+                onChange={(e) => {
+                  if (key === "altitude") {
+                    setAltitudeError(null);
+                  }
                   setInstructedVector((prev) => ({
                     ...prev,
                     [key]: parseInt(e.target.value, 10) || 0,
-                  }))
-                }
+                  }));
+                }}
                 className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
                            text-atc-text text-sm font-mono placeholder-atc-text-muted
                            focus:outline-none focus:border-atc-accent
@@ -75,6 +95,12 @@ const InputAircraftInfo = () => {
         >
           CONFIRM
         </button>
+
+        {altitudeError && (
+          <p className="mt-2 text-xs text-red-400 font-mono" role="alert">
+            {altitudeError}
+          </p>
+        )}
       </div>
     </div>
   );

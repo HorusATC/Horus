@@ -10,6 +10,11 @@ import {
   joinFinalApproach,
 } from "@/utility/api/finalApproach";
 import { fetchAtisAll } from "@/utility/api/atis";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 const FlightPlanControl: React.FC = () => {
   const { callsign } = useSelectedAircraft();
@@ -130,11 +135,21 @@ const FlightPlanControl: React.FC = () => {
           GO AROUND (runway heading climb)
         </div>
         <input
+          type="number"
+          step={ATC_ALTITUDE_STEP_FT}
+          min={0}
           className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
           value={climbAltitudeFt}
-          onChange={(e) => setClimbAltitudeFt(e.target.value)}
+          onChange={(e) => {
+            setClimbAltitudeFt(e.target.value);
+            if (goAroundResult === "error") {
+              setGoAroundResult("idle");
+              setGoAroundMessage("");
+            }
+          }}
           inputMode="numeric"
           placeholder="Climb altitude ft"
+          aria-label="GO AROUND climb altitude ft"
         />
         <button
           type="button"
@@ -145,6 +160,11 @@ const FlightPlanControl: React.FC = () => {
               if (!Number.isFinite(altitude)) {
                 setGoAroundResult("error");
                 setGoAroundMessage("Enter a climb altitude in feet");
+                return;
+              }
+              if (!isAtcAltitudeMultipleOf100(altitude)) {
+                setGoAroundResult("error");
+                setGoAroundMessage(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
                 return;
               }
               setGoAroundResult("idle");
@@ -175,11 +195,21 @@ const FlightPlanControl: React.FC = () => {
           DEPART (initial climb from physical threshold; no taxi)
         </div>
         <input
+          type="number"
+          step={ATC_ALTITUDE_STEP_FT}
+          min={0}
           className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
           value={departClimbAltitudeFt}
-          onChange={(e) => setDepartClimbAltitudeFt(e.target.value)}
+          onChange={(e) => {
+            setDepartClimbAltitudeFt(e.target.value);
+            if (departResult === "error") {
+              setDepartResult("idle");
+              setDepartMessage("");
+            }
+          }}
           inputMode="numeric"
           placeholder="Climb altitude ft"
+          aria-label="DEPART climb altitude ft"
         />
         <input
           className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
@@ -197,6 +227,11 @@ const FlightPlanControl: React.FC = () => {
               if (!Number.isFinite(altitude)) {
                 setDepartResult("error");
                 setDepartMessage("Enter a climb altitude in feet");
+                return;
+              }
+              if (!isAtcAltitudeMultipleOf100(altitude)) {
+                setDepartResult("error");
+                setDepartMessage(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
                 return;
               }
               const headingRaw = initialHeadingDeg.trim();

@@ -5,6 +5,11 @@ import { AtsRouteSearch } from "./AtsRouteSearch";
 import { suggestRoute } from "@/utility/api/ats";
 import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
+import {
+  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  ATC_ALTITUDE_STEP_FT,
+  isAtcAltitudeMultipleOf100,
+} from "@/utility/display/atcAltitudeStep";
 
 interface OdGroupSectionProps {
   origin: string;
@@ -54,6 +59,7 @@ export function OdGroupSection({
   );
   const [cruiseAlt, setCruiseAlt] = useState(current.cruiseAltitude);
   const [cruiseSpd, setCruiseSpd] = useState(current.cruiseSpeed);
+  const [cruiseAltError, setCruiseAltError] = useState<string | null>(null);
 
   useEffect(() => {
     const c = routeByOd.get(key) ?? {
@@ -64,30 +70,61 @@ export function OdGroupSection({
     setWaypointsText(c.waypoints.join(", "));
     setCruiseAlt(c.cruiseAltitude);
     setCruiseSpd(c.cruiseSpeed);
+    setCruiseAltError(null);
   }, [routeByOd, key]);
+
+  const resolveGroupCruiseAltitude = (): {
+    altitude: number;
+    rejected: boolean;
+  } => {
+    if (cruiseAlt === current.cruiseAltitude) {
+      return { altitude: cruiseAlt, rejected: false };
+    }
+    if (!isAtcAltitudeMultipleOf100(cruiseAlt)) {
+      return { altitude: current.cruiseAltitude, rejected: true };
+    }
+    return { altitude: cruiseAlt, rejected: false };
+  };
+
+  const applyResolvedCruise = (
+    waypoints: string[],
+    options?: { announce?: string }
+  ) => {
+    const { altitude, rejected } = resolveGroupCruiseAltitude();
+    if (rejected) {
+      setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+    } else {
+      setCruiseAltError(null);
+    }
+    const sameWaypoints =
+      waypoints.length === current.waypoints.length &&
+      waypoints.every((wp, i) => wp === current.waypoints[i]);
+    if (rejected && sameWaypoints && cruiseSpd === current.cruiseSpeed) {
+      return;
+    }
+    onRouteChange(key, {
+      waypoints,
+      cruiseAltitude: altitude,
+      cruiseSpeed: cruiseSpd,
+    });
+    if (options?.announce) {
+      onSuggestStatus?.(options.announce);
+    }
+  };
 
   const applyToGroup = () => {
     const wps = waypointsText
       .split(/[,\s]+/)
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
-    onRouteChange(key, {
-      waypoints: wps,
-      cruiseAltitude: cruiseAlt,
-      cruiseSpeed: cruiseSpd,
-    });
+    applyResolvedCruise(wps);
   };
 
   const handleAtsSelect = (waypoints: string[]) => {
     setWaypointsText(waypoints.join(", "));
-    onRouteChange(key, {
-      waypoints,
-      cruiseAltitude: cruiseAlt,
-      cruiseSpeed: cruiseSpd,
+    applyResolvedCruise(waypoints, {
+      announce: `Applied ATS to all ${aircraft.length} in group (${waypoints.length} waypoints)`,
     });
-    onSuggestStatus?.(
-      `Applied ATS to all ${aircraft.length} in group (${waypoints.length} waypoints)`
-    );
   };
 
   const handleSuggestRoute = async () => {
@@ -97,14 +134,9 @@ export function OdGroupSection({
     setSuggesting(false);
     if ("waypoints" in result && result.waypoints.length > 0) {
       setWaypointsText(result.waypoints.join(", "));
-      onRouteChange(key, {
-        waypoints: result.waypoints,
-        cruiseAltitude: cruiseAlt,
-        cruiseSpeed: cruiseSpd,
+      applyResolvedCruise(result.waypoints, {
+        announce: `Suggested route for all ${aircraft.length} in group (${result.waypoints.length} waypoints)`,
       });
-      onSuggestStatus?.(
-        `Suggested route for all ${aircraft.length} in group (${result.waypoints.length} waypoints)`
-      );
     } else {
       onSuggestStatus?.(
         "error" in result
@@ -195,11 +227,17 @@ export function OdGroupSection({
             />
             <input
               type="number"
+              step={ATC_ALTITUDE_STEP_FT}
+              min={0}
               value={cruiseAlt}
-              onChange={(e) => setCruiseAlt(Number(e.target.value))}
+              onChange={(e) => {
+                setCruiseAltError(null);
+                setCruiseAlt(Number(e.target.value));
+              }}
               className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                          text-atc-text"
               title="Cruise altitude (ft)"
+              aria-label="Group cruise altitude (ft)"
             />
             <input
               type="number"
@@ -208,8 +246,14 @@ export function OdGroupSection({
               className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                          text-atc-text"
               title="Cruise speed (kts)"
+              aria-label="Group cruise speed (kts)"
             />
           </div>
+          {cruiseAltError && (
+            <p className="text-xs text-atc-danger font-mono" role="alert">
+              {cruiseAltError}
+            </p>
+          )}
           <div className="space-y-1">
             <button
               type="button"
