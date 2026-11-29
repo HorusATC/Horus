@@ -1,7 +1,18 @@
-import { render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OdGroupSection } from "./OdGroupSection";
 import type { ScenarioAircraft } from "@/types/scenario";
+import { expectNothingCommitted } from "@/test-utils/commit";
+
+const STORED_ALT = 35000;
+const REJECTED_ALT = 3050;
+
+type GroupRoute = {
+  waypoints: string[];
+  cruiseAltitude: number;
+  cruiseSpeed: number;
+};
 
 const aircraft: ScenarioAircraft[] = [
   {
@@ -9,14 +20,14 @@ const aircraft: ScenarioAircraft[] = [
       callsign: "JAL101",
       departureAirport: "RJTT",
       arrivalAirport: "RJAA",
-      cruiseAltitude: 35000,
+      cruiseAltitude: STORED_ALT,
       cruiseSpeed: 450,
       route: [{ fix: "KOITO", action: "CONTINUE" }],
     },
     initialPosition: {
       latitude: 35.5,
       longitude: 139.7,
-      altitude: 35000,
+      altitude: STORED_ALT,
       heading: 90,
       groundSpeed: 450,
       verticalSpeed: 0,
@@ -24,11 +35,22 @@ const aircraft: ScenarioAircraft[] = [
   },
 ];
 
+const KEY = "RJTT→RJAA";
+const OTHER_KEY_ORIGIN = "RJCC";
+const OTHER_KEY_DEST = "RJTT";
+
+function initialMap(
+  route: GroupRoute = {
+    waypoints: ["KOITO"],
+    cruiseAltitude: STORED_ALT,
+    cruiseSpeed: 450,
+  }
+): Map<string, GroupRoute> {
+  return new Map([[KEY, route]]);
+}
+
 function renderGroup(
-  routeByOd: Map<
-    string,
-    { waypoints: string[]; cruiseAltitude: number; cruiseSpeed: number }
-  >,
+  routeByOd: Map<string, GroupRoute>,
   onRouteChange = jest.fn()
 ) {
   render(
@@ -49,16 +71,97 @@ function renderGroup(
   return onRouteChange;
 }
 
+/** Mirrors page.tsx: onRouteChange rebuilds routeByOd. */
+function StatefulOdGroup({
+  initialRouteByOd,
+  onRouteChange,
+  origin = "RJTT",
+  destination = "RJAA",
+}: {
+  initialRouteByOd: Map<string, GroupRoute>;
+  onRouteChange: jest.Mock;
+  origin?: string;
+  destination?: string;
+}) {
+  const [routeByOd, setRouteByOd] = useState(initialRouteByOd);
+  return (
+    <OdGroupSection
+      origin={origin}
+      destination={destination}
+      aircraft={aircraft}
+      routesDiverge={false}
+      expanded
+      onToggleExpanded={jest.fn()}
+      selectedCallsign={null}
+      onSelectAircraft={jest.fn()}
+      atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+      routeByOd={routeByOd}
+      onRouteChange={(changedKey, route) => {
+        onRouteChange(changedKey, route);
+        setRouteByOd((prev) => {
+          const next = new Map(prev);
+          next.set(changedKey, route);
+          return next;
+        });
+      }}
+    />
+  );
+}
+
+function SwitchableOdGroup({ onRouteChange }: { onRouteChange: jest.Mock }) {
+  const [od, setOd] = useState({ origin: "RJTT", destination: "RJAA" });
+  const [routeByOd] = useState(
+    () =>
+      new Map([
+        [
+          KEY,
+          {
+            waypoints: ["KOITO"],
+            cruiseAltitude: STORED_ALT,
+            cruiseSpeed: 450,
+          },
+        ],
+        [
+          `${OTHER_KEY_ORIGIN}→${OTHER_KEY_DEST}`,
+          {
+            waypoints: ["SPENS"],
+            cruiseAltitude: 32000,
+            cruiseSpeed: 430,
+          },
+        ],
+      ])
+  );
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          setOd({ origin: OTHER_KEY_ORIGIN, destination: OTHER_KEY_DEST })
+        }
+      >
+        Switch group
+      </button>
+      <OdGroupSection
+        origin={od.origin}
+        destination={od.destination}
+        aircraft={aircraft}
+        routesDiverge={false}
+        expanded
+        onToggleExpanded={jest.fn()}
+        selectedCallsign={null}
+        onSelectAircraft={jest.fn()}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        routeByOd={routeByOd}
+        onRouteChange={onRouteChange}
+      />
+    </div>
+  );
+}
+
 describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("accepts a 100 ft multiple and applies it to the group", async () => {
     const user = userEvent.setup();
-    const routeByOd = new Map([
-      [
-        "RJTT→RJAA",
-        { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
-      ],
-    ]);
-    const onRouteChange = renderGroup(routeByOd);
+    const onRouteChange = renderGroup(initialMap());
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
     expect(alt).toHaveAttribute("step", "100");
@@ -68,7 +171,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByRole("button", { name: /Apply same route to all/i })
     );
 
-    expect(onRouteChange).toHaveBeenCalledWith("RJTT→RJAA", {
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
       waypoints: ["KOITO"],
       cruiseAltitude: 32000,
       cruiseSpeed: 450,
@@ -77,18 +180,13 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
 
   it("rejects an off-step cruise such as 3050 without saving", async () => {
     const user = userEvent.setup();
-    const routeByOd = new Map([
-      [
-        "RJTT→RJAA",
-        { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
-      ],
-    ]);
-    const onRouteChange = renderGroup(routeByOd);
+    expect(STORED_ALT).not.toBe(REJECTED_ALT);
+    const onRouteChange = renderGroup(initialMap());
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
     expect(alt).toHaveAttribute("min", "0");
     await user.clear(alt);
-    await user.type(alt, "3050");
+    await user.type(alt, String(REJECTED_ALT));
     await user.click(
       screen.getByRole("button", { name: /Apply same route to all/i })
     );
@@ -96,27 +194,53 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
-    expect(onRouteChange).not.toHaveBeenCalled();
-    expect(alt).toHaveValue(3050);
+    expectNothingCommitted(onRouteChange);
+    expect(alt).toHaveValue(REJECTED_ALT);
   });
 
-  it("does not leak a rejected 3050 cruise into a later speed apply", async () => {
+  it("T5: altitude-only rejected Apply commits nothing and keeps the draft", async () => {
     const user = userEvent.setup();
-    const routeByOd = new Map([
-      [
-        "RJTT→RJAA",
-        { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
-      ],
-    ]);
-    const onRouteChange = renderGroup(routeByOd);
+    expect(STORED_ALT).not.toBe(REJECTED_ALT);
+    const onRouteChange = jest.fn();
+    render(
+      <StatefulOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
     await user.clear(alt);
-    await user.type(alt, "3050");
+    await user.type(alt, String(REJECTED_ALT));
     await user.click(
       screen.getByRole("button", { name: /Apply same route to all/i })
     );
-    expect(onRouteChange).not.toHaveBeenCalled();
+
+    expectNothingCommitted(onRouteChange);
+    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+  });
+
+  it("T4: partial Apply saves speed with stored altitude and keeps rejected draft after routeByOd update", async () => {
+    const user = userEvent.setup();
+    expect(STORED_ALT).not.toBe(REJECTED_ALT);
+    const onRouteChange = jest.fn();
+    render(
+      <StatefulOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expectNothingCommitted(onRouteChange);
 
     const spd = screen.getByLabelText("Group cruise speed (kts)");
     await user.clear(spd);
@@ -125,37 +249,153 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByRole("button", { name: /Apply same route to all/i })
     );
 
-    expect(onRouteChange).toHaveBeenCalledWith("RJTT→RJAA", {
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
       waypoints: ["KOITO"],
-      cruiseAltitude: 35000,
+      cruiseAltitude: STORED_ALT,
       cruiseSpeed: 460,
     });
     expect(onRouteChange).not.toHaveBeenCalledWith(
-      "RJTT→RJAA",
-      expect.objectContaining({ cruiseAltitude: 3050 })
+      KEY,
+      expect.objectContaining({ cruiseAltitude: REJECTED_ALT })
     );
+    expect(alt).toHaveValue(REJECTED_ALT);
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
   });
 
-  it("keeps an untouched fractional cruise altitude on apply (M3)", async () => {
+  it("T4b: rejected -100 partial Apply keeps the draft and message after routeByOd update", async () => {
     const user = userEvent.setup();
-    const routeByOd = new Map([
-      [
-        "RJTT→RJAA",
-        { waypoints: ["KOITO"], cruiseAltitude: 31000.4, cruiseSpeed: 450 },
-      ],
-    ]);
-    const onRouteChange = renderGroup(routeByOd);
+    const onRouteChange = jest.fn();
+    render(
+      <StatefulOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
-    expect(alt).toHaveValue(31000.4);
+    // Number inputs with min=0: set the rejected negative via change (same as memo / pilot tests).
+    fireEvent.change(alt, { target: { value: "-100" } });
+    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    await user.clear(spd);
+    await user.type(spd, "460");
     await user.click(
       screen.getByRole("button", { name: /Apply same route to all/i })
     );
 
-    expect(onRouteChange).toHaveBeenCalledWith("RJTT→RJAA", {
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
+      waypoints: ["KOITO"],
+      cruiseAltitude: STORED_ALT,
+      cruiseSpeed: 460,
+    });
+    expect(alt).toHaveValue(-100);
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+  });
+
+  it("T6a: clears group cruise altitude error when the field is edited", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    render(
+      <StatefulOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.type(alt, "1");
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("T6b: clears group cruise altitude error when the O/D group switches", async () => {
+    const user = userEvent.setup();
+    render(<SwitchableOdGroup onRouteChange={jest.fn()} />);
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Switch group" }));
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
+      32000
+    );
+  });
+
+  it("T6c: clears group cruise altitude error after a successful Apply", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = jest.fn();
+    render(
+      <StatefulOdGroup
+        initialRouteByOd={initialMap()}
+        onRouteChange={onRouteChange}
+      />
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    await user.clear(alt);
+    await user.type(alt, String(REJECTED_ALT));
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(
+      screen.getByText(/Altitude must be a multiple of 100 ft/i)
+    ).toBeInTheDocument();
+
+    await user.clear(alt);
+    await user.type(alt, "32000");
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+    expect(onRouteChange).toHaveBeenCalledWith(
+      KEY,
+      expect.objectContaining({ cruiseAltitude: 32000 })
+    );
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps an untouched fractional cruise altitude on apply (M3 / T7)", async () => {
+    const user = userEvent.setup();
+    const onRouteChange = renderGroup(
+      initialMap({
+        waypoints: ["KOITO"],
+        cruiseAltitude: 31000.4,
+        cruiseSpeed: 450,
+      })
+    );
+
+    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    expect(alt).toHaveValue(31000.4);
+    expect(31000.4).not.toBe(31000);
+    await user.click(
+      screen.getByRole("button", { name: /Apply same route to all/i })
+    );
+
+    expect(onRouteChange).toHaveBeenCalledWith(KEY, {
       waypoints: ["KOITO"],
       cruiseAltitude: 31000.4,
       cruiseSpeed: 450,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { suggestRoute } from "@/utility/api/ats";
 import type { ScenarioAircraft } from "@/types/scenario";
@@ -60,6 +60,10 @@ export function OdGroupSection({
   const [cruiseAlt, setCruiseAlt] = useState(current.cruiseAltitude);
   const [cruiseSpd, setCruiseSpd] = useState(current.cruiseSpeed);
   const [cruiseAltError, setCruiseAltError] = useState<string | null>(null);
+  // Survives routeByOd prop updates after a partial apply so the rejected
+  // altitude draft is not wiped when the parent rebuilds the map.
+  const cruiseAltDraftRejectedRef = useRef(false);
+  const prevKeyRef = useRef(key);
 
   useEffect(() => {
     const c = routeByOd.get(key) ?? {
@@ -67,10 +71,22 @@ export function OdGroupSection({
       cruiseAltitude: 35000,
       cruiseSpeed: 450,
     };
+    const keyChanged = prevKeyRef.current !== key;
+    prevKeyRef.current = key;
+    if (keyChanged) {
+      cruiseAltDraftRejectedRef.current = false;
+      setWaypointsText(c.waypoints.join(", "));
+      setCruiseAlt(c.cruiseAltitude);
+      setCruiseSpd(c.cruiseSpeed);
+      setCruiseAltError(null);
+      return;
+    }
     setWaypointsText(c.waypoints.join(", "));
-    setCruiseAlt(c.cruiseAltitude);
     setCruiseSpd(c.cruiseSpeed);
-    setCruiseAltError(null);
+    if (!cruiseAltDraftRejectedRef.current) {
+      setCruiseAlt(c.cruiseAltitude);
+      setCruiseAltError(null);
+    }
   }, [routeByOd, key]);
 
   const resolveGroupCruiseAltitude = (): {
@@ -93,8 +109,11 @@ export function OdGroupSection({
     const { altitude, rejected } = resolveGroupCruiseAltitude();
     if (rejected) {
       setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
+      cruiseAltDraftRejectedRef.current = true;
     } else {
       setCruiseAltError(null);
+      cruiseAltDraftRejectedRef.current = false;
+      setCruiseAlt(altitude);
     }
     const sameWaypoints =
       waypoints.length === current.waypoints.length &&
@@ -232,6 +251,7 @@ export function OdGroupSection({
               value={cruiseAlt}
               onChange={(e) => {
                 setCruiseAltError(null);
+                cruiseAltDraftRejectedRef.current = false;
                 setCruiseAlt(Number(e.target.value));
               }}
               className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded

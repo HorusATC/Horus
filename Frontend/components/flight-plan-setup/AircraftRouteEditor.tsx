@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { RouteFixList } from "./RouteFixList";
 import { suggestRoute } from "@/utility/api/ats";
@@ -79,8 +79,18 @@ export function AircraftRouteEditor({
     return [...prefix, ...other].slice(0, 25);
   }, [fixNameList, fixSearch]);
 
+  // Sync draft fields only when the selected callsign changes. Same-aircraft
+  // prop updates (speed/route saves from the parent) must not wipe a rejected
+  // cruise-altitude draft or its error message.
+  const prevCallsignRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!aircraft) return;
+    if (!aircraft) {
+      prevCallsignRef.current = null;
+      return;
+    }
+    const callsign = aircraft.flightPlan.callsign;
+    if (prevCallsignRef.current === callsign) return;
+    prevCallsignRef.current = callsign;
     setCruiseAltText(
       formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
     );
@@ -142,13 +152,18 @@ export function AircraftRouteEditor({
         setCruiseAltError(null);
         return;
       }
-      const parsed = Number(cruiseAltText);
-      if (!Number.isFinite(parsed) || parsed <= 0) {
+      // Empty blur aborts the edit and restores the stored display.
+      if (cruiseAltText.trim() === "") {
         setCruiseAltError(null);
         setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
         return;
       }
-      if (!isAtcAltitudeMultipleOf100(parsed)) {
+      const parsed = Number(cruiseAltText);
+      if (
+        !Number.isFinite(parsed) ||
+        parsed <= 0 ||
+        !isAtcAltitudeMultipleOf100(parsed)
+      ) {
         setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
         return;
       }
@@ -164,16 +179,25 @@ export function AircraftRouteEditor({
       );
       return;
     }
-    const altitude =
-      resolveCruiseAltitude(cruiseAltText, fp.cruiseAltitude) ??
-      fp.cruiseAltitude;
+    const resolvedAltitude = resolveCruiseAltitude(
+      cruiseAltText,
+      fp.cruiseAltitude
+    );
+    const altitude = resolvedAltitude ?? fp.cruiseAltitude;
     const speed = positiveNumber(cruiseSpdText);
     if (speed == null) {
       setCruiseSpdText(String(fp.cruiseSpeed));
       return;
     }
-    setCruiseAltError(null);
-    setCruiseAltText(formatDisplayWholeNumber(altitude));
+    // Keep a rejected altitude draft and its error across an independent speed save.
+    if (resolvedAltitude != null) {
+      setCruiseAltError(null);
+      setCruiseAltText(
+        cruiseAltText === formatDisplayWholeNumber(fp.cruiseAltitude)
+          ? cruiseAltText
+          : formatDisplayWholeNumber(resolvedAltitude)
+      );
+    }
     setCruiseSpdText(String(speed));
     if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
     commit(
