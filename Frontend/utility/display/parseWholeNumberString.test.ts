@@ -51,6 +51,15 @@ describe("parseWholeNumberString", () => {
       expect(250).not.toBe(251);
     }
   });
+
+  it("rejects digit strings outside Number.isSafeInteger", () => {
+    const unsafe = "9007199254740992"; // MAX_SAFE_INTEGER + 1
+    expect(Number.isSafeInteger(Number(unsafe))).toBe(false);
+    expect(parseWholeNumberString(unsafe)).toEqual({ ok: false });
+    expect(parseWholeNumberString("1" + "0".repeat(400))).toEqual({
+      ok: false,
+    });
+  });
 });
 
 describe("parseInstructionFieldDrafts", () => {
@@ -107,6 +116,39 @@ describe("parseInstructionFieldDrafts", () => {
     }
   });
 
+  it("accepts heading 0 and speed 0 (memo skip / pilot zero)", () => {
+    // Pins < 0 vs <= 0 and heading < HEADING_MIN vs <= HEADING_MIN.
+    const result = parseInstructionFieldDrafts({
+      altitude: "0",
+      groundSpeed: "0",
+      heading: "0",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value).toEqual({
+        altitude: 0,
+        groundSpeed: 0,
+        heading: 0,
+      });
+    }
+  });
+
+  it("rejects negative heading with range message (not clamp)", () => {
+    const result = parseInstructionFieldDrafts({ ...valid, heading: "-1" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.heading).toBe(HEADING_RANGE_ERROR_MESSAGE);
+    }
+  });
+
+  it("rejects non-integer heading with whole-number message", () => {
+    const result = parseInstructionFieldDrafts({ ...valid, heading: "1e2" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.heading).toBe(WHOLE_NUMBER_ERROR_MESSAGE);
+    }
+  });
+
   it("rejects negative speed", () => {
     const result = parseInstructionFieldDrafts({
       ...valid,
@@ -115,6 +157,17 @@ describe("parseInstructionFieldDrafts", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errors.groundSpeed).toBe(SPEED_NON_NEGATIVE_ERROR_MESSAGE);
+    }
+  });
+
+  it("rejects non-integer speed with whole-number message", () => {
+    const result = parseInstructionFieldDrafts({
+      ...valid,
+      groundSpeed: "250.5",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.groundSpeed).toBe(WHOLE_NUMBER_ERROR_MESSAGE);
     }
   });
 });
