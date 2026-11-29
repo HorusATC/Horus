@@ -27,11 +27,13 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatal
 /**
  * Inverted acceptance of {@code aip/altitude-constraint-sweep.json}.
  * Reachable constraints must meet acceptance tolerances. Flags must match an independent
- * start-state envelope at 1640 fpm along full path distance (no fly-by subtraction).
+ * start-state envelope: full path distance, start→cruise speed profile, 1640 fpm, same
+ * acceptance bands as pass evaluation (AT ±100, at-or ±50).
  */
 class AltitudeConstraintSweepAcceptanceTest {
 
     private static final double MAX_CLIMB_FPM = 1640.0;
+    private static final double MAX_ACCEL_KT_S = 3.0;
 
     @Test
     @DisplayName("SID/STAR sweep: reachable within tolerance; flags match envelope")
@@ -63,9 +65,7 @@ class AltitudeConstraintSweepAcceptanceTest {
             var mapped = mapper.map(new Callsign("SWP"), primary, transition, null, null);
             List<FlightPlanWaypoint> waypoints = mapped.flightPlan().getWaypoints();
             AltitudeConstraintSweepHarness.StartState start = harness.startState(primary, mapped);
-            // Faster of spawn vs assigned cruise — less time on path (conservative for climb).
-            double envelopeGs = Math.max(
-                    start.groundSpeedKt(), mapped.flightPlan().getCruiseSpeed().toDouble());
+            double cruiseGs = mapped.flightPlan().getCruiseSpeed().toDouble();
 
             TreeSet<String> envelopeForFlight = new TreeSet<>();
             for (int i = 0; i < waypoints.size(); i++) {
@@ -79,7 +79,9 @@ class AltitudeConstraintSweepAcceptanceTest {
                 boolean reachable = ProcedureVerticalGuidance.isReachableFromStart(
                         start.altitudeFt(),
                         pathNm,
-                        envelopeGs,
+                        start.groundSpeedKt(),
+                        cruiseGs,
+                        MAX_ACCEL_KT_S,
                         MAX_CLIMB_FPM,
                         constraint);
                 String key = key(spec, wp.getFixName());
@@ -99,8 +101,9 @@ class AltitudeConstraintSweepAcceptanceTest {
                 if (result.unreachableConstraintFixes().contains(fix)) {
                     continue;
                 }
-                // Envelope-unreachable fixes must be flagged when the flight missed them
-                // outside acceptance (or they are the start IF with path ≈ 0).
+                // Envelope-unreachable fixes must stay flagged when the flight missed them
+                // outside acceptance (or they are the start IF with path ≈ 0). Meeting the
+                // published band in flight may clear a seed flag (e.g. later SID floors).
                 boolean startIf = waypoints.get(0).getFixName().equals(fix);
                 Optional<AltitudeConstraintSweepHarness.FixPass> pass = result.passes().stream()
                         .filter(p -> p.fix().equals(fix))
@@ -167,6 +170,12 @@ class AltitudeConstraintSweepAcceptanceTest {
         assertTrue(
                 flaggedUnreachable.stream().anyMatch(s -> s.contains("@KAMAT")),
                 "expected KAMAT unreachable flags, got " + flaggedUnreachable);
+        assertTrue(
+                flaggedUnreachable.stream().anyMatch(s -> s.contains("LUBLAG@REGZA")),
+                "expected LUBLAG@REGZA unreachable flag, got " + flaggedUnreachable);
+        assertTrue(
+                flaggedUnreachable.stream().noneMatch(s -> s.contains("SUPOKG@REGZA")),
+                "SUPOKG@REGZA must not be flagged, got " + flaggedUnreachable);
     }
 
     private static String key(AltitudeConstraintSweepHarness.CaseSpec spec, String fix) {

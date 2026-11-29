@@ -91,4 +91,26 @@ class ProcedureVerticalGuidanceTest {
                 1640,
                 new VerticalConstraint.At(15000)));
     }
+
+    @Test
+    void reachabilityUsesAcceptanceBandAndSpeedProfile() {
+        // SUPOKG-like: ~20.2 NM, 280→250 at 3 kt/s, AT 8000 from 16000 — floor ~8050 inside ±100.
+        assertTrue(ProcedureVerticalGuidance.isReachableFromStart(
+                16000,
+                20.24,
+                280,
+                250,
+                3.0,
+                1640,
+                new VerticalConstraint.At(8000)));
+        // LUBLAG-like: ~15.9 NM — floor ~9740 outside ±100.
+        assertFalse(ProcedureVerticalGuidance.isReachableFromStart(
+                16000,
+                15.96,
+                280,
+                250,
+                3.0,
+                1640,
+                new VerticalConstraint.At(8000)));
+    }
 }
