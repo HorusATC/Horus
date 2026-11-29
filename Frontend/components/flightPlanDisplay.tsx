@@ -10,6 +10,7 @@ import {
   FLIGHT_PLAN_CHANGED_EVENT,
   type FlightPlanChangedDetail,
 } from "@/utility/api/flightPlanChanged";
+import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 
 const FlightPlanDisplay: React.FC = () => {
   const { callsign } = useSelectedAircraft();
@@ -112,7 +113,7 @@ const FlightPlanDisplay: React.FC = () => {
                   detail?.constraint != null &&
                   detail.constraint !== "NONE" &&
                   detail.altitude != null
-                    ? ` ${detail.constraint} ${detail.altitude}`
+                    ? ` ${detail.constraint} ${formatDisplayWholeNumber(detail.altitude)}`
                     : "";
                 return (
                   <div key={`${wp}-${i}`} className="flex items-center gap-2">

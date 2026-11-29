@@ -58,7 +58,7 @@ export function formatConflictPairLine(alert: ConflictPairLineAlert): string {
     return `CURRENT · now H ${nowH.toFixed(1)} NM V ${Math.round(nowV)} ft / ${reqPart} · CPA H ${cpaH.toFixed(1)} NM V ${Math.round(cpaV)} ft · ${risk} · TCPA ${tcpa}`;
   }
 
-  return `CPA H ${cpaH.toFixed(1)} NM / ${reqPart} · V ${Math.round(cpaV)} ft · ${risk} · TCPA ${tcpa}`;
+  return `CPA H ${cpaH.toFixed(1)} NM V ${Math.round(cpaV)} ft / ${reqPart} · ${risk} · TCPA ${tcpa}`;
 }
 
 /** Sep / banner: current geodetic loss or CPA prediction. */

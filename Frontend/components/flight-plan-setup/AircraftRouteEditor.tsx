@@ -9,6 +9,7 @@ import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
+import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 
 export type AircraftRouteDef = {
   waypoints: string[];
@@ -36,7 +37,7 @@ export function AircraftRouteEditor({
 }: AircraftRouteEditorProps) {
   const [suggesting, setSuggesting] = useState(false);
   const [cruiseAltText, setCruiseAltText] = useState(() =>
-    String(aircraft?.flightPlan.cruiseAltitude ?? 31000)
+    formatDisplayWholeNumber(aircraft?.flightPlan.cruiseAltitude ?? 31000)
   );
   const [cruiseSpdText, setCruiseSpdText] = useState(() =>
     String(aircraft?.flightPlan.cruiseSpeed ?? 450)
@@ -71,7 +72,9 @@ export function AircraftRouteEditor({
 
   useEffect(() => {
     if (!aircraft) return;
-    setCruiseAltText(String(aircraft.flightPlan.cruiseAltitude));
+    setCruiseAltText(
+      formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
+    );
     setCruiseSpdText(String(aircraft.flightPlan.cruiseSpeed));
     setFixSearch("");
   }, [aircraft]);
@@ -118,7 +121,7 @@ export function AircraftRouteEditor({
         ? positiveNumber(cruiseSpdText)
         : (positiveNumber(cruiseSpdText) ?? fp.cruiseSpeed);
     if (field === "altitude" && altitude == null) {
-      setCruiseAltText(String(fp.cruiseAltitude));
+      setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
       return;
     }
     if (field === "speed" && speed == null) {
@@ -126,7 +129,7 @@ export function AircraftRouteEditor({
       return;
     }
     if (altitude == null || speed == null) return;
-    setCruiseAltText(String(altitude));
+    setCruiseAltText(formatDisplayWholeNumber(altitude));
     setCruiseSpdText(String(speed));
     if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
     commit(

@@ -64,4 +64,35 @@ describe("FlightPlanDisplay", () => {
 
     await waitFor(assert);
   });
+
+  it("shows constraint altitude as whole feet", async () => {
+    (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
+      callsign: "JAL123",
+      navigationMode: "NAV",
+      remainingWaypoints: ["GODIN"],
+      hasFlightPlan: true,
+      departureAirport: "RJTT",
+      arrivalAirport: "RJAA",
+      currentWaypoint: "GODIN",
+      route: [
+        {
+          fix: "GODIN",
+          constraint: "AT",
+          altitude: 14999.6,
+        },
+      ],
+    });
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanDisplay />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/GODIN AT 15000/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/14999\.6/)).not.toBeInTheDocument();
+  });
 });

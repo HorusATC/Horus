@@ -26,6 +26,27 @@ const aircraft: ScenarioAircraft = {
 };
 
 describe("AircraftRouteEditor", () => {
+  it("shows cruise altitude as whole feet when the plan has float noise", () => {
+    const noisy: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: {
+        ...aircraft.flightPlan,
+        cruiseAltitude: 30999.6,
+      },
+    };
+    render(
+      <AircraftRouteEditor
+        aircraft={noisy}
+        atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
+        fixSources={{ waypoints: [], radioNavAids: [] }}
+        onApplyRoute={jest.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+    ).toHaveValue(31000);
+  });
+
   it("reorders a fix without a separate apply step", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();

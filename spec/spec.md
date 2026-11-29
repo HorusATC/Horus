@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-11-29 | 表示値の一貫性（[20261129-display-value-consistency](20261129-display-value-consistency/spec.md)）。予測のみ STCA 行の CPA 鉛直ラベル、Instruction memo 等の整フィート表示。API・シミュレーション不変。 |
 | 2026-11-29 | STCA に適用水平基準を示す（[20261129-separation-minimum-indication](20261129-separation-minimum-indication/spec.md)）。DTO 加算・選択パネル・Super（J）。3／5／後続幾何は不変。 |
 | 2026-11-29 | 現在の間隔欠如を TCPA 非依存で警報（[20261129-stca-current-violation](20261129-stca-current-violation/spec.md)）。`currentSeparationViolation` 加算。予測フラグ不変。公式 STCA ではない。 |
 | 2026-11-29 | 進入端残距離は進入コースへ向かう機にだけ出す（[20261129-threshold-readout-inbound](20261129-threshold-readout-inbound/spec.md)）。選局・MSAW・API 不変。表示層のトラック条件のみ。 |
