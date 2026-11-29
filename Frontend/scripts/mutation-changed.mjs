@@ -153,23 +153,25 @@ function appendSummary(text) {
 }
 
 /**
+ * One Stryker run over all changed lines (related tests). Results are
+ * partitioned: utility/** blocks; other paths report only (StringLiteral
+ * omitted from the other-path report to match the non-utility policy).
+ *
  * @param {string[]} mutate
- * @param {{ excludeStringLiteral: boolean, reportName: string, label: string }} opts
- * @returns {string[]}
+ * @returns {object | null} JSON report, or null when Stryker found no related tests
  */
-function runStryker(mutate, opts) {
-  if (mutate.length === 0) return [];
-  const confPath = join(
-    FRONTEND_ROOT,
-    opts.reportName.replace(/\.json$/, ".conf.json")
-  );
+function runStrykerCombined(mutate) {
+  if (mutate.length === 0) return null;
+  const confPath = join(FRONTEND_ROOT, "changed-all.conf.json");
   const reportPath = join(
     FRONTEND_ROOT,
     "reports",
     "mutation",
-    opts.reportName
+    "changed-all.json"
   );
   mkdirSync(dirname(reportPath), { recursive: true });
+  if (existsSync(reportPath)) rmSync(reportPath, { force: true });
+
   /** @type {Record<string, unknown>} */
   const conf = {
     testRunner: "jest",
@@ -181,29 +183,60 @@ function runStryker(mutate, opts) {
     coverageAnalysis: "perTest",
     ignoreStatic: true,
     mutate,
+    // All mutators so utility/** StringLiteral etc. are scored; other-path
+    // StringLiteral hits are filtered out when reporting.
     reporters: ["clear-text", "json"],
     jsonReporter: { fileName: reportPath },
     thresholds: { high: 100, low: 100, break: null },
     tempDirName: ".stryker-tmp",
   };
-  if (opts.excludeStringLiteral) {
-    conf.mutator = { excludedMutations: ["StringLiteral"] };
-  }
   writeFileSync(confPath, JSON.stringify(conf, null, 2));
-  console.log(`[mutation] ${opts.label} scope:\n  ${mutate.join("\n  ")}`);
+  console.log(`[mutation] scope:\n  ${mutate.join("\n  ")}`);
   try {
     execFileSync("npx", ["stryker", "run", confPath], {
       stdio: "inherit",
       cwd: FRONTEND_ROOT,
     });
+  } catch {
+    // "No tests were found" leaves no JSON report — caller synthesizes NoCoverage.
+    if (!existsSync(reportPath)) {
+      console.warn(
+        "[mutation] Stryker produced no report (likely no related tests); treating mutants as NoCoverage"
+      );
+      return null;
+    }
   } finally {
     if (existsSync(confPath)) rmSync(confPath, { force: true });
   }
-  if (!existsSync(reportPath)) {
-    throw new Error(`[mutation] missing report ${reportPath}`);
-  }
-  const report = JSON.parse(readFileSync(reportPath, "utf8"));
-  return collectUnkilled(report);
+  return JSON.parse(readFileSync(reportPath, "utf8"));
+}
+
+/**
+ * @param {string[]} mutate
+ * @returns {string[]}
+ */
+function synthesizeNoCoverage(mutate) {
+  return mutate.map((spec) => {
+    const file = spec.split(":")[0];
+    const start = (spec.split(":")[1] || "1").split("-")[0];
+    return `${file}:${start} NoCoverage NoCoverage -> "(no related tests)"`;
+  });
+}
+
+/**
+ * @param {string[]} unkilled
+ * @param {"utility" | "other"} which
+ * @returns {string[]}
+ */
+function partitionUnkilled(unkilled, which) {
+  return unkilled.filter((line) => {
+    const isUtility = line.startsWith("utility/");
+    if (which === "utility") return isUtility;
+    if (isUtility) return false;
+    // Non-utility policy: do not report StringLiteral survivors.
+    if (/\sStringLiteral\s/.test(line)) return false;
+    return true;
+  });
 }
 
 function parseArgs(argv) {
@@ -286,6 +319,7 @@ function main() {
   }
 
   const { utility, other } = splitMutateTargets(ranges);
+  const allMutate = [...utility, ...other];
   const allFiles = [...ranges.keys()];
   try {
     assertNoReasonlessDisables(allFiles);
@@ -294,25 +328,13 @@ function main() {
     process.exit(1);
   }
 
+  const report = runStrykerCombined(allMutate);
   /** @type {string[]} */
-  let utilityBad = [];
-  /** @type {string[]} */
-  let otherBad = [];
-
-  if (utility.length > 0) {
-    utilityBad = runStryker(utility, {
-      excludeStringLiteral: false,
-      reportName: "changed-utility.json",
-      label: "utility/** (blocking)",
-    });
-  }
-  if (other.length > 0) {
-    otherBad = runStryker(other, {
-      excludeStringLiteral: true,
-      reportName: "changed-other.json",
-      label: "components|context|app (report only)",
-    });
-  }
+  const unkilled = report
+    ? collectUnkilled(report)
+    : synthesizeNoCoverage(allMutate);
+  const utilityBad = partitionUnkilled(unkilled, "utility");
+  const otherBad = partitionUnkilled(unkilled, "other");
 
   const summaryLines = [
     "## Mutation (changed lines)",
