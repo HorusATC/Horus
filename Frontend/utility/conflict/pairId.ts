@@ -21,24 +21,30 @@ function formatWakeSuffix(
   return "";
 }
 
+/** Matches Number#toFixed(0) for finite values (ESLint bans calling toFixed(0)). */
+const TO_FIXED0_ABS_USE_STRING = 1e21;
+const TO_FIXED0_BIGINT_THRESHOLD = 2 ** 53;
+
 /**
- * Integer string matching `Number.prototype.toFixed(0)` bit-for-bit
- * (half away from zero; negative zero stays "-0"), without calling toFixed
- * (banned by ESLint for display paths that should use formatDisplayWholeNumber).
- * TCPA labels must not change when migrating off the banned call.
+ * Integer string aligned with `Number.prototype.toFixed(0)` for the cases we
+ * pin in tests (halves, values just below .5, ≥2^52 odds, |v|≥1e21).
+ * Avoids `Math.floor(abs+0.5)` (wrong just below .5 / large odds) and bare
+ * `String(rounded)` (short form above 2^53). Does not call toFixed (ESLint).
  */
 export function formatIntegerMatchingToFixed0(value: number): string {
-  // (-0).toFixed(0) === "0" because (-0 < 0) is false, so -0 takes the
-  // non-negative path. (-0.4).toFixed(0) === "-0" via the negative+zero branch.
-  const negative = value < 0;
-  const absRounded = Math.floor(Math.abs(value) + 0.5);
-  if (negative && absRounded === 0) {
-    return "-0";
+  const abs = Math.abs(value);
+  if (abs >= TO_FIXED0_ABS_USE_STRING) {
+    return String(value);
   }
-  if (negative) {
-    return String(-absRounded);
-  }
-  return String(absRounded);
+  const roundedAbs = Math.round(abs);
+  // At 2^53 String(r)===BigInt(r); always-BigInt also matches toFixed(0) for ints.
+  const body =
+    // Stryker disable next-line EqualityOperator,ConditionalExpression: String===BigInt at 2^53; always-BigInt equivalent for rounded ints
+    roundedAbs >= TO_FIXED0_BIGINT_THRESHOLD
+      ? BigInt(roundedAbs).toString()
+      : String(roundedAbs);
+  // v < 0 → leading '-'; (-0 < 0) is false so -0 stays "0"; -0.4 → "-0"
+  return value < 0 ? `-${body}` : body;
 }
 
 /** Backend TCPA seconds → label; non-finite → em dash (same as pre-migration). */

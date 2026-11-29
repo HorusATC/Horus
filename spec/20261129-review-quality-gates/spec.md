@@ -7,7 +7,7 @@
 - **Date**: 2026-11-29
 - **リポジトリ配置**: `spec/20261129-review-quality-gates/spec.md`
 - **前提 main**: `e89fb8d`（#154 マージ後）。#155 がマージ済みなら、その上に載せる
-- **API / シミュレーション**: 変えない。`Backend/src/main`、`Frontend/app/api`、`Frontend/data`、`aip` の差分は空であること（例外は §影響範囲 の `pairId.ts`。TCPA 表示は旧 `toFixed(0)` と bit 単位で同一の文字列を返すこと）
+- **API / シミュレーション**: 変えない。`Backend/src/main`、`Frontend/app/api`、`Frontend/data`、`aip` の差分は空であること（例外は §影響範囲 の `pairId.ts`。TCPA 表示はピンしたケースと多数値サンプルで旧 `toFixed(0)` と同じ文字列を返すこと）
 
 ## 概要
 
@@ -91,7 +91,7 @@
      - 対象: `CallExpression[callee.property.name='toFixed'][arguments.0.value=0]`
      - メッセージ: 「整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）」
    - `app/api/**` の既存 override とセレクタ配列を合わせる。override は後勝ちで上書きされるので、両方のセレクタを持たせる。
-   - 既存の違反 1 件（`utility/conflict/pairId.ts` の TCPA `toFixed(0)`）は、`toFixed(0)` と bit 単位で同じ文字列を返すヘルパー（符号を分けて half-away-from-zero）に置き換える。表示は変えない。`formatDisplayWholeNumber`（`Math.round`）とは負の半端で一致しない。`-0.4` → `"-0s"`、`-0.5` → `"-1s"`、`-1.5` → `"-2s"`、非有限 → `—` をテストで固定する。
+   - 既存の違反 1 件（`utility/conflict/pairId.ts` の TCPA `toFixed(0)`）は、`formatIntegerMatchingToFixed0` に置き換える（非有限はラベル側で `—`）。有限値: `|v|≥1e21` → `String(v)`、それ以外は `r=Math.round(|v|)` を `r≥2^53` なら `BigInt(r).toString()` それ以外は `String(r)`、`v<0` なら `-` を付ける。表示は変えない（ピンしたケースで旧 `toFixed(0)` と一致）。`Math.floor(|v|+0.5)` は `.5` 直下と `2^52` 以上の奇数で誤り、BigInt なしの `String(r)` は短い表記になる。`-0.4` → `"-0s"`、`-0.5` → `"-1s"`、`0.49999999999999994` → `"0s"`、`2^52+1` / `1e21` 等をテストで固定する。
 6. **テスト helper**
    - `Frontend/test-utils/commit.ts` を足す。tsconfig と ESLint の対象に含め、Jest のテスト探索からは外す。
      - `blurUntouched(input: HTMLElement)`: user-event で focus → blur だけを行う
@@ -129,7 +129,7 @@
 - [ ] `.cursor/rules/pr-quality-gates.mdc` が `alwaysApply: true` で R1〜R10 を持ち、`AGENTS.md` から辿れる。
 - [ ] `.github/PULL_REQUEST_TEMPLATE.md` に 5 つの見出しがある。`pr-body.yml` / `check_pr_body.py` は、見出し欠落、テンプレートのまま（表の TODO 行・コードブロック内 TODO・「該当なし」に理由なし）で失敗し、すべて埋めた本文で成功する。5 セクションそれぞれのテンプレート失敗を `--self-test` で固定する。両方の run を PR 本文に記録する。本 PR の本文は、5 見出しをすべて埋めて合格する。
 - [ ] `npm run lint` で、`x.toFixed(0)` と `x.toFixed()` が非テストファイルではエラーになる（一時ファイルで確かめ、出力を貼る）。テストファイルと `toFixed(1)` はエラーにならない。`app/api/**` の既存 2 種のセレクタも引き続きエラーになる（一時ファイルで確かめる）。
-- [ ] `pairId.ts` の TCPA は旧 `toFixed(0)` と bit 同一の文字列を返す。147.4 → `147s`、非有限 → `—`、-0.4 → `-0s`、-0.5 → `-1s`、-1.5 → `-2s` 等が `pairId.test.ts` で固定され、旧実装との多数値一致テストがある。`formatDisplayWholeNumber` に差し替えると -0.4 / -1.5 のテストが落ちる。
+- [ ] `pairId.ts` の TCPA はピンしたケースと多数値サンプルで旧 `toFixed(0)` と同じ文字列を返す。147.4 → `147s`、非有限 → `—`、-0.4 → `-0s`、-0.5 → `-1s`、`.5` 直下 → `0s`/`-0s`、`2^52+1` / `≥2^53` / `±1e21` 等が `pairId.test.ts` で固定される。`Math.floor(|v|+0.5)` や BigInt なしの `Math.round` 版に戻すとピンが落ちる。
 - [ ] `Frontend/test-utils/commit.ts` がある。#154 の未編集 blur テスト 2 件がこれを使っている。`blurUntouched` を no-op にしても、`expectNothingCommitted` を空にしても、helper 専用テストが落ちる（commit-on-blur のデモコンポーネントと throw 断言）。
 - [ ] Frontend の typecheck / lint / format:check / tailwind:check / test / build がすべて合格する。Backend の `spotlessCheck test` も合格する（Backend は無変更）。CI 4 ジョブと新しい 2 ジョブがすべて合格する。
 - [ ] `git diff main --stat -- Backend/src/main Frontend/app/api Frontend/data aip` が空である。

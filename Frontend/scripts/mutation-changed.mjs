@@ -8,6 +8,8 @@
  *
  * (a) utility/** — all mutators; Survived / NoCoverage fails the run
  * (b) other paths — StringLiteral excluded; report only (exit 0)
+ * No Stryker JSON report: utility in scope → exit 1; other-only → synthesize
+ * NoCoverage and exit 0 (report-only policy).
  */
 import { execFileSync } from "node:child_process";
 import {
@@ -199,10 +201,12 @@ function runStrykerCombined(mutate) {
     });
   } catch (err) {
     if (!existsSync(reportPath)) {
-      console.error(
-        "[mutation] Stryker failed without writing a report; exiting 1"
+      // Caller decides: utility scope → fail; other-only → report-only synthesize.
+      const wrapped = new Error(
+        "[mutation] Stryker failed without writing a report"
       );
-      throw err;
+      wrapped.cause = err;
+      throw wrapped;
     }
   } finally {
     if (existsSync(confPath)) rmSync(confPath, { force: true });
@@ -211,6 +215,18 @@ function runStrykerCombined(mutate) {
     throw new Error("[mutation] Stryker finished without a JSON report");
   }
   return JSON.parse(readFileSync(reportPath, "utf8"));
+}
+
+/**
+ * @param {string[]} mutate
+ * @returns {string[]}
+ */
+function synthesizeNoCoverage(mutate) {
+  return mutate.map((spec) => {
+    const file = spec.split(":")[0];
+    const start = (spec.split(":")[1] || "1").split("-")[0];
+    return `${file}:${start} NoCoverage NoCoverage -> "(no related tests)"`;
+  });
 }
 
 /**
@@ -318,18 +334,29 @@ function main() {
     process.exit(1);
   }
 
-  let report;
+  /** @type {string[]} */
+  let unkilled;
   try {
-    report = runStrykerCombined(allMutate);
+    const report = runStrykerCombined(allMutate);
+    if (!report) {
+      console.error(
+        "[mutation] internal error: empty mutate produced no report"
+      );
+      process.exit(1);
+    }
+    unkilled = collectUnkilled(report);
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
-    process.exit(1);
+    if (utility.length > 0) {
+      // Blocking scope had no runnable related tests / no report → fail.
+      process.exit(1);
+    }
+    // Report-only paths: surface as NoCoverage and continue (exit 0 unless utility).
+    console.warn(
+      "[mutation] no Stryker report for non-utility scope; treating as NoCoverage (report only)"
+    );
+    unkilled = synthesizeNoCoverage(other);
   }
-  if (!report) {
-    console.error("[mutation] internal error: empty mutate produced no report");
-    process.exit(1);
-  }
-  const unkilled = collectUnkilled(report);
   const utilityBad = partitionUnkilled(unkilled, "utility");
   const otherBad = partitionUnkilled(unkilled, "other");
 

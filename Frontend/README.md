@@ -433,9 +433,9 @@ npm run test:watch  # Jest watch モード
 npm run test:mutation:changed -- --base origin/main  # 変更行の変異テスト（Stryker）
 ```
 
-`test:mutation:changed` は `git diff` で変わった `components|utility|context|app` の非テスト行だけを変異する。`utility/**` に Survived / NoCoverage があると失敗し、それ以外のパスは報告のみ（終了コード 0）。等価変異は `// Stryker disable next-line <Mutator>: <理由>` で除外できる（理由必須）。
+`test:mutation:changed` は `git diff` で変わった `components|utility|context|app` の非テスト行だけを変異する。`utility/**` に Survived / NoCoverage があると失敗し、それ以外のパスは報告のみ（終了コード 0）。Stryker がレポートを書けない場合も、`utility/**` がスコープに含まれるときだけ exit 1、非 utility のみなら NoCoverage として報告して exit 0。Jest は `.stryker-tmp` を `modulePathIgnorePatterns` で除外する。等価変異は `// Stryker disable next-line <Mutator>: <理由>` で除外できる（理由必須）。
 
-整数の表示整形に `toFixed(0)` / `toFixed()` は使わない（ESLint）。高度などは `formatDisplayWholeNumber`（`Math.round`）を使う。STCA の TCPA 秒表示は旧 `toFixed(0)` と bit 同一の `formatTcpaSecondsLabel` を使う（負の半端で `Math.round` と一致しない）。未編集 blur で何も確定しないことのテストには `test-utils/commit.ts`（`blurUntouched` / `expectNothingCommitted`）を使う。
+整数の表示整形に `toFixed(0)` / `toFixed()` は使わない（ESLint）。高度などは `formatDisplayWholeNumber`（`Math.round`）を使う。STCA の TCPA 秒表示は `formatTcpaSecondsLabel`（`formatIntegerMatchingToFixed0`）を使う。有限値は `|v|≥1e21` なら `String(v)`、それ以外は `Math.round(|v|)` を文字列化し（`r≥2^53` は `BigInt`）、`v<0` なら `-` を付ける。ピンしたケース（半端・`.5` 直下・`≥2^52`・`±1e21` 等）と多数値サンプルで旧 `toFixed(0)` と一致することをテストで固定する（全 IEEE 値の網羅主張ではない）。`Math.floor(|v|+0.5)` や BigInt なしの `String(Math.round(|v|))` に戻すとピンが落ちる。未編集 blur で何も確定しないことのテストには `test-utils/commit.ts`（`blurUntouched` / `expectNothingCommitted`）を使う。
 
 ### PR 作成前のチェック
 

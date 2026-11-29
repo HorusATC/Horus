@@ -132,7 +132,7 @@ cd Backend
 ./gradlew test --tests ApiContractTest
 ```
 
-`test:mutation:changed` は変更行のみを変異する。`utility/**` の Survived / NoCoverage は失敗、他パスは報告のみ。
+`test:mutation:changed` は変更行のみを変異する。`utility/**` の Survived / NoCoverage は失敗、他パスは報告のみ（レポート無しも非 utility のみなら exit 0）。
 
 ### Git 操作
 

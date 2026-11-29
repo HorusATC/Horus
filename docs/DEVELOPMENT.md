@@ -56,7 +56,7 @@ PR 作成前に [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality
   - `utility/**` の変更行: Survived / NoCoverage は CI 失敗
   - 他パス: 報告のみ。未検出は PR 本文でトリアージ
 - **PR 本文**: `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` が必須（欠落・空・テンプレートの TODO 表／コードブロック内 TODO・「該当なし:」に理由なし は `.github/scripts/check_pr_body.py` が失敗）。ローカル: `PR_BODY='...' python3 .github/scripts/check_pr_body.py` / `python3 .github/scripts/check_pr_body.py --self-test`
-- **表示丸め**: 非テストコードで `toFixed(0)` / `toFixed()` 禁止。高度などは `formatDisplayWholeNumber`。TCPA 秒表示は旧 `toFixed(0)` と bit 同一のヘルパー（`formatTcpaSecondsLabel`）を使う（`Math.round` とは負の半端で異なる）
+- **表示丸め**: 非テストコードで `toFixed(0)` / `toFixed()` 禁止。高度などは `formatDisplayWholeNumber`。TCPA 秒表示は `formatTcpaSecondsLabel`（`|v|≥1e21`→`String(v)`、それ以外は `Math.round(|v|)`＋`r≥2^53` は BigInt、負なら `-`）。ピンしたケースと多数値サンプルで旧 `toFixed(0)` と一致（全 IEEE 網羅ではない）。`floor(|v|+0.5)` や BigInt なし版に戻すとテストが落ちる
 
 ## 関連ドキュメント
 
