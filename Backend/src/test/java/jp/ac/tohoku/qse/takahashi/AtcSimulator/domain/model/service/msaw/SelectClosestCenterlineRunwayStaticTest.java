@@ -73,6 +73,7 @@ class SelectClosestCenterlineRunwayStaticTest {
                 "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/SelectClosestCenterlineRunwayStaticTest.java",
                 "spec/20261123-frontend-polling-runway/spec.md",
                 "spec/20261122-runway-distance-rbl/spec.md",
+                "spec/20261129-threshold-readout-inbound/spec.md",
                 "Frontend/README.md",
                 "Backend/README.md");
 
