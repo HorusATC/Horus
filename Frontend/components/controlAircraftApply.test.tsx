@@ -961,6 +961,65 @@ describe("pilot instruction integer input (T3–T8)", () => {
   );
 
   it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i, "Speed"],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i, "Speed (GS)"],
+  ] as const)(
+    "%s ArrowUp/ArrowDown step drafts and preserve invalid rejected drafts",
+    async (_, Component, buttonMatcher, speedLabel) => {
+      const user = userEvent.setup();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      const altitude = await screen.findByLabelText("Altitude");
+      const speed = screen.getByLabelText(speedLabel);
+      const heading = screen.getByLabelText("Heading");
+
+      fireEvent.change(altitude, { target: { value: "" } });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("100");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+
+      fireEvent.change(speed, { target: { value: "0" } });
+      fireEvent.keyDown(speed, { key: "ArrowUp" });
+      expect(speed).toHaveDisplayValue("1");
+      fireEvent.keyDown(speed, { key: "ArrowDown" });
+      expect(speed).toHaveDisplayValue("0");
+
+      fireEvent.change(heading, { target: { value: "360" } });
+      fireEvent.keyDown(heading, { key: "ArrowUp" });
+      expect(heading).toHaveDisplayValue("360");
+      fireEvent.change(heading, { target: { value: "001" } });
+      fireEvent.keyDown(heading, { key: "ArrowDown" });
+      expect(heading).toHaveDisplayValue("0");
+
+      fireEvent.change(altitude, { target: { value: "1e3" } });
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("1e3");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+    }
+  );
+
+  it.each([
     ["InputAircraftInfo", InputAircraftInfo],
     ["ControlAircraft", ControlAircraft],
   ] as const)("R5: %s untouched blur commits nothing", async (_, Component) => {

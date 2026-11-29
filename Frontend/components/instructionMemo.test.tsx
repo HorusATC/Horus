@@ -742,6 +742,46 @@ describe("InstructionMemo", () => {
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
     });
 
+    it("ArrowUp/ArrowDown step memo drafts and preserve invalid rejected drafts", async () => {
+      const user = userEvent.setup();
+      await renderMemoReady();
+
+      const altitude = screen.getByLabelText("Altitude");
+      const speed = screen.getByLabelText("Speed");
+      const heading = screen.getByLabelText("Heading");
+
+      fireEvent.change(altitude, { target: { value: "" } });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("100");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+      fireEvent.keyDown(altitude, { key: "ArrowDown" });
+      expect(altitude).toHaveDisplayValue("0");
+
+      fireEvent.change(speed, { target: { value: "0" } });
+      fireEvent.keyDown(speed, { key: "ArrowUp" });
+      expect(speed).toHaveDisplayValue("1");
+      fireEvent.keyDown(speed, { key: "ArrowDown" });
+      expect(speed).toHaveDisplayValue("0");
+
+      fireEvent.change(heading, { target: { value: "360" } });
+      fireEvent.keyDown(heading, { key: "ArrowUp" });
+      expect(heading).toHaveDisplayValue("360");
+      fireEvent.change(heading, { target: { value: "001" } });
+      fireEvent.keyDown(heading, { key: "ArrowDown" });
+      expect(heading).toHaveDisplayValue("0");
+
+      fireEvent.change(altitude, { target: { value: "1e3" } });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      fireEvent.keyDown(altitude, { key: "ArrowUp" });
+      expect(altitude).toHaveDisplayValue("1e3");
+      expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
+
     it("R5: untouched blur commits nothing", async () => {
       await renderMemoReady();
       (postAtcClearance as jest.Mock).mockClear();
