@@ -34,6 +34,14 @@ public class MsawDetector {
         return altitudeFt < minimumFt - ALTITUDE_FLOOR_EPSILON_FT;
     }
 
+    /**
+     * Threshold suppression is exclusive ({@code distance < radius}). Unlike inclusive
+     * corridor / SID-radius bounds, do not add {@link GeodeticUtils#DISTANCE_INCLUSIVE_EPSILON_NM}.
+     */
+    static boolean isInsideExclusiveRadiusNm(double distanceNm, double radiusNm) {
+        return distanceNm < radiusNm;
+    }
+
     public MsawAlert detectAlert(Aircraft aircraft) {
         if (aircraft == null) {
             return null;
@@ -79,7 +87,7 @@ public class MsawDetector {
                     )
             );
 
-            if (distanceNm < suppressionNm) {
+            if (isInsideExclusiveRadiusNm(distanceNm, suppressionNm)) {
                 return true;
             }
         }
@@ -128,7 +136,9 @@ public class MsawDetector {
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude(originLon),
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(0.0));
         double distanceNm = GeodeticUtils.calculateHorizontalDistance(position, origin);
-        if (distanceNm > InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM) {
+        if (distanceNm
+                > InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM
+                        + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
             // Left the SID-phase radius: end permanently.
             base.endSidDepartureMsawInhibit();
             return false;
@@ -162,11 +172,17 @@ public class MsawDetector {
                         corridorWidthNm,
                         extensionNm);
         if (selected == null) {
-            return new ApproachCorridorCheck(false, 0, 0);
+            return ApproachCorridorCheck.outside();
         }
 
         double elevationFt = msaCatalog.getAirportElevationFt(selected.airportIcao());
-        return new ApproachCorridorCheck(true, selected.alongTrackNm(), elevationFt);
+        return new ApproachCorridorCheck(
+                true,
+                selected.alongTrackNm(),
+                elevationFt,
+                selected.thresholdLatitude(),
+                selected.thresholdLongitude(),
+                selected.approachCourseHeading());
     }
 
     private MsawAlert checkApproachFloor(AircraftPosition position, AircraftVector vector,
@@ -190,9 +206,58 @@ public class MsawDetector {
             if (isBelowMinimum(predictedPosition.altitude.toDouble(), predictedFloorFt)) {
                 return new MsawAlert(MsawAlertType.LOW, predictedFloorFt, MsawTrigger.PREDICTED);
             }
+            // Still in corridor and above predicted floor: floor governs; no area MSA here.
+            return null;
+        }
+
+        // Predicted left the corridor. Do not raise area MSA for a normal landing whose
+        // 45 s point has crossed the selected threshold or entered threshold suppression.
+        if (isWithinSuppressionZone(predictedPosition)
+                || isPastSelectedApproachThreshold(predictedPosition, corridorCheck)) {
+            return null;
+        }
+
+        // Outbound / sideways exit: area MSA on the predicted point only.
+        // While physically in the corridor, do not raise CURRENT area MSA.
+        Double predictedHighestMinimum = findHighestMinimumAltitude(predictedPosition);
+        if (predictedHighestMinimum != null
+                && isBelowMinimum(predictedPosition.altitude.toDouble(), predictedHighestMinimum)) {
+            return new MsawAlert(MsawAlertType.MSA, predictedHighestMinimum, MsawTrigger.PREDICTED);
         }
 
         return null;
+    }
+
+    /**
+     * True when {@code predicted} is on the runway side of the selected approach threshold
+     * (along-track ≤ 0 / bearingDiff from the reciprocal &gt; 90°).
+     */
+    static boolean isPastSelectedApproachThreshold(
+            AircraftPosition predicted, ApproachCorridorCheck corridorCheck) {
+        if (!corridorCheck.isInCorridor) {
+            return false;
+        }
+        double distanceNm = GeodeticUtils.calculateHorizontalDistance(
+                predicted,
+                new AircraftPosition(
+                        new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude(
+                                corridorCheck.thresholdLatitude),
+                        new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude(
+                                corridorCheck.thresholdLongitude),
+                        new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(
+                                0.0)));
+        double bearing = InitialClimbGeometry.bearingDeg(
+                corridorCheck.thresholdLatitude,
+                corridorCheck.thresholdLongitude,
+                predicted.latitude.toDouble(),
+                predicted.longitude.toDouble());
+        double reciprocalHeading = (corridorCheck.approachCourseHeading + 180.0) % 360.0;
+        double bearingDiff = InitialClimbGeometry.smallestHeadingDelta(bearing, reciprocalHeading);
+        if (bearingDiff > 90.0) {
+            return true;
+        }
+        double alongTrackNm = distanceNm * Math.cos(Math.toRadians(bearingDiff));
+        return alongTrackNm <= 0.0;
     }
 
     private MsawAlert checkAreaMinimumAltitude(AircraftPosition position, AircraftVector vector) {
@@ -259,8 +324,15 @@ public class MsawDetector {
         return (intersections % 2) == 1;
     }
 
-    private record ApproachCorridorCheck(
+    record ApproachCorridorCheck(
             boolean isInCorridor,
             double distanceFromThresholdNm,
-            double airportElevationFt) {}
+            double airportElevationFt,
+            double thresholdLatitude,
+            double thresholdLongitude,
+            double approachCourseHeading) {
+        static ApproachCorridorCheck outside() {
+            return new ApproachCorridorCheck(false, 0, 0, 0, 0, 0);
+        }
+    }
 }

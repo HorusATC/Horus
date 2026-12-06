@@ -22,6 +22,13 @@ public final class GeodeticUtils {
     // 距離計算のしきい値（海里）- この距離未満では平面近似を使用
     private static final double PLANAR_APPROXIMATION_THRESHOLD = 50.0;
 
+    /**
+     * Inclusive upper bounds on catalog NM distances absorb geodetic round-trip noise
+     * ({@link #offsetPointNm} of X often measures as X + ~1e-6 NM). 0.001 NM ≈ 1.85 m —
+     * larger than observed noise, smaller than the 0.1 NM "outside" fixtures.
+     */
+    public static final double DISTANCE_INCLUSIVE_EPSILON_NM = 0.001;
+
     // ユーティリティクラスのためプライベートコンストラクタ
     private GeodeticUtils() {
         throw new AssertionError("ユーティリティクラスのインスタンス化は禁止されています");

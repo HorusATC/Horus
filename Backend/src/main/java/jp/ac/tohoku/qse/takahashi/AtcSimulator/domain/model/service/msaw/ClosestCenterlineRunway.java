@@ -21,7 +21,9 @@ public final class ClosestCenterlineRunway {
             String designator,
             double approachCourseHeading,
             double alongTrackNm,
-            double crossTrackNm) {}
+            double crossTrackNm,
+            double thresholdLatitude,
+            double thresholdLongitude) {}
 
     /**
      * Select the closest centerline runway for {@code position}.
@@ -59,12 +61,14 @@ public final class ClosestCenterlineRunway {
             }
 
             double alongTrackNm = distanceFromThresholdNm * Math.cos(Math.toRadians(bearingDiff));
-            if (alongTrackNm <= 0 || alongTrackNm > extensionNm) {
+            if (alongTrackNm <= 0
+                    || alongTrackNm > extensionNm + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
                 continue;
             }
 
             double crossTrackNm = distanceFromThresholdNm * Math.sin(Math.toRadians(bearingDiff));
-            if (Math.abs(crossTrackNm) > corridorWidthNm) {
+            if (Math.abs(crossTrackNm)
+                    > corridorWidthNm + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
                 continue;
             }
 
@@ -73,7 +77,9 @@ public final class ClosestCenterlineRunway {
                     runway.designator(),
                     approachHeading,
                     alongTrackNm,
-                    crossTrackNm);
+                    crossTrackNm,
+                    thresholdLat,
+                    thresholdLon);
             if (best == null) {
                 best = candidate;
                 continue;
