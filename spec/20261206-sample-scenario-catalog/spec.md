@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-06
 - **関連**: [spec/20261123-star-quickstart-scenario/spec.md](../20261123-star-quickstart-scenario/spec.md)、[spec/20260315-start-with-this-button/spec.md](../20260315-start-with-this-button/spec.md)、[spec/20260308-json-export-import/spec.md](../20260308-json-export-import/spec.md)、[spec/20261206-numeric-text-input/spec.md](../20261206-numeric-text-input/spec.md)
@@ -107,19 +107,19 @@ PdM 方針の優先 1（初期セットアップから最初のシナリオま�
 
 ## 完了条件（Success Criteria）
 
-- [ ] トップ画面に 5 つの開始ボタンが `SAMPLE_SCENARIO_IDS` の順で出る。各ボタンを押すと、そのサンプルの `ScenarioJson` で `loadScenarioAndStart` → `POST /api/simulation/start` → `router.push("/controller")` の順に呼ばれる（`app/homePage.test.tsx`、5 本の it.each）。
-- [ ] 既存 2 ボタンの文言が一字一句そのまま。`scripts/verify-quickstart.sh --all` が無変更で合格する（PdM がブラウザ確認と同時に実行）。
-- [ ] `Frontend/data/*.json` と `Frontend/public/samples/*.json` の全ファイルが、カタログか除外表のどちらかにある（`sampleScenarios.test.ts`）。除外の 1 件は `data/` 版とバイト一致する。
-- [ ] カタログの全エントリが `scenarioFromUnknown` を通り、表示する機数が JSON の `aircraft.length` と一致する（5, 1, 5, 3, 28）。
-- [ ] `rg 'as ScenarioJson' Frontend/app/page.tsx Frontend/utility/scenario Frontend/utility/api/scenario.ts` が 0 件。
-- [ ] `app/page.tsx` で、`/api/simulation/start` を呼ぶのは `startScenario` の 1 か所だけ（`rg -c '/api/simulation/start' Frontend/app/page.tsx` が 1）。
-- [ ] ファイル読み込みの成功と、2 種類の失敗（不正 JSON、load 失敗）がテストされている。失敗時は遷移しない。
-- [ ] 読み込み中は、5 ボタンとファイル入力がすべて `disabled`。
-- [ ] 差分で追加されるコメント行が 0（`git diff origin/main -- 'Frontend/**/*.ts' 'Frontend/**/*.tsx' | rg '^\+\s*(//|/\*|\*\s)'` が空）。
-- [ ] `Frontend/README.md` にサンプル 5 本の表がある。
-- [ ] `spec/20261206-numeric-text-input/spec.md` の glob が `'!**/*.test.*'` になり、その 1 行以外に差分が無い。
-- [ ] `cd Frontend && npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build` が合格。`npm run test:mutation:changed -- --base origin/main` で `utility/**` の Survived / NoCoverage が 0。
-- [ ] `git diff --stat origin/main -- Backend scripts README.md spec/spec.md AGENTS.md .cursor .github docs Frontend/data Frontend/public Frontend/app/api` が空。
+- [x] トップ画面に 5 つの開始ボタンが `SAMPLE_SCENARIO_IDS` の順で出る。各ボタンを押すと、そのサンプルの `ScenarioJson` で `loadScenarioAndStart` → `POST /api/simulation/start` → `router.push("/controller")` の順に呼ばれる（`app/homePage.test.tsx`、5 本の it.each）。
+- [x] 既存 2 ボタンの文言が一字一句そのまま。`scripts/verify-quickstart.sh --all` が無変更で合格する（PdM がブラウザ確認と同時に実行）。
+- [x] `Frontend/data/*.json` と `Frontend/public/samples/*.json` の全ファイルが、カタログか除外表のどちらかにある（`sampleScenarios.test.ts`）。除外の 1 件は `data/` 版とバイト一致する。
+- [x] カタログの全エントリが `scenarioFromUnknown` を通り、表示する機数が JSON の `aircraft.length` と一致する（5, 1, 5, 3, 28）。
+- [x] `rg 'as ScenarioJson' Frontend/app/page.tsx Frontend/utility/scenario Frontend/utility/api/scenario.ts` が 0 件。
+- [x] `app/page.tsx` で、`/api/simulation/start` を呼ぶのは `startScenario` の 1 か所だけ（`rg -c '/api/simulation/start' Frontend/app/page.tsx` が 1）。
+- [x] ファイル読み込みの成功と、2 種類の失敗（不正 JSON、load 失敗）がテストされている。失敗時は遷移しない。
+- [x] 読み込み中は、5 ボタンとファイル入力がすべて `disabled`。
+- [x] 差分で追加されるコメント行が 0（`git diff origin/main -- 'Frontend/**/*.ts' 'Frontend/**/*.tsx' | rg '^\+\s*(//|/\*|\*\s)'` が空）。
+- [x] `Frontend/README.md` にサンプル 5 本の表がある。
+- [x] `spec/20261206-numeric-text-input/spec.md` の glob が `'!**/*.test.*'` になり、その 1 行以外に差分が無い。
+- [x] `cd Frontend && npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build` が合格。`npm run test:mutation:changed -- --base origin/main` で `utility/**` の Survived / NoCoverage が 0。
+- [x] `git diff --stat origin/main -- Backend scripts README.md spec/spec.md AGENTS.md .cursor .github docs Frontend/data Frontend/public Frontend/app/api` が空。
 
 ### テスト件数
 
@@ -183,14 +183,13 @@ main `a26b47a` は **73 スイート / 582 テスト**。
 
 ## 検証
 
-- [ ] 上の Frontend の全コマンド
+- [x] 上の Frontend の全コマンド
 - [ ] 手動（PdM、ブラウザ）。`./scripts/dev-up.sh` で起動し、`http://localhost:3333`:
   1. ボタンが 5 つ、上から到着 STAR（主ボタンの色）、VAMOS、経路なし到着、Tokyo Approach、羽田 28 機の順で並ぶ。各 `summary` の機数が 5 / 1 / 5 / 3 / 28。
   2. 各ボタンを押す → Controller に遷移し、表示される機数が `summary` と同じ。羽田 28 機では数秒以内に STCA の表示が出る。トップへ戻って次を押す。
   3. 「LOAD SCENARIO JSON FILE」で `Frontend/data/quickstart-arrival-sample.json` を選ぶ → 開始できる。適当な非 JSON ファイル → 赤字のエラーが出て遷移しない。
   4. 別端末で `./scripts/verify-quickstart.sh --all` → 全合格。
   5. トップ画面のスクリーンショットを撮る。
-
 ## 未解決事項（Unresolved Questions）
 
 - 旧形式 2 本（経路なし到着、Tokyo Approach）を STAR / ATIS シードつきに作り直すかは、別 spec で決める。

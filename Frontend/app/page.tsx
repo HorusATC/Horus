@@ -7,8 +7,11 @@ import {
   loadScenarioAndStart,
   parseScenarioJson,
 } from "@/utility/api/scenario";
-import quickstartSample from "@/data/quickstart-arrival-sample.json";
-import quickstartDepartureSample from "@/data/quickstart-departure-sample.json";
+import {
+  SAMPLE_SCENARIO_IDS,
+  SAMPLE_SCENARIOS,
+  type SampleScenarioId,
+} from "@/utility/scenario/sampleScenarios";
 import type { ScenarioJson } from "@/types/scenario";
 
 export default function Home() {
@@ -36,17 +39,13 @@ export default function Home() {
       }
       router.push("/controller");
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
       setLoading(false);
     }
   };
 
-  const handleStartWithSample = async () => {
-    await startScenario(quickstartSample as ScenarioJson);
-  };
-
-  const handleStartWithDepartureSample = async () => {
-    await startScenario(quickstartDepartureSample as ScenarioJson);
+  const handleStartSample = async (id: SampleScenarioId) => {
+    await startScenario(SAMPLE_SCENARIOS[id].scenario);
   };
 
   const handleFileUpload = async (
@@ -55,29 +54,12 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    setLoading(true);
-    setError(null);
     try {
       const text = await file.text();
       const scenario = parseScenarioJson(text);
-      const result = await loadScenarioAndStart(scenario);
-      if (!result.ok) {
-        setError(result.message);
-        setLoading(false);
-        return;
-      }
-      const startResponse = await fetch("/api/simulation/start", {
-        method: "POST",
-      });
-      if (!startResponse.ok) {
-        setError("Failed to start simulation");
-        setLoading(false);
-        return;
-      }
-      router.push("/controller");
+      await startScenario(scenario);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      setLoading(false);
     }
   };
 
@@ -95,33 +77,31 @@ export default function Home() {
         </header>
 
         <div className="space-y-4">
-          <button
-            onClick={() => {
-              void handleStartWithSample();
-            }}
-            disabled={loading}
-            className="w-full rounded-lg p-6 bg-atc-accent text-white font-mono font-bold tracking-wider
-                       transition-colors duration-200
-                       hover:bg-atc-accent-hover focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg
-                       disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? "LOADING..." : "START WITH SAMPLE (サンプルで始める)"}
-          </button>
-
-          <button
-            onClick={() => {
-              void handleStartWithDepartureSample();
-            }}
-            disabled={loading}
-            className="w-full rounded-lg p-4 bg-atc-surface border border-atc-border text-atc-text font-mono font-bold tracking-wider
-                       transition-colors duration-200
-                       hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg
-                       disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading
-              ? "LOADING..."
-              : "START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)"}
-          </button>
+          {SAMPLE_SCENARIO_IDS.map((id, index) => {
+            const sample = SAMPLE_SCENARIOS[id];
+            const primary = index === 0;
+            return (
+              <div key={id} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleStartSample(id);
+                  }}
+                  disabled={loading}
+                  className={
+                    primary
+                      ? "w-full rounded-lg p-6 bg-atc-accent text-white font-mono font-bold tracking-wider transition-colors duration-200 hover:bg-atc-accent-hover focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg disabled:opacity-50 disabled:cursor-not-allowed"
+                      : "w-full rounded-lg p-4 bg-atc-surface border border-atc-border text-atc-text font-mono font-bold tracking-wider transition-colors duration-200 hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg disabled:opacity-50 disabled:cursor-not-allowed"
+                  }
+                >
+                  {loading ? "LOADING..." : sample.label}
+                </button>
+                <p className="text-xs font-mono text-atc-text-muted px-1">
+                  {sample.summary}
+                </p>
+              </div>
+            );
+          })}
 
           <div className="relative">
             <input

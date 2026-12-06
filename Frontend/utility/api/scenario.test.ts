@@ -1,6 +1,7 @@
 import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
 import {
   parseScenarioJson,
+  scenarioFromUnknown,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -26,6 +27,44 @@ const validAircraft: ScenarioAircraft = {
     verticalSpeed: 0,
   },
 };
+
+describe("scenarioFromUnknown", () => {
+  it("accepts a valid scenario object", () => {
+    const value = { aircraft: [validAircraft] };
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("rejects when aircraft array is missing", () => {
+    expect(() => scenarioFromUnknown({})).toThrow(
+      "Invalid scenario: missing aircraft array"
+    );
+  });
+
+  it("rejects when flightPlan is missing", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [{ initialPosition: validAircraft.initialPosition }],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("shares reject messages with parseScenarioJson", () => {
+    expect(() => parseScenarioJson("{}")).toThrow(
+      "Invalid scenario: missing aircraft array"
+    );
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [{ initialPosition: validAircraft.initialPosition }],
+        })
+      )
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+});
 
 describe("parseScenarioJson", () => {
   it.each<[string, string, ScenarioJson]>([
