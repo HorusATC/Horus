@@ -1,5 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
@@ -8,11 +11,19 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
 /**
- * Shared MSAW / approach-corridor runway selection: among landing-usable ends whose
- * corridor contains the point, pick minimum |cross-track|, then shorter along-track.
- * Greppable single selection implementation for the Backend.
+ * Shared MSAW approach-corridor runway selection: among landing-usable ends whose
+ * corridor contains the point, prefer those whose approach course is within
+ * {@link #APPROACH_COURSE_ALIGNMENT_MAX_DEG} of the aircraft ground track; then
+ * pick minimum |cross-track|, then shorter along-track. Greppable single selection
+ * implementation for the Backend.
  */
 public final class ClosestCenterlineRunway {
+
+    /**
+     * Inclusive max heading delta (deg) between ground track and approach course
+     * for preferential runway selection when multiple corridors contain the point.
+     */
+    public static final double APPROACH_COURSE_ALIGNMENT_MAX_DEG = 30.0;
 
     private ClosestCenterlineRunway() {}
 
@@ -26,15 +37,17 @@ public final class ClosestCenterlineRunway {
             double thresholdLongitude) {}
 
     /**
-     * Select the closest centerline runway for {@code position}.
-     * Corridor dims must match Frontend {@code APPROACH_CORRIDOR_*} / msa-areas.json.
+     * Select the closest centerline runway for {@code position} given ground
+     * {@code trackDeg}. Corridor dims must match Frontend {@code APPROACH_CORRIDOR_*}
+     * / msa-areas.json.
      */
     public static Selection selectClosestCenterlineRunway(
             AircraftPosition position,
             Iterable<RunwayDefinition> runways,
             double corridorWidthNm,
-            double extensionNm) {
-        Selection best = null;
+            double extensionNm,
+            double trackDeg) {
+        List<Selection> containing = new ArrayList<>();
         double lat = position.latitude.toDouble();
         double lon = position.longitude.toDouble();
 
@@ -72,14 +85,34 @@ public final class ClosestCenterlineRunway {
                 continue;
             }
 
-            Selection candidate = new Selection(
+            containing.add(new Selection(
                     runway.airportIcao(),
                     runway.designator(),
                     approachHeading,
                     alongTrackNm,
                     crossTrackNm,
                     thresholdLat,
-                    thresholdLon);
+                    thresholdLon));
+        }
+
+        if (containing.isEmpty()) {
+            return null;
+        }
+
+        List<Selection> aligned = new ArrayList<>();
+        for (Selection candidate : containing) {
+            if (smallestHeadingDelta(trackDeg, candidate.approachCourseHeading())
+                    <= APPROACH_COURSE_ALIGNMENT_MAX_DEG) {
+                aligned.add(candidate);
+            }
+        }
+
+        return pickClosest(aligned.isEmpty() ? containing : aligned);
+    }
+
+    private static Selection pickClosest(List<Selection> candidates) {
+        Selection best = null;
+        for (Selection candidate : candidates) {
             if (best == null) {
                 best = candidate;
                 continue;
@@ -92,6 +125,11 @@ public final class ClosestCenterlineRunway {
             }
         }
         return best;
+    }
+
+    /** Smallest absolute heading difference in [0, 180]. */
+    public static double smallestHeadingDelta(double leftDeg, double rightDeg) {
+        return Math.abs(normalizeAngleDiff(normalizeHeading(leftDeg) - normalizeHeading(rightDeg)));
     }
 
     private static double normalizeHeading(double heading) {

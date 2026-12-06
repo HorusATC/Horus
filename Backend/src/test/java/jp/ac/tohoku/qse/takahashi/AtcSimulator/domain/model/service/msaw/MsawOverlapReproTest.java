@@ -98,6 +98,7 @@ class MsawOverlapReproTest {
                 position,
                 parallelEnds,
                 msaCatalog.getApproachCorridorWidthNm(),
-                msaCatalog.getApproachCorridorExtensionNm());
+                msaCatalog.getApproachCorridorExtensionNm(),
+                rwy.heading());
     }
 }

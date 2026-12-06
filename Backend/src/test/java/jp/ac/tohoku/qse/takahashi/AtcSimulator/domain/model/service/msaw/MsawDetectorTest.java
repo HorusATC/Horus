@@ -745,7 +745,8 @@ class MsawDetectorTest {
                             predicted,
                             runwayCatalog.getAllRunways(),
                             msaCatalog.getApproachCorridorWidthNm(),
-                            msaCatalog.getApproachCorridorExtensionNm());
+                            msaCatalog.getApproachCorridorExtensionNm(),
+                            aircraft.getAircraftVector().trackDeg);
             assertNotNull(selected, "predicted point must remain in a corridor for LOW");
             double expectedFloor =
                     RJTT_ELEVATION_FT + FLOOR_GRADIENT_FT_PER_NM * selected.alongTrackNm();
@@ -775,7 +776,8 @@ class MsawDetectorTest {
                             predicted,
                             runwayCatalog.getAllRunways(),
                             msaCatalog.getApproachCorridorWidthNm(),
-                            msaCatalog.getApproachCorridorExtensionNm()),
+                            msaCatalog.getApproachCorridorExtensionNm(),
+                            descending.getAircraftVector().trackDeg),
                     "predicted point must be outside approach corridor");
 
             MsawAlert alert = msawDetector.detectAlert(descending);
@@ -870,7 +872,8 @@ class MsawDetectorTest {
                                     aircraft.getAircraftPosition(),
                                     runwayCatalog.getAllRunways(),
                                     msaCatalog.getApproachCorridorWidthNm(),
-                                    msaCatalog.getApproachCorridorExtensionNm());
+                                    msaCatalog.getApproachCorridorExtensionNm(),
+                                    aircraft.getAircraftVector().trackDeg);
                     assertNotNull(current);
                     assertEquals(designator, current.designator());
                     assertNull(
@@ -878,7 +881,8 @@ class MsawDetectorTest {
                                     predicted,
                                     runwayCatalog.getAllRunways(),
                                     msaCatalog.getApproachCorridorWidthNm(),
-                                    msaCatalog.getApproachCorridorExtensionNm()),
+                                    msaCatalog.getApproachCorridorExtensionNm(),
+                                    aircraft.getAircraftVector().trackDeg),
                             "predicted must be outside every corridor");
                     assertFalse(
                             isWithinAnyThresholdSuppression(predicted),
@@ -928,7 +932,8 @@ class MsawDetectorTest {
                                 aircraft.getAircraftPosition(),
                                 runwayCatalog.getAllRunways(),
                                 msaCatalog.getApproachCorridorWidthNm(),
-                                msaCatalog.getApproachCorridorExtensionNm());
+                                msaCatalog.getApproachCorridorExtensionNm(),
+                                aircraft.getAircraftVector().trackDeg);
                 assertNotNull(current, "current point must still be in a corridor at nm=" + nm);
                 assertEquals("04", current.designator());
                 assertEquals(0.8, Math.abs(current.crossTrackNm()), 1e-3);
@@ -942,7 +947,8 @@ class MsawDetectorTest {
                                 predicted,
                                 runwayCatalog.getAllRunways(),
                                 msaCatalog.getApproachCorridorWidthNm(),
-                                msaCatalog.getApproachCorridorExtensionNm()),
+                                msaCatalog.getApproachCorridorExtensionNm(),
+                                aircraft.getAircraftVector().trackDeg),
                         "predicted must be outside every corridor at nm=" + nm);
                 assertTrue(
                         isWithinAnyThresholdSuppression(predicted),
@@ -1103,7 +1109,8 @@ class MsawDetectorTest {
                                     new Latitude(atOne[0]), new Longitude(atOne[1]), new Altitude(2000)),
                             runwayCatalog.getAllRunways(),
                             msaCatalog.getApproachCorridorWidthNm(),
-                            msaCatalog.getApproachCorridorExtensionNm());
+                            msaCatalog.getApproachCorridorExtensionNm(),
+                            RJTT_APPROACH_HEADING);
             assertNotNull(atOneSel);
             assertEquals("16R", atOneSel.designator());
             assertEquals(1.0, Math.abs(atOneSel.crossTrackNm()), 1e-4);
@@ -1122,7 +1129,8 @@ class MsawDetectorTest {
                                     new Altitude(2000)),
                             runwayCatalog.getAllRunways(),
                             msaCatalog.getApproachCorridorWidthNm(),
-                            msaCatalog.getApproachCorridorExtensionNm());
+                            msaCatalog.getApproachCorridorExtensionNm(),
+                            RJTT_APPROACH_HEADING);
             assertNull(outsideSel, "xtk 1.002 NM must leave the approach corridor");
             MsawAlert outside = msawDetector.detectAlert(createAircraft(
                     "TEST_E5_OUT", atOutside[0], atOutside[1], 2000, RJTT_APPROACH_HEADING, 150, 0));

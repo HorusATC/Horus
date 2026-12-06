@@ -121,7 +121,7 @@
 | 4-1 | STCA 視覚強調 | 🔄 | 🟢 | ★☆☆ | [#60](https://github.com/Futty93/Horus/issues/60) | `riskLevel` によるラベル色・`R` 表示に加え、**シンボルリング強調・赤レベル時の点滅**（[20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)）。**残り**: 閾値の設定 UI、ペア連動強調。**現時点では優先度を下げ、当面は後回し**。 |
 | 4-2 | ペア間隔の数値表示 | ⬜ | 🟡 | ★★☆ | [#61](https://github.com/Futty93/Horus/issues/61) | 着手用子 spec [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)。BFF 済み。**新規**: ラベル横またはサイドで `fetchAircraftConflicts` 等を表示。 |
 | 4-3 | 間隔違反の明示通知 | 🔄 | 🟡 | ★★☆ | [#62](https://github.com/Futty93/Horus/issues/62) | ストリップは [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**残り（強通知）**は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)。 |
-| 4-4 | MSAW 簡易版 | ✅ | 🟢 | ★★☆ | [#63](https://github.com/HorusATC/Horus/issues/63) | Done: [20261122-msaw](20261122-msaw/spec.md)。境界固定: [20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)（8/10/5 NM inclusive・廊抜け予測・指示解除）。訓練用 MSA カタログ + `MsawDetector` + `AircraftLocationDto.msawAlert`（MSA/LOW）。公式 MVA ではない。 |
+| 4-4 | MSAW 簡易版 | ✅ | 🟢 | ★★☆ | [#63](https://github.com/HorusATC/Horus/issues/63) | Done: [20261122-msaw](20261122-msaw/spec.md)。境界固定: [20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)（8/10/5 NM inclusive・廊抜け予測・指示解除）。交差廊は対地トラック 30° 優先: [20261206-msaw-heading-aligned-corridor](20261206-msaw-heading-aligned-corridor/spec.md)。訓練用 MSA カタログ + `MsawDetector` + `AircraftLocationDto.msawAlert`（MSA/LOW）。公式 MVA ではない。 |
 
 ---
 
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-06 | MSAW 交差進入廊で対地トラック 30° 以内の末端を優先（[20261206-msaw-heading-aligned-corridor](20261206-msaw-heading-aligned-corridor/spec.md)）。16L 平行偏位の誤った RWY 22 選択と廊抜け誤警報を解消。Frontend 進入端距離は位置のみのまま。API・カタログ値不変。 |
 | 2026-12-06 | MSAW 境界テストと inclusive 半径・廊抜け予測の修正（[20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)）。8/10/5 NM は測地イプシロン付き inclusive。着陸末端越え予測は抑制。進入端 1.0 NM は未満のまま。API・カタログ値・Frontend 不変。 |
 | 2026-12-06 | Controller 右パネルで設定が指示メモに重ならないよう 1 本スクロールに変更（[20261206-controller-settings-overlap](20261206-controller-settings-overlap/spec.md)）。API・Operator・メモ検証は不変。 |
 | 2026-11-30 | 指示入力の拒否ドラフト保持と props 同期をテストで固定（[20261130-instruction-draft-sync-tests](20261130-instruction-draft-sync-tests/spec.md)）。API・整数規則は不変。プレースホルダ `"0"` 削除。機体切替で Current state を消し、切替前の 3 秒間隔 fetch 結果も捨てる。 |
