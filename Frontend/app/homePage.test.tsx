@@ -83,6 +83,12 @@ describe("Home page sample catalog", () => {
     expect(sampleButtons.map((button) => button.textContent)).toEqual(
       SAMPLE_SCENARIO_IDS.map((id) => SAMPLE_SCENARIOS[id].label)
     );
+    expect(sampleButtons[0].className).toContain("bg-atc-accent");
+    expect(sampleButtons[0].className).not.toContain("bg-atc-surface");
+    for (const button of sampleButtons.slice(1)) {
+      expect(button.className).toContain("bg-atc-surface");
+      expect(button.className).not.toContain("bg-atc-accent");
+    }
     for (const id of SAMPLE_SCENARIO_IDS) {
       expect(
         screen.getByText(SAMPLE_SCENARIOS[id].summary)
@@ -180,17 +186,16 @@ describe("Home page sample catalog", () => {
   it("shows a parse error and does not navigate for invalid JSON file", async () => {
     const user = userEvent.setup();
     render(<Home />);
-    const file = new File(["{ not json"], "bad.json", {
+    const file = new File(["{}"], "bad.json", {
       type: "application/json",
     });
-    await user.upload(screen.getByLabelText(/LOAD SCENARIO JSON FILE/i), file);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/in JSON|Unexpected token|JSON/i, {
-          selector: ".text-red-300",
-        })
-      ).toBeInTheDocument();
+    Object.defineProperty(file, "text", {
+      value: () => Promise.resolve("{}"),
     });
+    await user.upload(screen.getByLabelText(/LOAD SCENARIO JSON FILE/i), file);
+    expect(
+      await screen.findByText("Invalid scenario: missing aircraft array")
+    ).toBeInTheDocument();
     expect(loadScenarioAndStartMock).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });

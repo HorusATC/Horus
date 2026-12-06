@@ -2,11 +2,10 @@ import type { ScenarioJson } from "@/types/scenario";
 import hanedaTemplateJson from "@/data/haneda-template.json";
 
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
-  return (
-    !!x &&
-    typeof x === "object" &&
-    Array.isArray((x as Record<string, unknown>).aircraft)
-  );
+  if (x === null || typeof x !== "object") {
+    return false;
+  }
+  return Array.isArray((x as Record<string, unknown>).aircraft);
 }
 
 function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
@@ -14,9 +13,20 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
     throw new Error("Invalid scenario: missing aircraft array");
   }
   for (const a of value.aircraft) {
+    if (a === null || typeof a !== "object") {
+      throw new Error(
+        "Invalid aircraft: each must have flightPlan and initialPosition"
+      );
+    }
     const ac = a as Record<string, unknown>;
-    const fp = ac?.flightPlan as Record<string, unknown> | undefined;
-    if (!fp || typeof fp?.callsign !== "string" || !ac?.initialPosition) {
+    const fp = ac.flightPlan;
+    if (
+      fp === null ||
+      typeof fp !== "object" ||
+      typeof (fp as Record<string, unknown>).callsign !== "string" ||
+      ac.initialPosition === undefined ||
+      ac.initialPosition === null
+    ) {
       throw new Error(
         "Invalid aircraft: each must have flightPlan and initialPosition"
       );

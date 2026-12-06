@@ -34,6 +34,15 @@ describe("scenarioFromUnknown", () => {
     expect(scenarioFromUnknown(value)).toEqual(value);
   });
 
+  it.each([null, "not-an-object", 1, true, undefined])(
+    "rejects non-object scenario root %p",
+    (value) => {
+      expect(() => scenarioFromUnknown(value)).toThrow(
+        "Invalid scenario: missing aircraft array"
+      );
+    }
+  );
+
   it("rejects when aircraft array is missing", () => {
     expect(() => scenarioFromUnknown({})).toThrow(
       "Invalid scenario: missing aircraft array"
@@ -44,6 +53,27 @@ describe("scenarioFromUnknown", () => {
     expect(() =>
       scenarioFromUnknown({
         aircraft: [{ initialPosition: validAircraft.initialPosition }],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null aircraft entries", () => {
+    expect(() => scenarioFromUnknown({ aircraft: [null] })).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects when flightPlan.callsign is not a string", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: { ...validAircraft.flightPlan, callsign: 123 },
+            initialPosition: validAircraft.initialPosition,
+          },
+        ],
       })
     ).toThrow(
       "Invalid aircraft: each must have flightPlan and initialPosition"
