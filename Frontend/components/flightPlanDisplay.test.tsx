@@ -65,6 +65,45 @@ describe("FlightPlanDisplay", () => {
     await waitFor(assert);
   });
 
+  it("keeps the waypoint list in a height-capped internal scroll (≤ max-h-40)", async () => {
+    (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
+      callsign: "JAL505",
+      navigationMode: "NAV",
+      remainingWaypoints: [
+        "AKE",
+        "STORM",
+        "GODIN",
+        "ABENO",
+        "OMOTE",
+        "XRAY",
+        "YANKEE",
+        "ZULU",
+        "FINAL",
+      ],
+      hasFlightPlan: true,
+      departureAirport: "RJCC",
+      arrivalAirport: "RJTT",
+      currentWaypoint: "STORM",
+    });
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL505" />
+        <FlightPlanDisplay />
+      </SelectedAircraftProvider>
+    );
+
+    const list = await screen.findByTestId("flight-plan-waypoint-list");
+    expect(screen.getByText("Current:")).toBeInTheDocument();
+    expect(screen.getAllByText("STORM").length).toBeGreaterThan(0);
+    expect(list.className).toMatch(/\boverflow-y-auto\b/);
+    expect(list.className).toMatch(/\bmax-h-24\b/);
+    expect(list.className).not.toMatch(/\bmax-h-40\b/);
+    expect(list.className).not.toMatch(/\bmax-h-48\b/);
+    expect(list.className).not.toMatch(/\bmax-h-none\b/);
+    expect(screen.getByText(/FINAL/)).toBeInTheDocument();
+  });
+
   it("shows constraint altitude as whole feet", async () => {
     (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
       callsign: "JAL123",

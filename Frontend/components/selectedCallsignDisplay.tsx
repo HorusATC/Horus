@@ -16,7 +16,7 @@ const SelectedCallsignDisplay: React.FC<SelectedCallsignDisplayProps> = ({
 
   if (variant === "controller") {
     return (
-      <div className="text-center mb-5">
+      <div className="text-center">
         <p className="text-2xl font-bold text-atc-text font-mono tracking-wider">
           {callsign ?? "\u00a0"}
         </p>

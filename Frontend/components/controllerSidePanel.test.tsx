@@ -72,6 +72,10 @@ describe("ControllerSidePanel layout contract", () => {
     const style = (settingArea as HTMLElement).style;
     expect(style.position).not.toBe("absolute");
     expect(style.position).not.toBe("fixed");
+
+    const className = (settingArea as HTMLElement).className;
+    expect(className).not.toMatch(/\babsolute\b/);
+    expect(className).not.toMatch(/\bfixed\b/);
   });
 
   it("keeps settings inside #settingArea after the memo block, not nested above it", () => {

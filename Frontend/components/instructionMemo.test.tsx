@@ -70,6 +70,34 @@ describe("InstructionMemo", () => {
     global.fetch = jest.fn();
   });
 
+  it("keeps the always-visible memo help to a short details summary", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 11000 })]),
+    });
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toBeInTheDocument();
+    });
+    const help = screen.getByTestId("instruction-memo-help");
+    expect(help.tagName).toBe("DETAILS");
+    const summary = help.querySelector("summary");
+    expect(summary).toBeTruthy();
+    expect(summary!.textContent ?? "").toMatch(/RECORD saves ATC clearance/i);
+    expect((summary!.textContent ?? "").length).toBeLessThan(80);
+    expect(help.textContent ?? "").toMatch(/Leave a field at 0/);
+    // Long body must not be a top-level always-open paragraph outside <details>.
+    const openParagraph = screen.queryByText(
+      /RECORD saves the values as server-side ATC clearance/i
+    );
+    expect(openParagraph).not.toBeInTheDocument();
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });

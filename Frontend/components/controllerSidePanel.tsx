@@ -10,6 +10,8 @@ import SelectedAircraftConflictsPanel from "@/components/selectedAircraftConflic
 /**
  * Controller right column: one vertical scroll. Settings follow the memo in
  * document order (mt-auto docks them only when the column has spare height).
+ * The flight-plan block is flex-1/min-h-0 so its internal list yields height
+ * before the memo inputs are pushed below the visible fold.
  */
 export default function ControllerSidePanel() {
   return (
@@ -20,15 +22,21 @@ export default function ControllerSidePanel() {
         h-full overflow-y-auto overflow-x-hidden
         scrollbar-thin scrollbar-track-atc scrollbar-thumb-atc"
     >
-      <div className="space-y-4">
-        <SelectedCallsignDisplay variant="controller" />
-        <SelectedAircraftConflictsPanel />
-        <FlightPlanDisplay />
-        <InstructionMemo />
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="shrink-0 space-y-3">
+          <SelectedCallsignDisplay variant="controller" />
+          <SelectedAircraftConflictsPanel />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <FlightPlanDisplay />
+        </div>
+        <div className="shrink-0">
+          <InstructionMemo />
+        </div>
       </div>
-      <div id="settingArea" className="mt-auto pt-4 space-y-4">
+      <div id="settingArea" className="mt-auto shrink-0 pt-3 space-y-3">
         <RouteInfoDisplaySetting />
-        <div className="flex flex-col space-y-3">
+        <div className="flex flex-col space-y-2">
           <RadarViewSetting />
           <DataBlockDisplaySetting />
         </div>
