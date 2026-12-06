@@ -135,6 +135,7 @@ const FlightPlanControl: React.FC = () => {
           GO AROUND (runway heading climb)
         </div>
         <input
+          // eslint-disable-next-line no-restricted-syntax -- Climb altitude: ATC_ALTITUDE_STEP_FT step/min and arrow keys are wanted; value is validated on submit
           type="number"
           step={ATC_ALTITUDE_STEP_FT}
           min={0}
@@ -195,6 +196,7 @@ const FlightPlanControl: React.FC = () => {
           DEPART (initial climb from physical threshold; no taxi)
         </div>
         <input
+          // eslint-disable-next-line no-restricted-syntax -- Departure climb altitude: ATC_ALTITUDE_STEP_FT step/min and arrow keys are wanted; value is validated on submit
           type="number"
           step={ATC_ALTITUDE_STEP_FT}
           min={0}

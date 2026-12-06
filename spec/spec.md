@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-06 | コード規約のうち機械検査できるものをテストと lint に移す（[20261206-code-rule-checks](20261206-code-rule-checks/spec.md)）。ArchitectureRules・README API 表・`type="number"` 禁止・STCA 見出しスクロール・WAKE 360°ラップ。製品挙動は不変。 |
 | 2026-12-06 | 検出器と conflict API の適用間隔一致をテストで固定し、WAKE H-M 再現 JSON を追加（[20261206-wake-detector-api-agreement](20261206-wake-detector-api-agreement/spec.md)）。表・Frontend・既定サンプルは不変。 |
 | 2026-12-06 | MSAW 交差進入廊で対地トラック 30° 以内の末端を優先（[20261206-msaw-heading-aligned-corridor](20261206-msaw-heading-aligned-corridor/spec.md)）。16L 平行偏位の誤った RWY 22 選択と廊抜け誤警報を解消。Frontend 進入端距離は位置のみのまま。API・カタログ値不変。 |
 | 2026-12-06 | MSAW 境界テストと inclusive 半径・廊抜け予測の修正（[20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)）。8/10/5 NM は測地イプシロン付き inclusive。着陸末端越え予測は抑制。進入端 1.0 NM は未満のまま。API・カタログ値・Frontend 不変。 |

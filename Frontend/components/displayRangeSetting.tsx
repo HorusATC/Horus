@@ -25,6 +25,7 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
         </label>
         <div className="flex items-center space-x-2">
           <input
+            // eslint-disable-next-line no-restricted-syntax -- Range field with min/max; handleRangeChange parses and clamps the value
             type="number"
             id="displayRange"
             value={displayRange.range}

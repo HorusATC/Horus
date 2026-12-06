@@ -384,6 +384,7 @@ export function AircraftRouteEditor({
             Cruise altitude (ft)
           </span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- Cruise altitude: 100 ft step and arrow keys; rejected drafts are pinned in AircraftRouteEditor.test.tsx
             type="number"
             step={ATC_ALTITUDE_STEP_FT}
             min={0}
@@ -407,6 +408,7 @@ export function AircraftRouteEditor({
             Cruise speed (kt)
           </span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- Cruise speed: commits on blur through commitCruiseField (accept and reject paths tested)
             type="number"
             value={cruiseSpdText}
             onChange={(event) => setCruiseSpdText(event.target.value)}

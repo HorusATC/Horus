@@ -244,6 +244,7 @@ export function OdGroupSection({
                          focus:outline-none focus:border-atc-accent"
             />
             <input
+              // eslint-disable-next-line no-restricted-syntax -- Group cruise altitude: 100 ft step and arrow keys; rejected drafts are pinned in OdGroupSection.test.tsx
               type="number"
               step={ATC_ALTITUDE_STEP_FT}
               min={0}
@@ -259,6 +260,7 @@ export function OdGroupSection({
               aria-label="Group cruise altitude (ft)"
             />
             <input
+              // eslint-disable-next-line no-restricted-syntax -- Group cruise speed: value is validated before the group is applied
               type="number"
               value={cruiseSpd}
               onChange={(e) => setCruiseSpd(Number(e.target.value))}
