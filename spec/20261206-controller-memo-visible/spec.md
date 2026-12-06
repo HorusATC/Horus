@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Implemented
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-06
 - **関連**: [spec/20261206-controller-settings-overlap/spec.md](../20261206-controller-settings-overlap/spec.md)、[Frontend/components/controllerSidePanel.tsx](../../Frontend/components/controllerSidePanel.tsx)、[Frontend/components/instructionMemo.tsx](../../Frontend/components/instructionMemo.tsx)、[Frontend/components/flightPlanDisplay.tsx](../../Frontend/components/flightPlanDisplay.tsx)
@@ -137,13 +137,13 @@
 
 ## 検証
 
-- [ ] 3 サイズ、設定折りたたみ、`scrollTop === 0` で欄と RECORD が見える
-- [ ] フライトプランの Current と、内部スクロールによる全フィックス
-- [ ] 非重なり（折りたたみ・展開、未選択）
-- [ ] 構造テスト（#160 維持、M4 / M7、説明、一覧高さ）。戻すと失敗する
-- [ ] Frontend の typecheck / lint / format:check / tailwind:check / test / build
-- [ ] 必要なら `test:mutation:changed`
-- [ ] 触れないパスの `git diff --stat` が空（MSAW / `InitialClimbGeometry` を含む）
+- [x] 3 サイズ、設定折りたたみ、`scrollTop === 0` で欄と RECORD が見える
+- [x] フライトプランの Current と、内部スクロールによる全フィックス
+- [x] 非重なり（折りたたみ・展開、未選択）
+- [x] 構造テスト（#160 維持、M4 / M7、説明、一覧高さ）。戻すと失敗する
+- [x] Frontend の typecheck / lint / format:check / tailwind:check / test / build
+- [x] 必要なら `test:mutation:changed`
+- [x] 触れないパスの `git diff --stat` が空（MSAW / `InitialClimbGeometry` を含む）
 
 ---
 
