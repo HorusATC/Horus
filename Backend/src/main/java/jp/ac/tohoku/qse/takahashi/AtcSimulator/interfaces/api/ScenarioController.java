@@ -161,7 +161,7 @@ public class ScenarioController {
             count++;
         }
 
-        sessionRecorder.startSession(dto.scenarioName(), count);
+        sessionRecorder.startSession(dto.scenarioName());
         logger.info("Scenario loaded: {} aircraft, scenarioName={}", count, dto.scenarioName());
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);

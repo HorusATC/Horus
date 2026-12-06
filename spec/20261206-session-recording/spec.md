@@ -69,7 +69,7 @@ PdM 方針の優先 2（実機にあって Horus に無い機能）。5-1（速�
      - `record MsawAlertChange(…, String callsign, Optional<MsawAlertType> from, Optional<MsawAlertType> to)`
    - JSONL では、各行に `"kind": "OPERATOR_INPUT" | "CONFLICT_ALERT_CHANGE" | "MSAW_ALERT_CHANGE"` を付ける（Jackson の `@JsonTypeInfo` は `interfaces` 側の DTO に置き、`application` には置かない）。
 2. **`SessionRecorder`**（`application/session/SessionRecorder.java`、Spring の Bean）。
-   - `startSession(String scenarioName, int aircraftCount)`: 記録を空にし、`SimTime` を 0 にし、開始時刻を記録する。前回の状態（警報の前回値）も消す。
+   - `startSession(String scenarioName)`: 記録を空にし、`SimTime` を 0 にし、開始時刻を記録する。前回の状態（警報の前回値）も消す。
    - `recordTick()`: `AircraftRepository` と `ConflictAlertService` と `MsawDetector` から、その時点の状態を読む。全機の `TrackSample` を追記し、警報の前回値との差分を `ConflictAlertChange` / `MsawAlertChange` として追記する。その後 `SimTime` を 1 進める。
    - `recordOperatorInput(...)`: 現在の `SimTime` で追記する。シミュが停止中でも記録する。
    - 時計は `java.time.Clock` を注入する（テストで固定）。
@@ -80,7 +80,7 @@ PdM 方針の優先 2（実機にあって Horus に無い機能）。5-1（速�
    - 本文が上限を超えたら、上限で切って `bodyTruncated = true`。
    - 数値は PdM の判断事項（「未解決事項」）。
 4. **tick への接続**。`SimulationTickScheduler.tick()` で、`nextStep(...)` の**後**に `sessionRecorder.recordTick()` を呼ぶ。停止中（早期 return）は記録しない。したがって、サンプルの `simTime` は「動いていた秒数」になる。
-5. **シナリオ load への接続**。`ScenarioController` の load 成功時（`:160` の直前）に `sessionRecorder.startSession(dto.scenarioName(), count)` を呼ぶ。失敗した load（400 / 404）では、セッションをリセットしない。
+5. **シナリオ load への接続**。`ScenarioController` の load 成功時（`:160` の直前）に `sessionRecorder.startSession(dto.scenarioName())` を呼ぶ。失敗した load（400 / 404）では、セッションをリセットしない。
 6. **操作の記録**（`interfaces/api/OperatorInputRecordingFilter.java`、`OncePerRequestFilter`）。
    - 対象: `/api/**`、`/simulation/**`、`/aircraft/**`、`/ats/**` への `POST` / `PUT` / `PATCH` / `DELETE`。`GET` / `HEAD` / `OPTIONS` と `/api/session/**` は記録しない。
    - 本文は `ContentCachingRequestWrapper` で読む。
@@ -129,8 +129,8 @@ PdM 方針の優先 2（実機にあって Horus に無い機能）。5-1（速�
 - [x] `tracks.csv` の小数は、`Locale.GERMANY` を既定にしても `.` 区切り。
 - [x] `ArchitectureRulesTest` が allow-list の変更なしで合格する（`application/session/**` は `interfaces` / `infrastructure` を import しない）。`ReadmeApiTableTest` が 3 行の追加で合格する。
 - [x] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。PR 本文に列挙する。
-- [x] `mise.toml` が `temurin-21`。`mise install` で 21.0.13 系が入る（PdM 確認、mise がある環境のみ）。
-- [x] `cd Backend && ./gradlew test` 合格。`node scripts/check-doc-facts.mjs` と `python3 scripts/check_pr_body.py --diff` 合格。
+- [ ] `mise.toml` が `temurin-21`。`mise install` で 21.0.13 系が入る（PdM 確認、mise がある環境のみ）。本スロットでは `mise` 未導入のため未検証。`mise.toml` の 1 行変更のみ確認済み。
+- [x] `cd Backend && ./gradlew test` 合格。`node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` 合格。
 - [x] `git diff --stat origin/main -- Frontend` が空。
 
 ### テスト件数
@@ -140,10 +140,10 @@ main は **105 クラス / 562 テスト**。
 | ファイル | 内容 | 本数（目安） |
 |---|---|---|
 | `application/session/SessionRecorderTest`（新規） | tick とサンプル、停止中、セッション開始で消える、STCA の発生・継続・解除、MSAW の発生・解除、上限と dropped、本文の切り詰め | 12 |
-| `interfaces/api/OperatorInputRecordingFilterTest`（新規、MockMvc） | POST が記録される、pattern と callsign、4xx、GET は対象外、`/api/session` は対象外、load が新セッションの最初のイベント | 6 |
-| `interfaces/api/SessionRecordingControllerTest`（新規、MockMvc） | CSV の先頭行と行数、Locale、JSONL の各行と `kind`、summary、セッション無し | 6 |
+| `interfaces/api/OperatorInputRecordingFilterTest`（新規、TestRestTemplate） | POST が記録される、pattern と callsign、4xx、GET は対象外、`/api/session` への非 GET は対象外、64 KiB 超本文の切り詰め＋controller は全文受信、load が新セッションの最初のイベント | 7 |
+| `interfaces/api/SessionRecordingControllerTest`（新規、TestRestTemplate） | CSV の先頭行と行数、Locale、RFC 4180 エスケープ、JSONL の各行と `kind`、summary、空エクスポート | 7 |
 | `interfaces/api/ScenarioControllerSessionResetTest`（新規、MockMvc。ScenarioController の既存テストクラスは無い） | load 成功でリセット、失敗ではリセットしない | 2 |
-| **合計** | | **+26**（562 → 約 588、クラス 105 → 109） |
+| **合計** | | **+30**（562 → 592、クラス 105 → 110。r1 後に CSV エスケープ・64 KiB フィルタ試験を追加） |
 
 既存テストの期待値は変えない（「既存テストの変更: なし」）。
 
@@ -198,7 +198,7 @@ main は **105 クラス / 562 テスト**。
 
 ## 検証
 
-- [x] `cd Backend && ./gradlew test`、`node scripts/check-doc-facts.mjs`、`python3 scripts/check_pr_body.py --diff`
+- [x] `cd Backend && ./gradlew test`、`node scripts/check-doc-facts.mjs`、`python3 .github/scripts/check_pr_body.py --diff`
 - [ ] 手動（PdM）。`./scripts/dev-up.sh` で起動し、ブラウザで START WITH SAMPLE を押して 60 秒ほど動かす。途中でどれかの機体に針路を指示し、スコークを変える。
   1. `curl -s localhost:8080/api/session/summary` → `scenarioName` が到着サンプルの名前、`simTimeSeconds` がおよそ 60、`trackSampleCount` がおよそ 60 × 5。
   2. `curl -s localhost:8080/api/session/tracks.csv | head` → 先頭行と、5 機ぶんの行。

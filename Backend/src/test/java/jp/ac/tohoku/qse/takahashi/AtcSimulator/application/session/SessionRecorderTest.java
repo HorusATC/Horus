@@ -61,7 +61,7 @@ class SessionRecorderTest {
     void tenTicksProduceTenTimesAircraftRowsWithSimTimeZeroToNine() {
         aircraftRepository.add(aircraft("AAA001", RJTT_LAT, RJTT_LON, 10000));
         aircraftRepository.add(aircraft("BBB002", RJTT_LAT + 0.5, RJTT_LON, 10000));
-        recorder.startSession("ten-tick", 2);
+        recorder.startSession("ten-tick");
 
         for (int i = 0; i < 10; i++) {
             recorder.recordTick();
@@ -78,14 +78,14 @@ class SessionRecorderTest {
     @Test
     void startSessionClearsSamplesEventsAndResetsSimTime() {
         aircraftRepository.add(aircraft("CLR001", RJTT_LAT, RJTT_LON, 10000));
-        recorder.startSession("first", 1);
+        recorder.startSession("first");
         recorder.recordTick();
         recorder.recordOperatorInput(
                 HttpVerb.POST, "/api/x", "/api/x", Optional.empty(), 200, "{}");
         assertThat(recorder.trackSamplesSnapshot()).isNotEmpty();
         assertThat(recorder.eventsSnapshot()).isNotEmpty();
 
-        recorder.startSession("second", 1);
+        recorder.startSession("second");
 
         assertThat(recorder.trackSamplesSnapshot()).isEmpty();
         assertThat(recorder.eventsSnapshot()).isEmpty();
@@ -110,7 +110,7 @@ class SessionRecorderTest {
         assertThat(violation.getAlertLevel()).isNotEqualTo(AlertLevel.SAFE);
         assertThat(violation.isCurrentSeparationViolation()).isTrue();
 
-        recorder.startSession("stca", 2);
+        recorder.startSession("stca");
 
         when(conflictAlertService.getAllConflictAlerts()).thenReturn(Map.of(pair, violation));
         recorder.recordTick();
@@ -146,7 +146,7 @@ class SessionRecorderTest {
                 40.0, 20.0, 1.5, 50.0, true, true,
                 AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
 
-        recorder.startSession("pair-order", 2);
+        recorder.startSession("pair-order");
         when(conflictAlertService.getAllConflictAlerts()).thenReturn(Map.of(ab, violation));
         recorder.recordTick();
 
@@ -162,7 +162,7 @@ class SessionRecorderTest {
         MsawAlert low = new MsawAlert(MsawAlertType.LOW, 1600.0, MsawTrigger.CURRENT);
         assertThat(Optional.of(MsawAlertType.LOW)).isNotEqualTo(Optional.empty());
 
-        recorder.startSession("msaw", 1);
+        recorder.startSession("msaw");
         when(msawDetector.detectAlert(any())).thenReturn(low);
         recorder.recordTick();
         assertThat(recorder.eventsSnapshot()).hasSize(1);
@@ -187,7 +187,7 @@ class SessionRecorderTest {
         recorder = new SessionRecorder(
                 aircraftRepository, conflictAlertService, msawDetector, clock, tight);
         aircraftRepository.add(aircraft("LIM1", RJTT_LAT, RJTT_LON, 10000));
-        recorder.startSession("limits-track", 1);
+        recorder.startSession("limits-track");
 
         for (int i = 0; i < 5; i++) {
             recorder.recordTick();
@@ -205,7 +205,7 @@ class SessionRecorderTest {
         SessionLimits tight = new SessionLimits(100, 2, 65_536);
         recorder = new SessionRecorder(
                 aircraftRepository, conflictAlertService, msawDetector, clock, tight);
-        recorder.startSession("limits-event", 0);
+        recorder.startSession("limits-event");
 
         recorder.recordOperatorInput(HttpVerb.POST, "/a", "/a", Optional.empty(), 200, "1");
         recorder.recordOperatorInput(HttpVerb.POST, "/b", "/b", Optional.empty(), 200, "2");
@@ -223,7 +223,7 @@ class SessionRecorderTest {
         SessionLimits tight = new SessionLimits(100, 100, 8);
         recorder = new SessionRecorder(
                 aircraftRepository, conflictAlertService, msawDetector, clock, tight);
-        recorder.startSession("body", 0);
+        recorder.startSession("body");
         String body = "abcdefghij";
         assertThat(body.getBytes(StandardCharsets.UTF_8).length).isGreaterThan(8);
 
@@ -242,7 +242,7 @@ class SessionRecorderTest {
         aircraftRepository.add(ac);
         double latBefore = ac.getAircraftPosition().latitude.toDouble();
         double lonBefore = ac.getAircraftPosition().longitude.toDouble();
-        recorder.startSession("moved", 1);
+        recorder.startSession("moved");
 
         aircraftRepository.nextStep(1.0);
         recorder.recordTick();
@@ -256,7 +256,7 @@ class SessionRecorderTest {
 
     @Test
     void operatorInputUsesCurrentSimTimeEvenWithoutTicks() {
-        recorder.startSession("ops", 0);
+        recorder.startSession("ops");
         recorder.recordOperatorInput(
                 HttpVerb.PUT, "/simulation/speed", "/simulation/speed", Optional.empty(), 200, "{}");
         OperatorInput event = (OperatorInput) recorder.eventsSnapshot().get(0);

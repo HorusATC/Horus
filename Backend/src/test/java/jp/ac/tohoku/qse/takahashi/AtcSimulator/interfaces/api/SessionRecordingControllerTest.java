@@ -113,6 +113,42 @@ class SessionRecordingControllerTest {
     }
 
     @Test
+    void tracksCsvEscapesCallsignWithCommaQuoteAndNewline() {
+        String callsign = "A,\"B\nC";
+        TrackSample sample = new TrackSample(
+                new SimTime(0),
+                callsign,
+                35.5,
+                139.5,
+                10000.0,
+                250.0,
+                90.0,
+                90.0,
+                0.0,
+                "1200",
+                0.0,
+                Optional.empty());
+        String line = SessionRecordingController.formatSample(sample);
+        String expected = String.join(
+                ",",
+                "0",
+                "\"A,\"\"B\nC\"",
+                "35.500000",
+                "139.500000",
+                "10000.0",
+                "250.0",
+                "90.0",
+                "90.0",
+                "0.0",
+                "1200",
+                "0.0",
+                "");
+        assertThat(line).isEqualTo(expected);
+        assertThat(SessionRecordingController.escapeCsv(callsign)).isEqualTo("\"A,\"\"B\nC\"");
+        assertThat(line.split(",", -1).length).isGreaterThan(12);
+    }
+
+    @Test
     void eventsJsonlLinesAreIndependentJsonWithKindInOrder() throws Exception {
         restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("JSON1"), Map.class);
         restTemplate.postForEntity(
@@ -158,7 +194,7 @@ class SessionRecordingControllerTest {
 
     @Test
     void emptyRecordingReturnsHeaderOnlyCsvAndBlankJsonl() {
-        sessionRecorder.startSession("empty-export", 0);
+        sessionRecorder.startSession("empty-export");
 
         ResponseEntity<String> tracks =
                 restTemplate.getForEntity(baseUrl() + "/api/session/tracks.csv", String.class);

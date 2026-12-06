@@ -49,7 +49,7 @@ class OperatorInputRecordingFilterTest {
     void setUp() {
         GlobalVariables.isSimulationRunning = false;
         aircraftRepository.clear();
-        sessionRecorder.startSession("filter-setup", 0);
+        sessionRecorder.startSession("filter-setup");
     }
 
     @AfterEach
@@ -61,7 +61,7 @@ class OperatorInputRecordingFilterTest {
     @Test
     void postSquawkIsRecordedWithPatternCallsignAndStatus() {
         loadOneAircraft("JAL123");
-        sessionRecorder.startSession("squawk-ok", 1);
+        sessionRecorder.startSession("squawk-ok");
 
         ResponseEntity<String> response = restTemplate.postForEntity(
                 baseUrl() + "/api/aircraft/JAL123/squawk",
@@ -82,7 +82,7 @@ class OperatorInputRecordingFilterTest {
     @Test
     void fourXxRequestIsStillRecordedWithStatus() {
         loadOneAircraft("JAL124");
-        sessionRecorder.startSession("squawk-bad", 1);
+        sessionRecorder.startSession("squawk-bad");
 
         ResponseEntity<String> response = restTemplate.postForEntity(
                 baseUrl() + "/api/aircraft/JAL124/squawk",
@@ -97,7 +97,7 @@ class OperatorInputRecordingFilterTest {
 
     @Test
     void getRequestsAreNotRecorded() {
-        sessionRecorder.startSession("get-skip", 0);
+        sessionRecorder.startSession("get-skip");
         long before = sessionRecorder.eventsSnapshot().size();
 
         restTemplate.getForEntity(baseUrl() + "/api/session/summary", Map.class);
@@ -107,17 +107,59 @@ class OperatorInputRecordingFilterTest {
     }
 
     @Test
-    void sessionApiMutationsAreNotRecorded() {
-        sessionRecorder.startSession("session-skip", 0);
+    void sessionApiNonGetIsNotRecorded() {
+        sessionRecorder.startSession("session-skip");
         long before = sessionRecorder.eventsSnapshot().size();
 
-        restTemplate.exchange(
+        ResponseEntity<String> response = restTemplate.exchange(
                 baseUrl() + "/api/session/summary",
-                HttpMethod.GET,
-                HttpEntity.EMPTY,
-                Map.class);
-
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("probe", true)),
+                String.class);
+        assertThat(response.getStatusCode().is4xxClientError() || response.getStatusCode().is5xxServerError())
+                .isTrue();
         assertThat(sessionRecorder.eventsSnapshot()).hasSize((int) before);
+    }
+
+    @Test
+    void bodyOverSixtyFourKiBIsTruncatedInRecordingButControllerSeesFullBody() {
+        sessionRecorder.startSession("big-body");
+        String padding = "x".repeat(70_000);
+        Map<String, Object> body = Map.of(
+                "scenarioName", "big-body",
+                "description", padding,
+                "aircraft", List.of(Map.of(
+                        "flightPlan", Map.of(
+                                "callsign", "BIG001",
+                                "aircraftType", "B738",
+                                "departureAirport", "RJTT",
+                                "arrivalAirport", "RJAA",
+                                "cruiseAltitude", 10000,
+                                "cruiseSpeed", 300,
+                                "route", List.of()),
+                        "initialPosition", Map.of(
+                                "latitude", 35.5,
+                                "longitude", 139.5,
+                                "altitude", 10000,
+                                "heading", 90,
+                                "groundSpeed", 300,
+                                "verticalSpeed", 0))));
+
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load", body, Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("scenarioName")).isEqualTo("big-body");
+        assertThat(response.getBody().get("aircraftCount")).isEqualTo(1);
+
+        List<SessionEvent> events = sessionRecorder.eventsSnapshot();
+        assertThat(events).hasSize(1);
+        OperatorInput input = (OperatorInput) events.get(0);
+        assertThat(input.bodyTruncated()).isTrue();
+        assertThat(input.body().getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
+                .isEqualTo(65_536);
+        assertThat(input.body()).contains("\"scenarioName\":\"big-body\"");
+        assertThat(padding.getBytes(java.nio.charset.StandardCharsets.UTF_8).length).isGreaterThan(65_536);
     }
 
     @Test
@@ -139,7 +181,7 @@ class OperatorInputRecordingFilterTest {
 
     @Test
     void putSimulationSpeedIsRecorded() {
-        sessionRecorder.startSession("sim-put", 0);
+        sessionRecorder.startSession("sim-put");
         restTemplate.exchange(
                 baseUrl() + "/simulation/speed",
                 HttpMethod.PUT,

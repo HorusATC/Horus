@@ -74,20 +74,31 @@ public class SessionRecordingController {
     }
 
     static String formatSample(TrackSample sample) {
-        return String.format(
-                Locale.ROOT,
-                "%d,%s,%.6f,%.6f,%.1f,%.1f,%.1f,%.1f,%.1f,%s,%.1f,%s",
-                sample.simTime().seconds(),
-                sample.callsign(),
-                sample.latitudeDeg(),
-                sample.longitudeDeg(),
-                sample.altitudeFt(),
-                sample.groundSpeedKt(),
-                sample.headingDeg(),
-                sample.trackDeg(),
-                sample.verticalSpeedFpm(),
-                sample.squawk() == null ? "" : sample.squawk(),
-                sample.riskLevel(),
-                sample.msaw().map(Enum::name).orElse(""));
+        return String.join(
+                ",",
+                escapeCsv(Long.toString(sample.simTime().seconds())),
+                escapeCsv(sample.callsign()),
+                escapeCsv(String.format(Locale.ROOT, "%.6f", sample.latitudeDeg())),
+                escapeCsv(String.format(Locale.ROOT, "%.6f", sample.longitudeDeg())),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.altitudeFt())),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.groundSpeedKt())),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.headingDeg())),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.trackDeg())),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.verticalSpeedFpm())),
+                escapeCsv(sample.squawk() == null ? "" : sample.squawk()),
+                escapeCsv(String.format(Locale.ROOT, "%.1f", sample.riskLevel())),
+                escapeCsv(sample.msaw().map(Enum::name).orElse("")));
+    }
+
+    static String escapeCsv(String value) {
+        String raw = value == null ? "" : value;
+        boolean quote = raw.indexOf(',') >= 0
+                || raw.indexOf('"') >= 0
+                || raw.indexOf('\r') >= 0
+                || raw.indexOf('\n') >= 0;
+        if (!quote) {
+            return raw;
+        }
+        return '"' + raw.replace("\"", "\"\"") + '"';
     }
 }

@@ -56,7 +56,7 @@ public class SessionRecorder {
         this.limits = limits;
     }
 
-    public synchronized void startSession(String scenarioName, int aircraftCount) {
+    public synchronized void startSession(String scenarioName) {
         this.scenarioName = scenarioName;
         this.startedAtUtc = clock.instant();
         this.simTimeSeconds = 0;
