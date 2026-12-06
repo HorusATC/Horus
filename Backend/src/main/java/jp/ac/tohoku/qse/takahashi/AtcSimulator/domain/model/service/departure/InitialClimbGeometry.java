@@ -1,5 +1,7 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
+
 /**
  * Pure helpers for catalog-runway initial climb (no taxi / SID).
  * Screen height and DER+400 ft turn gate follow FAA JO 7110.65 5-8-3 NOTE 1 framing.
@@ -73,7 +75,11 @@ public final class InitialClimbGeometry {
             double aircraftLongitude,
             double distanceFromStartNm,
             double bearingFromStartDeg) {
-        if (distanceFromStartNm < 0.0 || distanceFromStartNm > MSAW_DEPARTURE_CORRIDOR_LENGTH_NM) {
+        double lengthLimitNm =
+                MSAW_DEPARTURE_CORRIDOR_LENGTH_NM + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM;
+        double halfWidthLimitNm =
+                MSAW_DEPARTURE_CORRIDOR_HALF_WIDTH_NM + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM;
+        if (distanceFromStartNm < 0.0 || distanceFromStartNm > lengthLimitNm) {
             return false;
         }
         double bearingDiff = smallestHeadingDelta(bearingFromStartDeg, runwayHeadingDeg);
@@ -81,11 +87,11 @@ public final class InitialClimbGeometry {
             return false;
         }
         double projectedNm = distanceFromStartNm * Math.cos(Math.toRadians(bearingDiff));
-        if (projectedNm < 0.0 || projectedNm > MSAW_DEPARTURE_CORRIDOR_LENGTH_NM) {
+        if (projectedNm < 0.0 || projectedNm > lengthLimitNm) {
             return false;
         }
         double lateralNm = distanceFromStartNm * Math.sin(Math.toRadians(bearingDiff));
-        return Math.abs(lateralNm) <= MSAW_DEPARTURE_CORRIDOR_HALF_WIDTH_NM;
+        return Math.abs(lateralNm) <= halfWidthLimitNm;
     }
 
     /** Geodetic bearing from (lat1, lon1) to (lat2, lon2), degrees true. */

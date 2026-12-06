@@ -34,6 +34,14 @@ public class MsawDetector {
         return altitudeFt < minimumFt - ALTITUDE_FLOOR_EPSILON_FT;
     }
 
+    /**
+     * Threshold suppression is exclusive ({@code distance < radius}). Unlike inclusive
+     * corridor / SID-radius bounds, do not add {@link GeodeticUtils#DISTANCE_INCLUSIVE_EPSILON_NM}.
+     */
+    static boolean isInsideExclusiveRadiusNm(double distanceNm, double radiusNm) {
+        return distanceNm < radiusNm;
+    }
+
     public MsawAlert detectAlert(Aircraft aircraft) {
         if (aircraft == null) {
             return null;
@@ -79,7 +87,7 @@ public class MsawDetector {
                     )
             );
 
-            if (distanceNm < suppressionNm) {
+            if (isInsideExclusiveRadiusNm(distanceNm, suppressionNm)) {
                 return true;
             }
         }
@@ -128,7 +136,9 @@ public class MsawDetector {
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude(originLon),
                 new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(0.0));
         double distanceNm = GeodeticUtils.calculateHorizontalDistance(position, origin);
-        if (distanceNm > InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM) {
+        if (distanceNm
+                > InitialClimbGeometry.MSAW_SID_DEPARTURE_PHASE_RADIUS_NM
+                        + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
             // Left the SID-phase radius: end permanently.
             base.endSidDepartureMsawInhibit();
             return false;
@@ -190,6 +200,16 @@ public class MsawDetector {
             if (isBelowMinimum(predictedPosition.altitude.toDouble(), predictedFloorFt)) {
                 return new MsawAlert(MsawAlertType.LOW, predictedFloorFt, MsawTrigger.PREDICTED);
             }
+            // Still in corridor and above predicted floor: floor governs; no area MSA here.
+            return null;
+        }
+
+        // Predicted left the corridor: check area MSA on the predicted point only.
+        // While physically in the corridor, do not raise CURRENT area MSA.
+        Double predictedHighestMinimum = findHighestMinimumAltitude(predictedPosition);
+        if (predictedHighestMinimum != null
+                && isBelowMinimum(predictedPosition.altitude.toDouble(), predictedHighestMinimum)) {
+            return new MsawAlert(MsawAlertType.MSA, predictedHighestMinimum, MsawTrigger.PREDICTED);
         }
 
         return null;

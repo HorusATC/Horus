@@ -59,12 +59,14 @@ public final class ClosestCenterlineRunway {
             }
 
             double alongTrackNm = distanceFromThresholdNm * Math.cos(Math.toRadians(bearingDiff));
-            if (alongTrackNm <= 0 || alongTrackNm > extensionNm) {
+            if (alongTrackNm <= 0
+                    || alongTrackNm > extensionNm + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
                 continue;
             }
 
             double crossTrackNm = distanceFromThresholdNm * Math.sin(Math.toRadians(bearingDiff));
-            if (Math.abs(crossTrackNm) > corridorWidthNm) {
+            if (Math.abs(crossTrackNm)
+                    > corridorWidthNm + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM) {
                 continue;
             }
 

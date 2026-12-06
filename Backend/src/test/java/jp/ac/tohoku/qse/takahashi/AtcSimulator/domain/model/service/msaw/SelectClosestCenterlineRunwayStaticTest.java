@@ -70,10 +70,12 @@ class SelectClosestCenterlineRunwayStaticTest {
                 "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/ClosestCenterlineRunway.java",
                 "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetector.java",
                 "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawOverlapReproTest.java",
+                "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetectorTest.java",
                 "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/SelectClosestCenterlineRunwayStaticTest.java",
                 "spec/20261123-frontend-polling-runway/spec.md",
                 "spec/20261122-runway-distance-rbl/spec.md",
                 "spec/20261129-threshold-readout-inbound/spec.md",
+                "spec/20261206-msaw-boundary-tests/spec.md",
                 "Frontend/README.md",
                 "Backend/README.md");
 

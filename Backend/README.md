@@ -452,10 +452,10 @@ RESTful APIを提供しており、詳細なAPI仕様は`UranosAPI.yml`ファイ
 
 - 検出はドメインサービス `MsawDetector` が行い、位置 API の `msawAlert` に載せる（専用エンドポイントなし）。
 - 区域最低高度はクラスパス `fix/msa-areas.json`（訓練用の簡略ポリゴン）。**AIP Japan の公式 MVA / MSA / 障害物データではない。**
-- 現在高度、またはカタログ定数の先読み秒数（45 s）後の予測高度が区域最低高度未満なら `MSA`。進入廊内（進入端から外側最大 10 NM=`approachCorridorExtensionNm`・左右 1.0 NM）では簡略フロア未満で `LOW`。重なる進入廊では Frontend の進入端距離と同じ最寄り中心線規則（`selectClosestCenterlineRunway`: `|xtk|` 最小、同値なら沿トラック短い方）で末端を選び、その沿トラックでフロアを計算する。進入端から 1.0 NM 未満は抑制。
-- `initialClimb` が真で、出発物理進入端から滑走路方位に沿って **5 NM 以内・左右 1.0 NM 以内**にいるあいだも抑制（廊の外またはフラグ解除後は通常どおり）。plain DEPART はこれのみ。
-- **DEPART+SID（VA 手戻しあり）** のみ: 始端から **8 NM** 以内かつエリア MSA 未満なら廊外も抑制（`(2500−53)/1640×180/3600≈4.5 NM` に VA 旋回余白）。MSA 到達・半径外・SID 離脱・MSA 未満への指示で恒久解除（再武装なし）。到着機には武装しない。
-- 詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md)、[spec/20261122-initial-climb/spec.md](../spec/20261122-initial-climb/spec.md)、[spec/20261129-vamos-runway-depart/spec.md](../spec/20261129-vamos-runway-depart/spec.md)。
+- 現在高度、またはカタログ定数の先読み秒数（45 s）後の予測高度が区域最低高度未満なら `MSA`。進入廊内（進入端から外側最大 10 NM=`approachCorridorExtensionNm`・左右 1.0 NM、いずれも **inclusive**。測地往復の丸めは `GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM`=0.001 NM）では簡略フロア未満で `LOW`（現在／予測）。廊内でフロア以上でも、予測位置が廊外かつ区域最低高度未満なら `MSA` / `PREDICTED`（現在高度への区域 `MSA` は廊内では出さない）。重なる進入廊では Frontend の進入端距離と同じ最寄り中心線規則（`selectClosestCenterlineRunway`: `|xtk|` 最小、同値なら沿トラック短い方）で末端を選び、その沿トラックでフロアを計算する。進入端から **1.0 NM 未満**（排他。イプシロンなし）は抑制。
+- `initialClimb` が真で、出発物理進入端から滑走路方位に沿って **5 NM 以内・左右 1.0 NM 以内**（inclusive＋同上イプシロン）にいるあいだも抑制（廊の外またはフラグ解除後は通常どおり）。plain DEPART はこれのみ。
+- **DEPART+SID（VA 手戻しあり）** のみ: 始端から **8 NM 以内**（inclusive＋同上イプシロン）かつエリア MSA 未満なら廊外も抑制（`(2500−53)/1640×180/3600≈4.5 NM` に VA 旋回余白）。MSA 到達・半径外・SID 離脱・MSA 未満への指示で恒久解除（再武装なし）。到着機には武装しない。
+- 境界の固定は [spec/20261206-msaw-boundary-tests/spec.md](../spec/20261206-msaw-boundary-tests/spec.md)。詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md)、[spec/20261122-initial-climb/spec.md](../spec/20261122-initial-climb/spec.md)、[spec/20261129-vamos-runway-depart/spec.md](../spec/20261129-vamos-runway-depart/spec.md)。
 
 3. **シミュレーション・シナリオ**
    - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。シミュレーション開始は `POST /simulation/start` で行う ✅。Swagger 用最小例: [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json)
