@@ -37,6 +37,7 @@
 | quickstart-departure-sample.json | VAMOS FOUR 出発サンプル。`VAMOS4.RWY34L_34R` + TATEYAMA、`depart` で RJTT 34L 始端から DEPART、VA 後 SID（`Frontend/data/` とバイト同期） |
 | quickstart-arrival-open-vector.json | 旧い空ルート到着 5 機（非既定。アップロード比較用） |
 | scenario-load-minimal.json | `POST /api/scenario/load` 用。1 機・空の route（Swagger / 手動の最小例）。コールサイン `SCLOAD01` |
+| wake-heavy-medium-intrail.json | ターミナル内 H→M 後続（~4.2 NM・同高度）。`POST /api/scenario/load` 直後に `GET /api/conflict/all`・`/violations`・`/aircraft/MEDW01` が `WAKE` / 5.0 NM / H-M / `currentSeparationViolation=true`。既定到着サンプルでは t = 0 の WAKE は出ない。訓練用近似 |
 | spawn-with-flightplan-sample.json | T09 セクター（伊豆・駿河湾付近）。KOITO→BOKJO→AOIKU。spawn は KOITO 東約 5km |
 | spawn-with-flightplan-minimal.json | T09 最短テスト（KOITO→UNAGI）。spawn は KOITO 東約 5km、約 1 分で KOITO 通過 |
 | assign-flightplan-sample.json | `POST /api/aircraft/{callsign}/flightplan` 用。Body の callsign は path と一致させる（サーバが path を優先） |
@@ -46,6 +47,7 @@
 
 - `SimulationSpeedIntegrationTest`（Backend）は `scenario-load-minimal.json` と同一内容を `src/test/resources/fixtures/scenario-load-minimal.json` に置き、`PUT /simulation/speed` とシミュ進行後の位置変化を検証します。
 - `closest-centerline-golden.json`（本ディレクトリが正本）は Frontend `testdata/` と Backend `src/test/resources/fixtures/` に同一内容を置き、PR-D の最寄り中心線選択ゴールデン表として両側テストが参照する。
+- `WakeHeavyMediumIntrailScenarioIntegrationTest` は `wake-heavy-medium-intrail.json` を `POST /api/scenario/load` し、コンフリクト 3 エンドポイントの WAKE H-M 一致を検証する。境界・検出器一致は `WakeDetectorApiAgreementTest`。
 
 ## 注意
 
