@@ -83,9 +83,11 @@ describe("Home page sample catalog", () => {
     expect(sampleButtons.map((button) => button.textContent)).toEqual(
       SAMPLE_SCENARIO_IDS.map((id) => SAMPLE_SCENARIOS[id].label)
     );
-    expect(sampleButtons[0].className).toContain("bg-atc-accent");
-    expect(sampleButtons[0].className).not.toContain("bg-atc-surface");
-    for (const button of sampleButtons.slice(1)) {
+    const [primaryButton, ...secondaryButtons] = sampleButtons;
+    expect(primaryButton).toBeDefined();
+    expect(primaryButton?.className).toContain("bg-atc-accent");
+    expect(primaryButton?.className).not.toContain("bg-atc-surface");
+    for (const button of secondaryButtons) {
       expect(button.className).toContain("bg-atc-surface");
       expect(button.className).not.toContain("bg-atc-accent");
     }

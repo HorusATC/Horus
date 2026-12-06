@@ -128,9 +128,9 @@ main `a26b47a` は **73 スイート / 582 テスト**。
 | ファイル | 内容 | 本数 |
 |---|---|---|
 | `utility/scenario/sampleScenarios.test.ts`（新規） | 同梱 JSON の網羅、除外のバイト一致、id の一意と順序、既存 2 文言の固定、機数 5 件（it.each）、全エントリの `scenarioFromUnknown` 通過 | 10 |
-| `utility/api/scenario.test.ts`（追加） | `scenarioFromUnknown` の受理 1・拒否 2（aircraft 配列なし、flightPlan なし）。`parseScenarioJson` が同じ拒否文言を返す | 4 |
-| `app/homePage.test.tsx`（新規） | 5 ボタンの開始（it.each 5）、順序と文言 1、読み込み中の disabled 1、load 失敗で遷移しない 1、start 失敗で遷移しない 1、ファイル読み込み成功 1・不正 JSON 1 | 11 |
-| **合計** | | **+25**（582 → 607、スイート 73 → 75） |
+| `utility/api/scenario.test.ts`（追加） | `scenarioFromUnknown` の受理・拒否（非オブジェクト root、aircraft 欠落、flightPlan / callsign / null 機体 / function 機体 / null initialPosition 等）。`parseScenarioJson` が同じ拒否文言を返す | 14 |
+| `app/homePage.test.tsx`（新規） | 5 ボタンの開始（it.each 5）、順序・文言・主/副ボタン色 1、読み込み中の disabled 1、load 失敗で遷移しない 1、start 失敗で遷移しない 1、ファイル読み込み成功 1・不正 JSON 1 | 11 |
+| **合計** | | **+35**（582 → 617、スイート 73 → 75） |
 
 既存テストの期待値は変えない（「既存テストの変更: なし」）。
 
