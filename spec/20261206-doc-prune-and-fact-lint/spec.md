@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress（#166 マージ後: 付録 B・E 削除済み。常時注入は付録 A+C = 4,420 B）
+- **Status**: In Progress（#166 後: 付録 B・E 削除。常時注入 ≤4,420 B。PR #165 レビュー修正込み）
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-06
 - **関連**: [spec/20261129-review-quality-gates](../20261129-review-quality-gates/spec.md)、[spec/20261206-code-rule-checks](../20261206-code-rule-checks/spec.md)（姉妹 spec。構造・入力・STCA スクロール・WAKE のコード検査。**この spec は、その後にマージする**）
@@ -51,14 +51,13 @@
 | `Backend/.cursor/rules/backend.mdc` | 付録 D の全文で置き換える。`globs`（java / yml / yaml / properties / build.gradle）つき。ドメイン例外、`shared/utility`、`CommercialAircraft` の可変性の 3 項目 | 8,431 → 606 |
 | `.cursor/rules/project_wide.mdc` | 削除（内容は AGENTS.md と pr-quality-gates に統合済み） | 3,716 → 0 |
 | `Frontend/.cursor/rules/frontend.mdc` | 削除（死んでいた。残すべきものは AGENTS.md の「テスト」節に統合済み。ESLint が止めるものは削る） | 3,851 → 0 |
-| `docs/DEVELOPMENT.md` | 付録 F の全文で置き換える（spec の書式の正。`npm run spec:new` は残す） | 3,842 → 2,262 |
+| `docs/DEVELOPMENT.md` | 付録 F の全文で置き換える（spec の書式の正。`npm run spec:new` は残す） | 3,842 → 2,545（検査名ポインタ込み。付録 F 素は 2,262） |
 | README（root / Backend / Frontend） | **残す**。陳腐化した事実だけ直す（付録 K）: Next.js 14.2.15 → 14.2.35（3 か所）、壊れた spec リンク 1 か所 | 4 行 |
 | `.github/PULL_REQUEST_TEMPLATE.md` | コメントのヒント 2 行だけ（spec の「該当なし」、README の「該当なし」の書き方）。見出しは変えない | 1,992 → 2,293 |
 
 **ENFORCEABLE の散文を消す条件**: 検査が main にあるものだけ今消す（`toFixed`、`any`、switch 網羅、Spotless、`-Xlint:all -Werror`、無効化テストの grep、必須 PR 節、変更行の変異テスト、README クイックスタートの検査、PR 本文の差分ゲート）。姉妹 spec で入る検査に対応するもの（構造・`@Valid`・`javax`・`type="number"`）は、**姉妹 spec のマージ後に消す**。
 
-- **姉妹 spec のマージ後にこの PR を出す（推奨）**: 付録 B・E は使わず、A・D の全文だけ。
-- **こちらを先に出さざるを得ない場合**: 付録 A の末尾に付録 B を、付録 D の末尾に付録 E を足す（どちらも「この節ごと削除」と見出しにある）。姉妹 spec のマージ後、フォローアップの 1 コミットで 2 つの節を削除する。
+- **#166 マージ後**: 付録 B・E は使わない（削除済み）。A・D の全文＋検査名ポインタ（DEVELOPMENT / backend.mdc）。
 
 #### 2. 強制（スクリプトと CI）
 
@@ -112,9 +111,9 @@
 
 | 区分 | ファイル | 内容 |
 |---|---|---|
-| 置き換え | `AGENTS.md` | 付録 A（+ 条件つきで付録 B） |
+| 置き換え | `AGENTS.md` | 付録 A |
 | 置き換え | `.cursor/rules/pr-quality-gates.mdc` | 付録 C |
-| 置き換え | `Backend/.cursor/rules/backend.mdc` | 付録 D（+ 条件つきで付録 E） |
+| 置き換え | `Backend/.cursor/rules/backend.mdc` | 付録 D + 検査名ポインタ |
 | 置き換え | `docs/DEVELOPMENT.md` | 付録 F |
 | 削除 | `.cursor/rules/project_wide.mdc`、`Frontend/.cursor/rules/frontend.mdc` | |
 | 新規 | `scripts/check-doc-facts.mjs`、`scripts/check-doc-facts.test.mjs` | 付録 G・H |
@@ -127,7 +126,7 @@
 
 ### 姉妹 spec との関係
 - **ファイルは重ならない**（`spec/spec.md` の索引 1 行を除く）。
-- **マージ順**: 姉妹 spec → この spec（推奨）。この PR は、リベース時に付録 B・E のブロックが残っていないことを確認する。
+- **マージ順**: 姉妹 spec（#166）→ この spec。付録 B・E は削除済み。
 - **逆順**になる場合: 姉妹 spec の PR 本文が、この PR の差分ゲートに通る必要がある。姉妹 spec は製品コード（`<input type="number">` へのコメント）を変えるので、本文に spec のパスと `README: 該当なし: lint 抑止コメントとテストのみで挙動を変えない` を入れる（姉妹 spec に書いてある）。
 
 ### リポジトリの外（このリポジトリには入らない。PdM が持つ）
@@ -148,7 +147,7 @@
 
 ### Phase 1（1 PR）
 
-1. 姉妹 spec がマージされているか確認し、付録 B・E を使うかを決める。
+1. 姉妹 spec（#166）マージ済みを確認し、付録 B・E を使わない。
 2. 付録 A・C・D・F を、指定パスにそのままコピーする。`.cursor/rules/project_wide.mdc` と `Frontend/.cursor/rules/frontend.mdc` を `git rm` する。
 3. 付録 G・H を `scripts/` に置く。付録 I・J・K を適用する。
 4. README 3 本の事実を直す（付録 K）。
@@ -183,9 +182,24 @@
 
 ---
 
+
+## 削除した規則（dropped rules）
+
+| ID | 内容 | 扱い |
+|---|---|---|
+| C035 | マジックナンバー禁止の散文 | **削除**。ノイズの多い lint 無しでは強制できない。AGENTS にも残さない。 |
+| C028 | Tailwind ATC テーマ | 散文は削除。強制は Frontend の `tailwind:check`（`docs/DEVELOPMENT.md` で名前のみ指す）。 |
+| R6-半 | 「範囲外・不変の項目ごとにピン留めテスト」 | **削除**。UNTOUCH 差分ゲートで代替。R6 番号は「触れないファイル = CI」として `pr-quality-gates.mdc` に残し、R7 へ続くギャップを明示。 |
+
+## Known limits
+
+- `check-doc-facts` はポート番号、npm scripts、Gradle タスク、`Class#method` を検証しない（存在・版・フロントマターのみ）。
+- WEAKEN は assertion 行の削除/改変を見る。定数だけの変更や、assertion を消さずに切り出したヘルパーは検知しない。純 `git mv`（類似度 100%）は対象外。
+- UNTOUCH は `git diff --stat` の `path | N +--` 行と `$ git …` コマンド行を無視する。リスト・バッククォート・裸のファイル名・表セルを読む。
+
 ## 未解決事項（Unresolved Questions）
 
-- 付録 B・E の「姉妹 spec のマージ後に削除」を、フォローアップ PR にするか、この PR のリベース時に一緒にやるか。推奨は後者（この PR を姉妹の後に出す）。
+- 付録 B・E は #166 マージ後に削除済み。
 - ablation（`doc-audit/ablation-design.md`）は、この PR と姉妹 PR がマージされた後の main で A / B / C を作り直す。それまでは、残した R 番号の判断ゲートの一部を、実測前に削るかどうかを判断しない。
 - WEAKEN の偽陽性率は、実際の PR 20 件程度で観察したい。
 - README の Node の記述は、範囲チェック（18..20）に収まるため変更していない。
@@ -221,16 +235,6 @@
 - 訓練用近似（間隔基準、MSAW 区域など）は公式基準ではない。その旨を保つ。
 ````
 
-## 付録 B: AGENTS.md の末尾に足すブロック（姉妹 spec より先にマージする場合のみ。全文）
-
-````markdown
-
-## 構造ルール（spec 20261206-code-rule-checks のマージ後に、この節ごと削除）
-
-- 依存は一方向（Clean Architecture）: `domain` は Spring に依存せず、`domain` / `application` は `interfaces` / `infrastructure` に依存を足さない。
-- API 境界の `@RequestBody` には `@Valid` を付ける。`javax.*` ではなく `jakarta.*`。
-- `<input type="number">` を増やさない。
-````
 
 ## 付録 C: `.cursor/rules/pr-quality-gates.mdc`（置き換え、全文）
 
@@ -243,18 +247,19 @@ alwaysApply: true
 
 # PR 判断ゲート（R 番号は PR テンプレートの欄に対応）
 
-機械で検査できるもの（lint、型、Spotless、`toFixed`、変更行の変異テスト、PR 本文の必須節、触れないファイル、既存テストの弱体化、spec / README の同伴）は CI が止める。ここには人の判断だけを書く。
+機械検査（lint、型、Spotless、`toFixed`、変更行の変異テスト、PR 必須節、UNTOUCH / WEAKEN / spec・README 同伴）は CI。ここは人の判断のみ。
 
-- **R1 反証**: 変えた振る舞いごとに、戻すと落ちるテストを置き、PR 本文の表（`振る舞い | 戻し方 | 落ちるテスト`）に載せる。ヘルパー単体ではなく、それを配線するコンポーネントやハンドラ越しに。
-- **R2 異なる値**: どちらを使ったかを見るテストは、先に `expect(a).not.toBe(b)` で 2 値が違うことを示す。
-- **R3 境界**: 「ちょうど」は許容誤差なし。作れないなら名前から「ちょうど」を外す。
-- **R4 確定経路**: 触った入力の blur / Enter / ボタン / 他欄 blur / 並べ替え / 選択変更ごとに、受理（保存）と拒否（送信なし）のテスト。PR 本文は `欄 | 経路 | テスト`。
-- **R5 表示は送信値を変えない**: 未編集の focus→blur は何も確定しない。他欄の編集は元の値を送る。
-- **R7 既存テストを弱めない**: 期待値を変える、許容差を広げる、失敗ケースを除く、評価点を動かす場合は、spec の根拠行を引用して「既存テストの変更」に書く。根拠がなければやらない。
+- **R1 反証**: 変えた振る舞いごとに戻すと落ちるテストを、配線するコンポーネント/ハンドラ越しに。PR 表は `振る舞い | 戻し方 | 落ちるテスト`。
+- **R2 異なる値**: 先に `expect(a).not.toBe(b)` で 2 値が違うことを示す。
+- **R3 境界**: 「ちょうど」は許容誤差なし。作れないなら名前から外す。
+- **R4 確定経路**: blur / Enter / ボタン / 他欄 blur / 並べ替え / 選択変更ごとに受理と拒否。PR は `欄 | 経路 | テスト`。
+- **R5 表示≠送信**: 未編集 focus→blur は確定しない。他欄編集は元の値を送る。
+- **R6 触れないファイル**: CI の UNTOUCH。「範囲外ごとにピン留めテスト」半は廃止（差分ゲートで代替）。番号はテンプレートに合わせ R7 へ続く。
+- **R7 既存テストを弱めない**: 期待値・許容差・除外・評価点の変更は spec 根拠を「既存テストの変更」に。無ければやらない。
 - **R8 エラーの寿命**: 新しいエラーは編集・対象切替・成功で消える。
-- **R9 実測だけ**: README と PR 本文の数値・挙動は最終 head で測ったもの。未実装を書かない。
-- **R10 出力を添える**: 最終 head の `typecheck` / `lint` / `format:check` / `test` / `build`（Backend は `spotlessCheck test`）の末尾とテスト件数を貼る。
-- **変異テスト**: 未検出変異は PR 本文で `テスト追加` / `equivalent: <理由>` / `既存・範囲外` に分ける。`// Stryker disable next-line` には理由を書く。
+- **R9 実測だけ**: README / PR の数値・挙動は最終 head。未実装を書かない。
+- **R10 出力を添える**: 最終 head の `typecheck` / `lint` / `format:check` / `tailwind:check` / `test` / `build` / `test:mutation:changed`（Backend は `spotlessCheck test`）の末尾と件数。
+- **変異テスト**: 未検出は `テスト追加` / `equivalent: <理由>` / `既存・範囲外`。`Stryker disable` には理由。
 ````
 
 ## 付録 D: `Backend/.cursor/rules/backend.mdc`（置き換え、全文）
@@ -278,15 +283,6 @@ alwaysApply: false
 - `CommercialAircraft` は可変。複数スレッドから触る経路を増やすときは同期を考える。
 ````
 
-## 付録 E: backend.mdc の末尾に足すブロック（姉妹 spec より先にマージする場合のみ。全文）
-
-````markdown
-
-## 構造ルール（spec 20261206-code-rule-checks のマージ後に、この節ごと削除）
-
-- Clean Architecture: 依存は内向き。`domain` は Spring に依存せず、`domain` / `application` は `interfaces` / `infrastructure` に依存を足さない。
-- `@RequestBody` には `@Valid`。`javax.*` ではなく `jakarta.*`。
-````
 
 ## 付録 F: `docs/DEVELOPMENT.md`（置き換え、全文）
 

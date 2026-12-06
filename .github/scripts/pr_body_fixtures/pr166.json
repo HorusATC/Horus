@@ -1,0 +1,19 @@
+{
+  "number": 166,
+  "changed": [
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/ArchitectureRulesTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/ReadmeApiTableTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/conflict/HorizontalSeparationRequirementsTest.java",
+    "Frontend/.eslintrc.json",
+    "Frontend/components/displayRangeSetting.tsx",
+    "Frontend/components/flight-plan-setup/AircraftRouteEditor.tsx",
+    "Frontend/components/flight-plan-setup/InitialPositionEditor.tsx",
+    "Frontend/components/flight-plan-setup/OdGroupSection.tsx",
+    "Frontend/components/flightPlanControl.tsx",
+    "Frontend/components/selectedAircraftConflictsPanel.scroll.test.tsx",
+    "Frontend/test-utils/eslintNoNumberInput.test.ts",
+    "spec/20261206-code-rule-checks/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

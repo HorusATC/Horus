@@ -1,0 +1,16 @@
+{
+  "number": 157,
+  "changed": [
+    ".prettierignore",
+    "Frontend/.gitignore",
+    "Frontend/README.md",
+    "Frontend/components/flight-plan-setup/AircraftRouteEditor.test.tsx",
+    "Frontend/components/flight-plan-setup/AircraftRouteEditor.tsx",
+    "Frontend/components/flight-plan-setup/OdGroupSection.test.tsx",
+    "Frontend/components/flight-plan-setup/OdGroupSection.tsx",
+    "README.md",
+    "spec/20261129-rejected-altitude-preserved/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

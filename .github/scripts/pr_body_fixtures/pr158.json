@@ -1,0 +1,22 @@
+{
+  "number": 158,
+  "changed": [
+    "Frontend/README.md",
+    "Frontend/components/controlAircraft.tsx",
+    "Frontend/components/controlAircraftApply.test.tsx",
+    "Frontend/components/inputInfoArea.tsx",
+    "Frontend/components/instructionMemo.test.tsx",
+    "Frontend/components/instructionMemo.tsx",
+    "Frontend/utility/display/instructionFieldStepper.test.ts",
+    "Frontend/utility/display/instructionFieldStepper.ts",
+    "Frontend/utility/display/instructionIntegerInput.ts",
+    "Frontend/utility/display/parseWholeNumberString.test.ts",
+    "Frontend/utility/display/parseWholeNumberString.ts",
+    "Frontend/utility/measure/selectClosestCenterlineRunway.static.test.ts",
+    "README.md",
+    "spec/20261129-altitude-input-100ft/spec.md",
+    "spec/20261129-instruction-input-integers/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

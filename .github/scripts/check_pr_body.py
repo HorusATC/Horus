@@ -10,10 +10,12 @@ Usage:
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 HEADINGS = [
     "## 反証テスト",
@@ -26,6 +28,23 @@ HEADINGS = [
 TEMPLATE_TABLE_TODO = re.compile(
     r"\|\s*TODO\s*\|\s*TODO\s*\|\s*TODO\s*\|",
     re.I,
+)
+
+# Same-line reason only: do not let \s match a newline before the reason.
+NASHI_WITH_REASON = re.compile(r"該当なし\s*[:：][ \t]*\S")
+SPEC_NASHI_RE = re.compile(
+    r"^(?:[-*][ \t]+|\*\*)?spec\s*[:：]\s*該当なし\s*[:：][ \t]*\S",
+    re.M,
+)
+README_NASHI_RE = re.compile(
+    r"^(?:[-*][ \t]+|\*\*)?README\s*[:：]\s*該当なし\s*[:：][ \t]*\S",
+    re.M,
+)
+STAT_LINE_RE = re.compile(r"^.+\|\s*\d+\s*[+\-]*\s*$")
+GIT_CMD_RE = re.compile(r"^(\$\s*)?git\s")
+PATHISH_RE = re.compile(r"^[A-Za-z0-9_.@\-/*{}\[\]]+$")
+BARE_DIR_NAMES = frozenset(
+    {".cursor", ".github", "docs", "scripts", "aip", "Frontend", "Backend", "spec"}
 )
 
 
@@ -54,12 +73,10 @@ def is_placeholder(text: str) -> bool:
         return True
     if text == "TODO" or text.startswith("TODO\n"):
         return True
-    # Fenced code whose only content is TODO (PR template 「触れないファイル」)
     if re.fullmatch(r"```(?:\w*)\s*\n?\s*TODO\s*\n?```", text, flags=re.I):
         return True
     if re.fullmatch(r"`+\s*TODO\s*`+", text, flags=re.I):
         return True
-    # Bare TODO inside a fence with optional language tag / blank lines
     fence = re.search(r"```(?:\w*)\s*\n(.*?)```", text, flags=re.S)
     if fence:
         inner = fence.group(1).strip()
@@ -67,10 +84,8 @@ def is_placeholder(text: str) -> bool:
             text[: fence.start()] + text[fence.end() :]
         ) == "":
             return True
-    # Table whose data cells are only TODO (PR template 反証/確定経路)
     if "|" in text and "TODO" in text:
         if TEMPLATE_TABLE_TODO.search(text):
-            # If every pipe-row data cell is TODO / empty / header labels, treat as template
             rows = [
                 ln
                 for ln in text.splitlines()
@@ -91,10 +106,10 @@ def is_placeholder(text: str) -> bool:
 
 
 def nashi_without_reason(text: str) -> bool:
-    """True when the section is only 「該当なし」/「該当なし:」with no reason."""
+    """True when the section is only 「該当なし」/「該当なし:」with no same-line reason."""
     if re.fullmatch(r"該当なし\s*[:：]?\s*", text):
         return True
-    if re.match(r"該当なし\s*[:：]\s*$", text):
+    if re.match(r"該当なし\s*[:：][ \t]*$", text):
         return True
     return False
 
@@ -122,12 +137,11 @@ def validate_pr_body(body: str) -> list[str]:
             if nashi_without_reason(text):
                 failures.append(f"{h} (該当なし without reason)")
                 continue
-            if re.match(r"該当なし\s*[:：]\s*\S", text):
+            if re.match(r"該当なし\s*[:：][ \t]*\S", text):
                 continue
         if is_placeholder(text):
             failures.append(f"{h} (empty or template placeholder)")
     return failures
-
 
 
 # ---------------------------------------------------------------------------
@@ -145,7 +159,6 @@ ASSERTION_RE = re.compile(
     r"isEqualTo\(|isCloseTo\(|within\(|offset\(|Offset\.|delta|tolerance|\.skip\(|@Disabled|xit\()",
     re.I,
 )
-PATHISH_RE = re.compile(r"^[A-Za-z0-9_.@\-/*{}\[\]]+$")
 
 
 def is_production(path: str) -> bool:
@@ -157,27 +170,70 @@ def section_text(body: str, heading: str) -> str:
     return strip_comments(raw) if raw is not None else ""
 
 
+def looks_like_untouch_path(tok: str) -> bool:
+    if not tok or not PATHISH_RE.match(tok):
+        return False
+    if "/" in tok or "*" in tok:
+        return True
+    if re.search(r"\.\w{1,10}$", tok):
+        return True
+    return tok in BARE_DIR_NAMES
+
+
 def untouched_paths(body: str) -> list[str]:
-    """Path-like first tokens of the 「触れないファイル」 block (fences removed). Template TODO is ignored."""
+    """Paths listed under 「触れないファイル」.
+
+    Accepts list items, backticked paths, bare filenames, table-row cells, and
+    plain path lines. Skips ``git diff --stat`` command lines and
+    ``path | N +--`` stat output (the template asks authors to paste those).
+    """
     text = section_text(body, "## 触れないファイル")
     out: list[str] = []
     for line in text.splitlines():
-        line = line.strip().lstrip("-*").strip()
-        if not line or line.startswith("```") or line.startswith("("):
+        s = line.strip()
+        if not s or s.startswith("```") or s.startswith("(") or s.startswith("（"):
             continue
-        token = line.split()[0]
-        if token == "|":
+        if s.startswith("#") and not looks_like_untouch_path(s.lstrip("#").strip()):
             continue
-        if PATHISH_RE.match(token) and ("/" in token or "*" in token):
+        if GIT_CMD_RE.match(s) or s.endswith("\\"):
+            continue
+        if STAT_LINE_RE.match(s):
+            continue
+        if s.startswith("|"):
+            for cell in s.strip().strip("|").split("|"):
+                tok = cell.strip().strip("`")
+                if looks_like_untouch_path(tok):
+                    out.append(tok)
+            continue
+        ticks = re.findall(r"`([^`]+)`", s)
+        if ticks:
+            for t in ticks:
+                tok = t.strip()
+                if looks_like_untouch_path(tok):
+                    out.append(tok)
+            continue
+        s2 = re.sub(r"^[-*][ \t]+", "", s)
+        s2 = re.sub(r"^\*\*(.+?)\*\*$", r"\1", s2).strip()
+        token = s2.split()[0].rstrip("\\").strip("`")
+        if looks_like_untouch_path(token):
             out.append(token)
     return out
 
 
-def removed_assertion_lines(diff_by_file: dict[str, str], new_files: set[str]) -> list[str]:
-    """Removed assertion lines in pre-existing test files that were not re-added verbatim (moved lines are fine)."""
+def removed_assertion_lines(
+    diff_by_file: dict[str, str],
+    new_files: set[str],
+    skip_paths: set[str] | None = None,
+) -> list[str]:
+    """Removed assertion lines in pre-existing test files that were not re-added verbatim.
+
+    Pure ``git mv`` (R100) paths are skipped. Known limits: does not flag constant-only
+    changes or helpers extracted without deleting an assertion line.
+    """
+    skip = skip_paths or set()
     hits: list[str] = []
     for path, diff in diff_by_file.items():
-        if not TEST_FILE_RE.search(path) or path in new_files:
+        if not TEST_FILE_RE.search(path) or path in new_files or path in skip:
             continue
         removed, added = [], set()
         for ln in diff.splitlines():
@@ -193,33 +249,41 @@ def removed_assertion_lines(diff_by_file: dict[str, str], new_files: set[str]) -
 
 
 def validate_diff_gates(
-    body: str, changed: list[str], diff_by_file: dict[str, str], new_files: set[str]
+    body: str,
+    changed: list[str],
+    diff_by_file: dict[str, str],
+    new_files: set[str],
+    skip_weaken_paths: set[str] | None = None,
 ) -> list[str]:
     failures: list[str] = []
-    # UNTOUCH: nothing listed under 「触れないファイル」 may appear in the diff
     for pat in untouched_paths(body):
-        hit = [f for f in changed if fnmatch.fnmatch(f, pat) or f == pat or f.startswith(pat.rstrip("/") + "/")]
+        hit = [
+            f
+            for f in changed
+            if fnmatch.fnmatch(f, pat)
+            or f == pat
+            or f.startswith(pat.rstrip("/") + "/")
+            or Path(f).name == pat
+        ]
         if hit:
             failures.append(f"触れないファイル lists {pat} but the diff changes {hit[0]}")
-    # WEAKEN: removed/changed assertions in existing tests need a non-なし 「既存テストの変更」
-    weakened = removed_assertion_lines(diff_by_file, new_files)
+    weakened = removed_assertion_lines(diff_by_file, new_files, skip_weaken_paths)
     if weakened and section_text(body, "## 既存テストの変更") in ("", "なし"):
         failures.append(
-            "既存テストの変更 is なし but existing assertions were removed/changed: " + weakened[0]
+            "既存テストの変更 is なし but existing assertions were removed/changed: "
+            + weakened[0]
         )
     production = [f for f in changed if is_production(f)]
     if production:
-        plain = strip_comments(body)  # HTML comments (template hints) never count as evidence
-        # SPEC-LINK
+        plain = strip_comments(body)
         linked = [m for m in SPEC_PATH_RE.findall(plain) if m in changed or os.path.exists(m)]
-        if not linked and not re.search(r"^spec\s*[:：]\s*該当なし\s*[:：]\s*\S", plain, flags=re.M):
+        if not linked and not SPEC_NASHI_RE.search(plain):
             failures.append(
                 "production code changed but the body names no existing spec/<dir>/spec.md "
                 "(or a line 'spec: 該当なし: <理由>')"
             )
-        # README-TOUCH
-        if not any(README_RE.search(f) for f in changed) and not re.search(
-            r"^README\s*[:：]\s*該当なし\s*[:：]\s*\S", plain, flags=re.M
+        if not any(README_RE.search(f) for f in changed) and not README_NASHI_RE.search(
+            plain
         ):
             failures.append(
                 "production code changed but no README*.md / docs/ file changed "
@@ -228,21 +292,43 @@ def validate_diff_gates(
     return failures
 
 
-def git_inputs(base: str) -> tuple[list[str], dict[str, str], set[str]]:
+def git_inputs(
+    base: str,
+) -> tuple[list[str], dict[str, str], set[str], set[str]]:
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", *args], check=True, capture_output=True, text=True
+        ).stdout
 
     rng = f"{base}...HEAD"
-    changed, new_files = [], set()
-    for ln in git("diff", "--name-status", "--no-renames", rng).splitlines():
-        status, path = ln.split("\t", 1)
-        changed.append(path)
-        if status.startswith("A"):
-            new_files.add(path)
+    changed: list[str] = []
+    new_files: set[str] = set()
+    skip_weaken: set[str] = set()
+    # -M100% so a pure git mv is R100, not delete+add (WEAKEN must not fire)
+    for ln in git("diff", "--name-status", "-M100%", rng).splitlines():
+        cols = ln.split("\t")
+        status = cols[0]
+        if status.startswith("R"):
+            score = int(re.sub(r"\D", "", status) or "0")
+            old, new = cols[1], cols[2]
+            changed.append(new)
+            if score == 100:
+                skip_weaken.add(old)
+                skip_weaken.add(new)
+            else:
+                # content changed in the rename — check the new path only
+                pass
+        else:
+            path = cols[1]
+            changed.append(path)
+            if status.startswith("A"):
+                new_files.add(path)
     diff_by_file = {
-        f: git("diff", "-U0", "--no-renames", rng, "--", f) for f in changed if TEST_FILE_RE.search(f)
+        f: git("diff", "-U0", "-M100%", rng, "--", f)
+        for f in changed
+        if TEST_FILE_RE.search(f) and f not in skip_weaken
     }
-    return changed, diff_by_file, new_files
+    return changed, diff_by_file, new_files, skip_weaken
 
 
 def main(argv: list[str]) -> int:
@@ -252,7 +338,10 @@ def main(argv: list[str]) -> int:
     failures = validate_pr_body(body)
     if "--diff" in argv and not failures:
         base = os.environ.get("BASE_SHA") or "origin/main"
-        failures = validate_diff_gates(body, *git_inputs(base))
+        changed, diff_by_file, new_files, skip_weaken = git_inputs(base)
+        failures = validate_diff_gates(
+            body, changed, diff_by_file, new_files, skip_weaken
+        )
     if failures:
         print("PR body check failed:")
         for f in failures:
@@ -260,7 +349,6 @@ def main(argv: list[str]) -> int:
         return 1
     print("All required PR sections are present and non-empty.")
     return 0
-
 
 
 def run_diff_gate_self_test(filled: str) -> None:
@@ -271,36 +359,134 @@ def run_diff_gate_self_test(filled: str) -> None:
     changed = [prod, test, spec]
     assert validate_diff_gates(ok_body, changed, {}, {test, spec}) == []
 
-    # UNTOUCH: listing a changed path under 触れないファイル fails
     bad = ok_body.replace("(empty diff)", "Backend/src/main/**\n")
-    assert any("触れないファイル" in f for f in validate_diff_gates(bad, changed, {}, set())), "untouch"
+    assert any(
+        "触れないファイル" in f for f in validate_diff_gates(bad, changed, {}, set())
+    ), "untouch"
     clean = ok_body.replace("(empty diff)", "Frontend/**\n")
     assert validate_diff_gates(clean, changed, {}, set()) == []
 
-    # WEAKEN: removed assertion with 既存テストの変更: なし fails; moved line or filled section passes
+    # UNTOUCH: git diff --stat output must not be treated as paths
+    stat_body = ok_body.replace(
+        "(empty diff)",
+        "Frontend/components/foo.tsx | 10 +++++-----\nFrontend/**\n",
+    )
+    # foo.tsx was changed but the | stat line is skipped; Frontend/** is listed and must fail
+    assert "Frontend/components/foo.tsx" not in untouched_paths(stat_body)
+    assert "Frontend/**" in untouched_paths(stat_body)
+    assert validate_diff_gates(
+        ok_body.replace("(empty diff)", "Frontend/components/foo.tsx | 10 +++\n"),
+        changed + ["Frontend/components/foo.tsx"],
+        {},
+        set(),
+    ) == []
+
+    # backticked path
+    tick = ok_body.replace("(empty diff)", "`Backend/src/main/java/x/Foo.java`\n")
+    assert any(
+        "触れないファイル" in f for f in validate_diff_gates(tick, changed, {}, set())
+    ), "untouch-tick"
+    # bare filename (basename match)
+    bare = ok_body.replace("(empty diff)", "Foo.java\n")
+    assert "Foo.java" in untouched_paths(bare)
+    assert any(
+        "触れないファイル" in f
+        for f in validate_diff_gates(
+            bare, ["Backend/src/main/java/x/Foo.java"], {}, set()
+        )
+    ), "untouch-bare"
+    # table-row path
+    table = ok_body.replace(
+        "(empty diff)", "| Backend/src/main/** | pin |\n| --- | --- |\n"
+    )
+    assert "Backend/src/main/**" in untouched_paths(table)
+
     d = "--- a/t\n+++ b/t\n-    expect(x).toBeCloseTo(1.5, 2);\n+    expect(x).toBeCloseTo(1.5, 0);\n"
-    assert any("既存テストの変更" in f for f in validate_diff_gates(ok_body, changed, {test: d}, set())), "weaken"
+    assert any(
+        "既存テストの変更" in f
+        for f in validate_diff_gates(ok_body, changed, {test: d}, set())
+    ), "weaken"
     moved = "--- a/t\n+++ b/t\n-    expect(x).toBe(1);\n+  expect(x).toBe(1);\n"
     assert validate_diff_gates(ok_body, changed, {test: moved}, set()) == []
-    explained = ok_body.replace("## 既存テストの変更\nなし", "## 既存テストの変更\nFooTest: 許容差を spec 4-2 に合わせた")
+    explained = ok_body.replace(
+        "## 既存テストの変更\nなし",
+        "## 既存テストの変更\nFooTest: 許容差を spec 4-2 に合わせた",
+    )
     assert validate_diff_gates(explained, changed, {test: d}, set()) == []
-    assert validate_diff_gates(ok_body, changed, {test: d}, {test}) == []  # new file: nothing "existing"
+    assert validate_diff_gates(ok_body, changed, {test: d}, {test}) == []
 
-    # SPEC-LINK
+    # pure git mv (R100): do not WEAKEN
+    old_t, new_t = "Backend/src/test/java/x/OldTest.java", "Backend/src/test/java/x/NewTest.java"
+    assert (
+        validate_diff_gates(
+            ok_body,
+            [prod, new_t, spec],
+            {old_t: d},
+            set(),
+            skip_weaken_paths={old_t, new_t},
+        )
+        == []
+    ), "weaken-git-mv"
+
     no_spec = ok_body.replace("関連 spec: " + spec, "")
-    assert any("spec" in f for f in validate_diff_gates(no_spec, [prod, test], {}, set())), "spec"
+    assert any(
+        "spec" in f for f in validate_diff_gates(no_spec, [prod, test], {}, set())
+    ), "spec"
     na_spec = no_spec + "\nspec: 該当なし: 1 行の typo 修正\n"
-    assert not any("spec" in f for f in validate_diff_gates(na_spec, [prod, test], {}, set()))
-    assert validate_diff_gates(no_spec, [test], {}, set()) == []  # test-only PR needs no spec
+    assert not any(
+        "spec" in f for f in validate_diff_gates(na_spec, [prod, test], {}, set())
+    )
+    # bullet / bold prefixes
+    for line in (
+        "- spec: 該当なし: typo\n",
+        "* spec: 該当なし: typo\n",
+        "**spec: 該当なし: typo**\n",
+    ):
+        assert not any(
+            "spec" in f
+            for f in validate_diff_gates(no_spec + "\n" + line, [prod, test], {}, set())
+        ), line
+    # empty reason on its own line must not count (\\s must not span newline)
+    empty_reason = no_spec + "\nspec: 該当なし:\nnext line looks like a reason\n"
+    assert any(
+        "spec" in f
+        for f in validate_diff_gates(empty_reason, [prod, test], {}, set())
+    ), "empty-nashi-reason"
+    assert validate_diff_gates(no_spec, [test], {}, set()) == []
 
-    # a template hint inside an HTML comment is not evidence
     hint = no_spec + "\n<!-- spec: 該当なし: x -->\n"
-    assert any("spec" in f for f in validate_diff_gates(hint, [prod, test], {}, set())), "comment"
+    assert any(
+        "spec" in f for f in validate_diff_gates(hint, [prod, test], {}, set())
+    ), "comment"
 
-    # README-TOUCH
     no_readme = ok_body.replace("README: 該当なし: 内部のみ", "")
-    assert any("README" in f for f in validate_diff_gates(no_readme, changed, {}, set())), "readme"
+    assert any(
+        "README" in f for f in validate_diff_gates(no_readme, changed, {}, set())
+    ), "readme"
     assert validate_diff_gates(no_readme, changed + ["Backend/README.md"], {}, set()) == []
+    for line in (
+        "- README: 該当なし: internal\n",
+        "* README: 該当なし: internal\n",
+        "**README: 該当なし: internal**\n",
+    ):
+        assert not any(
+            "README" in f
+            for f in validate_diff_gates(no_readme + "\n" + line, changed, {}, set())
+        ), line
+
+
+def run_historical_pr_fixtures() -> None:
+    """#157–#164 and #166 bodies must PASS headings + diff gates (empty assertion diffs)."""
+    root = Path(__file__).resolve().parent / "pr_body_fixtures"
+    for n in (157, 158, 159, 160, 161, 162, 163, 164, 166):
+        body = (root / f"pr{n}.md").read_text()
+        meta = json.loads((root / f"pr{n}.json").read_text())
+        vb = validate_pr_body(body)
+        assert vb == [], f"pr{n} validate_pr_body: {vb}"
+        vg = validate_diff_gates(
+            body, meta["changed"], {}, set(meta.get("new_files") or [])
+        )
+        assert vg == [], f"pr{n} validate_diff_gates: {vg}"
 
 
 def run_self_test() -> int:
@@ -320,7 +506,6 @@ utility 0 unkilled
 """
     assert validate_pr_body(filled) == [], validate_pr_body(filled)
 
-    # Full template-like bodies for each of the five sections
     template_anti = """## 反証テスト
 | 振る舞い | 戻し方 | 落ちるテスト |
 |----------|--------|--------------|
@@ -378,7 +563,6 @@ done
         template_mut
     )
 
-    # 既存テストの変更: empty / TODO fails; 「なし」 ok (already in filled)
     template_exist = """## 反証テスト
 | a | b | c |
 | 1 | 2 | 3 |
@@ -416,7 +600,6 @@ TODO
         "触れないファイル" in f for f in validate_pr_body(template_untouched)
     ), validate_pr_body(template_untouched)
 
-    # 該当なし without reason
     nashi = """## 反証テスト
 該当なし:
 ## 確定経路
@@ -453,6 +636,7 @@ done
     ), validate_pr_body(nashi2)
 
     run_diff_gate_self_test(filled)
+    run_historical_pr_fixtures()
     print("check_pr_body self-test: ok")
     return 0
 
