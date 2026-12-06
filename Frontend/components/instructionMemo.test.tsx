@@ -1009,6 +1009,136 @@ describe("InstructionMemo", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("T-M5: stale 3s-interval fetch for previous aircraft is ignored after switch", async () => {
+      jest.useFakeTimers();
+      try {
+        const user = userEvent.setup({
+          advanceTimers: jest.advanceTimersByTime,
+        });
+        const jalPayload = locationDto({
+          altitude: 15000,
+          groundSpeed: 270,
+          heading: 191,
+        });
+        const anaPayload = {
+          ...locationDto({
+            altitude: 20000,
+            groundSpeed: 220,
+            heading: 45,
+          }),
+          callsign: "ANA456",
+        };
+        expect(jalPayload.position.altitude).not.toBe(
+          anaPayload.position.altitude
+        );
+        expect(jalPayload.vector.groundSpeed).not.toBe(
+          anaPayload.vector.groundSpeed
+        );
+        expect(jalPayload.vector.heading).not.toBe(anaPayload.vector.heading);
+
+        let fetchCall = 0;
+        let resolveStaleJalInterval: (() => void) | null = null;
+        (global.fetch as jest.Mock).mockImplementation(() => {
+          fetchCall += 1;
+          if (fetchCall === 1) {
+            // JAL123 initial callsign-effect fetch
+            return Promise.resolve({
+              ok: true,
+              json: () => Promise.resolve([jalPayload, anaPayload]),
+            });
+          }
+          if (fetchCall === 2) {
+            // JAL123 3 s interval fetch — held across the switch
+            return new Promise((resolve) => {
+              resolveStaleJalInterval = () => {
+                resolve({
+                  ok: true,
+                  json: () => Promise.resolve([jalPayload, anaPayload]),
+                });
+              };
+            });
+          }
+          // ANA456 initial fetch (and any later polls)
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve([jalPayload, anaPayload]),
+          });
+        });
+        (postAtcClearance as jest.Mock).mockClear();
+
+        function SwitchableMemo() {
+          const [cs, setCs] = React.useState<string | null>("JAL123");
+          return (
+            <SelectedAircraftProvider>
+              <SetCallsignEffect callsign={cs} />
+              <InstructionMemo />
+              <button type="button" onClick={() => setCs("ANA456")}>
+                switch-aircraft
+              </button>
+            </SelectedAircraftProvider>
+          );
+        }
+
+        render(<SwitchableMemo />);
+        await waitFor(() => {
+          expect(screen.getByLabelText("Altitude")).toHaveDisplayValue(
+            "15000"
+          );
+        });
+        expect(
+          screen.getByText("15000ft / 270kts / 191°")
+        ).toBeInTheDocument();
+
+        act(() => {
+          jest.advanceTimersByTime(3000);
+        });
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+        expect(resolveStaleJalInterval).not.toBeNull();
+        expect(fetchCall).toBe(2);
+
+        await user.click(
+          screen.getByRole("button", { name: /switch-aircraft/i })
+        );
+        await waitFor(() => {
+          expect(
+            screen.getByText("20000ft / 220kts / 45°")
+          ).toBeInTheDocument();
+        });
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("20000");
+
+        await act(async () => {
+          resolveStaleJalInterval!();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        expect(
+          screen.queryByText("15000ft / 270kts / 191°")
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByText("20000ft / 220kts / 45°")
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /Refresh inputs from current/i })
+        ).toBeInTheDocument();
+
+        await user.click(
+          screen.getByRole("button", { name: /Refresh inputs from current/i })
+        );
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("20000");
+        expect(screen.getByLabelText("Speed")).toHaveDisplayValue("220");
+        expect(screen.getByLabelText("Heading")).toHaveDisplayValue("45");
+        expect(screen.getByLabelText("Altitude")).not.toHaveDisplayValue(
+          "15000"
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("T8: rejected draft survives same-callsign re-render; switch clears", async () => {
       const user = userEvent.setup();
       (global.fetch as jest.Mock).mockImplementation(() =>
