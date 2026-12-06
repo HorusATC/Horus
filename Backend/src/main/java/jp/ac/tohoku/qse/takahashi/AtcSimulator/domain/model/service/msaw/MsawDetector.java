@@ -66,7 +66,7 @@ public class MsawDetector {
             return null;
         }
 
-        ApproachCorridorCheck corridorCheck = checkApproachCorridor(position);
+        ApproachCorridorCheck corridorCheck = checkApproachCorridor(position, vector.trackDeg);
         if (corridorCheck.isInCorridor) {
             return checkApproachFloor(position, vector, corridorCheck);
         }
@@ -161,7 +161,7 @@ public class MsawDetector {
         return true;
     }
 
-    private ApproachCorridorCheck checkApproachCorridor(AircraftPosition position) {
+    private ApproachCorridorCheck checkApproachCorridor(AircraftPosition position, double trackDeg) {
         double corridorWidthNm = msaCatalog.getApproachCorridorWidthNm();
         double extensionNm = msaCatalog.getApproachCorridorExtensionNm();
 
@@ -170,7 +170,8 @@ public class MsawDetector {
                         position,
                         runwayCatalog.getAllRunways(),
                         corridorWidthNm,
-                        extensionNm);
+                        extensionNm,
+                        trackDeg);
         if (selected == null) {
             return ApproachCorridorCheck.outside();
         }
@@ -198,7 +199,9 @@ public class MsawDetector {
         AircraftPosition predictedPosition = GeodeticUtils.predictPosition(
                 position, vector, msaCatalog.getPredictionTimeSeconds());
 
-        ApproachCorridorCheck predictedCorridor = checkApproachCorridor(predictedPosition);
+        // Predicted position uses the same current ground track for corridor selection.
+        ApproachCorridorCheck predictedCorridor =
+                checkApproachCorridor(predictedPosition, vector.trackDeg);
         if (predictedCorridor.isInCorridor) {
             double predictedFloorFt = predictedCorridor.airportElevationFt +
                     gradientFtPerNm * predictedCorridor.distanceFromThresholdNm;
