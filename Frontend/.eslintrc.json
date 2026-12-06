@@ -24,15 +24,15 @@
       },
       {
         "selector": "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value='number']",
-        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。`type=\"text\"` + `inputMode` + `Frontend/test-utils/commit.ts` の確定経路を使う。やむを得ない場合は `// eslint-disable-next-line no-restricted-syntax -- <理由>`"
+        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。代わりに `NumericTextInput`（`type=\"text\"` + `inputMode`）を使う。"
       },
       {
         "selector": "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] > JSXExpressionContainer > Literal[value='number']",
-        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。`type=\"text\"` + `inputMode` + `Frontend/test-utils/commit.ts` の確定経路を使う。やむを得ない場合は `// eslint-disable-next-line no-restricted-syntax -- <理由>`"
+        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。代わりに `NumericTextInput`（`type=\"text\"` + `inputMode`）を使う。"
       },
       {
         "selector": "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] > JSXExpressionContainer > TemplateLiteral[expressions.length=0][quasis.0.value.cooked='number']",
-        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。`type=\"text\"` + `inputMode` + `Frontend/test-utils/commit.ts` の確定経路を使う。やむを得ない場合は `// eslint-disable-next-line no-restricted-syntax -- <理由>`"
+        "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。代わりに `NumericTextInput`（`type=\"text\"` + `inputMode`）を使う。"
       }
     ]
   },

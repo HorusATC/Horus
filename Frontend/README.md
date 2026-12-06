@@ -164,11 +164,13 @@ Frontend/
 │   ├── routeInfoDisplaySetting.tsx # 経路情報表示設定（カスタムチェックボックス）
 │   ├── flight-plan-setup/ # フライトプラン設定用（AircraftRouteEditor, OdGroupSection, AtsRouteSearch）
 │   ├── sectorSelector.tsx # セクター選択
-│   ├── displayRangeSetting.tsx # 表示範囲設定（ビジュアルレンジバー）
+│   ├── displayRangeSetting.tsx # 表示範囲設定（テキスト数値＋レンジバー）
+│   ├── NumericTextInput.tsx # 共有数値テキスト入力（Enter/blur 確定）
 │   ├── velocityVectorLookaheadSetting.tsx # 速度ベクトル予測時間（スライダー、0.5～10 分）
 │   └── ...
 ├── context/              # React Context定義
 ├── utility/             # ユーティリティ関数
+│   └── input/             # NumericTextInput 用パーサ・numericFieldRules
 ├── tailwind.config.ts   # ATC テーマ設定
 └── public/             # 静的ファイル
 ```
@@ -296,13 +298,29 @@ Operator 専用。Direct To（Fix 名入力）、Hold At Fix（入方向コー�
 
 ### 9. 表示範囲設定 (DisplayRangeSetting)
 
-ビジュアルインジケーター付きの数値入力。
+`NumericTextInput` による **テキスト数値入力**（`type="text"` `inputMode="numeric"`）。**Enter** または **blur** で整数を確定し、有効範囲は **10–4000 km**（`numericFieldRules.displayRangeKm`）。範囲外・構文エラーは赤いメッセージと `aria-invalid` で拒否し、**直前の確定値**を欄・`Current:` 表示・プログレスバー幅に残す。空欄の blur は確定中止として格納表示へ戻す。**矢印キーとマウスホイールでの刻み変更は意図的に提供しない**（ブラウザ `type="number"` のスピンと同様の段階入力はしない）。
 
 **デザイン特徴**:
 
-- プログレスバースタイルの視覚化
+- プログレスバースタイルの視覚化（min / Current / max）
 - 現在値の動的表示
-- スピンボタンの非表示
+
+### 数値入力欄
+
+フライトプラン設定・表示範囲・GO AROUND / DEPART 上昇高度など、多くの整数／小数欄は **`NumericTextInput`**（`components/NumericTextInput.tsx`）と **`utility/input/numericFieldRules.ts`** で共通実装する。確定は **Enter** と **blur** のみ。空欄 blur は送信しない。不正値はコミットせず赤表示のまま元の格納値を表示する。**矢印キー・ホイール刻みは無し**（Operator パネルの操縦目標・指示メモの ArrowUp/Down は別コンポーネントで再実装済み）。
+
+| ルール名                | 用途                        | 範囲（PdM 決定）                                                                        |
+| ----------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| `displayRangeKm`        | レーダー表示範囲            | 整数 10–4000 km                                                                         |
+| `startLatitudeDeg`      | 開始緯度                    | 小数 −90–90°                                                                            |
+| `startLongitudeDeg`     | 開始経度                    | 小数 −180–180°                                                                          |
+| `startAltitudeFt`       | 開始高度                    | 整数 0–60000 ft                                                                         |
+| `startHeadingDeg`       | 開始針路                    | 整数 0–360°（**0 と 1–360 を受理**；確定時 **360→0** に折り畳み API は 0–359 に揃える） |
+| `startGroundSpeedKt`    | 開始地速                    | 整数 0–1500 kt                                                                          |
+| `startVerticalSpeedFpm` | 開始垂直速度                | 整数 −15000–15000 fpm                                                                   |
+| `cruiseAltitudeFt`      | 巡航高度（機別・グループ）  | 整数 100–45000 ft、**100 ft 刻み**                                                      |
+| `cruiseSpeedKt`         | 巡航速度（機別・グループ）  | 整数 1–600 kt                                                                           |
+| `climbAltitudeFt`       | GO AROUND / DEPART 上昇高度 | 整数 1000–45000 ft、**100 ft 刻み**                                                     |
 
 ### 10. シミュレーション制御 (SimulationControlButtons)
 

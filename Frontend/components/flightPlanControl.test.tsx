@@ -140,7 +140,7 @@ describe("FlightPlanControl", () => {
     const departClimb = climbInputs[1];
     expect(departClimb).toBeDefined();
     await user.clear(departClimb!);
-    await user.type(departClimb!, "400");
+    await user.type(departClimb!, "1000");
     await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
 
     await waitFor(() => {
@@ -152,7 +152,7 @@ describe("FlightPlanControl", () => {
       "JAL123",
       "RJTT",
       "16R",
-      400,
+      1000,
       undefined
     );
   });
@@ -169,8 +169,8 @@ describe("FlightPlanControl", () => {
     );
 
     const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
-    expect(goAroundClimb).toHaveAttribute("step", "100");
-    expect(goAroundClimb).toHaveAttribute("min", "0");
+    expect(goAroundClimb).toHaveAttribute("type", "text");
+    expect(goAroundClimb).toHaveAttribute("inputmode", "numeric");
     await user.clear(goAroundClimb);
     await user.type(goAroundClimb, "3000");
     await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
@@ -207,7 +207,7 @@ describe("FlightPlanControl", () => {
       ).toBeInTheDocument();
     });
     expect(finalApproachApi.goAround).not.toHaveBeenCalled();
-    expect(goAroundClimb).toHaveValue(3050);
+    expect(goAroundClimb).toHaveValue("3050");
   });
 
   it("keeps an untouched fractional GO AROUND climb without sending", async () => {
@@ -232,7 +232,7 @@ describe("FlightPlanControl", () => {
       ).toBeInTheDocument();
     });
     expect(finalApproachApi.goAround).not.toHaveBeenCalled();
-    expect(goAroundClimb).toHaveValue(31000.4);
+    expect(goAroundClimb).toHaveValue("31000.4");
   });
 
   it("accepts a 100 ft DEPART climb and sends it", async () => {
@@ -247,8 +247,8 @@ describe("FlightPlanControl", () => {
     );
 
     const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
-    expect(departClimb).toHaveAttribute("step", "100");
-    expect(departClimb).toHaveAttribute("min", "0");
+    expect(departClimb).toHaveAttribute("type", "text");
+    expect(departClimb).toHaveAttribute("inputmode", "numeric");
     await user.clear(departClimb);
     await user.type(departClimb, "4000");
     await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
@@ -286,7 +286,7 @@ describe("FlightPlanControl", () => {
       ).toBeInTheDocument();
     });
     expect(finalApproachApi.depart).not.toHaveBeenCalled();
-    expect(departClimb).toHaveValue(3050);
+    expect(departClimb).toHaveValue("3050");
   });
 
   it("keeps an untouched fractional DEPART climb without sending", async () => {
@@ -311,7 +311,7 @@ describe("FlightPlanControl", () => {
       ).toBeInTheDocument();
     });
     expect(finalApproachApi.depart).not.toHaveBeenCalled();
-    expect(departClimb).toHaveValue(31000.4);
+    expect(departClimb).toHaveValue("31000.4");
   });
 
   it("clears a stale GO AROUND altitude error when the field is edited", async () => {
@@ -326,8 +326,8 @@ describe("FlightPlanControl", () => {
     );
 
     const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
-    expect(goAroundClimb).toHaveAttribute("step", "100");
-    expect(goAroundClimb).toHaveAttribute("min", "0");
+    expect(goAroundClimb).toHaveAttribute("type", "text");
+    expect(goAroundClimb).toHaveAttribute("inputmode", "numeric");
     await user.clear(goAroundClimb);
     await user.type(goAroundClimb, "3050");
     await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
@@ -356,8 +356,8 @@ describe("FlightPlanControl", () => {
     );
 
     const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
-    expect(departClimb).toHaveAttribute("step", "100");
-    expect(departClimb).toHaveAttribute("min", "0");
+    expect(departClimb).toHaveAttribute("type", "text");
+    expect(departClimb).toHaveAttribute("inputmode", "numeric");
     await user.clear(departClimb);
     await user.type(departClimb, "3050");
     await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
@@ -402,5 +402,108 @@ describe("FlightPlanControl", () => {
       "RJTT",
       "16R"
     );
+  });
+
+  it("sends GO AROUND climb typed without tab on button click", async () => {
+    (finalApproachApi.goAround as jest.Mock).mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "3100");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(finalApproachApi.goAround).toHaveBeenCalledWith(
+        "JAL123",
+        "RJTT",
+        "16R",
+        3100
+      );
+    });
+  });
+
+  it("blocks GO AROUND when climb is off-step and disables the button", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.goAround as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /GO AROUND/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.goAround).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /GO AROUND/i })).toBeDisabled();
+  });
+
+  it("sends DEPART climb typed without tab on button click", async () => {
+    (finalApproachApi.depart as jest.Mock).mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    await user.clear(departClimb);
+    await user.type(departClimb, "3100");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(finalApproachApi.depart).toHaveBeenCalledWith(
+        "JAL123",
+        "RJTT",
+        "16R",
+        3100,
+        undefined
+      );
+    });
+  });
+
+  it("blocks DEPART when climb is off-step and disables the button", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.depart as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const departClimb = screen.getByLabelText(/DEPART climb altitude ft/i);
+    await user.clear(departClimb);
+    await user.type(departClimb, "3050");
+    await user.click(screen.getByRole("button", { name: /^DEPART$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Altitude must be a multiple of 100 ft/i)
+      ).toBeInTheDocument();
+    });
+    expect(finalApproachApi.depart).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^DEPART$/i })).toBeDisabled();
   });
 });
