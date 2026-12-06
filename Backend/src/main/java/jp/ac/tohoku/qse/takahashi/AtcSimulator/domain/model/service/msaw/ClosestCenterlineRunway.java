@@ -21,7 +21,9 @@ public final class ClosestCenterlineRunway {
             String designator,
             double approachCourseHeading,
             double alongTrackNm,
-            double crossTrackNm) {}
+            double crossTrackNm,
+            double thresholdLatitude,
+            double thresholdLongitude) {}
 
     /**
      * Select the closest centerline runway for {@code position}.
@@ -75,7 +77,9 @@ public final class ClosestCenterlineRunway {
                     runway.designator(),
                     approachHeading,
                     alongTrackNm,
-                    crossTrackNm);
+                    crossTrackNm,
+                    thresholdLat,
+                    thresholdLon);
             if (best == null) {
                 best = candidate;
                 continue;

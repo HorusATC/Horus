@@ -592,9 +592,8 @@ class MsawDetectorTest {
             placeAtBearingDistance(fixture, 90.0, 8.0, 800);
             double measured = measuredDistanceFromOriginNm(fixture);
             assertTrue(measured > 8.0, "round-trip must exceed nominal 8.0 (got " + measured + ")");
-            assertTrue(
-                    measured < 8.0 + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM,
-                    "round-trip must stay inside inclusive epsilon (got " + measured + ")");
+            // Literal band from measured round-trip (~8.000001); do not derive from epsilon constant.
+            assertTrue(measured < 8.00001, "round-trip must stay near 8.000001 (got " + measured + ")");
             assertNull(
                     msawDetector.detectAlert(fixture.aircraft()),
                     "8.0 NM inclusive (with geodetic noise) must stay suppressed");
@@ -602,11 +601,11 @@ class MsawDetectorTest {
         }
 
         @Test
-        @DisplayName("T-R3: 8.1 NM ends suppress and alerts MSA")
-        void radiusEightPointOneNmEndsSuppress() {
+        @DisplayName("T-R3: 8.002 NM ends suppress and alerts MSA")
+        void radiusEightPointZeroZeroTwoNmEndsSuppress() {
             SidArmedFixture fixture = armSid34L("TEST_R3");
-            placeAtBearingDistance(fixture, 90.0, 8.1, 800);
-            assertMeasuredDistanceNear(fixture, 8.1, 0.01);
+            placeAtBearingDistance(fixture, 90.0, 8.002, 800);
+            assertMeasuredDistanceNear(fixture, 8.002, 0.01);
             MsawAlert alert = msawDetector.detectAlert(fixture.aircraft());
             assertNotNull(alert);
             assertEquals(MsawAlertType.MSA, alert.type());
@@ -618,10 +617,10 @@ class MsawDetectorTest {
         }
 
         @Test
-        @DisplayName("T-R4: after leaving 8.1 NM, return to 7.9 NM does not re-arm")
+        @DisplayName("T-R4: after leaving 8.002 NM, return to 7.9 NM does not re-arm")
         void afterRadiusExitNoRearmInside() {
             SidArmedFixture fixture = armSid34L("TEST_R4");
-            placeAtBearingDistance(fixture, 90.0, 8.1, 800);
+            placeAtBearingDistance(fixture, 90.0, 8.002, 800);
             assertNotNull(msawDetector.detectAlert(fixture.aircraft()));
             assertFalse(fixture.aircraft().isDeparturePhaseMsawInhibitActive());
 
@@ -798,6 +797,68 @@ class MsawDetectorTest {
                     msawDetector.detectAlert(aboveFloorBelowMsa),
                     "in corridor above floor but below area MSA must not raise area MSA");
         }
+
+        @Test
+        @DisplayName("T-P5: normal 3° landing short final must not raise MSA/PREDICTED")
+        void normalLandingShortFinalNoMsawPredicted() {
+            // 3° ≈ 318 ft/NM; probe used alt = 20 + 318*nm and vs ≈ -gs*5.3.
+            double[] groundSpeedsKt = {130.0, 140.0, 160.0};
+            double[] distancesNm = {1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9};
+            for (double gs : groundSpeedsKt) {
+                for (double nm : distancesNm) {
+                    double[] point = pointOnFinalNm(nm);
+                    double altFt = RJTT_ELEVATION_FT + 318.0 * nm;
+                    double vsFpm = -gs * 5.3;
+                    Aircraft aircraft = createAircraft(
+                            "TEST_P5_" + gs + "_" + nm,
+                            point[0],
+                            point[1],
+                            altFt,
+                            RJTT_APPROACH_HEADING,
+                            gs,
+                            vsFpm);
+                    MsawAlert alert = msawDetector.detectAlert(aircraft);
+                    if (alert != null) {
+                        assertNotEquals(
+                                MsawAlertType.MSA,
+                                alert.type(),
+                                "landing gs=" + gs + " nm=" + nm + " must not be MSA/PREDICTED (got "
+                                        + alert.type() + "/" + alert.trigger() + ")");
+                    }
+                }
+            }
+            // LND150-equivalent: 1.5 NM, ~497 ft, 140 kt, -700 fpm → no alert (main).
+            double[] lnd = pointOnFinalNm(1.5);
+            assertNull(
+                    msawDetector.detectAlert(createAircraft(
+                            "TEST_P5_LND150", lnd[0], lnd[1], 497, RJTT_APPROACH_HEADING, 140, -700)),
+                    "LND150-equivalent short final must stay quiet");
+        }
+
+        @Test
+        @DisplayName("T-P6: main-equivalent LOW/PREDICTED on final is preserved")
+        void mainEquivalentLowPredictedOnFinalPreserved() {
+            // Probe vs main: gs 130 → LOW/PREDICTED at 1.6; gs 160 → LOW/PREDICTED at 2.0.
+            assertLowPredictedAt(1.6, 130.0);
+            assertLowPredictedAt(2.0, 160.0);
+        }
+
+        private void assertLowPredictedAt(double distanceNm, double groundSpeedKt) {
+            double[] point = pointOnFinalNm(distanceNm);
+            double altFt = RJTT_ELEVATION_FT + 318.0 * distanceNm;
+            Aircraft aircraft = createAircraft(
+                    "TEST_P6_" + groundSpeedKt + "_" + distanceNm,
+                    point[0],
+                    point[1],
+                    altFt,
+                    RJTT_APPROACH_HEADING,
+                    groundSpeedKt,
+                    -groundSpeedKt * 5.3);
+            MsawAlert alert = msawDetector.detectAlert(aircraft);
+            assertNotNull(alert, "gs=" + groundSpeedKt + " nm=" + distanceNm + " must alert");
+            assertEquals(MsawAlertType.LOW, alert.type());
+            assertEquals(MsawTrigger.PREDICTED, alert.trigger());
+        }
     }
 
     @Nested
@@ -824,9 +885,7 @@ class MsawDetectorTest {
                             new Longitude(rjtt.thresholdLongitude()),
                             new Altitude(0)));
             assertTrue(measured > 10.0, "round-trip must exceed nominal 10.0 (got " + measured + ")");
-            assertTrue(
-                    measured < 10.0 + GeodeticUtils.DISTANCE_INCLUSIVE_EPSILON_NM,
-                    "round-trip must stay inside inclusive epsilon (got " + measured + ")");
+            assertTrue(measured < 10.00001, "round-trip must stay near 10.000002 (got " + measured + ")");
             MsawAlert alert = msawDetector.detectAlert(createAircraft(
                     "TEST_E2", point[0], point[1], 2000, RJTT_APPROACH_HEADING, 150, 0));
             assertNotNull(alert);
@@ -835,13 +894,13 @@ class MsawDetectorTest {
         }
 
         @Test
-        @DisplayName("T-E3: 10.1 NM on final at 2000 ft is area MSA")
-        void tenPointOneNmAreaMsa() {
-            assertApproachExtensionAlert(10.1, 2000, MsawAlertType.MSA, true);
+        @DisplayName("T-E3: 10.002 NM on final at 2000 ft is area MSA")
+        void tenPointZeroZeroTwoNmAreaMsa() {
+            assertApproachExtensionAlert(10.002, 2000, MsawAlertType.MSA, true);
         }
 
         @Test
-        @DisplayName("T-E4: plain DEPART at specified 5.0 NM stays suppressed; 5.1 NM alerts")
+        @DisplayName("T-E4: plain DEPART at specified 5.0 NM stays suppressed; 5.002 NM alerts")
         void plainDepartFiveNmInclusive() {
             var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
@@ -880,16 +939,103 @@ class MsawDetectorTest {
                     msawDetector.detectAlert(aircraft),
                     "specified 5.0 NM inclusive must stay in departure corridor suppress");
 
-            double[] atFiveOne = GeodeticUtils.offsetPointNm(
+            double[] atFiveOutside = GeodeticUtils.offsetPointNm(
                     endpoints.startLatitude(),
                     endpoints.startLongitude(),
                     endpoints.runwayHeadingDeg(),
-                    5.1);
+                    5.002);
             aircraft.setAircraftPosition(new AircraftPosition(
-                    new Latitude(atFiveOne[0]), new Longitude(atFiveOne[1]), new Altitude(200)));
+                    new Latitude(atFiveOutside[0]), new Longitude(atFiveOutside[1]), new Altitude(200)));
             assertNotNull(
                     msawDetector.detectAlert(aircraft),
-                    "5.1 NM must be outside departure corridor");
+                    "5.002 NM must be outside departure corridor");
+        }
+
+        @Test
+        @DisplayName("T-E5: approach cross-track exactly 1.0 NM at ~7 NM is still LOW (inclusive)")
+        void approachCrossTrackOneNmInclusive() {
+            // Offset -90° from outbound stays on 16R; +90° is captured by parallel 16L.
+            double outbound = (RJTT_APPROACH_HEADING + 180.0) % 360.0;
+            double lateralBearing = (outbound - 90.0 + 360.0) % 360.0;
+            double[] base = pointOnFinalNm(7.0);
+
+            double[] atOne = GeodeticUtils.offsetPointNm(base[0], base[1], lateralBearing, 1.0);
+            ClosestCenterlineRunway.Selection atOneSel =
+                    ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                            new AircraftPosition(
+                                    new Latitude(atOne[0]), new Longitude(atOne[1]), new Altitude(2000)),
+                            runwayCatalog.getAllRunways(),
+                            msaCatalog.getApproachCorridorWidthNm(),
+                            msaCatalog.getApproachCorridorExtensionNm());
+            assertNotNull(atOneSel);
+            assertEquals("16R", atOneSel.designator());
+            assertEquals(1.0, Math.abs(atOneSel.crossTrackNm()), 1e-4);
+            MsawAlert inside = msawDetector.detectAlert(createAircraft(
+                    "TEST_E5_IN", atOne[0], atOne[1], 2000, RJTT_APPROACH_HEADING, 150, 0));
+            assertNotNull(inside, "xtk 1.0 NM inclusive must stay in approach corridor");
+            assertEquals(MsawAlertType.LOW, inside.type());
+            assertEquals(MsawTrigger.CURRENT, inside.trigger());
+
+            double[] atOutside = GeodeticUtils.offsetPointNm(base[0], base[1], lateralBearing, 1.002);
+            ClosestCenterlineRunway.Selection outsideSel =
+                    ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                            new AircraftPosition(
+                                    new Latitude(atOutside[0]),
+                                    new Longitude(atOutside[1]),
+                                    new Altitude(2000)),
+                            runwayCatalog.getAllRunways(),
+                            msaCatalog.getApproachCorridorWidthNm(),
+                            msaCatalog.getApproachCorridorExtensionNm());
+            assertNull(outsideSel, "xtk 1.002 NM must leave the approach corridor");
+            MsawAlert outside = msawDetector.detectAlert(createAircraft(
+                    "TEST_E5_OUT", atOutside[0], atOutside[1], 2000, RJTT_APPROACH_HEADING, 150, 0));
+            assertNotNull(outside);
+            assertEquals(MsawAlertType.MSA, outside.type());
+            assertEquals(MsawTrigger.CURRENT, outside.trigger());
+            assertEquals(2500.0, outside.msaFt());
+        }
+
+        @Test
+        @DisplayName("T-E6: departure corridor half-width exactly 1.0 NM stays suppressed")
+        void departureHalfWidthOneNmInclusive() {
+            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
+            CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
+                    "TEST_E6",
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    200,
+                    endpoints.runwayHeadingDeg(),
+                    180,
+                    0);
+            aircraft.beginInitialClimb(
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    endpoints.startElevationFt(),
+                    endpoints.runwayHeadingDeg(),
+                    endpoints.derElevationFt(),
+                    null,
+                    3000);
+
+            double[] along = GeodeticUtils.offsetPointNm(
+                    endpoints.startLatitude(),
+                    endpoints.startLongitude(),
+                    endpoints.runwayHeadingDeg(),
+                    3.0);
+            double leftBearing = (endpoints.runwayHeadingDeg() + 90.0) % 360.0;
+            double[] atOne = GeodeticUtils.offsetPointNm(along[0], along[1], leftBearing, 1.0);
+            aircraft.setAircraftPosition(new AircraftPosition(
+                    new Latitude(atOne[0]), new Longitude(atOne[1]), new Altitude(200)));
+            assertNull(
+                    msawDetector.detectAlert(aircraft),
+                    "half-width 1.0 NM inclusive must stay in departure corridor suppress");
+
+            double[] atOutside = GeodeticUtils.offsetPointNm(along[0], along[1], leftBearing, 1.002);
+            aircraft.setAircraftPosition(new AircraftPosition(
+                    new Latitude(atOutside[0]), new Longitude(atOutside[1]), new Altitude(200)));
+            assertNotNull(
+                    msawDetector.detectAlert(aircraft),
+                    "half-width 1.002 NM must be outside departure corridor");
         }
 
         private void assertApproachExtensionAlert(
