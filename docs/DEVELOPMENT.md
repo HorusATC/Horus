@@ -32,7 +32,7 @@ npm run spec:new <スラッグ>   # spec/YYYYMMDD-<スラッグ>/spec.md を作�
 
 判断ゲートは [pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc)（R1–R10）。PR 本文の必須節は [PR テンプレート](../.github/PULL_REQUEST_TEMPLATE.md)、検査は `.github/scripts/check_pr_body.py`（ローカル: `PR_BODY='...' python3 .github/scripts/check_pr_body.py`、`--self-test`）。変更行の変異テスト: `cd Frontend && npm run test:mutation:changed -- --base origin/main`（`utility/**` は Survived / NoCoverage で CI 失敗、他は報告のみ）。
 
-整数表示は `formatDisplayWholeNumber`、TCPA 秒は `formatTcpaSecondsLabel`（ESLint が非テストの `toFixed(0)` を禁止）。
+整数表示は `formatDisplayWholeNumber`、TCPA 秒は `formatTcpaSecondsLabel`（ESLint が非テストの `toFixed(0)` を禁止）。構造・`@Valid`・`jakarta.*` は `ArchitectureRulesTest`、README API 表は `ReadmeApiTableTest`、`<input type="number">` 禁止と理由なし disable は ESLint number-input と `eslintNoNumberInput.test.ts`（再掲しない）。
 
 ## 関連ドキュメント
 

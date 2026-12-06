@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: In Progress（#166 マージ後: 付録 B・E 削除済み。常時注入は付録 A+C = 4,420 B）
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-06
 - **関連**: [spec/20261129-review-quality-gates](../20261129-review-quality-gates/spec.md)、[spec/20261206-code-rule-checks](../20261206-code-rule-checks/spec.md)（姉妹 spec。構造・入力・STCA スクロール・WAKE のコード検査。**この spec は、その後にマージする**）

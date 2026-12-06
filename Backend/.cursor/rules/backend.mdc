@@ -14,8 +14,4 @@ alwaysApply: false
 - ドメイン例外（`domain/exception`）を使い、`GlobalExceptionHandler` に変換させる。握り直さない。
 - 角度の正規化・測地計算は `shared/utility`（`MathUtils`、`GeodeticUtils` など）にある。同じ式を書き足す前に探す。
 - `CommercialAircraft` は可変。複数スレッドから触る経路を増やすときは同期を考える。
-
-## 構造ルール（spec 20261206-code-rule-checks のマージ後に、この節ごと削除）
-
-- Clean Architecture: 依存は内向き。`domain` は Spring に依存せず、`domain` / `application` は `interfaces` / `infrastructure` に依存を足さない。
-- `@RequestBody` には `@Valid`。`javax.*` ではなく `jakarta.*`。
+- 構造・`@Valid`・`jakarta.*` は `ArchitectureRulesTest`。README API 表は `ReadmeApiTableTest`。

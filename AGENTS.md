@@ -21,9 +21,3 @@
 
 - ドメイン定数は、型付きの単一ソース（Backend は `shared/constants/*`、Frontend は各カタログと型）に置く。`config/globals/GlobalConstants` は参照ゼロの遺物。
 - 訓練用近似（間隔基準、MSAW 区域など）は公式基準ではない。その旨を保つ。
-
-## 構造ルール（spec 20261206-code-rule-checks のマージ後に、この節ごと削除）
-
-- 依存は一方向（Clean Architecture）: `domain` は Spring に依存せず、`domain` / `application` は `interfaces` / `infrastructure` に依存を足さない。
-- API 境界の `@RequestBody` には `@Valid` を付ける。`javax.*` ではなく `jakarta.*`。
-- `<input type="number">` を増やさない。
