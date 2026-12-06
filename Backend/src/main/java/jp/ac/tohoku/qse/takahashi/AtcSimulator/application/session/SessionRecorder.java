@@ -1,0 +1,260 @@
+package jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
+
+public class SessionRecorder {
+
+    private final AircraftRepository aircraftRepository;
+    private final ConflictAlertService conflictAlertService;
+    private final MsawDetector msawDetector;
+    private final Clock clock;
+    private final SessionLimits limits;
+
+    private final ArrayDeque<TrackSample> trackSamples = new ArrayDeque<>();
+    private final ArrayDeque<SessionEvent> events = new ArrayDeque<>();
+    private final Map<ConflictPair, AlertLevel> previousConflictLevels = new HashMap<>();
+    private final Map<String, Optional<MsawAlertType>> previousMsaw = new HashMap<>();
+
+    private String scenarioName;
+    private Instant startedAtUtc;
+    private long simTimeSeconds;
+    private long droppedTrackSamples;
+    private long droppedEvents;
+    private boolean sessionActive;
+
+    public SessionRecorder(
+            AircraftRepository aircraftRepository,
+            ConflictAlertService conflictAlertService,
+            MsawDetector msawDetector,
+            Clock clock,
+            SessionLimits limits) {
+        this.aircraftRepository = aircraftRepository;
+        this.conflictAlertService = conflictAlertService;
+        this.msawDetector = msawDetector;
+        this.clock = clock;
+        this.limits = limits;
+    }
+
+    public synchronized void startSession(String scenarioName, int aircraftCount) {
+        this.scenarioName = scenarioName;
+        this.startedAtUtc = clock.instant();
+        this.simTimeSeconds = 0;
+        this.droppedTrackSamples = 0;
+        this.droppedEvents = 0;
+        this.sessionActive = true;
+        trackSamples.clear();
+        events.clear();
+        previousConflictLevels.clear();
+        previousMsaw.clear();
+    }
+
+    public synchronized void recordTick() {
+        if (!sessionActive) {
+            return;
+        }
+        SimTime simTime = new SimTime(simTimeSeconds);
+        Instant wallTime = clock.instant();
+        List<Aircraft> allAircraft = aircraftRepository.findAll();
+        Map<ConflictPair, RiskAssessment> conflicts = conflictAlertService.getAllConflictAlerts();
+
+        for (Aircraft aircraft : allAircraft) {
+            appendTrack(toSample(simTime, aircraft, conflicts, allAircraft));
+        }
+        recordConflictDiffs(simTime, wallTime, conflicts);
+        recordMsawDiffs(simTime, wallTime, allAircraft);
+        simTimeSeconds++;
+    }
+
+    public synchronized void recordOperatorInput(
+            HttpVerb method,
+            String pathPattern,
+            String path,
+            Optional<String> callsign,
+            int status,
+            String body) {
+        if (!sessionActive) {
+            return;
+        }
+        String safeBody = body == null ? "" : body;
+        boolean truncated = false;
+        byte[] bytes = safeBody.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > limits.maxBodyBytes()) {
+            safeBody = new String(bytes, 0, limits.maxBodyBytes(), StandardCharsets.UTF_8);
+            truncated = true;
+        }
+        appendEvent(new OperatorInput(
+                new SimTime(simTimeSeconds),
+                clock.instant(),
+                method,
+                pathPattern == null ? "" : pathPattern,
+                path == null ? "" : path,
+                callsign == null ? Optional.empty() : callsign,
+                status,
+                safeBody,
+                truncated));
+    }
+
+    public synchronized List<TrackSample> trackSamplesSnapshot() {
+        return List.copyOf(trackSamples);
+    }
+
+    public synchronized List<SessionEvent> eventsSnapshot() {
+        return List.copyOf(events);
+    }
+
+    public synchronized SessionSummary summary() {
+        return new SessionSummary(
+                sessionActive ? scenarioName : null,
+                sessionActive ? startedAtUtc : null,
+                simTimeSeconds,
+                trackSamples.size(),
+                events.size(),
+                droppedTrackSamples,
+                droppedEvents,
+                limits);
+    }
+
+    public synchronized boolean isSessionActive() {
+        return sessionActive;
+    }
+
+    private TrackSample toSample(
+            SimTime simTime,
+            Aircraft aircraft,
+            Map<ConflictPair, RiskAssessment> conflicts,
+            List<Aircraft> allAircraft) {
+        String callsign = aircraft.getCallsign().toString();
+        double risk = maxRiskFor(callsign, conflicts, allAircraft);
+        MsawAlert alert = msawDetector.detectAlert(aircraft);
+        Optional<MsawAlertType> msaw = alert == null ? Optional.empty() : Optional.of(alert.type());
+        String squawk = null;
+        if (aircraft instanceof AircraftBase base) {
+            squawk = base.getSquawk();
+        }
+        return new TrackSample(
+                simTime,
+                callsign,
+                aircraft.getAircraftPosition().latitude.toDouble(),
+                aircraft.getAircraftPosition().longitude.toDouble(),
+                aircraft.getAircraftPosition().altitude.toDouble(),
+                aircraft.getAircraftVector().groundSpeed.toDouble(),
+                aircraft.getAircraftVector().heading.toDouble(),
+                aircraft.getAircraftVector().trackDeg,
+                aircraft.getAircraftVector().verticalSpeed.toDouble(),
+                squawk,
+                risk,
+                msaw);
+    }
+
+    private static double maxRiskFor(
+            String targetCallsign,
+            Map<ConflictPair, RiskAssessment> conflicts,
+            List<Aircraft> allAircraft) {
+        double maxRisk = 0.0;
+        for (Aircraft other : allAircraft) {
+            String otherCs = other.getCallsign().toString();
+            if (otherCs.equals(targetCallsign)) {
+                continue;
+            }
+            RiskAssessment risk = conflicts.get(new ConflictPair(targetCallsign, otherCs));
+            if (risk != null && risk.getRiskLevel() > maxRisk) {
+                maxRisk = risk.getRiskLevel();
+            }
+        }
+        return maxRisk;
+    }
+
+    private void recordConflictDiffs(SimTime simTime, Instant wallTime, Map<ConflictPair, RiskAssessment> conflicts) {
+        Map<ConflictPair, AlertLevel> currentLevels = new HashMap<>();
+        Map<ConflictPair, Boolean> currentViolations = new HashMap<>();
+        for (Map.Entry<ConflictPair, RiskAssessment> entry : conflicts.entrySet()) {
+            currentLevels.put(entry.getKey(), entry.getValue().getAlertLevel());
+            currentViolations.put(entry.getKey(), entry.getValue().isCurrentSeparationViolation());
+        }
+
+        Set<ConflictPair> keys = new HashSet<>();
+        keys.addAll(previousConflictLevels.keySet());
+        keys.addAll(currentLevels.keySet());
+        List<ConflictPair> ordered = new ArrayList<>(keys);
+        ordered.sort((a, b) -> {
+            int c = a.callsignA().compareTo(b.callsignA());
+            return c != 0 ? c : a.callsignB().compareTo(b.callsignB());
+        });
+
+        for (ConflictPair pair : ordered) {
+            AlertLevel from = previousConflictLevels.getOrDefault(pair, AlertLevel.SAFE);
+            AlertLevel to = currentLevels.getOrDefault(pair, AlertLevel.SAFE);
+            if (from == to) {
+                continue;
+            }
+            boolean violation = currentViolations.getOrDefault(pair, Boolean.FALSE);
+            appendEvent(new ConflictAlertChange(
+                    simTime, wallTime, pair.callsignA(), pair.callsignB(), from, to, violation));
+        }
+        previousConflictLevels.clear();
+        previousConflictLevels.putAll(currentLevels);
+    }
+
+    private void recordMsawDiffs(SimTime simTime, Instant wallTime, List<Aircraft> allAircraft) {
+        Map<String, Optional<MsawAlertType>> current = new HashMap<>();
+        for (Aircraft aircraft : allAircraft) {
+            String callsign = aircraft.getCallsign().toString();
+            MsawAlert alert = msawDetector.detectAlert(aircraft);
+            current.put(callsign, alert == null ? Optional.empty() : Optional.of(alert.type()));
+        }
+
+        Set<String> keys = new HashSet<>();
+        keys.addAll(previousMsaw.keySet());
+        keys.addAll(current.keySet());
+        List<String> ordered = new ArrayList<>(keys);
+        ordered.sort(String::compareTo);
+
+        for (String callsign : ordered) {
+            Optional<MsawAlertType> from = previousMsaw.getOrDefault(callsign, Optional.empty());
+            Optional<MsawAlertType> to = current.getOrDefault(callsign, Optional.empty());
+            if (from.equals(to)) {
+                continue;
+            }
+            appendEvent(new MsawAlertChange(simTime, wallTime, callsign, from, to));
+        }
+        previousMsaw.clear();
+        previousMsaw.putAll(current);
+    }
+
+    private void appendTrack(TrackSample sample) {
+        while (trackSamples.size() >= limits.maxTrackSamples()) {
+            trackSamples.removeFirst();
+            droppedTrackSamples++;
+        }
+        trackSamples.addLast(sample);
+    }
+
+    private void appendEvent(SessionEvent event) {
+        while (events.size() >= limits.maxEvents()) {
+            events.removeFirst();
+            droppedEvents++;
+        }
+        events.addLast(event);
+    }
+}

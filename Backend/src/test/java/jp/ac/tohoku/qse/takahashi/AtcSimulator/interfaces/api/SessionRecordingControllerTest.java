@@ -1,0 +1,205 @@
+package jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SimTime;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.TrackSample;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+class SessionRecordingControllerTest {
+
+    private static final String HEADER =
+            "sim_time_s,callsign,lat_deg,lon_deg,alt_ft,gs_kt,hdg_deg,trk_deg,vs_fpm,squawk,risk_level,msaw";
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private TestRestTemplate restTemplate;
+
+    @Autowired
+    private AircraftRepository aircraftRepository;
+
+    @Autowired
+    private SessionRecorder sessionRecorder;
+
+    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+
+    private String baseUrl() {
+        return "http://localhost:" + port;
+    }
+
+    @BeforeEach
+    void setUp() {
+        GlobalVariables.isSimulationRunning = false;
+        aircraftRepository.clear();
+    }
+
+    @AfterEach
+    void tearDown() {
+        GlobalVariables.isSimulationRunning = false;
+        aircraftRepository.clear();
+    }
+
+    @Test
+    void tracksCsvHasHeaderAndOneRowPerSample() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("CSV1"), Map.class);
+        sessionRecorder.recordTick();
+        sessionRecorder.recordTick();
+
+        ResponseEntity<String> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/tracks.csv", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String body = response.getBody();
+        assertThat(body).isNotNull();
+        String[] lines = body.split("\n");
+        assertThat(lines[0]).isEqualTo(HEADER);
+        assertThat(lines).hasSize(3);
+        assertThat(lines[1]).startsWith("0,CSV1,");
+        assertThat(lines[2]).startsWith("1,CSV1,");
+    }
+
+    @Test
+    void tracksCsvUsesRootLocaleDecimalPointEvenIfDefaultIsGermany() {
+        Locale previous = Locale.getDefault();
+        Locale.setDefault(Locale.GERMANY);
+        try {
+            TrackSample sample = new TrackSample(
+                    new SimTime(0),
+                    "LOC1",
+                    35.5,
+                    139.5,
+                    10000.5,
+                    250.5,
+                    90.5,
+                    91.5,
+                    -100.5,
+                    "1200",
+                    12.5,
+                    Optional.of(MsawAlertType.MSA));
+            String line = SessionRecordingController.formatSample(sample);
+            assertThat(line.split(",", -1)).hasSize(12);
+            assertThat(line).contains("35.500000");
+            assertThat(line).contains("10000.5");
+            assertThat(line).doesNotContain("35,5");
+            assertThat(line).doesNotContain("10000,5");
+        } finally {
+            Locale.setDefault(previous);
+        }
+    }
+
+    @Test
+    void eventsJsonlLinesAreIndependentJsonWithKindInOrder() throws Exception {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("JSON1"), Map.class);
+        restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/JSON1/squawk", Map.of("squawk", "1200"), String.class);
+
+        ResponseEntity<String> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/events.jsonl", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String body = response.getBody();
+        assertThat(body).isNotNull();
+        String[] lines = body.trim().isEmpty() ? new String[0] : body.trim().split("\n");
+        assertThat(lines.length).isGreaterThanOrEqualTo(2);
+
+        long previousSim = Long.MIN_VALUE;
+        for (String line : lines) {
+            JsonNode node = objectMapper.readTree(line);
+            assertThat(node.get("kind").asText())
+                    .isIn("OPERATOR_INPUT", "CONFLICT_ALERT_CHANGE", "MSAW_ALERT_CHANGE");
+            long sim = node.get("simTimeSeconds").asLong();
+            assertThat(sim).isGreaterThanOrEqualTo(previousSim);
+            previousSim = sim;
+        }
+        assertThat(objectMapper.readTree(lines[0]).get("kind").asText()).isEqualTo("OPERATOR_INPUT");
+        assertThat(objectMapper.readTree(lines[0]).get("pathPattern").asText())
+                .isEqualTo("/api/scenario/load");
+    }
+
+    @Test
+    void summaryReflectsLoadedSession() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("SUM1"), Map.class);
+        sessionRecorder.recordTick();
+
+        ResponseEntity<Map> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/summary", Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<?, ?> body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.get("scenarioName")).isEqualTo("SUM1");
+        assertThat(((Number) body.get("simTimeSeconds")).longValue()).isEqualTo(1L);
+        assertThat(((Number) body.get("trackSampleCount")).longValue()).isEqualTo(1L);
+        assertThat(body.get("limits")).isInstanceOf(Map.class);
+    }
+
+    @Test
+    void emptyRecordingReturnsHeaderOnlyCsvAndBlankJsonl() {
+        sessionRecorder.startSession("empty-export", 0);
+
+        ResponseEntity<String> tracks =
+                restTemplate.getForEntity(baseUrl() + "/api/session/tracks.csv", String.class);
+        assertThat(tracks.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(tracks.getBody().trim()).isEqualTo(HEADER);
+
+        ResponseEntity<String> events =
+                restTemplate.getForEntity(baseUrl() + "/api/session/events.jsonl", String.class);
+        assertThat(events.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(events.getBody() == null || events.getBody().isBlank()).isTrue();
+    }
+
+    @Test
+    void summaryAfterLoadExposesScenarioNameAndLimits() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("ACT1"), Map.class);
+        ResponseEntity<Map> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/summary", Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().get("scenarioName")).isEqualTo("ACT1");
+        assertThat(response.getBody().get("droppedTrackSamples")).isEqualTo(0);
+        assertThat(response.getBody().get("droppedEvents")).isEqualTo(0);
+    }
+
+    private static Map<String, Object> scenarioBody(String callsign) {
+        return Map.of(
+                "scenarioName", callsign,
+                "aircraft", List.of(Map.of(
+                        "flightPlan", Map.of(
+                                "callsign", callsign,
+                                "aircraftType", "B738",
+                                "departureAirport", "RJTT",
+                                "arrivalAirport", "RJAA",
+                                "cruiseAltitude", 10000,
+                                "cruiseSpeed", 300,
+                                "route", List.of()),
+                        "initialPosition", Map.of(
+                                "latitude", 35.5,
+                                "longitude", 139.5,
+                                "altitude", 10000,
+                                "heading", 90,
+                                "groundSpeed", 300,
+                                "verticalSpeed", 0))));
+    }
+}

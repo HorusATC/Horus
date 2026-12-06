@@ -130,7 +130,7 @@
 | # | タスク | 優先度 | 難易度 | Issue | 実装方針のフック |
 |---|--------|--------|--------|-------|------------------|
 | 5-1 | シミュレーション速度変更 | 🔴 | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | 着手用子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。時間倍率、`TaskScheduler` による再スケジュール、ドメインの dt 供給の単一化。 |
-| 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。 |
+| 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL |
 | 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/Futty93/Horus/issues/66) | 5-2 の集計。 |
 | 5-4 | 難易度設定 | 🟢 | ★★☆ | [#67](https://github.com/Futty93/Horus/issues/67) | スポーンスケジューラ。 |
 | 5-5 | 緊急事態フラグ | 🟢 | ★★★ | [#68](https://github.com/Futty93/Horus/issues/68) | `Aircraft` 状態 + DTO + ラベル表示。 |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-06 | セッション記録 v1（[20261206-session-recording](20261206-session-recording/spec.md)）。航跡 CSV・操作/警報 JSONL・summary をメモリから GET。シナリオ load でリセット。Frontend / BFF は範囲外。 |
 | 2026-12-06 | エージェント向け文書の整理と事実 lint（[20261206-doc-prune-and-fact-lint](20261206-doc-prune-and-fact-lint/spec.md)）。常時注入の削減、`check-doc-facts`、PR 本文の差分ゲート。製品コード不変。 |
 | 2026-12-06 | コード規約のうち機械検査できるものをテストと lint に移す（[20261206-code-rule-checks](20261206-code-rule-checks/spec.md)）。ArchitectureRules・README API 表・`type="number"` 禁止・STCA 見出しスクロール・WAKE 360°ラップ。製品挙動は不変。 |
 | 2026-12-06 | 検出器と conflict API の適用間隔一致をテストで固定し、WAKE H-M 再現 JSON を追加（[20261206-wake-detector-api-agreement](20261206-wake-detector-api-agreement/spec.md)）。表・Frontend・既定サンプルは不変。 |

@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-06
 - **関連**: ロードマップ [spec/spec.md](../spec.md) 5-2（[#65](https://github.com/Futty93/Horus/issues/65)）、5-3（[#66](https://github.com/Futty93/Horus/issues/66)、範囲外）、[spec/20260509-phase5-simulation-speed/spec.md](../20260509-phase5-simulation-speed/spec.md)（tick と dt の単一化）、[spec/20261206-code-rule-checks/spec.md](../20261206-code-rule-checks/spec.md)（ArchitectureRules、README API 表）
@@ -116,22 +116,22 @@ PdM 方針の優先 2（実機にあって Horus に無い機能）。5-1（速�
 
 ## 完了条件（Success Criteria）
 
-- [ ] シナリオを load して 10 tick 進めると、`tracks.csv` は先頭行 + 10 × 機数の行で、`sim_time_s` は 0〜9（`SessionRecorderTest`、仮のリポジトリと固定の Clock）。
-- [ ] 停止中は tick を呼んでもサンプルが増えない（`SimulationTickSchedulerTest` か recorder のテスト）。
-- [ ] シナリオを load し直すと、サンプルとイベントが空になり、`simTime` が 0 に戻る。失敗した load（400）では消えない（`ScenarioController` の MockMvc テスト）。
-- [ ] `POST /api/aircraft/{callsign}/squawk` を投げると、`OPERATOR_INPUT` が 1 件増える。値は `method=POST`、`pathPattern=/api/aircraft/{callsign}/squawk`、`callsign` が入る、`status=200`（MockMvc）。4xx の要求も `status` つきで 1 件記録される。
-- [ ] `GET` 要求と `/api/session/**` は記録されない。
-- [ ] 本文が 65,536 バイトを超えると切られ、`bodyTruncated=true` になる。
-- [ ] 2 機を間隔違反の位置に置いて 1 tick → `CONFLICT_ALERT_CHANGE`（`from=SAFE`、`to` が SAFE 以外、`currentSeparationViolation=true`）。離して 1 tick → `to=SAFE`。同じ状態が続く tick では、イベントは増えない。
-- [ ] MSAW も同じ（`from=empty` → `to=LOW|MSA` → `to=empty`）。
-- [ ] 上限を小さくした `SessionLimits` で、古いものから捨てられ、`dropped*` が summary に出る。
-- [ ] `events.jsonl` の各行が独立に JSON として読め、`kind` が 3 種のどれかで、時刻順。
-- [ ] `tracks.csv` の小数は、`Locale.GERMANY` を既定にしても `.` 区切り。
-- [ ] `ArchitectureRulesTest` が allow-list の変更なしで合格する（`application/session/**` は `interfaces` / `infrastructure` を import しない）。`ReadmeApiTableTest` が 3 行の追加で合格する。
-- [ ] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。PR 本文に列挙する。
-- [ ] `mise.toml` が `temurin-21`。`mise install` で 21.0.13 系が入る（PdM 確認、mise がある環境のみ）。
-- [ ] `cd Backend && ./gradlew test` 合格。`node scripts/check-doc-facts.mjs` と `python3 scripts/check_pr_body.py --diff` 合格。
-- [ ] `git diff --stat origin/main -- Frontend` が空。
+- [x] シナリオを load して 10 tick 進めると、`tracks.csv` は先頭行 + 10 × 機数の行で、`sim_time_s` は 0〜9（`SessionRecorderTest`、仮のリポジトリと固定の Clock）。
+- [x] 停止中は tick を呼んでもサンプルが増えない（`SimulationTickSchedulerTest` か recorder のテスト）。
+- [x] シナリオを load し直すと、サンプルとイベントが空になり、`simTime` が 0 に戻る。失敗した load（400）では消えない（`ScenarioController` の MockMvc テスト）。
+- [x] `POST /api/aircraft/{callsign}/squawk` を投げると、`OPERATOR_INPUT` が 1 件増える。値は `method=POST`、`pathPattern=/api/aircraft/{callsign}/squawk`、`callsign` が入る、`status=200`（MockMvc）。4xx の要求も `status` つきで 1 件記録される。
+- [x] `GET` 要求と `/api/session/**` は記録されない。
+- [x] 本文が 65,536 バイトを超えると切られ、`bodyTruncated=true` になる。
+- [x] 2 機を間隔違反の位置に置いて 1 tick → `CONFLICT_ALERT_CHANGE`（`from=SAFE`、`to` が SAFE 以外、`currentSeparationViolation=true`）。離して 1 tick → `to=SAFE`。同じ状態が続く tick では、イベントは増えない。
+- [x] MSAW も同じ（`from=empty` → `to=LOW|MSA` → `to=empty`）。
+- [x] 上限を小さくした `SessionLimits` で、古いものから捨てられ、`dropped*` が summary に出る。
+- [x] `events.jsonl` の各行が独立に JSON として読め、`kind` が 3 種のどれかで、時刻順。
+- [x] `tracks.csv` の小数は、`Locale.GERMANY` を既定にしても `.` 区切り。
+- [x] `ArchitectureRulesTest` が allow-list の変更なしで合格する（`application/session/**` は `interfaces` / `infrastructure` を import しない）。`ReadmeApiTableTest` が 3 行の追加で合格する。
+- [x] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。PR 本文に列挙する。
+- [x] `mise.toml` が `temurin-21`。`mise install` で 21.0.13 系が入る（PdM 確認、mise がある環境のみ）。
+- [x] `cd Backend && ./gradlew test` 合格。`node scripts/check-doc-facts.mjs` と `python3 scripts/check_pr_body.py --diff` 合格。
+- [x] `git diff --stat origin/main -- Frontend` が空。
 
 ### テスト件数
 
@@ -198,7 +198,7 @@ main は **105 クラス / 562 テスト**。
 
 ## 検証
 
-- [ ] `cd Backend && ./gradlew test`、`node scripts/check-doc-facts.mjs`、`python3 scripts/check_pr_body.py --diff`
+- [x] `cd Backend && ./gradlew test`、`node scripts/check-doc-facts.mjs`、`python3 scripts/check_pr_body.py --diff`
 - [ ] 手動（PdM）。`./scripts/dev-up.sh` で起動し、ブラウザで START WITH SAMPLE を押して 60 秒ほど動かす。途中でどれかの機体に針路を指示し、スコークを変える。
   1. `curl -s localhost:8080/api/session/summary` → `scenarioName` が到着サンプルの名前、`simTimeSeconds` がおよそ 60、`trackSampleCount` がおよそ 60 × 5。
   2. `curl -s localhost:8080/api/session/tracks.csv | head` → 先頭行と、5 機ぶんの行。
