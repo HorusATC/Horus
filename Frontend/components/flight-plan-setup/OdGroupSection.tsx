@@ -260,7 +260,7 @@ export function OdGroupSection({
               aria-label="Group cruise altitude (ft)"
             />
             <input
-              // eslint-disable-next-line no-restricted-syntax -- Group cruise speed: value is validated before the group is applied
+              // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
               type="number"
               value={cruiseSpd}
               onChange={(e) => setCruiseSpd(Number(e.target.value))}
