@@ -90,9 +90,11 @@ const InstructionMemo = () => {
     setFieldErrors({});
     setRecordError(null);
     rejectedDraftRef.current = false;
+    // Drop previous aircraft Current state so Refresh cannot copy it
+    // while the new callsign's location fetch is still in flight.
+    setCurrentState(null);
     if (!callsign || callsign.length < 2) {
       setDrafts(EMPTY_DRAFTS);
-      setCurrentState(null);
       return;
     }
     let cancelled = false;
