@@ -12,6 +12,9 @@ import {
   getOtherCallsignFromPair,
 } from "@/utility/conflict/pairId";
 
+/** Keeps STCA block from pushing memo inputs below short viewports (e.g. 1280×720). */
+export const SELECTED_AIRCRAFT_CONFLICTS_MAX_HEIGHT_CLASS = "max-h-14";
+
 const SelectedAircraftConflictsPanel: React.FC = () => {
   const { callsign } = useSelectedAircraft();
   const [rows, setRows] = useState<ConflictAlertDto[]>([]);
@@ -44,9 +47,12 @@ const SelectedAircraftConflictsPanel: React.FC = () => {
   }
 
   return (
-    <div className="space-y-1 rounded border border-atc-border bg-atc-surface/50 p-2 text-xs">
+    <div
+      data-testid="selected-aircraft-conflicts"
+      className={`space-y-1 rounded border border-atc-border bg-atc-surface/50 p-2 text-xs ${SELECTED_AIRCRAFT_CONFLICTS_MAX_HEIGHT_CLASS} overflow-y-auto`}
+    >
       <div className="font-medium text-atc-text-muted">
-        STCA pairs (selected)
+        STCA pairs (selected) · {rows.length}
       </div>
       {rows.length === 0 ? (
         <p className="text-atc-text-muted">

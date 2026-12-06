@@ -44,6 +44,18 @@ const predictedOnlyAlert: ConflictAlertDto = {
   horizontalMinimumKind: "TERMINAL",
 };
 
+function makePair(
+  other: string,
+  overrides: Partial<ConflictAlertDto> = {}
+): ConflictAlertDto {
+  return {
+    ...predictedOnlyAlert,
+    callsignA: "ANA601",
+    callsignB: other,
+    ...overrides,
+  };
+}
+
 describe("SelectedAircraftConflictsPanel", () => {
   beforeEach(() => {
     (conflictApi.fetchAircraftConflicts as jest.Mock).mockReset();
@@ -66,5 +78,30 @@ describe("SelectedAircraftConflictsPanel", () => {
     });
     const line = screen.getByText(/CPA H 2\.5 NM V 400 ft/).textContent ?? "";
     expect(line).not.toMatch(/CPA H 2\.5 NM \/ req .* · V 400/);
+  });
+
+  it("caps panel height and shows the pair count so many rows scroll inside", async () => {
+    (conflictApi.fetchAircraftConflicts as jest.Mock).mockResolvedValue([
+      makePair("SKY605"),
+      makePair("JAL202", { riskLevel: 40, alertLevel: "WHITE_CONFLICT" }),
+      makePair("ANA404", { riskLevel: 55, alertLevel: "WHITE_CONFLICT" }),
+    ]);
+
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="ANA601" />
+        <SelectedAircraftConflictsPanel />
+      </SelectedAircraftProvider>
+    );
+
+    const panel = await screen.findByTestId("selected-aircraft-conflicts");
+    expect(panel.className).toMatch(/\bmax-h-14\b/);
+    expect(panel.className).toMatch(/\boverflow-y-auto\b/);
+    expect(panel.className).not.toMatch(/\bmax-h-none\b/);
+    expect(panel.className).not.toMatch(/\bmax-h-40\b/);
+    expect(screen.getByText(/STCA pairs \(selected\) · 3/)).toBeInTheDocument();
+    expect(screen.getByText("SKY605")).toBeInTheDocument();
+    expect(screen.getByText("JAL202")).toBeInTheDocument();
+    expect(screen.getByText("ANA404")).toBeInTheDocument();
   });
 });

@@ -65,7 +65,7 @@ describe("FlightPlanDisplay", () => {
     await waitFor(assert);
   });
 
-  it("keeps the waypoint list in a height-capped internal scroll (≤ max-h-40)", async () => {
+  it("keeps the waypoint list in a height-capped internal scroll (max-h-24)", async () => {
     (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
       callsign: "JAL505",
       navigationMode: "NAV",

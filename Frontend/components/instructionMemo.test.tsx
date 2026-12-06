@@ -86,11 +86,17 @@ describe("InstructionMemo", () => {
     });
     const help = screen.getByTestId("instruction-memo-help");
     expect(help.tagName).toBe("DETAILS");
+    expect(help).not.toHaveAttribute("open");
+    expect((help as HTMLDetailsElement).open).toBe(false);
     const summary = help.querySelector("summary");
     expect(summary).toBeTruthy();
     expect(summary!.textContent ?? "").toMatch(/RECORD saves ATC clearance/i);
     expect((summary!.textContent ?? "").length).toBeLessThan(80);
-    expect(help.textContent ?? "").toMatch(/Leave a field at 0/);
+    const body = help.querySelector("p");
+    expect(body).toBeTruthy();
+    expect(body!.textContent ?? "").toMatch(/Leave a field at 0/);
+    // Closed <details> must keep the long body out of the visible tree by default.
+    expect(body).not.toBeVisible();
     // Long body must not be a top-level always-open paragraph outside <details>.
     const openParagraph = screen.queryByText(
       /RECORD saves the values as server-side ATC clearance/i
