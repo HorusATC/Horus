@@ -65,7 +65,7 @@ describe("FlightPlanDisplay", () => {
     await waitFor(assert);
   });
 
-  it("keeps the waypoint list in a height-capped internal scroll (max-h-24)", async () => {
+  it("keeps the waypoint list in a height-capped internal scroll (max-h-14)", async () => {
     (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
       callsign: "JAL505",
       navigationMode: "NAV",
@@ -97,7 +97,10 @@ describe("FlightPlanDisplay", () => {
     expect(screen.getByText("Current:")).toBeInTheDocument();
     expect(screen.getAllByText("STORM").length).toBeGreaterThan(0);
     expect(list.className).toMatch(/\boverflow-y-auto\b/);
-    expect(list.className).toMatch(/\bmax-h-24\b/);
+    expect(list.className).toMatch(/\bmax-h-14\b/);
+    expect(list.className).not.toMatch(/\bmax-h-16\b/);
+    expect(list.className).not.toMatch(/\bmax-h-20\b/);
+    expect(list.className).not.toMatch(/\bmax-h-24\b/);
     expect(list.className).not.toMatch(/\bmax-h-40\b/);
     expect(list.className).not.toMatch(/\bmax-h-48\b/);
     expect(list.className).not.toMatch(/\bmax-h-none\b/);

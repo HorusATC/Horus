@@ -108,7 +108,7 @@ const FlightPlanDisplay: React.FC = () => {
           {waypoints.length > 0 && (
             <div
               data-testid="flight-plan-waypoint-list"
-              className="text-xs font-mono text-atc-text space-y-0.5 max-h-24 overflow-y-auto"
+              className="text-xs font-mono text-atc-text space-y-0.5 max-h-14 overflow-y-auto"
             >
               {waypoints.map((wp, i) => {
                 const detail = status.route?.find((r) => r.fix === wp);
