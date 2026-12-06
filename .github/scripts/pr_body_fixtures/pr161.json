@@ -1,0 +1,20 @@
+{
+  "number": 161,
+  "changed": [
+    "Backend/README.md",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/departure/InitialClimbGeometry.java",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/ClosestCenterlineRunway.java",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetector.java",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/shared/utility/GeodeticUtils.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/MsawAlertIntegrationTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetectorTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/SelectClosestCenterlineRunwayStaticTest.java",
+    "Frontend/utility/measure/selectClosestCenterlineRunway.static.test.ts",
+    "README.md",
+    "spec/20261122-msaw/spec.md",
+    "spec/20261129-vamos-runway-depart/spec.md",
+    "spec/20261206-msaw-boundary-tests/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

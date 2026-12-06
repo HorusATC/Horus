@@ -11,9 +11,15 @@ jobs:
   required-sections:
     name: Required PR sections
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
       - name: Check required headings are filled
         env:
@@ -22,3 +28,15 @@ jobs:
           set -euo pipefail
           python3 .github/scripts/check_pr_body.py
           python3 .github/scripts/check_pr_body.py --self-test
+
+      - name: Check diff gates (untouched files, weakened assertions, spec, README)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/check_pr_body.py --diff
+
+      - name: Check documentation facts (rule frontmatter, paths, versions)
+        run: |
+          set -euo pipefail
+          node scripts/check-doc-facts.mjs
+          node --test scripts/check-doc-facts.test.mjs

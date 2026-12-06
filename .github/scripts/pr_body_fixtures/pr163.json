@@ -1,0 +1,19 @@
+{
+  "number": 163,
+  "changed": [
+    "Backend/README.md",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/ClosestCenterlineRunway.java",
+    "Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetector.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/HeadingAlignedCorridorTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawDetectorTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/MsawOverlapReproTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/msaw/SelectClosestCenterlineRunwayStaticTest.java",
+    "Frontend/README.md",
+    "Frontend/utility/measure/selectClosestCenterlineRunway.static.test.ts",
+    "README.md",
+    "spec/20261122-msaw/spec.md",
+    "spec/20261206-msaw-heading-aligned-corridor/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

@@ -1,0 +1,17 @@
+{
+  "number": 164,
+  "changed": [
+    "Backend/README.md",
+    "Backend/docs/test-data/README.md",
+    "Backend/docs/test-data/wake-heavy-medium-intrail.json",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/ApiContractTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/WakeHeavyMediumIntrailScenarioIntegrationTest.java",
+    "Backend/src/test/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/domain/model/service/conflict/WakeDetectorApiAgreementTest.java",
+    "README.md",
+    "spec/20261017-terminal-radar-gaps/spec.md",
+    "spec/20261129-separation-minimum-indication/spec.md",
+    "spec/20261206-wake-detector-api-agreement/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

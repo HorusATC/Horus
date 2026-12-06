@@ -61,7 +61,7 @@ docker compose up --build
    - 詳細は `Backend/README.md` を参照
 
 2. **オモテノス (Omotenus)** - フロントエンド
-   - TypeScript + Next.js 14.2.15で実装（BFF として Java バックエンドへプロキシ）
+   - TypeScript + Next.js 14.2.35で実装（BFF として Java バックエンドへプロキシ）
    - Tailwind CSSによるモダンなUI
    - 2つの主要画面（役割分担を想定した訓練シミュレーション）：
      - **Controller（管制官役）**: レーダーを見ながら音声で指示を出す。自分の発出指示をメモとして入力・反映する。航空機の直接操作（API 送信）は行わない。

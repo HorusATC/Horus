@@ -1,0 +1,21 @@
+{
+  "number": 162,
+  "changed": [
+    "Frontend/README.md",
+    "Frontend/app/controller/controllerPage.layout.test.tsx",
+    "Frontend/components/controllerSidePanel.test.tsx",
+    "Frontend/components/controllerSidePanel.tsx",
+    "Frontend/components/flightPlanDisplay.test.tsx",
+    "Frontend/components/flightPlanDisplay.tsx",
+    "Frontend/components/instructionMemo.test.tsx",
+    "Frontend/components/instructionMemo.tsx",
+    "Frontend/components/selectedAircraftConflictsPanel.test.tsx",
+    "Frontend/components/selectedAircraftConflictsPanel.tsx",
+    "Frontend/components/selectedCallsignDisplay.tsx",
+    "README.md",
+    "spec/20261206-controller-memo-visible/spec.md",
+    "spec/20261206-controller-settings-overlap/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}

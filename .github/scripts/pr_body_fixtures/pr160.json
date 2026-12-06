@@ -1,0 +1,14 @@
+{
+  "number": 160,
+  "changed": [
+    "Frontend/README.md",
+    "Frontend/app/controller/page.tsx",
+    "Frontend/app/operator/operatorControlPanel.layout.test.ts",
+    "Frontend/components/controllerSidePanel.test.tsx",
+    "Frontend/components/controllerSidePanel.tsx",
+    "README.md",
+    "spec/20261206-controller-settings-overlap/spec.md",
+    "spec/spec.md"
+  ],
+  "new_files": []
+}
