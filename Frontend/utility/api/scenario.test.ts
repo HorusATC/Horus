@@ -1,6 +1,7 @@
 import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
 import {
   parseScenarioJson,
+  scenarioFromUnknown,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -26,6 +27,114 @@ const validAircraft: ScenarioAircraft = {
     verticalSpeed: 0,
   },
 };
+
+describe("scenarioFromUnknown", () => {
+  it("accepts a valid scenario object", () => {
+    const value = { aircraft: [validAircraft] };
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it.each([null, "not-an-object", 1, true, undefined])(
+    "rejects non-object scenario root %p",
+    (value) => {
+      expect(() => scenarioFromUnknown(value)).toThrow(
+        "Invalid scenario: missing aircraft array"
+      );
+    }
+  );
+
+  it("rejects when aircraft array is missing", () => {
+    expect(() => scenarioFromUnknown({})).toThrow(
+      "Invalid scenario: missing aircraft array"
+    );
+  });
+
+  it("rejects when flightPlan is missing", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [{ initialPosition: validAircraft.initialPosition }],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null aircraft entries", () => {
+    expect(() => scenarioFromUnknown({ aircraft: [null] })).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects function aircraft entries even with plan-like properties", () => {
+    const weird = Object.assign(() => undefined, {
+      flightPlan: validAircraft.flightPlan,
+      initialPosition: validAircraft.initialPosition,
+    });
+    expect(() => scenarioFromUnknown({ aircraft: [weird] })).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null flightPlan", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: null,
+            initialPosition: validAircraft.initialPosition,
+          },
+        ],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null initialPosition", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: validAircraft.flightPlan,
+            initialPosition: null,
+          },
+        ],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects when flightPlan.callsign is not a string", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: { ...validAircraft.flightPlan, callsign: 123 },
+            initialPosition: validAircraft.initialPosition,
+          },
+        ],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("shares reject messages with parseScenarioJson", () => {
+    expect(() => parseScenarioJson("{}")).toThrow(
+      "Invalid scenario: missing aircraft array"
+    );
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [{ initialPosition: validAircraft.initialPosition }],
+        })
+      )
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+});
 
 describe("parseScenarioJson", () => {
   it.each<[string, string, ScenarioJson]>([

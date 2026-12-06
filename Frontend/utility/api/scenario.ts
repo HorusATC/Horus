@@ -1,7 +1,46 @@
 import type { ScenarioJson } from "@/types/scenario";
 import hanedaTemplateJson from "@/data/haneda-template.json";
 
-export const hanedaTemplate: ScenarioJson = hanedaTemplateJson as ScenarioJson;
+function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
+  if (x === null || typeof x !== "object") {
+    return false;
+  }
+  return Array.isArray((x as Record<string, unknown>).aircraft);
+}
+
+function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
+  if (!isScenarioLike(value)) {
+    throw new Error("Invalid scenario: missing aircraft array");
+  }
+  for (const a of value.aircraft) {
+    if (a === null || typeof a !== "object") {
+      throw new Error(
+        "Invalid aircraft: each must have flightPlan and initialPosition"
+      );
+    }
+    const ac = a as Record<string, unknown>;
+    const fp = ac.flightPlan;
+    if (
+      fp === null ||
+      typeof fp !== "object" ||
+      typeof (fp as Record<string, unknown>).callsign !== "string" ||
+      ac.initialPosition === undefined ||
+      ac.initialPosition === null
+    ) {
+      throw new Error(
+        "Invalid aircraft: each must have flightPlan and initialPosition"
+      );
+    }
+  }
+}
+
+export function scenarioFromUnknown(value: unknown): ScenarioJson {
+  assertScenarioJson(value);
+  return value;
+}
+
+export const hanedaTemplate: ScenarioJson =
+  scenarioFromUnknown(hanedaTemplateJson);
 
 export function toScenarioJsonString(
   scenario: ScenarioJson,
@@ -31,29 +70,8 @@ export function exportScenario(scenario: ScenarioJson): void {
   URL.revokeObjectURL(url);
 }
 
-function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
-  return (
-    !!x &&
-    typeof x === "object" &&
-    Array.isArray((x as Record<string, unknown>).aircraft)
-  );
-}
-
 export function parseScenarioJson(json: string): ScenarioJson {
-  const parsed = JSON.parse(json) as unknown;
-  if (!isScenarioLike(parsed)) {
-    throw new Error("Invalid scenario: missing aircraft array");
-  }
-  for (const a of parsed.aircraft) {
-    const ac = a as Record<string, unknown>;
-    const fp = ac?.flightPlan as Record<string, unknown> | undefined;
-    if (!fp || typeof fp?.callsign !== "string" || !ac?.initialPosition) {
-      throw new Error(
-        "Invalid aircraft: each must have flightPlan and initialPosition"
-      );
-    }
-  }
-  return parsed as ScenarioJson;
+  return scenarioFromUnknown(JSON.parse(json) as unknown);
 }
 
 export async function loadScenarioAndStart(

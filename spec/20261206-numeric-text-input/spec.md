@@ -125,7 +125,7 @@ Frontend には `<input type="number">` が **13 か所**あり、どれも `// 
 
 ## 完了条件（Success Criteria）
 
-- [ ] `rg 'type=\{?["`]?number' Frontend --glob '!node_modules' --glob '!**/_.test._' --glob '!Frontend/test-utils/**'` が 0 件。`rg 'no-restricted-syntax' Frontend/{app,components,context,types,utility}` が 0 件。
+- [ ] `rg 'type=\{?["`]?number' Frontend --glob '!node_modules' --glob '!**/*.test.*' --glob '!Frontend/test-utils/**'` が 0 件。`rg 'no-restricted-syntax' Frontend/{app,components,context,types,utility}` が 0 件。
 - [ ] `Frontend/test-utils/eslintNoNumberInput.test.ts` に、本番ソースの `no-restricted-syntax` 無効化が 0 個であることのテストと、`allowInlineConfig: false` で number 入力の違反が 0 件であることのテストがある。
 - [ ] 上の 13 か所すべてが `NumericTextInput` を使い、表の規則を `numericFieldRules` から受ける（`rg 'NumericTextInput' Frontend/components` に 13 か所）。
 - [ ] 13 欄のどれも、空にして blur しても確定値が変わらない（`onCommit` / `onUpdate` / `onRouteChange` / `goAround` / `depart` が呼ばれない）。空 → 0 が確定していた 11 欄（#1–#11）も含む。

@@ -187,11 +187,22 @@ Frontend/
 
 ### 0. トップページ (Home)
 
-初回訪問ユーザー向けのオンボーディングハブ。システムの概要、Controller（管制官役）/ Operator（パイロット役）/ Flight Plan Setup の役割説明を提示。
+初回訪問ユーザー向けのオンボーディングハブ。システムの概要、同梱サンプルの 1 クリック開始、Controller（管制官役）/ Operator（パイロット役）/ Flight Plan Setup の役割説明を提示。サンプルボタンは `utility/scenario/sampleScenarios.ts` の `SAMPLE_SCENARIOS` から描画する（[spec/20261206-sample-scenario-catalog](../spec/20261206-sample-scenario-catalog/spec.md)）。
+
+| ボタン文言                                          | 機数 | 元ファイル                                    | 用途                                        |
+| --------------------------------------------------- | ---- | --------------------------------------------- | ------------------------------------------- |
+| START WITH SAMPLE (サンプルで始める)                | 5    | `data/quickstart-arrival-sample.json`         | 既定。RJTT RNAV STAR 到着・ATIS 34L         |
+| START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)    | 1    | `data/quickstart-departure-sample.json`       | VAMOS FOUR 出発・ATIS 34L                   |
+| START OPEN-VECTOR ARRIVALS (経路なし到着・誘導練習) | 5    | `data/quickstart-arrival-open-vector.json`    | 経路なし到着（旧形式。ATIS 既定 16R）       |
+| START TOKYO APPROACH SAMPLE (東京アプローチ 3 機)   | 3    | `public/samples/tokyo-approach-scenario.json` | 東京アプローチ訓練（旧形式。ATIS 既定 16R） |
+| START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)  | 28   | `data/haneda-template.json`                   | 羽田混雑・開始直後から STCA                 |
+
+`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。
 
 **デザイン特徴**:
 
 - HORUS ロゴ＋1文のシステム説明
+- 同梱サンプル 5 本の開始ボタン（既定のみ主ボタン色）＋ JSON ファイル読み込み
 - Operator / Controller / Flight Plan Setup の3カード（役割説明付きリンク）
 - ATC テーマに統一したカード型レイアウト
 - staggered フェードインアニメーション

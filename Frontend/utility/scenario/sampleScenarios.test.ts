@@ -1,0 +1,109 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { scenarioFromUnknown } from "@/utility/api/scenario";
+import {
+  BUNDLED_JSON_NOT_IN_CATALOG,
+  SAMPLE_SCENARIO_IDS,
+  SAMPLE_SCENARIOS,
+  type BundledScenarioPath,
+  type SampleScenarioId,
+} from "./sampleScenarios";
+
+const frontendRoot = path.join(__dirname, "../..");
+
+function listBundledJsonFiles(): BundledScenarioPath[] {
+  const paths: BundledScenarioPath[] = [];
+  for (const name of readdirSync(path.join(frontendRoot, "data"))) {
+    if (name.endsWith(".json")) {
+      paths.push(`data/${name}` as BundledScenarioPath);
+    }
+  }
+  for (const name of readdirSync(path.join(frontendRoot, "public/samples"))) {
+    if (name.endsWith(".json")) {
+      paths.push(`public/samples/${name}` as BundledScenarioPath);
+    }
+  }
+  return paths.sort();
+}
+
+describe("SAMPLE_SCENARIOS catalog", () => {
+  it("covers every bundled JSON via catalog or exclusion table", () => {
+    const catalogPaths = new Set(
+      SAMPLE_SCENARIO_IDS.map((id) => SAMPLE_SCENARIOS[id].sourcePath)
+    );
+    const excludedPaths = new Set(Object.keys(BUNDLED_JSON_NOT_IN_CATALOG));
+    const bundled = listBundledJsonFiles();
+    expect(bundled.length).toBeGreaterThan(0);
+    for (const filePath of bundled) {
+      const inCatalog = catalogPaths.has(filePath);
+      const excluded = excludedPaths.has(filePath);
+      expect(inCatalog || excluded).toBe(true);
+      expect(inCatalog && excluded).toBe(false);
+    }
+  });
+
+  it("keeps the excluded public/samples copy byte-identical to data/", () => {
+    const excluded = "public/samples/quickstart-arrival-open-vector.json";
+    expect(BUNDLED_JSON_NOT_IN_CATALOG[excluded]).toBe(
+      "byte-identical-copy-of-data"
+    );
+    const copy = readFileSync(path.join(frontendRoot, excluded));
+    const original = readFileSync(
+      path.join(frontendRoot, "data/quickstart-arrival-open-vector.json")
+    );
+    expect(Buffer.compare(copy, original)).toBe(0);
+  });
+
+  it("keeps sample ids unique and ordered as SAMPLE_SCENARIO_IDS", () => {
+    expect(SAMPLE_SCENARIO_IDS).toEqual([
+      "arrival-star",
+      "departure-vamos",
+      "arrival-open-vector",
+      "tokyo-approach",
+      "haneda-28",
+    ]);
+    expect(new Set(SAMPLE_SCENARIO_IDS).size).toBe(SAMPLE_SCENARIO_IDS.length);
+    for (const id of SAMPLE_SCENARIO_IDS) {
+      expect(SAMPLE_SCENARIOS[id].id).toBe(id);
+    }
+  });
+
+  it("keeps the two existing start-button labels word for word", () => {
+    expect(SAMPLE_SCENARIOS["arrival-star"].label).toBe(
+      "START WITH SAMPLE (サンプルで始める)"
+    );
+    expect(SAMPLE_SCENARIOS["departure-vamos"].label).toBe(
+      "START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)"
+    );
+  });
+
+  it.each<[SampleScenarioId, number]>([
+    ["arrival-star", 5],
+    ["departure-vamos", 1],
+    ["arrival-open-vector", 5],
+    ["tokyo-approach", 3],
+    ["haneda-28", 28],
+  ])(
+    "exposes aircraft count %s = %i from scenario.aircraft.length",
+    (id, n) => {
+      const sample = SAMPLE_SCENARIOS[id];
+      expect(sample.scenario.aircraft.length).toBe(n);
+      expect(sample.summary.startsWith(`${n} aircraft ·`)).toBe(true);
+    }
+  );
+
+  it("passes every catalog entry through scenarioFromUnknown", () => {
+    for (const id of SAMPLE_SCENARIO_IDS) {
+      const raw = JSON.parse(
+        readFileSync(
+          path.join(frontendRoot, SAMPLE_SCENARIOS[id].sourcePath),
+          "utf8"
+        )
+      ) as unknown;
+      const parsed = scenarioFromUnknown(raw);
+      expect(parsed.aircraft.length).toBe(
+        SAMPLE_SCENARIOS[id].scenario.aircraft.length
+      );
+    }
+  });
+});
