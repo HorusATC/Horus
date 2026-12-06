@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-11-30 | 指示入力の拒否ドラフト保持と props 同期をテストで固定（[20261130-instruction-draft-sync-tests](20261130-instruction-draft-sync-tests/spec.md)）。API・整数規則は不変。プレースホルダ `"0"` 削除。機体切替で Current state を消し、切替前の 3 秒間隔 fetch 結果も捨てる。 |
 | 2026-11-29 | レビュー品質ゲート（[20261129-review-quality-gates](20261129-review-quality-gates/spec.md)、**Done**）。変更行の変異テスト・PR 自己点検ルール・本文必須見出し・`toFixed(0)` 禁止・未編集 blur helper。API・シミュレーション不変。 |
 | 2026-11-29 | 指示入力（メモ / ControlAircraft / InputAircraftInfo）は十進整数のみ（[20261129-instruction-input-integers](20261129-instruction-input-integers/spec.md)）。`1e3`・小数は拒否。針路 361 はクランプしない。API 不変。 |
 | 2026-11-29 | 拒否した巡航高度を速度・経路保存後も保持（[20261129-rejected-altitude-preserved](20261129-rejected-altitude-preserved/spec.md)）。機ごと・O/D グループ。API 不変。 |

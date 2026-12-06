@@ -73,31 +73,21 @@ const InstructionMemo = () => {
     setDrafts(draftsFromInstructedVector(entry));
   }, []);
 
-  const refreshCurrentDisplay = useCallback(async () => {
-    if (!callsign || callsign.length < 2) {
-      setCurrentState(null);
-      return;
-    }
-    const loc = await fetchSelectedAircraftLocation(callsign);
-    if (loc) {
-      setCurrentState(memoEntryFromLocation(loc));
-    } else {
-      setCurrentState(null);
-    }
-  }, [callsign]);
-
   useEffect(() => {
     setFieldErrors({});
     setRecordError(null);
     rejectedDraftRef.current = false;
+    // Drop previous aircraft Current state so Refresh cannot copy it
+    // while the new callsign's location fetch is still in flight.
+    setCurrentState(null);
     if (!callsign || callsign.length < 2) {
       setDrafts(EMPTY_DRAFTS);
-      setCurrentState(null);
       return;
     }
     let cancelled = false;
     void (async () => {
       const loc = await fetchSelectedAircraftLocation(callsign);
+      // Same stale-result guard as the 3 s interval path below.
       if (cancelled || !loc) return;
       const entry = memoEntryFromLocation(loc);
       setCurrentState(entry);
@@ -112,11 +102,24 @@ const InstructionMemo = () => {
 
   useEffect(() => {
     if (!callsign || callsign.length < 2) return;
+    let cancelled = false;
     const interval = setInterval(() => {
-      void refreshCurrentDisplay();
+      void (async () => {
+        const loc = await fetchSelectedAircraftLocation(callsign);
+        // Drop results after aircraft switch / unmount (matches initial-fetch cancel).
+        if (cancelled) return;
+        if (loc) {
+          setCurrentState(memoEntryFromLocation(loc));
+        } else {
+          setCurrentState(null);
+        }
+      })();
     }, 3000);
-    return () => clearInterval(interval);
-  }, [callsign, refreshCurrentDisplay]);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [callsign]);
 
   const handleFillFromCurrent = () => {
     if (currentState) {
@@ -274,7 +277,6 @@ const InstructionMemo = () => {
             <input
               type="text"
               id={`memo-${key}`}
-              placeholder="0"
               value={drafts[key]}
               inputMode="numeric"
               onKeyDown={(event) => handleDraftStepKeyDown(key, event)}

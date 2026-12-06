@@ -855,6 +855,82 @@ describe("pilot instruction integer input (T3–T8)", () => {
   );
 
   it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T-P4: %s follows new instructedVector after clearing the last field error without submit",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      const initialVector = {
+        altitude: 3000,
+        groundSpeed: 250,
+        heading: 90,
+      };
+      const nextVector = {
+        altitude: 35000,
+        groundSpeed: 300,
+        heading: 180,
+      };
+      expect(initialVector.altitude).not.toBe(nextVector.altitude);
+      expect(4000).not.toBe(nextVector.altitude);
+
+      function Harness() {
+        const [instructedVector, setInstructedVector] =
+          React.useState(initialVector);
+        return (
+          <SelectedAircraftProvider>
+            <StateSetter
+              callsign="JAL123"
+              instructedVector={instructedVector}
+            />
+            <Component />
+            <button
+              type="button"
+              onClick={() => setInstructedVector(nextVector)}
+            >
+              same-callsign-new-vector
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<Harness />);
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
+      });
+      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("250");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
+
+      await user.clear(screen.getByLabelText("Altitude"));
+      await user.type(screen.getByLabelText("Altitude"), "1e3");
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
+      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("250");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
+
+      await user.clear(screen.getByLabelText("Altitude"));
+      await user.type(screen.getByLabelText("Altitude"), "4000");
+      expect(
+        screen.queryByText(/Enter a whole number/i)
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("4000");
+
+      await user.click(
+        screen.getByRole("button", { name: /same-callsign-new-vector/i })
+      );
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("35000");
+      });
+      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("300");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
+    }
+  );
+
+  it.each([
     ["InputAircraftInfo", InputAircraftInfo],
     ["ControlAircraft", ControlAircraft],
   ] as const)(
@@ -1093,4 +1169,48 @@ describe("pilot instruction integer input (T3–T8)", () => {
     await blurUntouched(screen.getByLabelText("Altitude"));
     expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
   });
+
+  it.each([
+    ["InputAircraftInfo", InputAircraftInfo, /CONFIRM/i],
+    ["ControlAircraft", ControlAircraft, /EXECUTE COMMAND/i],
+  ] as const)(
+    "T-PH: %s empty altitude has no 0 placeholder and still rejects empty submit",
+    async (_, Component, buttonMatcher) => {
+      const user = userEvent.setup();
+      (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+
+      render(
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign="JAL123"
+            instructedVector={{
+              altitude: 3000,
+              groundSpeed: 250,
+              heading: 90,
+            }}
+          />
+          <Component />
+        </SelectedAircraftProvider>
+      );
+
+      const altitude = await screen.findByLabelText("Altitude");
+      expect(altitude).not.toHaveAttribute("placeholder", "0");
+      expect(screen.getByLabelText(/^Speed/)).not.toHaveAttribute(
+        "placeholder",
+        "0"
+      );
+      expect(screen.getByLabelText("Heading")).not.toHaveAttribute(
+        "placeholder",
+        "0"
+      );
+
+      await user.clear(altitude);
+      expect(altitude).toHaveDisplayValue("");
+      await user.click(screen.getByRole("button", { name: buttonMatcher }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+      expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+    }
+  );
 });
