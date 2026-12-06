@@ -237,7 +237,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const onRouteChange = renderGroup(initialMap());
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
-    expect(alt).toHaveAttribute("step", "100");
+    expect(alt).toHaveAttribute("type", "text");
     await user.clear(alt);
     await user.type(alt, "32000");
     await user.click(
@@ -257,7 +257,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const onRouteChange = renderGroup(initialMap());
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
-    expect(alt).toHaveAttribute("min", "0");
+    expect(alt).toHaveAttribute("inputmode", "numeric");
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
@@ -268,7 +268,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
     expectNothingCommitted(onRouteChange);
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
   });
 
   it("T5: altitude-only rejected Apply commits nothing and keeps the draft", async () => {
@@ -290,7 +290,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     );
 
     expectNothingCommitted(onRouteChange);
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -331,7 +331,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       KEY,
       expect.objectContaining({ cruiseAltitude: REJECTED_ALT })
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -348,8 +348,9 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     );
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
-    // Number inputs with min=0: set the rejected negative via change (same as memo / pilot tests).
-    fireEvent.change(alt, { target: { value: "-100" } });
+    await user.clear(alt);
+    await user.type(alt, "-100");
+    await user.tab();
     const spd = screen.getByLabelText("Group cruise speed (kts)");
     await user.clear(spd);
     await user.type(spd, "460");
@@ -362,7 +363,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       cruiseAltitude: STORED_ALT,
       cruiseSpeed: 460,
     });
-    expect(alt).toHaveValue(-100);
+    expect(alt).toHaveValue("-100");
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -413,7 +414,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
-      32000
+      "32000"
     );
   });
 
@@ -475,7 +476,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
 
     // Stored becomes the same off-step draft; rejected flag keeps the error.
     await user.click(screen.getByRole("button", { name: "Push saved 3050" }));
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -504,9 +505,11 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
     expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
-      37000
+      "37000"
     );
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
+      "480"
+    );
 
     await user.click(
       screen.getByRole("button", { name: /Apply same route to all/i })
@@ -542,11 +545,13 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     await user.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
+      "480"
+    );
 
     const spd = screen.getByLabelText("Group cruise speed (kts)");
     await user.clear(spd);
@@ -559,7 +564,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       cruiseAltitude: 37000,
       cruiseSpeed: 490,
     });
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
   });
 
   it("clears rejected flag on edit so a later saved routeByOd syncs altitude", async () => {
@@ -582,11 +587,14 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
 
-    await user.type(alt, "1");
-    await user.click(
+    fireEvent.change(alt, { target: { value: "30501" } });
+    expect(
+      screen.queryByText(/Altitude must be a multiple of 100 ft/i)
+    ).not.toBeInTheDocument();
+    fireEvent.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(37000);
+    expect(alt).toHaveValue("37000");
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
@@ -620,8 +628,10 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     await user.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(37000);
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(480);
+    expect(alt).toHaveValue("37000");
+    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
+      "480"
+    );
   });
 
   it("keeps an untouched fractional cruise altitude on apply (M3 / T7)", async () => {
@@ -635,7 +645,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     );
 
     const alt = screen.getByLabelText("Group cruise altitude (ft)");
-    expect(alt).toHaveValue(31000.4);
+    expect(alt).toHaveValue("31000.4");
     expect(31000.4).not.toBe(31000);
     await user.click(
       screen.getByRole("button", { name: /Apply same route to all/i })

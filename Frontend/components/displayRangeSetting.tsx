@@ -1,18 +1,12 @@
 "use client";
 import React from "react";
 import { useDisplayRange } from "@/context/displayRangeContext";
+import { NumericTextInput } from "@/components/NumericTextInput";
+import { numericFieldRules } from "@/utility/input/numericFieldRules";
 
 const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
   const { displayRange, setDisplayRange } = useDisplayRange();
-
-  const handleRangeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newRange = Number(event.target.value);
-    setDisplayRange((prevRange) => ({
-      ...prevRange,
-      range: newRange,
-    }));
-    console.log("Display range changed to:", newRange);
-  };
+  const rule = numericFieldRules.displayRangeKm;
 
   const content = (
     <>
@@ -24,19 +18,20 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
           表示範囲:
         </label>
         <div className="flex items-center space-x-2">
-          <input
-            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
-            type="number"
+          <NumericTextInput
             id="displayRange"
+            rule={rule}
             value={displayRange.range}
-            min="10"
-            max="4000"
-            onChange={handleRangeChange}
+            onCommit={(range) => {
+              setDisplayRange((prevRange) => ({
+                ...prevRange,
+                range,
+              }));
+            }}
             className="w-16 px-2 py-1 bg-atc-surface-elevated border border-atc-border rounded
                        text-atc-text text-center font-mono text-xs
                        focus:outline-none focus:border-atc-accent
-                       hover:border-atc-text-muted
-                       [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                       hover:border-atc-text-muted"
           />
           <span className="text-atc-text-muted font-mono text-xs tracking-wider">
             km
@@ -45,16 +40,16 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
       </div>
 
       <div className="mt-2 flex justify-between text-xs font-mono text-atc-text-muted">
-        <span>10km</span>
+        <span>{rule.min}km</span>
         <span className="text-atc-text">Current: {displayRange.range}km</span>
-        <span>4000km</span>
+        <span>{rule.max}km</span>
       </div>
 
       <div className="mt-1 w-full bg-atc-surface-elevated rounded-full h-1">
         <div
           className="bg-atc-accent h-1 rounded-full transition-all duration-200"
           style={{
-            width: `${((displayRange.range - 10) / (4000 - 10)) * 100}%`,
+            width: `${((displayRange.range - rule.min) / (rule.max - rule.min)) * 100}%`,
           }}
         />
       </div>

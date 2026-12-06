@@ -179,8 +179,8 @@ describe("AircraftRouteEditor", () => {
       />
     );
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
-    ).toHaveValue(31000);
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+    ).toHaveValue("31000");
   });
 
   it("does not save when cruise altitude is blurred without an edit", async () => {
@@ -202,7 +202,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     await blurUntouched(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
     );
     expectNothingCommitted(onApplyRoute);
   });
@@ -228,10 +228,10 @@ describe("AircraftRouteEditor", () => {
     );
 
     await user.clear(
-      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
+      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
     );
     await user.type(
-      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" }),
+      screen.getByRole("textbox", { name: "Cruise speed (kt)" }),
       "460"
     );
     await user.tab();
@@ -264,10 +264,10 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
-    expect(alt).toHaveAttribute("step", "100");
+    expect(alt).toHaveAttribute("type", "text");
     await user.clear(alt);
     await user.type(alt, "32000");
     await user.tab();
@@ -294,10 +294,10 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
-    expect(alt).toHaveAttribute("min", "0");
+    expect(alt).toHaveAttribute("inputmode", "numeric");
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.tab();
@@ -305,7 +305,7 @@ describe("AircraftRouteEditor", () => {
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
     expectNothingCommitted(onApplyRoute);
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
   });
 
   it("T1: keeps rejected 3050 and alert after a speed save with parent re-render", async () => {
@@ -319,7 +319,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -327,7 +327,7 @@ describe("AircraftRouteEditor", () => {
     await user.tab();
     expectNothingCommitted(onApplyRoute);
 
-    const spd = screen.getByRole("spinbutton", { name: "Cruise speed (kt)" });
+    const spd = screen.getByRole("textbox", { name: "Cruise speed (kt)" });
     await user.clear(spd);
     await user.type(spd, "460");
     await user.tab();
@@ -343,7 +343,7 @@ describe("AircraftRouteEditor", () => {
       expect.objectContaining({ cruiseAltitude: REJECTED_ALT }),
       expect.anything()
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -381,7 +381,7 @@ describe("AircraftRouteEditor", () => {
       expect.objectContaining({ cruiseAltitude: REJECTED_ALT }),
       expect.anything()
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -398,7 +398,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -417,7 +417,7 @@ describe("AircraftRouteEditor", () => {
       },
       undefined
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -433,7 +433,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -442,10 +442,10 @@ describe("AircraftRouteEditor", () => {
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
-    expect(alt).toHaveValue(-100);
+    expect(alt).toHaveValue("-100");
     expectNothingCommitted(onApplyRoute);
 
-    const spd = screen.getByRole("spinbutton", { name: "Cruise speed (kt)" });
+    const spd = screen.getByRole("textbox", { name: "Cruise speed (kt)" });
     await user.clear(spd);
     await user.type(spd, "460");
     await user.tab();
@@ -457,7 +457,7 @@ describe("AircraftRouteEditor", () => {
       },
       undefined
     );
-    expect(alt).toHaveValue(-100);
+    expect(alt).toHaveValue("-100");
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
@@ -475,7 +475,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -484,7 +484,7 @@ describe("AircraftRouteEditor", () => {
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
-    expect(alt).toHaveValue(0);
+    expect(alt).toHaveValue("0");
     expectNothingCommitted(onApplyRoute);
   });
 
@@ -504,11 +504,11 @@ describe("AircraftRouteEditor", () => {
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
-    ).toHaveValue(37000);
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+    ).toHaveValue("37000");
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
-    ).toHaveValue(480);
+      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+    ).toHaveValue("480");
 
     await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
     expect(onApplyRoute).toHaveBeenCalledWith(
@@ -533,7 +533,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -546,13 +546,13 @@ describe("AircraftRouteEditor", () => {
     await user.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
-    ).toHaveValue(480);
+      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+    ).toHaveValue("480");
 
     onApplyRoute.mockClear();
     await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
@@ -568,7 +568,7 @@ describe("AircraftRouteEditor", () => {
       expect.objectContaining({ cruiseAltitude: REJECTED_ALT }),
       expect.anything()
     );
-    expect(alt).toHaveValue(REJECTED_ALT);
+    expect(alt).toHaveValue(String(REJECTED_ALT));
   });
 
   it("clears rejected flag on edit so a later saved prop syncs altitude", async () => {
@@ -581,7 +581,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -599,7 +599,7 @@ describe("AircraftRouteEditor", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(37000);
+    expect(alt).toHaveValue("37000");
   });
 
   it("clears rejected flag on successful altitude save so a later saved prop syncs", async () => {
@@ -612,7 +612,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -629,10 +629,10 @@ describe("AircraftRouteEditor", () => {
     await user.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(alt).toHaveValue(37000);
+    expect(alt).toHaveValue("37000");
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise speed (kt)" })
-    ).toHaveValue(480);
+      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+    ).toHaveValue("480");
   });
 
   it("T6: clears cruise altitude error on edit, aircraft switch, and success", async () => {
@@ -646,7 +646,7 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(alt);
@@ -673,11 +673,11 @@ describe("AircraftRouteEditor", () => {
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
-    ).toHaveValue(35000);
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+    ).toHaveValue("35000");
 
     await user.click(screen.getByRole("button", { name: "Select first" }));
-    const altAgain = screen.getByRole("spinbutton", {
+    const altAgain = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
     await user.clear(altAgain);
@@ -717,10 +717,10 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    const alt = screen.getByRole("spinbutton", {
+    const alt = screen.getByRole("textbox", {
       name: "Cruise altitude (ft)",
     });
-    expect(alt).toHaveValue(31000);
+    expect(alt).toHaveValue("31000");
     expect(31000).not.toBe(31000.4);
     await blurUntouched(alt);
     expectNothingCommitted(onApplyRoute);
@@ -768,23 +768,23 @@ describe("AircraftRouteEditor", () => {
     );
 
     await user.clear(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
     );
     expectNothingCommitted(onApplyRoute);
     await user.tab();
     expectNothingCommitted(onApplyRoute);
     expect(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
-    ).toHaveValue(STORED_ALT);
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+    ).toHaveValue(String(STORED_ALT));
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
 
     await user.clear(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
     );
     await user.type(
-      screen.getByRole("spinbutton", { name: "Cruise altitude (ft)" }),
+      screen.getByRole("textbox", { name: "Cruise altitude (ft)" }),
       "32000"
     );
     await user.tab();
