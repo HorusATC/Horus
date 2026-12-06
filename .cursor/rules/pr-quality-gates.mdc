@@ -1,60 +1,20 @@
 ---
-description: PR quality gates — revert-proof tests, commit paths, mutation triage
+description: Judgment-only review gates R1-R10 (mechanical gates live in CI)
 globs:
 alwaysApply: true
 ---
 
-# PR Quality Gates (R1–R10)
+# PR 判断ゲート（R 番号は PR テンプレートの欄に対応）
 
-Always apply before opening or updating a PR. Put evidence in the PR body sections from `.github/PULL_REQUEST_TEMPLATE.md`. Details: [AGENTS.md](../../AGENTS.md), [docs/DEVELOPMENT.md](../../docs/DEVELOPMENT.md).
+機械で検査できるもの（lint、型、Spotless、`toFixed`、変更行の変異テスト、PR 本文の必須節、触れないファイル、既存テストの弱体化、spec / README の同伴）は CI が止める。ここには人の判断だけを書く。
 
-## R1 反証可能性
-
-For every behaviour you change or add, write a test that fails when that behaviour is reverted. In the PR body, table: `振る舞い | 戻し方 | 落ちるテスト`. Test through the component or handler that wires it, not only a pure helper.
-
-## R2 異なる値のフィクスチャ
-
-When a test checks which of two values was used or displayed (CPA vs current, original vs display), the fixture must make them differ. Assert first with `expect(a).not.toBe(b)` / `assertNotEquals(a, b)`.
-
-## R3 境界
-
-A test named “exactly at X” must hit X with no tolerance. Pin `<` vs `<=` with points at, just inside, and just outside X. If exact equality cannot be constructed, remove “ちょうど” from the name and description.
-
-## R4 確定経路
-
-For each input you touch, list every path that can save or send its value (blur, Enter, button, another field’s blur, reorder, selection change). For each path: an accepted-value test that saves, and a rejected-value test that sends nothing (`expectNothingCommitted`). PR table: `欄 | 経路 | テスト`.
-
-## R5 表示は送信値を変えない
-
-Display-only changes must not alter submitted values. For every edited field: untouched focus→blur commits nothing; editing another field sends the original value. Use `Frontend/test-utils/commit.ts` (`blurUntouched`, `expectNothingCommitted`).
-
-## R6 範囲外・不変の固定
-
-For each “unchanged” / “out of scope” item in the spec, add one test that fails if it changes. Do not edit files the spec marks untouchable. Show `git diff --stat origin/main -- <paths>` is empty.
-
-## R7 既存テストを弱めない
-
-Do not change an existing expected value, widen a tolerance, exempt failing cases, or move an evaluation point to make a test pass unless the spec says so. List every modified existing assertion under「既存テストの変更」, quoting the spec line. If the spec has no basis, do not do it.
-
-## R8 エラー表示の寿命
-
-Any new error message must clear on edit, on target switch, and on success. Test each.
-
-## R9 文書は実装と実測だけ
-
-README and PR numbers/behaviours must come from commands run on the final head. No “intended” retro-labels. Do not describe unimplemented work. Update root / Backend / Frontend READMEs in the same change when they are affected.
-
-## R10 自己申告に出力を添える
-
-Paste the tail of final-head output for `typecheck` / `lint` / `format:check` / `tailwind:check` / `test` / `build` / `test:mutation:changed` (and Backend `spotlessCheck test` when Backend changed). Include test counts.
-
-## Mutation gate
-
-- `cd Frontend && npm run test:mutation:changed -- --base origin/main`
-- `utility/**` changed lines: 0 Survived / NoCoverage required (blocking)
-- Other paths: report only; triage each unkilled mutant in the PR body (`テスト追加` / `equivalent: <理由>` / `既存・範囲外`)
-- `// Stryker disable next-line <Mutator>: <理由>` only with a non-empty reason
-
-## ESLint
-
-- Non-test code must not call `toFixed(0)` or `toFixed()` — use `formatDisplayWholeNumber` (`(-1.5).toFixed(0)` is `"-2"`; `(-0.4).toFixed(0)` is `"-0"`).
+- **R1 反証**: 変えた振る舞いごとに、戻すと落ちるテストを置き、PR 本文の表（`振る舞い | 戻し方 | 落ちるテスト`）に載せる。ヘルパー単体ではなく、それを配線するコンポーネントやハンドラ越しに。
+- **R2 異なる値**: どちらを使ったかを見るテストは、先に `expect(a).not.toBe(b)` で 2 値が違うことを示す。
+- **R3 境界**: 「ちょうど」は許容誤差なし。作れないなら名前から「ちょうど」を外す。
+- **R4 確定経路**: 触った入力の blur / Enter / ボタン / 他欄 blur / 並べ替え / 選択変更ごとに、受理（保存）と拒否（送信なし）のテスト。PR 本文は `欄 | 経路 | テスト`。
+- **R5 表示は送信値を変えない**: 未編集の focus→blur は何も確定しない。他欄の編集は元の値を送る。
+- **R7 既存テストを弱めない**: 期待値を変える、許容差を広げる、失敗ケースを除く、評価点を動かす場合は、spec の根拠行を引用して「既存テストの変更」に書く。根拠がなければやらない。
+- **R8 エラーの寿命**: 新しいエラーは編集・対象切替・成功で消える。
+- **R9 実測だけ**: README と PR 本文の数値・挙動は最終 head で測ったもの。未実装を書かない。
+- **R10 出力を添える**: 最終 head の `typecheck` / `lint` / `format:check` / `test` / `build`（Backend は `spotlessCheck test`）の末尾とテスト件数を貼る。
+- **変異テスト**: 未検出変異は PR 本文で `テスト追加` / `equivalent: <理由>` / `既存・範囲外` に分ける。`// Stryker disable next-line` には理由を書く。

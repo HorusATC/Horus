@@ -30,7 +30,7 @@
 
 ## 関連 issue / 実装計画
 
-<!-- 関連する issue 番号や spec のドキュメントを記載。例: spec [flight-plan](spec/YYYYMMDD-flight-plan/spec.md) -->
+<!-- 関連する issue 番号や spec のドキュメントを記載。例: spec [flight-plan](spec/YYYYMMDD-flight-plan/spec.md)。製品コード（Backend/src/main、Frontend の app / components / utility / context）を変える PR は spec のパスが必須。無ければ行頭に「spec: 該当なし: <理由>」 -->
 
 -
 
@@ -78,4 +78,4 @@ TODO
 
 ## 備考
 
-<!-- レビュアーへの補足、破壊的変更の有無など -->
+<!-- レビュアーへの補足、破壊的変更の有無など。製品コードを変えて README を触らない PR は、行頭に「README: 該当なし: <理由>」 -->
