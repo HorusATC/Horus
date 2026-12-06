@@ -35,6 +35,7 @@
 - **コンフリクト API 加算フィールド**（既存キーは不変）: `requiredHorizontalSeparationNm`、`horizontalMinimumKind`（`TERMINAL` | `ENROUTE` | `WAKE`）、`wakeLeaderCategory` / `wakeFollowerCategory`（`J`|`H`|`M`|`L`、kind が `WAKE` のとき）、`currentSeparationViolation`（現在の測地水平が適用海里未満かつ垂直 1000 ft 未満。TCPA / EPSILON 非依存）、`currentHorizontalDistance`（NM）/ `currentVerticalDistance`（ft）
 - **予測時間**: 最大5分先まで
 - **訓練用近似**: 本 STCA はシミュレータの安全ネット近似であり、公式 STCA の再現・運用使用を主張しない。
+- **WAKE H-M の再現**（既定到着サンプルは t = 0 で `WAKE` にならない）: [docs/test-data/wake-heavy-medium-intrail.json](docs/test-data/wake-heavy-medium-intrail.json) を `POST /api/scenario/load`（または Frontend の既存「LOAD SCENARIO JSON FILE」）で読む。シミュレーション未開始のままでよい。`GET /api/conflict/all`・`/violations`・`/aircraft/MEDW01` がいずれも `requiredHorizontalSeparationNm = 5.0`、`horizontalMinimumKind = WAKE`、`wakeLeaderCategory = H`、`wakeFollowerCategory = M`、`currentSeparationViolation = true` を返す。検出器の危険度・予測・現在欠如と DTO は同じ `AppliedHorizontalSeparation` を使う（[spec/20261206-wake-detector-api-agreement](../spec/20261206-wake-detector-api-agreement/spec.md)）。
 
 #### リスク合成ポリシー（2026-05 / 現在欠如 2026-11）
 - 管制間隔欠如予測（`conflictPredicted`）は **CPA 時点で水平・垂直の両方が不足**し、かつ有限で非負の TCPA（最大 5 分）の場合のみ true。現在欠如は含めない。
@@ -90,6 +91,10 @@ curl http://localhost:8080/api/conflict/critical
 
 # 統計情報の取得
 curl http://localhost:8080/api/conflict/statistics
+
+# WAKE H-M 再現シナリオをロードしたあと（docs/test-data/wake-heavy-medium-intrail.json）
+curl -s http://localhost:8080/api/conflict/aircraft/MEDW01
+# → requiredHorizontalSeparationNm=5.0, horizontalMinimumKind=WAKE, wakeLeaderCategory=H, wakeFollowerCategory=M, currentSeparationViolation=true
 ```
 
 #### レスポンス例
@@ -226,7 +231,7 @@ npm run dev
 ### フライトプラン機能のマニュアルテスト
 
 - **手順書**: [docs/test-data/MANUAL_TEST.md](docs/test-data/MANUAL_TEST.md)（開発者向け。Swagger で個別 API を試す場合）
-- **サンプル JSON 一覧**: [docs/test-data/README.md](docs/test-data/README.md)（`scenario-load-minimal.json`、`spawn-with-flightplan-*.json` 等）
+- **サンプル JSON 一覧**: [docs/test-data/README.md](docs/test-data/README.md)（`scenario-load-minimal.json`、`wake-heavy-medium-intrail.json`、`spawn-with-flightplan-*.json` 等）
 - **実装計画・テスト網羅表**: リポジトリルートの [spec/20260509-t3-flight-plan-tests-docs/spec.md](../spec/20260509-t3-flight-plan-tests-docs/spec.md)（T-3）
 
 主な API（詳細は `UranosAPI.yml`）:
@@ -285,7 +290,7 @@ npm run dev
 - ATIS 本文（風×QNH の 4 通り）: 両方欠測 `WIND AND WEATHER NOT AVAILABLE.`／風のみ（または `WIND CALM.`）+ `WEATHER NOT AVAILABLE.`／QNH のみ `WIND NOT AVAILABLE.` + `QNH NNNN.`（4 桁ゼロ埋め）／両方あり 風行 + `QNH NNNN.`（`WEATHER NOT AVAILABLE.` は置かない）。QNH は空港ごと（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)、気象庁 航空気象通報式・FAA 2-9-3 / 3-10-1）。位置 API は任意 `vector.track`（無風では `heading` と一致）。
 - PHAK 例の独立対照: `scripts/wind_triangle_reference.py`（Java `WindTriangleTest` と突合）。
 
-統合テスト: `src/test/java/.../FlightPlanApiIntegrationTest.java`、`SimulationSpeedIntegrationTest.java`（`fixtures/scenario-load-minimal.json` は [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json) と同一内容）。200 機 `nextStep` 計測は `NextStepTwoHundredAircraftPerformanceTest.java`（1 ティック平均 100ms 超で失敗。多くの環境で 1ms 未満）。200 機 `getAllConflictAlerts` 計測は `ConflictDetectionTwoHundredAircraftPerformanceTest.java`（API と同経路、平均 100ms 超で失敗。README のコンフリクト目安と整合）。
+統合テスト: `src/test/java/.../FlightPlanApiIntegrationTest.java`、`SimulationSpeedIntegrationTest.java`（`fixtures/scenario-load-minimal.json` は [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json) と同一内容）、`WakeHeavyMediumIntrailScenarioIntegrationTest.java`（[docs/test-data/wake-heavy-medium-intrail.json](docs/test-data/wake-heavy-medium-intrail.json) の WAKE H-M）。境界・検出器一致は `WakeDetectorApiAgreementTest.java`。200 機 `nextStep` 計測は `NextStepTwoHundredAircraftPerformanceTest.java`（1 ティック平均 100ms 超で失敗。多くの環境で 1ms 未満）。200 機 `getAllConflictAlerts` 計測は `ConflictDetectionTwoHundredAircraftPerformanceTest.java`（API と同経路、平均 100ms 超で失敗。README のコンフリクト目安と整合）。
 
 ## プロジェクト構造
 

@@ -1,0 +1,44 @@
+{
+  "scenarioName": "Wake H-M in-trail (terminal)",
+  "description": "Training reproduction for WAKE H-M: eastbound B787 (H) with B738 (M) ~4.2 NM in trail at the same altitude inside the provisional 40 NM terminal site. After POST /api/scenario/load (simulation need not be started), GET /api/conflict/all, /violations, and /aircraft/MEDW01 expose requiredHorizontalSeparationNm=5.0, horizontalMinimumKind=WAKE, wakeLeaderCategory=H, wakeFollowerCategory=M, currentSeparationViolation=true. Training approximation only — not official ATC separation or RECAT-JP. Default quickstart arrival sample does not show WAKE at t=0.",
+  "aircraft": [
+    {
+      "flightPlan": {
+        "callsign": "HVYW01",
+        "aircraftType": "B787",
+        "departureAirport": "RJTT",
+        "arrivalAirport": "RJAA",
+        "cruiseAltitude": 10000,
+        "cruiseSpeed": 250,
+        "route": []
+      },
+      "initialPosition": {
+        "latitude": 35.5492273960,
+        "longitude": 139.5753190335,
+        "altitude": 10000,
+        "heading": 90,
+        "groundSpeed": 250,
+        "verticalSpeed": 0
+      }
+    },
+    {
+      "flightPlan": {
+        "callsign": "MEDW01",
+        "aircraftType": "B738",
+        "departureAirport": "RJTT",
+        "arrivalAirport": "RJAA",
+        "cruiseAltitude": 10000,
+        "cruiseSpeed": 250,
+        "route": []
+      },
+      "initialPosition": {
+        "latitude": 35.5491969488,
+        "longitude": 139.4894370982,
+        "altitude": 10000,
+        "heading": 90,
+        "groundSpeed": 250,
+        "verticalSpeed": 0
+      }
+    }
+  ]
+}

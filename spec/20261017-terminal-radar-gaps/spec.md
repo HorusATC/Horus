@@ -26,7 +26,7 @@ Horus を進入・出発のターミナルレーダーとして使うときに�
 
 - 到着機をファイナルへ誘導し、滑走路まで届ける一連の指示が出せない。
 - 速度が地速のため、ターミナルで使う指示対気速度（250／210／180／160 など）を出せない。
-- 水平間隔のドメイン（3／5 NM・ウェイク）は実装済み。到着順序の訓練に残る不足は、適用基準の画面表示と Super（J）の表正しさ（[separation-minimum-indication](../20261129-separation-minimum-indication/spec.md)）、および RECAT-JP（A–G）への切替（後続）。
+- 水平間隔のドメイン（3／5 NM・ウェイク）は実装済み。到着順序の訓練に残る不足は、適用基準の画面表示と Super（J）の表正しさ（[separation-minimum-indication](../20261129-separation-minimum-indication/spec.md)）、検出器と API の適用間隔一致および WAKE 再現 JSON（[wake-detector-api-agreement](../20261206-wake-detector-api-agreement/spec.md)）、および RECAT-JP（A–G）への切替（後続）。
 - 最低安全高度警報・緊急スクオーク（7500／7600／7700）・滑走路までの距離・時間・使用滑走路と ATIS（風・QNH 含む、#71）、一様風による GS／トラック（6-1）は実装済み。残る気象系は高度換算（移行高度／FL）、視程・雲、高度別風・シアー・待機時間補正等。
 
 ### なぜ今か（Motivation）

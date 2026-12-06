@@ -36,11 +36,11 @@ class ApiContractTest {
     private static final Path BACKEND_TEST_DIR =
             Paths.get("src/test/java").toAbsolutePath().normalize();
 
-    /** Expected raw IntegrationTest call sites (hold validation + location holding.pattern + ATIS + depart + SID/STAR). */
-    private static final int EXPECTED_BACKEND_RAW_CALLS = 99;
+    /** Expected raw IntegrationTest call sites (hold validation + location holding.pattern + ATIS + depart + SID/STAR + wake H-M). */
+    private static final int EXPECTED_BACKEND_RAW_CALLS = 110;
 
     /** Expected unique keys after normalizing callsigns/airport ICAO to Spring path variables. */
-    private static final int EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS = 22;
+    private static final int EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS = 25;
 
     @Test
     void allFrontendBffCallsShouldMatchActualSpringMappings() throws IOException {
