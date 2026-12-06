@@ -5,11 +5,12 @@ import { AtsRouteSearch } from "./AtsRouteSearch";
 import { suggestRoute } from "@/utility/api/ats";
 import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
+import { ATC_ALTITUDE_STEP_ERROR_MESSAGE } from "@/utility/display/atcAltitudeStep";
 import {
-  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  ATC_ALTITUDE_STEP_FT,
-  isAtcAltitudeMultipleOf100,
-} from "@/utility/display/atcAltitudeStep";
+  NumericTextInput,
+  type NumericTextInputHandle,
+} from "@/components/NumericTextInput";
+import { numericFieldRules } from "@/utility/input/numericFieldRules";
 
 interface OdGroupSectionProps {
   origin: string;
@@ -32,6 +33,12 @@ interface OdGroupSectionProps {
     route: { waypoints: string[]; cruiseAltitude: number; cruiseSpeed: number }
   ) => void;
 }
+
+const cruiseAltitudeMessages = {
+  syntax: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "not-integer": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "off-step": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+};
 
 export function OdGroupSection({
   origin,
@@ -57,12 +64,12 @@ export function OdGroupSection({
   const [waypointsText, setWaypointsText] = useState(
     current.waypoints.join(", ")
   );
-  const [cruiseAlt, setCruiseAlt] = useState(current.cruiseAltitude);
-  const [cruiseSpd, setCruiseSpd] = useState(current.cruiseSpeed);
-  const [cruiseAltError, setCruiseAltError] = useState<string | null>(null);
-  // Survives routeByOd prop updates after a partial apply so the rejected
-  // altitude draft is not wiped when the parent rebuilds the map.
-  const cruiseAltDraftRejectedRef = useRef(false);
+  const [pendingAlt, setPendingAlt] = useState<number | undefined>(undefined);
+  const [pendingSpd, setPendingSpd] = useState<number | undefined>(undefined);
+  const [altInvalid, setAltInvalid] = useState(false);
+  const [spdInvalid, setSpdInvalid] = useState(false);
+  const altInputRef = useRef<NumericTextInputHandle>(null);
+  const spdInputRef = useRef<NumericTextInputHandle>(null);
   const prevKeyRef = useRef(key);
 
   useEffect(() => {
@@ -73,57 +80,83 @@ export function OdGroupSection({
     };
     const keyChanged = prevKeyRef.current !== key;
     prevKeyRef.current = key;
-    if (keyChanged) {
-      cruiseAltDraftRejectedRef.current = false;
-      setWaypointsText(c.waypoints.join(", "));
-      setCruiseAlt(c.cruiseAltitude);
-      setCruiseSpd(c.cruiseSpeed);
-      setCruiseAltError(null);
-      return;
-    }
     setWaypointsText(c.waypoints.join(", "));
-    setCruiseSpd(c.cruiseSpeed);
-    if (!cruiseAltDraftRejectedRef.current) {
-      setCruiseAlt(c.cruiseAltitude);
+    setPendingAlt(undefined);
+    setPendingSpd(undefined);
+    if (keyChanged) {
+      setAltInvalid(false);
+      setSpdInvalid(false);
     }
   }, [routeByOd, key]);
 
-  const resolveGroupCruiseAltitude = (): {
-    altitude: number;
-    rejected: boolean;
-  } => {
-    if (cruiseAlt === current.cruiseAltitude) {
-      return { altitude: cruiseAlt, rejected: false };
-    }
-    if (!isAtcAltitudeMultipleOf100(cruiseAlt)) {
-      return { altitude: current.cruiseAltitude, rejected: true };
-    }
-    return { altitude: cruiseAlt, rejected: false };
-  };
+  const cruiseAlt = pendingAlt ?? current.cruiseAltitude;
+  const cruiseSpd = pendingSpd ?? current.cruiseSpeed;
 
   const applyResolvedCruise = (
     waypoints: string[],
-    options?: { announce?: string }
+    options?: { announce?: string; skipFlush?: boolean }
   ) => {
-    const { altitude, rejected } = resolveGroupCruiseAltitude();
-    if (rejected) {
-      setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
-      cruiseAltDraftRejectedRef.current = true;
+    const altFlush = options?.skipFlush
+      ? { kind: "unchanged" as const }
+      : (altInputRef.current?.flush() ?? { kind: "unchanged" as const });
+    const spdFlush = options?.skipFlush
+      ? { kind: "unchanged" as const }
+      : (spdInputRef.current?.flush() ?? { kind: "unchanged" as const });
+
+    let nextPendingAlt = pendingAlt;
+    let nextPendingSpd = pendingSpd;
+    let nextAltInvalid = altInvalid;
+    let nextSpdInvalid = spdInvalid;
+
+    if (altFlush.kind === "committed") {
+      nextPendingAlt = altFlush.value;
+      nextAltInvalid = false;
+      setPendingAlt(altFlush.value);
+      setAltInvalid(false);
+    } else if (altFlush.kind === "invalid") {
+      nextAltInvalid = true;
+      setAltInvalid(true);
     } else {
-      setCruiseAltError(null);
-      cruiseAltDraftRejectedRef.current = false;
-      setCruiseAlt(altitude);
+      nextAltInvalid = false;
+      setAltInvalid(false);
     }
+
+    if (spdFlush.kind === "committed") {
+      nextPendingSpd = spdFlush.value;
+      nextSpdInvalid = false;
+      setPendingSpd(spdFlush.value);
+      setSpdInvalid(false);
+    } else if (spdFlush.kind === "invalid") {
+      nextSpdInvalid = true;
+      setSpdInvalid(true);
+    } else {
+      nextSpdInvalid = false;
+      setSpdInvalid(false);
+    }
+
+    const altitude = nextAltInvalid
+      ? current.cruiseAltitude
+      : (nextPendingAlt ?? current.cruiseAltitude);
+    const speed = nextSpdInvalid
+      ? current.cruiseSpeed
+      : (nextPendingSpd ?? current.cruiseSpeed);
     const sameWaypoints =
       waypoints.length === current.waypoints.length &&
       waypoints.every((wp, i) => wp === current.waypoints[i]);
-    if (rejected && sameWaypoints && cruiseSpd === current.cruiseSpeed) {
+    if (nextAltInvalid && sameWaypoints && speed === current.cruiseSpeed) {
+      return;
+    }
+    if (
+      nextSpdInvalid &&
+      sameWaypoints &&
+      altitude === current.cruiseAltitude
+    ) {
       return;
     }
     onRouteChange(key, {
       waypoints,
       cruiseAltitude: altitude,
-      cruiseSpeed: cruiseSpd,
+      cruiseSpeed: speed,
     });
     if (options?.announce) {
       onSuggestStatus?.(options.announce);
@@ -233,48 +266,48 @@ export function OdGroupSection({
               onSelect={handleAtsSelect}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="space-y-2">
             <input
               type="text"
               value={waypointsText}
               onChange={(e) => setWaypointsText(e.target.value)}
               placeholder="KOITO, BOKJO, AOIKU"
-              className="flex-1 px-3 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+              className="w-full px-3 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                          text-atc-text font-mono placeholder-atc-text-muted
                          focus:outline-none focus:border-atc-accent"
             />
-            <input
-              // eslint-disable-next-line no-restricted-syntax -- Group cruise altitude: 100 ft step and arrow keys; rejected drafts are pinned in OdGroupSection.test.tsx
-              type="number"
-              step={ATC_ALTITUDE_STEP_FT}
-              min={0}
-              value={cruiseAlt}
-              onChange={(e) => {
-                setCruiseAltError(null);
-                cruiseAltDraftRejectedRef.current = false;
-                setCruiseAlt(Number(e.target.value));
-              }}
-              className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
-                         text-atc-text"
-              title="Cruise altitude (ft)"
-              aria-label="Group cruise altitude (ft)"
-            />
-            <input
-              // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
-              type="number"
-              value={cruiseSpd}
-              onChange={(e) => setCruiseSpd(Number(e.target.value))}
-              className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
-                         text-atc-text"
-              title="Cruise speed (kts)"
-              aria-label="Group cruise speed (kts)"
-            />
+            <div className="flex gap-2 items-start">
+              <div className="w-28 shrink-0">
+                <NumericTextInput
+                  key={`od-alt-${key}`}
+                  ref={altInputRef}
+                  rule={numericFieldRules.cruiseAltitudeFt}
+                  value={cruiseAlt}
+                  messages={cruiseAltitudeMessages}
+                  onCommit={setPendingAlt}
+                  onInvalidChange={setAltInvalid}
+                  title="Cruise altitude (ft)"
+                  aria-label="Group cruise altitude (ft)"
+                  className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+                             text-atc-text"
+                />
+              </div>
+              <div className="w-28 shrink-0">
+                <NumericTextInput
+                  key={`od-spd-${key}`}
+                  ref={spdInputRef}
+                  rule={numericFieldRules.cruiseSpeedKt}
+                  value={cruiseSpd}
+                  onCommit={setPendingSpd}
+                  onInvalidChange={setSpdInvalid}
+                  title="Cruise speed (kts)"
+                  aria-label="Group cruise speed (kts)"
+                  className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+                             text-atc-text"
+                />
+              </div>
+            </div>
           </div>
-          {cruiseAltError && (
-            <p className="text-xs text-atc-danger font-mono" role="alert">
-              {cruiseAltError}
-            </p>
-          )}
           <div className="space-y-1">
             <button
               type="button"

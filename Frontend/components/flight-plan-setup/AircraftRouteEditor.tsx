@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { RouteFixList } from "./RouteFixList";
 import { suggestRoute } from "@/utility/api/ats";
@@ -9,15 +9,10 @@ import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
-import {
-  formatDisplayWholeNumber,
-  resolveWholeNumberDisplayInput,
-} from "@/utility/display/formatWholeNumber";
-import {
-  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  ATC_ALTITUDE_STEP_FT,
-  isAtcAltitudeMultipleOf100,
-} from "@/utility/display/atcAltitudeStep";
+import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
+import { ATC_ALTITUDE_STEP_ERROR_MESSAGE } from "@/utility/display/atcAltitudeStep";
+import { NumericTextInput } from "@/components/NumericTextInput";
+import { numericFieldRules } from "@/utility/input/numericFieldRules";
 
 export type AircraftRouteDef = {
   waypoints: string[];
@@ -36,6 +31,12 @@ interface AircraftRouteEditorProps {
   onSuggestStatus?: (status: string | null) => void;
 }
 
+const cruiseAltitudeMessages = {
+  syntax: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "not-integer": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "off-step": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+};
+
 export function AircraftRouteEditor({
   aircraft,
   atsRoutes,
@@ -44,14 +45,11 @@ export function AircraftRouteEditor({
   onSuggestStatus,
 }: AircraftRouteEditorProps) {
   const [suggesting, setSuggesting] = useState(false);
-  const [cruiseAltText, setCruiseAltText] = useState(() =>
-    formatDisplayWholeNumber(aircraft?.flightPlan.cruiseAltitude ?? 31000)
-  );
-  const [cruiseSpdText, setCruiseSpdText] = useState(() =>
-    String(aircraft?.flightPlan.cruiseSpeed ?? 450)
-  );
-  const [cruiseAltError, setCruiseAltError] = useState<string | null>(null);
   const [fixSearch, setFixSearch] = useState("");
+
+  useEffect(() => {
+    setFixSearch("");
+  }, [aircraft?.flightPlan.callsign]);
 
   const fixNameList = useMemo(() => {
     const names = new Map<string, string>();
@@ -79,147 +77,20 @@ export function AircraftRouteEditor({
     return [...prefix, ...other].slice(0, 25);
   }, [fixNameList, fixSearch]);
 
-  // Same-callsign prop updates (group Apply, re-import, route save) must
-  // refresh speed always, and altitude unless a rejected draft is open.
-  const cruiseAltDraftRejectedRef = useRef(false);
-  const prevCallsignRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!aircraft) {
-      prevCallsignRef.current = null;
-      cruiseAltDraftRejectedRef.current = false;
-      return;
-    }
-    const callsign = aircraft.flightPlan.callsign;
-    const callsignChanged = prevCallsignRef.current !== callsign;
-    prevCallsignRef.current = callsign;
-    if (callsignChanged) {
-      cruiseAltDraftRejectedRef.current = false;
-      setCruiseAltText(
-        formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
-      );
-      setCruiseSpdText(String(aircraft.flightPlan.cruiseSpeed));
-      setCruiseAltError(null);
-      setFixSearch("");
-      return;
-    }
-    setCruiseSpdText(String(aircraft.flightPlan.cruiseSpeed));
-    if (!cruiseAltDraftRejectedRef.current) {
-      setCruiseAltText(
-        formatDisplayWholeNumber(aircraft.flightPlan.cruiseAltitude)
-      );
-    }
-  }, [aircraft]);
-
-  const positiveNumber = (text: string): number | null => {
-    const value = Number(text);
-    if (!Number.isFinite(value) || value <= 0) return null;
-    return value;
-  };
-
-  /** Prefer original cruise altitude when the buffer is only the rounded display. */
-  const resolveCruiseAltitude = (
-    text: string,
-    original: number
-  ): number | null => {
-    const resolved = resolveWholeNumberDisplayInput(text, original);
-    if (resolved == null) return null;
-    if (text === formatDisplayWholeNumber(original)) {
-      return original;
-    }
-    if (resolved <= 0) return null;
-    if (!isAtcAltitudeMultipleOf100(resolved)) return null;
-    return resolved;
-  };
-
   const commit = (
     waypoints: string[],
     altitude?: number,
     speed?: number,
     applyOptions?: { callsign: string }
   ) => {
-    const savedAltitude = aircraft?.flightPlan.cruiseAltitude ?? 31000;
     onApplyRoute(
       {
         waypoints,
         cruiseAltitude:
-          altitude ??
-          resolveCruiseAltitude(cruiseAltText, savedAltitude) ??
-          savedAltitude,
-        cruiseSpeed:
-          speed ??
-          positiveNumber(cruiseSpdText) ??
-          aircraft?.flightPlan.cruiseSpeed ??
-          450,
+          altitude ?? aircraft?.flightPlan.cruiseAltitude ?? 31000,
+        cruiseSpeed: speed ?? aircraft?.flightPlan.cruiseSpeed ?? 450,
       },
       applyOptions
-    );
-  };
-
-  const commitCruiseField = (field: "altitude" | "speed") => {
-    if (!aircraft) return;
-    const fp = aircraft.flightPlan;
-    if (field === "altitude") {
-      if (cruiseAltText === formatDisplayWholeNumber(fp.cruiseAltitude)) {
-        setCruiseAltError(null);
-        cruiseAltDraftRejectedRef.current = false;
-        return;
-      }
-      // Empty blur aborts the edit and restores the stored display.
-      if (cruiseAltText.trim() === "") {
-        setCruiseAltError(null);
-        cruiseAltDraftRejectedRef.current = false;
-        setCruiseAltText(formatDisplayWholeNumber(fp.cruiseAltitude));
-        return;
-      }
-      const parsed = Number(cruiseAltText);
-      if (
-        !Number.isFinite(parsed) ||
-        parsed <= 0 ||
-        !isAtcAltitudeMultipleOf100(parsed)
-      ) {
-        setCruiseAltError(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
-        cruiseAltDraftRejectedRef.current = true;
-        return;
-      }
-      setCruiseAltError(null);
-      cruiseAltDraftRejectedRef.current = false;
-      const speed = positiveNumber(cruiseSpdText) ?? fp.cruiseSpeed;
-      setCruiseAltText(formatDisplayWholeNumber(parsed));
-      setCruiseSpdText(String(speed));
-      if (parsed === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
-      commit(
-        fp.route.map((waypoint) => waypoint.fix),
-        parsed,
-        speed
-      );
-      return;
-    }
-    const resolvedAltitude = resolveCruiseAltitude(
-      cruiseAltText,
-      fp.cruiseAltitude
-    );
-    const altitude = resolvedAltitude ?? fp.cruiseAltitude;
-    const speed = positiveNumber(cruiseSpdText);
-    if (speed == null) {
-      setCruiseSpdText(String(fp.cruiseSpeed));
-      return;
-    }
-    // Keep a rejected altitude draft and its error across an independent speed save.
-    if (resolvedAltitude != null) {
-      setCruiseAltError(null);
-      cruiseAltDraftRejectedRef.current = false;
-      setCruiseAltText(
-        cruiseAltText === formatDisplayWholeNumber(fp.cruiseAltitude)
-          ? cruiseAltText
-          : formatDisplayWholeNumber(resolvedAltitude)
-      );
-    }
-    setCruiseSpdText(String(speed));
-    if (altitude === fp.cruiseAltitude && speed === fp.cruiseSpeed) return;
-    commit(
-      fp.route.map((waypoint) => waypoint.fix),
-      altitude,
-      speed
     );
   };
 
@@ -383,36 +254,39 @@ export function AircraftRouteEditor({
           <span className="mb-1 block text-xs text-[#6b6256]">
             Cruise altitude (ft)
           </span>
-          <input
-            // eslint-disable-next-line no-restricted-syntax -- Cruise altitude: 100 ft step and arrow keys; rejected drafts are pinned in AircraftRouteEditor.test.tsx
-            type="number"
-            step={ATC_ALTITUDE_STEP_FT}
-            min={0}
-            value={cruiseAltText}
-            onChange={(event) => {
-              setCruiseAltError(null);
-              cruiseAltDraftRejectedRef.current = false;
-              setCruiseAltText(event.target.value);
+          <NumericTextInput
+            key={`alt-${fp.callsign}`}
+            rule={numericFieldRules.cruiseAltitudeFt}
+            value={fp.cruiseAltitude}
+            format={formatDisplayWholeNumber}
+            messages={cruiseAltitudeMessages}
+            onCommit={(altitude) => {
+              if (altitude === fp.cruiseAltitude) return;
+              commit(
+                fp.route.map((waypoint) => waypoint.fix),
+                altitude,
+                fp.cruiseSpeed
+              );
             }}
-            onBlur={() => commitCruiseField("altitude")}
             className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
           />
-          {cruiseAltError && (
-            <p className="mt-1 text-xs text-[#b91c1c]" role="alert">
-              {cruiseAltError}
-            </p>
-          )}
         </label>
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">
             Cruise speed (kt)
           </span>
-          <input
-            // eslint-disable-next-line no-restricted-syntax -- Cruise speed: commits on blur through commitCruiseField (accept and reject paths tested)
-            type="number"
-            value={cruiseSpdText}
-            onChange={(event) => setCruiseSpdText(event.target.value)}
-            onBlur={() => commitCruiseField("speed")}
+          <NumericTextInput
+            key={`spd-${fp.callsign}`}
+            rule={numericFieldRules.cruiseSpeedKt}
+            value={fp.cruiseSpeed}
+            onCommit={(speed) => {
+              if (speed === fp.cruiseSpeed) return;
+              commit(
+                fp.route.map((waypoint) => waypoint.fix),
+                fp.cruiseAltitude,
+                speed
+              );
+            }}
             className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
           />
         </label>

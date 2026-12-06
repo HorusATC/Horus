@@ -1,22 +1,16 @@
 /**
  * @jest-environment node
- *
- * Proves the committed ESLint config bans `<input type="number">` (and that the escape hatch works).
- * Reads the real rule entries from `.eslintrc.json`, so removing or weakening the selector fails here.
- * Also scans production sources so every `no-restricted-syntax` disable carries a non-empty `--` reason
- * (plugin-free stand-in for eslint-comments/require-description).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-// `eslint` ships no types and `@types/eslint` is not a dependency, so keep a minimal local shape.
 type LintMessage = { ruleId: string | null; message: string };
 type LinterLike = {
   defineParser(name: string, parser: unknown): void;
   verify(
     source: string,
     config: unknown,
-    options: { filename: string }
+    options: { filename: string; allowInlineConfig?: boolean }
   ): LintMessage[];
 };
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -37,7 +31,18 @@ const NUMBER_INPUT_SELECTORS = restricted.filter((e) =>
   /type.*number|Literal\[value='number'\]|cooked='number'/.test(e.selector)
 );
 
-function lint(source: string): LintMessage[] {
+const PRODUCTION_DIRS = [
+  "components",
+  "app",
+  "utility",
+  "context",
+  "types",
+] as const;
+
+function lintNumberInputs(
+  source: string,
+  options: { filename?: string; allowInlineConfig?: boolean } = {}
+): LintMessage[] {
   const linter = new Linter();
   linter.defineParser("ts", tsParser);
   return linter.verify(
@@ -45,35 +50,16 @@ function lint(source: string): LintMessage[] {
     {
       parser: "ts",
       parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" },
-      rules: { "no-restricted-syntax": ["error", ...restricted] },
+      rules: { "no-restricted-syntax": ["error", ...NUMBER_INPUT_SELECTORS] },
     },
-    { filename: "components/example.tsx" }
+    {
+      filename: options.filename ?? "components/example.tsx",
+      allowInlineConfig: options.allowInlineConfig,
+    }
   );
 }
 
-/** Lines that disable no-restricted-syntax without a non-empty `-- reason`. */
-export function reasonlessNoRestrictedSyntaxDisables(
-  source: string
-): { line: number; text: string }[] {
-  const hits: { line: number; text: string }[] = [];
-  const lines = source.split(/\r?\n/);
-  const disable = /^\s*\/\/\s*eslint-disable(?:-next-line|-line)?\s+([^\n]*)$/;
-  for (let i = 0; i < lines.length; i++) {
-    const text = lines[i] ?? "";
-    const m = text.match(disable);
-    if (!m) continue;
-    const body = m[1] ?? "";
-    if (!/(?:^|,)\s*no-restricted-syntax(?:\s|,|$)/.test(body)) continue;
-    const dash = body.indexOf("--");
-    const reason = dash < 0 ? "" : body.slice(dash + 2).trim();
-    if (reason.length === 0) {
-      hits.push({ line: i + 1, text: text.trim() });
-    }
-  }
-  return hits;
-}
-
-function walkTsxFiles(dir: string, out: string[] = []): string[] {
+function walkProductionTsFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
     const st = statSync(full);
@@ -81,15 +67,20 @@ function walkTsxFiles(dir: string, out: string[] = []): string[] {
       if (name === "node_modules" || name === ".next" || name === "reports") {
         continue;
       }
-      walkTsxFiles(full, out);
-    } else if (
-      /\.(tsx|ts|jsx|js)$/.test(name) &&
-      !/\.(test|spec)\./.test(name)
-    ) {
+      walkProductionTsFiles(full, out);
+    } else if (/\.(tsx|ts)$/.test(name) && !/\.(test|spec)\./.test(name)) {
       out.push(full);
     }
   }
   return out;
+}
+
+function productionSourceFiles(): string[] {
+  const files: string[] = [];
+  for (const d of PRODUCTION_DIRS) {
+    walkProductionTsFiles(path.join(frontendRoot, d), files);
+  }
+  return files;
 }
 
 describe("eslint: no <input type=number>", () => {
@@ -113,7 +104,7 @@ describe("eslint: no <input type=number>", () => {
   });
 
   it("reports a lowercase input with type=number", () => {
-    const messages = lint(
+    const messages = lintNumberInputs(
       `export const A = () => <input type="number" value={1} />;`
     );
     expect(messages).toHaveLength(1);
@@ -122,14 +113,14 @@ describe("eslint: no <input type=number>", () => {
   });
 
   it("reports it when other attributes come first", () => {
-    const messages = lint(
+    const messages = lintNumberInputs(
       `export const A = () => <input id="x" step={100} type="number" />;`
     );
     expect(messages).toHaveLength(1);
   });
 
   it('reports type={"number"} (JSXExpressionContainer Literal)', () => {
-    const messages = lint(
+    const messages = lintNumberInputs(
       `export const A = () => <input type={"number"} value={1} />;`
     );
     expect(messages).toHaveLength(1);
@@ -137,7 +128,7 @@ describe("eslint: no <input type=number>", () => {
   });
 
   it("reports type={`number`} (TemplateLiteral with no expressions)", () => {
-    const messages = lint(
+    const messages = lintNumberInputs(
       "export const A = () => <input type={`number`} value={1} />;"
     );
     expect(messages).toHaveLength(1);
@@ -146,76 +137,99 @@ describe("eslint: no <input type=number>", () => {
 
   it("allows text inputs and unrelated type attributes", () => {
     expect(
-      lint(`export const A = () => <input type="text" inputMode="numeric" />;`)
-    ).toHaveLength(0);
-    expect(
-      lint(`export const A = () => <button type="submit">x</button>;`)
-    ).toHaveLength(0);
-  });
-
-  it("honors a justified eslint-disable-next-line", () => {
-    const source = [
-      "export const A = () => (",
-      "  <input",
-      "    // eslint-disable-next-line no-restricted-syntax -- reason",
-      '    type="number"',
-      "  />",
-      ");",
-    ].join("\n");
-    expect(lint(source)).toHaveLength(0);
-  });
-
-  it("flags a reasonless no-restricted-syntax disable (mutant / fixture)", () => {
-    const missingDash = [
-      "export const A = () => (",
-      "  <input",
-      "    // eslint-disable-next-line no-restricted-syntax",
-      '    type="number"',
-      "  />",
-      ");",
-    ].join("\n");
-    const emptyReason = [
-      "export const A = () => (",
-      "  <input",
-      "    // eslint-disable-next-line no-restricted-syntax --",
-      '    type="number"',
-      "  />",
-      ");",
-    ].join("\n");
-    expect(reasonlessNoRestrictedSyntaxDisables(missingDash)).toEqual([
-      {
-        line: 3,
-        text: "// eslint-disable-next-line no-restricted-syntax",
-      },
-    ]);
-    expect(reasonlessNoRestrictedSyntaxDisables(emptyReason)).toEqual([
-      {
-        line: 3,
-        text: "// eslint-disable-next-line no-restricted-syntax --",
-      },
-    ]);
-    expect(
-      reasonlessNoRestrictedSyntaxDisables(
-        "// eslint-disable-next-line no-restricted-syntax -- legacy: keep for now"
+      lintNumberInputs(
+        `export const A = () => <input type="text" inputMode="numeric" />;`
       )
-    ).toEqual([]);
+    ).toHaveLength(0);
+    expect(
+      lintNumberInputs(
+        `export const A = () => <button type="submit">x</button>;`
+      )
+    ).toHaveLength(0);
   });
 
-  it("requires a non-empty -- reason on every production no-restricted-syntax disable", () => {
-    const dirs = ["components", "app", "utility", "context", "types"].map((d) =>
-      path.join(frontendRoot, d)
-    );
+  it("points the ban message at NumericTextInput", () => {
+    for (const entry of NUMBER_INPUT_SELECTORS) {
+      expect(entry.message).toMatch(/NumericTextInput/);
+      expect(entry.message).not.toMatch(/eslint-disable/);
+    }
+  });
+
+  it("reports zero number-input violations on production sources with allowInlineConfig false", () => {
     const hits: string[] = [];
-    for (const dir of dirs) {
-      for (const file of walkTsxFiles(dir)) {
-        const src = readFileSync(file, "utf8");
-        for (const h of reasonlessNoRestrictedSyntaxDisables(src)) {
-          hits.push(
-            `${path.relative(frontendRoot, file)}:${h.line}: ${h.text}`
-          );
+    for (const file of productionSourceFiles()) {
+      const src = readFileSync(file, "utf8");
+      const relative = path.relative(frontendRoot, file);
+      const messages = lintNumberInputs(src, {
+        filename: relative,
+        allowInlineConfig: false,
+      });
+      for (const m of messages) {
+        if (m.ruleId === "no-restricted-syntax") {
+          hits.push(`${relative}: ${m.message}`);
         }
       }
     }
     expect(hits).toEqual([]);
   });
+
+  it.each([
+    [
+      "next-line",
+      [
+        "export const A = () => (",
+        "  <input",
+        "    // eslint-disable-next-line no-restricted-syntax -- reason",
+        '    type="number"',
+        "  />",
+        ");",
+      ].join("\n"),
+    ],
+    [
+      "trailing line",
+      [
+        "export const A = () => (",
+        '  <input type="number" // eslint-disable-line no-restricted-syntax -- reason',
+        "  />",
+        ");",
+      ].join("\n"),
+    ],
+    [
+      "JSX block",
+      [
+        "export const A = () => (",
+        "  <>",
+        "    {/* eslint-disable-next-line no-restricted-syntax */}",
+        '    <input type="number" />',
+        "  </>",
+        ");",
+      ].join("\n"),
+    ],
+    [
+      "bare block",
+      [
+        "/* eslint-disable no-restricted-syntax */",
+        'export const A = () => <input type="number" />;',
+      ].join("\n"),
+    ],
+    [
+      "reasonless next-line",
+      [
+        "export const A = () => (",
+        "  <input",
+        "    // eslint-disable-next-line no-restricted-syntax",
+        '    type="number"',
+        "  />",
+        ");",
+      ].join("\n"),
+    ],
+  ])(
+    "fixture: allowInlineConfig false still reports type=number with %s disable",
+    (_label, source) => {
+      const messages = lintNumberInputs(source, { allowInlineConfig: false });
+      expect(messages.some((m) => m.ruleId === "no-restricted-syntax")).toBe(
+        true
+      );
+    }
+  );
 });

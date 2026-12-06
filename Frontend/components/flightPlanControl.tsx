@@ -10,11 +10,15 @@ import {
   joinFinalApproach,
 } from "@/utility/api/finalApproach";
 import { fetchAtisAll } from "@/utility/api/atis";
-import {
-  ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  ATC_ALTITUDE_STEP_FT,
-  isAtcAltitudeMultipleOf100,
-} from "@/utility/display/atcAltitudeStep";
+import { ATC_ALTITUDE_STEP_ERROR_MESSAGE } from "@/utility/display/atcAltitudeStep";
+import { NumericTextInput } from "@/components/NumericTextInput";
+import { numericFieldRules } from "@/utility/input/numericFieldRules";
+
+const climbAltitudeMessages = {
+  syntax: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "not-integer": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+  "off-step": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
+};
 
 const FlightPlanControl: React.FC = () => {
   const { callsign } = useSelectedAircraft();
@@ -26,12 +30,14 @@ const FlightPlanControl: React.FC = () => {
   const [finalResult, setFinalResult] = useState<"idle" | "success" | "error">(
     "idle"
   );
-  const [climbAltitudeFt, setClimbAltitudeFt] = useState("3000");
+  const [climbAltitudeFt, setClimbAltitudeFt] = useState(3000);
+  const [climbInvalid, setClimbInvalid] = useState(false);
   const [goAroundResult, setGoAroundResult] = useState<
     "idle" | "success" | "error"
   >("idle");
   const [goAroundMessage, setGoAroundMessage] = useState("");
-  const [departClimbAltitudeFt, setDepartClimbAltitudeFt] = useState("3000");
+  const [departClimbAltitudeFt, setDepartClimbAltitudeFt] = useState(3000);
+  const [departClimbInvalid, setDepartClimbInvalid] = useState(false);
   const [initialHeadingDeg, setInitialHeadingDeg] = useState("");
   const [departResult, setDepartResult] = useState<
     "idle" | "success" | "error"
@@ -134,53 +140,41 @@ const FlightPlanControl: React.FC = () => {
         <div className="text-xs font-semibold text-atc-text-muted pt-2">
           GO AROUND (runway heading climb)
         </div>
-        <input
-          // eslint-disable-next-line no-restricted-syntax -- Climb altitude: ATC_ALTITUDE_STEP_FT step/min and arrow keys are wanted; value is validated on submit
-          type="number"
-          step={ATC_ALTITUDE_STEP_FT}
-          min={0}
-          className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+        <NumericTextInput
+          rule={numericFieldRules.climbAltitudeFt}
           value={climbAltitudeFt}
-          onChange={(e) => {
-            setClimbAltitudeFt(e.target.value);
+          messages={climbAltitudeMessages}
+          onCommit={setClimbAltitudeFt}
+          onInvalidChange={setClimbInvalid}
+          onEdit={() => {
             if (goAroundResult === "error") {
               setGoAroundResult("idle");
               setGoAroundMessage("");
             }
           }}
-          inputMode="numeric"
+          className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
           placeholder="Climb altitude ft"
           aria-label="GO AROUND climb altitude ft"
         />
         <button
           type="button"
+          disabled={climbInvalid}
           onClick={() => {
             void (async () => {
-              if (!callsign) return;
-              const altitude = Number(climbAltitudeFt);
-              if (!Number.isFinite(altitude)) {
-                setGoAroundResult("error");
-                setGoAroundMessage("Enter a climb altitude in feet");
-                return;
-              }
-              if (!isAtcAltitudeMultipleOf100(altitude)) {
-                setGoAroundResult("error");
-                setGoAroundMessage(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
-                return;
-              }
+              if (!callsign || climbInvalid) return;
               setGoAroundResult("idle");
               const result = await goAround(
                 callsign,
                 airportIcao,
                 runwayDesignator,
-                altitude
+                climbAltitudeFt
               );
               setGoAroundResult(result.ok ? "success" : "error");
               setGoAroundMessage(result.message ?? "");
               if (result.ok) setTimeout(() => setGoAroundResult("idle"), 2000);
             })();
           }}
-          className="w-full px-4 py-2 bg-atc-surface-elevated text-atc-text font-bold text-xs rounded border border-atc-danger hover:bg-atc-danger hover:text-white"
+          className="w-full px-4 py-2 bg-atc-surface-elevated text-atc-text font-bold text-xs rounded border border-atc-danger hover:bg-atc-danger hover:text-white disabled:opacity-50"
         >
           GO AROUND
         </button>
@@ -195,21 +189,19 @@ const FlightPlanControl: React.FC = () => {
         <div className="text-xs font-semibold text-atc-text-muted pt-2">
           DEPART (initial climb from physical threshold; no taxi)
         </div>
-        <input
-          // eslint-disable-next-line no-restricted-syntax -- Departure climb altitude: ATC_ALTITUDE_STEP_FT step/min and arrow keys are wanted; value is validated on submit
-          type="number"
-          step={ATC_ALTITUDE_STEP_FT}
-          min={0}
-          className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+        <NumericTextInput
+          rule={numericFieldRules.climbAltitudeFt}
           value={departClimbAltitudeFt}
-          onChange={(e) => {
-            setDepartClimbAltitudeFt(e.target.value);
+          messages={climbAltitudeMessages}
+          onCommit={setDepartClimbAltitudeFt}
+          onInvalidChange={setDepartClimbInvalid}
+          onEdit={() => {
             if (departResult === "error") {
               setDepartResult("idle");
               setDepartMessage("");
             }
           }}
-          inputMode="numeric"
+          className="w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
           placeholder="Climb altitude ft"
           aria-label="DEPART climb altitude ft"
         />
@@ -222,20 +214,10 @@ const FlightPlanControl: React.FC = () => {
         />
         <button
           type="button"
+          disabled={departClimbInvalid}
           onClick={() => {
             void (async () => {
-              if (!callsign) return;
-              const altitude = Number(departClimbAltitudeFt);
-              if (!Number.isFinite(altitude)) {
-                setDepartResult("error");
-                setDepartMessage("Enter a climb altitude in feet");
-                return;
-              }
-              if (!isAtcAltitudeMultipleOf100(altitude)) {
-                setDepartResult("error");
-                setDepartMessage(ATC_ALTITUDE_STEP_ERROR_MESSAGE);
-                return;
-              }
+              if (!callsign || departClimbInvalid) return;
               const headingRaw = initialHeadingDeg.trim();
               let heading: number | undefined;
               if (headingRaw !== "") {
@@ -255,7 +237,7 @@ const FlightPlanControl: React.FC = () => {
                 callsign,
                 airportIcao,
                 runwayDesignator,
-                altitude,
+                departClimbAltitudeFt,
                 heading
               );
               setDepartResult(result.ok ? "success" : "error");
@@ -263,7 +245,7 @@ const FlightPlanControl: React.FC = () => {
               if (result.ok) setTimeout(() => setDepartResult("idle"), 2000);
             })();
           }}
-          className="w-full px-4 py-2 bg-atc-surface-elevated text-atc-text font-bold text-xs rounded border border-atc-accent hover:bg-atc-accent hover:text-white"
+          className="w-full px-4 py-2 bg-atc-surface-elevated text-atc-text font-bold text-xs rounded border border-atc-accent hover:bg-atc-accent hover:text-white disabled:opacity-50"
         >
           DEPART
         </button>

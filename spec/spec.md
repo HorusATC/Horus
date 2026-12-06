@@ -215,6 +215,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-06 | MSAW 境界テストと inclusive 半径・廊抜け予測の修正（[20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)）。8/10/5 NM は測地イプシロン付き inclusive。着陸末端越え予測は抑制。進入端 1.0 NM は未満のまま。API・カタログ値・Frontend 不変。 |
 | 2026-12-06 | Controller 右パネルで設定が指示メモに重ならないよう 1 本スクロールに変更（[20261206-controller-settings-overlap](20261206-controller-settings-overlap/spec.md)）。API・Operator・メモ検証は不変。 |
 | 2026-12-06 | 短い画面でも Instruction memo の入力欄と RECORD がスクロールなしで見えるようにする（[20261206-controller-memo-visible](20261206-controller-memo-visible/spec.md)）。#160 の非重なり契約は維持。 |
+| 2026-12-06 | 設定・フライトプランの数値欄を `NumericTextInput` に統一（[20261206-numeric-text-input](20261206-numeric-text-input/spec.md)）。`type="number"` 廃止、Enter/blur 確定、範囲は `numericFieldRules`。矢印・ホイール刻みなし。 |
 | 2026-11-30 | 指示入力の拒否ドラフト保持と props 同期をテストで固定（[20261130-instruction-draft-sync-tests](20261130-instruction-draft-sync-tests/spec.md)）。API・整数規則は不変。プレースホルダ `"0"` 削除。機体切替で Current state を消し、切替前の 3 秒間隔 fetch 結果も捨てる。 |
 | 2026-11-29 | レビュー品質ゲート（[20261129-review-quality-gates](20261129-review-quality-gates/spec.md)、**Done**）。変更行の変異テスト・PR 自己点検ルール・本文必須見出し・`toFixed(0)` 禁止・未編集 blur helper。API・シミュレーション不変。 |
 | 2026-11-29 | 指示入力（メモ / ControlAircraft / InputAircraftInfo）は十進整数のみ（[20261129-instruction-input-integers](20261129-instruction-input-integers/spec.md)）。`1e3`・小数は拒否。針路 361 はクランプしない。API 不変。 |

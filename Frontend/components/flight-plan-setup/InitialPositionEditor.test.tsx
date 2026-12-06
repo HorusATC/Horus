@@ -77,4 +77,41 @@ describe("InitialPositionEditor", () => {
       expect(onUpdate).toHaveBeenCalledWith("JAL101", { altitude: value });
     }
   );
+
+  it("resets Lat buffer and error when switching aircraft after an invalid edit", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+    const ana101: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: { ...aircraft.flightPlan, callsign: "ANA101" },
+      initialPosition: { ...aircraft.initialPosition, latitude: 35.5 },
+    };
+    const jal202: ScenarioAircraft = {
+      ...aircraft,
+      flightPlan: { ...aircraft.flightPlan, callsign: "JAL202" },
+      initialPosition: {
+        ...aircraft.initialPosition,
+        latitude: 34.677644,
+      },
+    };
+    expect(ana101.initialPosition.latitude).not.toBe(
+      jal202.initialPosition.latitude
+    );
+
+    const { rerender } = render(
+      <InitialPositionEditor aircraft={ana101} onUpdate={onUpdate} />
+    );
+    const lat = screen.getByDisplayValue("35.5");
+    await user.clear(lat);
+    await user.type(lat, "999");
+    await user.tab();
+    expect(lat).toHaveValue("999");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expectNothingCommitted(onUpdate);
+
+    rerender(<InitialPositionEditor aircraft={jal202} onUpdate={onUpdate} />);
+    expect(screen.getByDisplayValue("34.677644")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("999")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
