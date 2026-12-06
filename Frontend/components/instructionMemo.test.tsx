@@ -1066,7 +1066,7 @@ describe("InstructionMemo", () => {
         });
         (postAtcClearance as jest.Mock).mockClear();
 
-        function SwitchableMemo() {
+        const SwitchableMemo = () => {
           const [cs, setCs] = React.useState<string | null>("JAL123");
           return (
             <SelectedAircraftProvider>
@@ -1077,17 +1077,13 @@ describe("InstructionMemo", () => {
               </button>
             </SelectedAircraftProvider>
           );
-        }
+        };
 
         render(<SwitchableMemo />);
         await waitFor(() => {
-          expect(screen.getByLabelText("Altitude")).toHaveDisplayValue(
-            "15000"
-          );
+          expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("15000");
         });
-        expect(
-          screen.getByText("15000ft / 270kts / 191°")
-        ).toBeInTheDocument();
+        expect(screen.getByText("15000ft / 270kts / 191°")).toBeInTheDocument();
 
         act(() => {
           jest.advanceTimersByTime(3000);
@@ -1118,9 +1114,7 @@ describe("InstructionMemo", () => {
         expect(
           screen.queryByText("15000ft / 270kts / 191°")
         ).not.toBeInTheDocument();
-        expect(
-          screen.getByText("20000ft / 220kts / 45°")
-        ).toBeInTheDocument();
+        expect(screen.getByText("20000ft / 220kts / 45°")).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: /Refresh inputs from current/i })
         ).toBeInTheDocument();
@@ -1134,6 +1128,67 @@ describe("InstructionMemo", () => {
         expect(screen.getByLabelText("Altitude")).not.toHaveDisplayValue(
           "15000"
         );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("T-M5b: 3s-interval null location clears Current state", async () => {
+      jest.useFakeTimers();
+      try {
+        let fetchCall = 0;
+        (global.fetch as jest.Mock).mockImplementation(() => {
+          fetchCall += 1;
+          if (fetchCall === 1) {
+            return Promise.resolve({
+              ok: true,
+              json: () =>
+                Promise.resolve([
+                  locationDto({
+                    altitude: 10000,
+                    groundSpeed: 200,
+                    heading: 180,
+                  }),
+                ]),
+            });
+          }
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve([]),
+          });
+        });
+
+        render(
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign="JAL123" />
+            <InstructionMemo />
+          </SelectedAircraftProvider>
+        );
+        await waitFor(() => {
+          expect(
+            screen.getByText("10000ft / 200kts / 180°")
+          ).toBeInTheDocument();
+        });
+
+        act(() => {
+          jest.advanceTimersByTime(3000);
+        });
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        await waitFor(() => {
+          expect(screen.queryByText(/Current state/i)).not.toBeInTheDocument();
+        });
+        expect(
+          screen.queryByRole("button", {
+            name: /Refresh inputs from current/i,
+          })
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("10000ft / 200kts / 180°")
+        ).not.toBeInTheDocument();
       } finally {
         jest.useRealTimers();
       }
