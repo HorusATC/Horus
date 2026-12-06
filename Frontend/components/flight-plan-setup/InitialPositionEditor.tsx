@@ -86,6 +86,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Lat</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={lat}
             onChange={(e) => setLat(e.target.value)}
@@ -97,6 +98,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Lon</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={lon}
             onChange={(e) => setLon(e.target.value)}
@@ -108,6 +110,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Alt (ft)</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={altitude}
             onChange={(e) => setAltitude(e.target.value)}
@@ -118,6 +121,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Hdg</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={heading}
             onChange={(e) => setHeading(e.target.value)}
@@ -130,6 +134,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">GS (kt)</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={groundSpeed}
             onChange={(e) => setGroundSpeed(e.target.value)}
@@ -140,6 +145,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">VS</span>
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             value={verticalSpeed}
             onChange={(e) => setVerticalSpeed(e.target.value)}

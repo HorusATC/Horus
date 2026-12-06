@@ -25,6 +25,7 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
         </label>
         <div className="flex items-center space-x-2">
           <input
+            // eslint-disable-next-line no-restricted-syntax -- legacy: Number() on change, not range-validated; migrate to text input + parser later
             type="number"
             id="displayRange"
             value={displayRange.range}

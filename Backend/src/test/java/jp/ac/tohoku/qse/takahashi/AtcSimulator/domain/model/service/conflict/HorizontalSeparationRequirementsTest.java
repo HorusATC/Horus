@@ -94,6 +94,50 @@ class HorizontalSeparationRequirementsTest {
         assertEquals(WakeTurbulenceCategory.MEDIUM, applied.wakeFollowerCategory());
     }
 
+    // --- WAKE heading tolerance, including the 0/360 wrap -------------------------------------
+    // Leader flies north from (35.55, 139.78); follower sits 4 NM due south of it (relative bearing 180).
+    private static final double WAKE_LEADER_LAT = 35.55;
+    private static final double WAKE_LEADER_LON = 139.78;
+    private static final double WAKE_FOLLOWER_LAT = WAKE_LEADER_LAT - 4.0 / 60.0;
+
+    private static AppliedHorizontalSeparation resolveNorthboundTrail(double leaderHeading, double followerHeading) {
+        AircraftBase leader = aircraftAt(WAKE_LEADER_LAT, WAKE_LEADER_LON, "B787", leaderHeading);
+        AircraftBase follower = aircraftAt(WAKE_FOLLOWER_LAT, WAKE_LEADER_LON, "B738", followerHeading);
+        return HorizontalSeparationRequirements.resolve(leader, follower);
+    }
+
+    private static void assertWakeHeavyMedium(AppliedHorizontalSeparation applied) {
+        assertEquals(HorizontalMinimumKind.WAKE, applied.kind());
+        assertEquals(5.0, applied.requiredNm(), 0.01);
+        assertEquals(WakeTurbulenceCategory.HEAVY, applied.wakeLeaderCategory());
+        assertEquals(WakeTurbulenceCategory.MEDIUM, applied.wakeFollowerCategory());
+    }
+
+    private static void assertNoWake(AppliedHorizontalSeparation applied) {
+        assertEquals(HorizontalMinimumKind.TERMINAL, applied.kind());
+        assertEquals(3.0, applied.requiredNm(), 0.01);
+        assertNull(applied.wakeLeaderCategory());
+    }
+
+    @Test
+    void wakeTrailAcrossNorthLeaderOneFollowerThreeFiftyNineIsWake() {
+        // |359 - 1| normalizes to 358, which is within 30 deg of the track only through the 360 wrap.
+        assertWakeHeavyMedium(resolveNorthboundTrail(1.0, 359.0));
+    }
+
+    @Test
+    void wakeTrailAcrossNorthLeaderThreeFiftyNineFollowerOneIsWake() {
+        assertWakeHeavyMedium(resolveNorthboundTrail(359.0, 1.0));
+    }
+
+    @Test
+    void wakeHeadingToleranceIsInclusiveAtThirtyDegreesBothSides() {
+        assertWakeHeavyMedium(resolveNorthboundTrail(0.0, 30.0));
+        assertWakeHeavyMedium(resolveNorthboundTrail(0.0, 330.0));
+        assertNoWake(resolveNorthboundTrail(0.0, 30.5));
+        assertNoWake(resolveNorthboundTrail(0.0, 329.5));
+    }
+
     private static AircraftBase aircraftAt(double lat, double lon, String type, double heading) {
         var characteristics = new AircraftCharacteristics(3.0, 3.0, 1640.0, 500.0, 140.0, 42000.0, 0.0,
                 AircraftCharacteristics.AircraftCategory.COMMERCIAL_PASSENGER);
