@@ -44,30 +44,26 @@ export function parseNumericText(
   }
 
   let value = Number(trimmed);
-  if (!Number.isFinite(value)) {
-    return { ok: false, reason: "above-max" };
-  }
   if (Object.is(value, -0)) {
     value = 0;
   }
-  if (rule.kind === "integer" && !Number.isInteger(value)) {
-    return { ok: false, reason: "not-integer" };
-  }
-  if (value < rule.min) {
+  if (!(value >= rule.min)) {
     return { ok: false, reason: "below-min" };
   }
-  if (value > rule.max) {
+  if (!(value <= rule.max)) {
     return { ok: false, reason: "above-max" };
   }
-  if (rule.kind === "integer" && rule.step != null && value % rule.step !== 0) {
+
+  const step = rule.kind === "integer" ? rule.step : undefined;
+  if (typeof step === "number" && value % step !== 0) {
     return { ok: false, reason: "off-step" };
   }
-  if (
-    rule.kind === "integer" &&
-    rule.foldMaxToMin === true &&
-    value === rule.max
-  ) {
+
+  const foldMaxToMin =
+    rule.kind === "integer" ? rule.foldMaxToMin === true : false;
+  if (foldMaxToMin && value === rule.max) {
     value = rule.min;
   }
+
   return { ok: true, value };
 }

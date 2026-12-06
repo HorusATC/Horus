@@ -1,8 +1,5 @@
 /**
  * @jest-environment node
- *
- * Proves the committed ESLint config bans `<input type="number">` with no production escape hatch.
- * Reads the real rule entries from `.eslintrc.json`, so removing or weakening the selector fails here.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";

@@ -243,4 +243,24 @@ describe("parseNumericText", () => {
       expect(second).toEqual(first);
     }
   });
+
+  it("ignores step on decimal kind even if present at runtime", () => {
+    const rule = {
+      kind: "decimal",
+      min: 0,
+      max: 100,
+      step: 10,
+    } as NumericRule;
+    expect(parseNumericText("15", rule)).toEqual({ ok: true, value: 15 });
+  });
+
+  it("ignores foldMaxToMin on decimal kind even if present at runtime", () => {
+    const rule = {
+      kind: "decimal",
+      min: 0,
+      max: 100,
+      foldMaxToMin: true,
+    } as NumericRule;
+    expect(parseNumericText("100", rule)).toEqual({ ok: true, value: 100 });
+  });
 });

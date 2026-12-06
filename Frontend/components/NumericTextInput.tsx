@@ -160,7 +160,15 @@ export const NumericTextInput = forwardRef<
     return { kind: "committed", value: result.value };
   };
 
-  useImperativeHandle(ref, () => ({ flush: tryCommit }), []);
+  const tryCommitRef = useRef(tryCommit);
+  tryCommitRef.current = tryCommit;
+  useImperativeHandle(
+    ref,
+    () => ({
+      flush: () => tryCommitRef.current(),
+    }),
+    []
+  );
 
   return (
     <>
