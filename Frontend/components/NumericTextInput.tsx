@@ -34,12 +34,15 @@ export type NumericTextInputProps = {
   format?: (value: number) => string;
   onEdit?: () => void;
   onInvalidChange?: (invalid: boolean) => void;
+  onErrorMessageChange?: (message: string | null) => void;
   messages?: NumericTextInputMessages;
   "aria-label"?: string;
   id?: string;
   title?: string;
   placeholder?: string;
   className?: string;
+  errorId?: string;
+  hideError?: boolean;
 };
 
 function defaultMessage(
@@ -82,17 +85,20 @@ export const NumericTextInput = forwardRef<
     format = String,
     onEdit,
     onInvalidChange,
+    onErrorMessageChange,
     messages,
     id,
     title,
     placeholder,
     className,
+    errorId,
+    hideError = false,
     "aria-label": ariaLabel,
   },
   ref
 ) {
   const reactId = useId();
-  const alertId = `${reactId}-alert`;
+  const alertId = errorId ?? `${reactId}-alert`;
   const [text, setText] = useState(() => format(value));
   const [error, setError] = useState<string | null>(null);
   const invalid = error != null;
@@ -101,6 +107,7 @@ export const NumericTextInput = forwardRef<
   const errorRef = useRef(error);
   const onCommitRef = useRef(onCommit);
   const onInvalidChangeRef = useRef(onInvalidChange);
+  const onErrorMessageChangeRef = useRef(onErrorMessageChange);
   const formatRef = useRef(format);
   const ruleRef = useRef(rule);
   const messagesRef = useRef(messages);
@@ -109,9 +116,14 @@ export const NumericTextInput = forwardRef<
   errorRef.current = error;
   onCommitRef.current = onCommit;
   onInvalidChangeRef.current = onInvalidChange;
+  onErrorMessageChangeRef.current = onErrorMessageChange;
   formatRef.current = format;
   ruleRef.current = rule;
   messagesRef.current = messages;
+
+  useEffect(() => {
+    onErrorMessageChangeRef.current?.(error);
+  }, [error]);
 
   useEffect(() => {
     if (errorRef.current != null) {
@@ -204,7 +216,7 @@ export const NumericTextInput = forwardRef<
           }
         }}
       />
-      {error != null && (
+      {error != null && !hideError && (
         <p
           id={alertId}
           className="mt-1 block w-full break-words text-xs text-atc-danger"

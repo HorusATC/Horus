@@ -41,4 +41,22 @@ describe("DisplayRangeSetting", () => {
     expect(screen.getByText(/Current: 400km/)).toBeInTheDocument();
     expect(bar.style.width).toBe(widthBefore);
   });
+
+  it("renders the range error full width below the input row and links it with aria-describedby", async () => {
+    const user = userEvent.setup();
+    render(
+      <DisplayRangeProvider>
+        <DisplayRangeSetting />
+      </DisplayRangeProvider>
+    );
+    const input = screen.getByLabelText(/表示範囲/);
+    await user.clear(input);
+    await user.type(input, "5");
+    await user.tab();
+    const alert = screen.getByRole("alert");
+    expect(alert.className).toMatch(/\bw-full\b/);
+    const describedBy = input.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(alert).toHaveAttribute("id", describedBy);
+  });
 });
