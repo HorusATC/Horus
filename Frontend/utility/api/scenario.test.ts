@@ -65,6 +65,46 @@ describe("scenarioFromUnknown", () => {
     );
   });
 
+  it("rejects function aircraft entries even with plan-like properties", () => {
+    const weird = Object.assign(() => undefined, {
+      flightPlan: validAircraft.flightPlan,
+      initialPosition: validAircraft.initialPosition,
+    });
+    expect(() => scenarioFromUnknown({ aircraft: [weird] })).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null flightPlan", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: null,
+            initialPosition: validAircraft.initialPosition,
+          },
+        ],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects null initialPosition", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: validAircraft.flightPlan,
+            initialPosition: null,
+          },
+        ],
+      })
+    ).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
   it("rejects when flightPlan.callsign is not a string", () => {
     expect(() =>
       scenarioFromUnknown({
