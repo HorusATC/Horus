@@ -127,11 +127,11 @@ cd Horus
 
 ## 検証
 
-- [ ] 完了条件 4 の構造テスト。`justify-between` を戻すと失敗する
-- [ ] Frontend の typecheck / lint / format:check / tailwind:check / test / build
-- [ ] 必要なら `test:mutation:changed`
-- [ ] ブラウザ: 1500×950 と 1440×900 で、選択機・設定折りたたみ / 展開、未選択。RECORD の結果を本文に貼る
-- [ ] `git diff --stat origin/main` で、触れないパスが空
+- [x] 完了条件 4 の構造テスト。`justify-between` を戻すと失敗する
+- [x] Frontend の typecheck / lint / format:check / tailwind:check / test / build
+- [x] 必要なら `test:mutation:changed`（1 mutant killed / utility N/A）
+- [x] ブラウザ: 1500×950 と 1440×900 で、選択機・設定折りたたみ / 展開、未選択。RECORD の結果を本文に貼る
+- [x] `git diff --stat origin/main` で、触れないパスが空
 
 ---
 
