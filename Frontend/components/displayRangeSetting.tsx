@@ -10,30 +10,32 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
 
   const content = (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <label
           htmlFor="displayRange"
-          className="font-bold text-atc-text font-mono tracking-wider text-xs"
+          className="shrink-0 font-bold text-atc-text font-mono tracking-wider text-xs pt-1"
         >
           表示範囲:
         </label>
-        <div className="flex items-center space-x-2">
-          <NumericTextInput
-            id="displayRange"
-            rule={rule}
-            value={displayRange.range}
-            onCommit={(range) => {
-              setDisplayRange((prevRange) => ({
-                ...prevRange,
-                range,
-              }));
-            }}
-            className="w-16 px-2 py-1 bg-atc-surface-elevated border border-atc-border rounded
-                       text-atc-text text-center font-mono text-xs
-                       focus:outline-none focus:border-atc-accent
-                       hover:border-atc-text-muted"
-          />
-          <span className="text-atc-text-muted font-mono text-xs tracking-wider">
+        <div className="flex min-w-0 items-start space-x-2">
+          <div className="w-16">
+            <NumericTextInput
+              id="displayRange"
+              rule={rule}
+              value={displayRange.range}
+              onCommit={(range) => {
+                setDisplayRange((prevRange) => ({
+                  ...prevRange,
+                  range,
+                }));
+              }}
+              className="w-full px-2 py-1 bg-atc-surface-elevated border border-atc-border rounded
+                         text-atc-text text-center font-mono text-xs
+                         focus:outline-none focus:border-atc-accent
+                         hover:border-atc-text-muted"
+            />
+          </div>
+          <span className="pt-1 text-atc-text-muted font-mono text-xs tracking-wider">
             km
           </span>
         </div>

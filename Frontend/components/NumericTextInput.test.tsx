@@ -425,5 +425,49 @@ describe("NumericTextInput", () => {
     const describedBy = input.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(alert).toHaveAttribute("id", describedBy);
+    expect(
+      alert.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_PRECEDING
+    ).toBeTruthy();
+    expect(alert.parentElement?.className).toMatch(/\bblock\b/);
+  });
+
+  it("shows a range message for below-min and the step message only for off-step", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <NumericTextInput
+        rule={S}
+        value={3000}
+        onCommit={jest.fn()}
+        messages={{ "off-step": "Altitude must be a multiple of 100 ft" }}
+        aria-label="range-vs-step"
+      />
+    );
+    const input = screen.getByRole("textbox", { name: "range-vs-step" });
+    await user.clear(input);
+    await user.type(input, "50");
+    await user.tab();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a whole number from 100 to 45000"
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
+    unmount();
+    render(
+      <NumericTextInput
+        rule={S}
+        value={3000}
+        onCommit={jest.fn()}
+        messages={{ "off-step": "Altitude must be a multiple of 100 ft" }}
+        aria-label="range-vs-step-2"
+      />
+    );
+    const stepInput = screen.getByRole("textbox", { name: "range-vs-step-2" });
+    await user.clear(stepInput);
+    await user.type(stepInput, "3050");
+    await user.tab();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Altitude must be a multiple of 100 ft"
+    );
   });
 });

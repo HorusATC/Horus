@@ -423,7 +423,7 @@ describe("AircraftRouteEditor", () => {
     ).toBeInTheDocument();
   });
 
-  it("T3: rejects cruise -100 with the same message and does not save", async () => {
+  it("T3: rejects cruise -100 with a range message and does not save", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     render(
@@ -439,9 +439,12 @@ describe("AircraftRouteEditor", () => {
     await user.clear(alt);
     await user.type(alt, "-100");
     await user.tab();
-    expect(
-      screen.getByText(/Altitude must be a multiple of 100 ft/i)
-    ).toBeInTheDocument();
+    const belowMinAlert = screen.getByRole("alert");
+    expect(belowMinAlert).toHaveTextContent(/100/);
+    expect(belowMinAlert).toHaveTextContent(/45000/);
+    expect(belowMinAlert).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
     expect(alt).toHaveValue("-100");
     expectNothingCommitted(onApplyRoute);
 
@@ -458,12 +461,13 @@ describe("AircraftRouteEditor", () => {
       undefined
     );
     expect(alt).toHaveValue("-100");
-    expect(
-      screen.getByText(/Altitude must be a multiple of 100 ft/i)
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/100/);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
   });
 
-  it("rejects cruise 0 with the same message and does not save", async () => {
+  it("rejects cruise 0 with a range message and does not save", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     render(
@@ -481,9 +485,12 @@ describe("AircraftRouteEditor", () => {
     await user.clear(alt);
     await user.type(alt, "0");
     await user.tab();
-    expect(
-      screen.getByText(/Altitude must be a multiple of 100 ft/i)
-    ).toBeInTheDocument();
+    const zeroAlert = screen.getByRole("alert");
+    expect(zeroAlert).toHaveTextContent(/100/);
+    expect(zeroAlert).toHaveTextContent(/45000/);
+    expect(zeroAlert).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
     expect(alt).toHaveValue("0");
     expectNothingCommitted(onApplyRoute);
   });

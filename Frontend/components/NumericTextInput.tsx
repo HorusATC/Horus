@@ -171,7 +171,7 @@ export const NumericTextInput = forwardRef<
   );
 
   return (
-    <>
+    <div className="block min-w-0">
       <input
         type="text"
         inputMode={rule.kind === "integer" ? "numeric" : "decimal"}
@@ -205,10 +205,14 @@ export const NumericTextInput = forwardRef<
         }}
       />
       {error != null && (
-        <p id={alertId} className="mt-1 text-xs text-red-700" role="alert">
+        <p
+          id={alertId}
+          className="mt-1 block w-full break-words text-xs text-atc-danger"
+          role="alert"
+        >
           {error}
         </p>
       )}
-    </>
+    </div>
   );
 });

@@ -37,9 +37,7 @@ interface OdGroupSectionProps {
 const cruiseAltitudeMessages = {
   syntax: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
   "not-integer": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  "below-min": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
   "off-step": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  empty: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
 };
 
 export function OdGroupSection({
@@ -268,41 +266,45 @@ export function OdGroupSection({
               onSelect={handleAtsSelect}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <input
               type="text"
               value={waypointsText}
               onChange={(e) => setWaypointsText(e.target.value)}
               placeholder="KOITO, BOKJO, AOIKU"
-              className="flex-1 px-3 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+              className="min-w-0 flex-1 px-3 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                          text-atc-text font-mono placeholder-atc-text-muted
                          focus:outline-none focus:border-atc-accent"
             />
-            <NumericTextInput
-              key={`od-alt-${key}`}
-              ref={altInputRef}
-              rule={numericFieldRules.cruiseAltitudeFt}
-              value={cruiseAlt}
-              messages={cruiseAltitudeMessages}
-              onCommit={setPendingAlt}
-              onInvalidChange={setAltInvalid}
-              title="Cruise altitude (ft)"
-              aria-label="Group cruise altitude (ft)"
-              className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
-                         text-atc-text"
-            />
-            <NumericTextInput
-              key={`od-spd-${key}`}
-              ref={spdInputRef}
-              rule={numericFieldRules.cruiseSpeedKt}
-              value={cruiseSpd}
-              onCommit={setPendingSpd}
-              onInvalidChange={setSpdInvalid}
-              title="Cruise speed (kts)"
-              aria-label="Group cruise speed (kts)"
-              className="w-20 px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
-                         text-atc-text"
-            />
+            <div className="w-28 shrink-0">
+              <NumericTextInput
+                key={`od-alt-${key}`}
+                ref={altInputRef}
+                rule={numericFieldRules.cruiseAltitudeFt}
+                value={cruiseAlt}
+                messages={cruiseAltitudeMessages}
+                onCommit={setPendingAlt}
+                onInvalidChange={setAltInvalid}
+                title="Cruise altitude (ft)"
+                aria-label="Group cruise altitude (ft)"
+                className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+                           text-atc-text"
+              />
+            </div>
+            <div className="w-28 shrink-0">
+              <NumericTextInput
+                key={`od-spd-${key}`}
+                ref={spdInputRef}
+                rule={numericFieldRules.cruiseSpeedKt}
+                value={cruiseSpd}
+                onCommit={setPendingSpd}
+                onInvalidChange={setSpdInvalid}
+                title="Cruise speed (kts)"
+                aria-label="Group cruise speed (kts)"
+                className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
+                           text-atc-text"
+              />
+            </div>
           </div>
           <div className="space-y-1">
             <button

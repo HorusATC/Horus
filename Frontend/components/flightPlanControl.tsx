@@ -17,9 +17,7 @@ import { numericFieldRules } from "@/utility/input/numericFieldRules";
 const climbAltitudeMessages = {
   syntax: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
   "not-integer": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  "below-min": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
   "off-step": ATC_ALTITUDE_STEP_ERROR_MESSAGE,
-  empty: ATC_ALTITUDE_STEP_ERROR_MESSAGE,
 };
 
 const FlightPlanControl: React.FC = () => {

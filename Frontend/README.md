@@ -298,7 +298,7 @@ Operator 専用。Direct To（Fix 名入力）、Hold At Fix（入方向コー�
 
 ### 9. 表示範囲設定 (DisplayRangeSetting)
 
-`NumericTextInput` による **テキスト数値入力**（`type="text"` `inputMode="numeric"`）。**Enter** または **blur** で整数を確定し、有効範囲は **10–4000 km**（`numericFieldRules.displayRangeKm`）。範囲外・構文エラーは赤いメッセージと `aria-invalid` で拒否し、**直前の確定値**を欄・`Current:` 表示・プログレスバー幅に残す。空欄の blur は確定中止として格納表示へ戻す。**矢印キーとマウスホイールでの刻み変更は意図的に提供しない**（ブラウザ `type="number"` のスピンと同様の段階入力はしない）。
+`NumericTextInput` による **テキスト数値入力**（`type="text"` `inputMode="numeric"`）。**Enter** または **blur** で整数を確定し、有効範囲は **10–4000 km**（`numericFieldRules.displayRangeKm`）。範囲外・構文エラーはコミットせず、欄には不正な入力文字列を残したまま赤いメッセージと `aria-invalid` を出す。`Current:` 表示とプログレスバー幅は**直前の確定値**のまま。空欄の blur は確定中止として格納表示へ戻す。**矢印キーとマウスホイールでの刻み変更は意図的に提供しない**（ブラウザ `type="number"` のスピンと同様の段階入力はしない）。
 
 **デザイン特徴**:
 
@@ -307,20 +307,20 @@ Operator 専用。Direct To（Fix 名入力）、Hold At Fix（入方向コー�
 
 ### 数値入力欄
 
-フライトプラン設定・表示範囲・GO AROUND / DEPART 上昇高度など、多くの整数／小数欄は **`NumericTextInput`**（`components/NumericTextInput.tsx`）と **`utility/input/numericFieldRules.ts`** で共通実装する。確定は **Enter** と **blur** のみ。空欄 blur は送信しない。不正値はコミットせず赤表示のまま元の格納値を表示する。**矢印キー・ホイール刻みは無し**（Operator パネルの操縦目標・指示メモの ArrowUp/Down は別コンポーネントで再実装済み）。
+フライトプラン設定・表示範囲・GO AROUND / DEPART 上昇高度など、多くの整数／小数欄は **`NumericTextInput`**（`components/NumericTextInput.tsx`）と **`utility/input/numericFieldRules.ts`** で共通実装する。確定は **Enter** と **blur** のみ。空欄 blur は送信しない。不正値はコミットせず、欄には不正な入力を残したままエラーを表示する（格納値は親の `value` のまま）。**矢印キー・ホイール刻みは無し**（Operator パネルの操縦目標・指示メモの ArrowUp/Down は別コンポーネントで再実装済み）。
 
-| ルール名                | 用途                        | 範囲（PdM 決定）                                                                        |
-| ----------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
-| `displayRangeKm`        | レーダー表示範囲            | 整数 10–4000 km                                                                         |
-| `startLatitudeDeg`      | 開始緯度                    | 小数 −90–90°                                                                            |
-| `startLongitudeDeg`     | 開始経度                    | 小数 −180–180°                                                                          |
-| `startAltitudeFt`       | 開始高度                    | 整数 0–60000 ft                                                                         |
-| `startHeadingDeg`       | 開始針路                    | 整数 0–360°（**0 と 1–360 を受理**；確定時 **360→0** に折り畳み API は 0–359 に揃える） |
-| `startGroundSpeedKt`    | 開始地速                    | 整数 0–1500 kt                                                                          |
-| `startVerticalSpeedFpm` | 開始垂直速度                | 整数 −15000–15000 fpm                                                                   |
-| `cruiseAltitudeFt`      | 巡航高度（機別・グループ）  | 整数 100–45000 ft、**100 ft 刻み**                                                      |
-| `cruiseSpeedKt`         | 巡航速度（機別・グループ）  | 整数 1–600 kt                                                                           |
-| `climbAltitudeFt`       | GO AROUND / DEPART 上昇高度 | 整数 1000–45000 ft、**100 ft 刻み**                                                     |
+| ルール名                | 用途                        | 範囲                                                                 | 出典                                                                                                 |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `displayRangeKm`        | レーダー表示範囲            | 整数 10–4000 km                                                      | Frontend: 既存 `min`/`max`・ラベル。**整数は PdM 決定**                                              |
+| `startLatitudeDeg`      | 開始緯度                    | 小数 −90–90°                                                         | **PdM 決定**（緯度の定義域。Backend は `@NotNull Double` のみ）                                      |
+| `startLongitudeDeg`     | 開始経度                    | 小数 −180–180°                                                       | **PdM 決定**（経度の定義域。同上）                                                                   |
+| `startAltitudeFt`       | 開始高度                    | 整数 0–60000 ft                                                      | Backend: `minAltitude 0` / `FighterJet.maxAltitude 60000`。**最大の採用は PdM 決定**                 |
+| `startHeadingDeg`       | 開始針路                    | 整数 0–360°（**0 と 1–360 を受理**；確定時 **360→0**、送信は 0–359） | **PdM 決定**（ATC で北を 360 と言う。API は 0–359）                                                  |
+| `startGroundSpeedKt`    | 開始地速                    | 整数 0–1500 kt                                                       | Backend: `FighterJet.maxSpeed 1500`。**採用は PdM 決定**                                             |
+| `startVerticalSpeedFpm` | 開始垂直速度                | 整数 −15000–15000 fpm                                                | Backend: `maxClimbRate 15000`。**降下側対称は PdM 決定**                                             |
+| `cruiseAltitudeFt`      | 巡航高度（機別・グループ）  | 整数 100–45000 ft、**100 ft 刻み**                                   | 最小は機体側と揃える。刻み: `ATC_ALTITUDE_STEP_FT`。**最大 45000 は PdM 決定**                       |
+| `cruiseSpeedKt`         | 巡航速度（機別・グループ）  | 整数 1–600 kt                                                        | Backend: `instructedIndicatedAirspeed` `@Min(1) @Max(600)`。**巡航への流用は PdM 決定**              |
+| `climbAltitudeFt`       | GO AROUND / DEPART 上昇高度 | 整数 1000–45000 ft、**100 ft 刻み**                                  | Backend: `GoAroundRequestDto` / `DepartRequestDto` `@Min(1000) @Max(45000)` + `ATC_ALTITUDE_STEP_FT` |
 
 ### 10. シミュレーション制御 (SimulationControlButtons)
 

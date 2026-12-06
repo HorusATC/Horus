@@ -210,6 +210,34 @@ describe("FlightPlanControl", () => {
     expect(goAroundClimb).toHaveValue("3050");
   });
 
+  it("rejects a below-min GO AROUND climb of 500 with a range message, not the step message", async () => {
+    const user = userEvent.setup();
+    (finalApproachApi.goAround as jest.Mock).mockClear();
+
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <FlightPlanControl />
+      </SelectedAircraftProvider>
+    );
+
+    const goAroundClimb = screen.getByLabelText(/GO AROUND climb altitude ft/i);
+    await user.clear(goAroundClimb);
+    await user.type(goAroundClimb, "500");
+    await user.tab();
+
+    expect(goAroundClimb).toHaveAttribute("aria-invalid", "true");
+    expect(goAroundClimb).toHaveValue("500");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/1000/);
+    expect(alert).toHaveTextContent(/45000/);
+    expect(alert).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
+    expect(screen.getByRole("button", { name: /GO AROUND/i })).toBeDisabled();
+    expect(finalApproachApi.goAround).not.toHaveBeenCalled();
+  });
+
   it("keeps an untouched fractional GO AROUND climb without sending", async () => {
     const user = userEvent.setup();
     (finalApproachApi.goAround as jest.Mock).mockClear();

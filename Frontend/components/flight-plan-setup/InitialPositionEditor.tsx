@@ -34,6 +34,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Lat</span>
           <NumericTextInput
+            key={`${callsign}-lat`}
             rule={numericFieldRules.startLatitudeDeg}
             value={pos.latitude}
             onCommit={(latitude) => onUpdate(callsign, { latitude })}
@@ -43,6 +44,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Lon</span>
           <NumericTextInput
+            key={`${callsign}-lon`}
             rule={numericFieldRules.startLongitudeDeg}
             value={pos.longitude}
             onCommit={(longitude) => onUpdate(callsign, { longitude })}
@@ -52,6 +54,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Alt (ft)</span>
           <NumericTextInput
+            key={`${callsign}-alt`}
             rule={numericFieldRules.startAltitudeFt}
             value={pos.altitude}
             format={formatDisplayWholeNumber}
@@ -62,6 +65,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">Hdg</span>
           <NumericTextInput
+            key={`${callsign}-hdg`}
             rule={numericFieldRules.startHeadingDeg}
             value={pos.heading}
             onCommit={(heading) => onUpdate(callsign, { heading })}
@@ -71,6 +75,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">GS (kt)</span>
           <NumericTextInput
+            key={`${callsign}-gs`}
             rule={numericFieldRules.startGroundSpeedKt}
             value={pos.groundSpeed}
             onCommit={(groundSpeed) => onUpdate(callsign, { groundSpeed })}
@@ -80,6 +85,7 @@ export function InitialPositionEditor({
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">VS</span>
           <NumericTextInput
+            key={`${callsign}-vs`}
             rule={numericFieldRules.startVerticalSpeedFpm}
             value={pos.verticalSpeed}
             onCommit={(verticalSpeed) => onUpdate(callsign, { verticalSpeed })}

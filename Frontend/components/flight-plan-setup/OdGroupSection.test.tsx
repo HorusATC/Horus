@@ -364,9 +364,12 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       cruiseSpeed: 460,
     });
     expect(alt).toHaveValue("-100");
-    expect(
-      screen.getByText(/Altitude must be a multiple of 100 ft/i)
-    ).toBeInTheDocument();
+    const belowMinAlert = screen.getByRole("alert");
+    expect(belowMinAlert).toHaveTextContent(/100/);
+    expect(belowMinAlert).toHaveTextContent(/45000/);
+    expect(belowMinAlert).not.toHaveTextContent(
+      /Altitude must be a multiple of 100 ft/i
+    );
   });
 
   it("T6a: clears group cruise altitude error when the field is edited", async () => {
