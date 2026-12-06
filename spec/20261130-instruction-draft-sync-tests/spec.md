@@ -14,7 +14,9 @@
 
 #158 は Instruction memo（`instructionMemo.tsx`）、Operator の `ControlAircraft`、未マウントの `InputAircraftInfo`（`inputInfoArea.tsx`）に、拒否した下書きを残す保護フラグと、同じ機体の新しい props / 位置取得へ追従する効果を足した。整数の受け入れ規則と矢印キーはテストがあるが、この同期ロジックの多くは Stryker に生き残っている。とくに `Object.keys(next).length === 0` を常に偽にすると、ユーザーが送信せずにすべてのエラーを編集で消したあと、欄が新しい機体データに追従しなくなる。既存テストは落ちない。本スライスは、**いつ追従し、いつ拒否ドラフトを残し、いつエラーが消えるか**を観測可能な振る舞いで固定し、生存変異を殺すか、同等だと証拠付きで示す。整数規則も API も変えない。プレースホルダ `"0"` が空欄拒否と食い違う点だけ、小さな正直な修正として含めてよい。
 
-**見つかったバグ（r1 レビュー）**: 機体切替時に Current state を消していなかった（短すぎる callsign のときだけ `null`）。切替直後も前機の Current state と Refresh が残るため、拒否 RECORD のあと Refresh すると前機の実測が新機の下書きへコピーされ、遅延取得が後から上書きする。本スライスで callsign 効果の先頭で常に Current state を消し、新取得が返るまで Refresh を出さない。1 PR。
+**見つかったバグ**:
+1. **（r1）** 機体切替時に Current state を消していなかった（短すぎる callsign のときだけ `null`）。切替直後も前機の Current state と Refresh が残るため、拒否 RECORD のあと Refresh すると前機の実測が新機の下書きへコピーされ得る。callsign 効果の先頭で常に Current state を消す（T-M4）。
+2. **（r2）** 切替前に飛んだ 3 秒間隔の位置取得が、切替後に返ってきても `setCurrentState` していた。新機の Current / Refresh が前機の値に戻る。初回取得と同じ `cancelled` フラグで、切替・アンマウント後の結果を捨てる（T-M5）。1 PR。
 
 ## 背景・課題
 
@@ -38,11 +40,11 @@
 
 | 確認した振る舞い | 位置 |
 |---|---|
-| 入力源は `GET /api/aircraft/location/all` の実測（`memoEntryFromLocation`）。`instructedVector` ではない | :76–87, :89–111 |
-| `callsign` 効果の先頭で、エラーと RECORD エラーを消し、保護を下ろし、**Current state も消す**（新取得が返るまで Refresh 不出）。短すぎる / 無い callsign なら空下書き | :90–97（Current state クリアは本スライスで追加） |
-| 非同期の位置取得が返ったとき、保護が下りていれば下書きへコピーする。Current state の更新は保護と独立 | :100–106 |
-| 3 秒間隔の `refreshCurrentDisplay` は Current state だけを更新し、下書きは触らない。本スライスでも変えない | :113–119 |
-| 「Refresh inputs from current」は Current state を下書きへコピーし、エラーを消し、保護を下ろす | :121–127 |
+| 入力源は `GET /api/aircraft/location/all` の実測（`memoEntryFromLocation`）。`instructedVector` ではない | callsign 効果・3 秒間隔の両経路 |
+| `callsign` 効果の先頭で、エラーと RECORD エラーを消し、保護を下ろし、**Current state も消す**。短すぎる / 無い callsign なら空下書き。取得完了時は `cancelled` なら捨てる | callsign 効果（Current state クリアと cancel は本スライス） |
+| 非同期の位置取得が返ったとき、保護が下りていれば下書きへコピーする。Current state の更新は保護と独立。`cancelled` なら何もしない | 初回取得完了 |
+| 3 秒間隔は Current state だけを更新し、下書きは触らない。**切替で effect cleanup が `cancelled=true` にし、飛行中の間隔 fetch 結果は捨てる**（初回取得と同じ） | 3 秒間隔 effect |
+| 「Refresh inputs from current」は Current state を下書きへコピーし、エラーを消し、保護を下ろす | Refresh ハンドラ |
 | 欄の編集はパイロットと同じ（該当欄のエラーを消し、残 0 件なら保護を下ろす） | :130–143 |
 | RECORD 拒否で保護を上げ、POST 成功で下ろす | :172–175, :190 |
 
@@ -97,8 +99,9 @@
 | T-M1 | メモ: deferred 取得の完了前に `"1e3"` / `"250"` / `"90"` で RECORD 拒否 → その後に `10000/200/180` を resolve → 下書きは `"1e3"` / `"250"` / `"90"`、メッセージは残る。Current state だけ `10000ft / 200kts / 180°` になる | **新規。** `:174` を外す、または `:104` を常にコピーする、と落ちる。既存 T8 の再描画ではこの経路に入らない |
 | T-M2 | メモ: T-M1 と同じく拒否したあと、resolve 前に高度を `"3000"` にしてメッセージを消す → 取得を完了 → 下書きは `"10000"` / `"200"` / `"180"` | **新規。** メモの `:138–139`（残エラー 0 で保護を下ろす）を常に偽にすると落ちる |
 | T-M3 | メモ: 初回位置取得を deferred（完了時 `10000/200/180`）。3 秒間隔が先に Current state を `12000/220/45` にする → `"1e3"`/`"250"`/`"90"` で RECORD 拒否 → Refresh → 欄は `"12000"`/`"220"`/`"45"` → 初回取得を resolve → 欄は `"10000"`/`"200"`/`"180"` | **新規。** `:126` の Refresh 保護下ろしを外すと、初回取得後も欄が `"12000"` のまま |
-| T-M4 | メモ: `JAL123` で Current state `15000/270/191` → 高度 `"1e3"` で RECORD 拒否 → `ANA456` に切替（新取得は deferred）→ Current state / Refresh は消え、前機の `15000ft / 270kts / 191°` は出ない → 新取得 `20000/220/45` を resolve → Current state と欄がその値 | **新規。** 切替時に Current state を消さないと落ちる（見つかったバグの固定） |
-| T-M5 | メモ: 既存の機体切替、Refresh でエラーと下書きをリセット、拒否していない Refresh の追従、成功でエラーが消えるテストは維持する | 既存 T8 切替 / T8b / Refresh / T7 成功 |
+| T-M4 | メモ: `JAL123` で Current state `15000/270/191` → 高度 `"1e3"` で RECORD 拒否 → `ANA456` に切替（新取得は deferred）→ Current state / Refresh は消え、前機の `15000ft / 270kts / 191°` は出ない → 新取得 `20000/220/45` を resolve → Current state と欄がその値 | **新規。** 切替時に Current state を消さないと落ちる |
+| T-M5 | メモ: `JAL123` 初期取得 `15000/270/191` → fake timers で 3 秒間隔を発火し前機の間隔 fetch を hold → `ANA456` に切替して `20000/220/45` → hold していた前機間隔 fetch を resolve → Current は `20000ft / 220kts / 45°` のまま（`15000ft…` に戻らない）→ Refresh しても欄は `"20000"`/`"220"`/`"45"` | **新規。** 間隔 path の `if (cancelled) return` を外すと落ちる（r2 で見つかったバグ） |
+| T-M6 | メモ: 既存の機体切替、Refresh でエラーと下書きをリセット、拒否していない Refresh の追従、成功でエラーが消えるテストは維持する | 既存 T8 切替 / T8b / Refresh / T7 成功 |
 | T-PH | プレースホルダ修正を含めるとき: 3 コンポーネントで、空の高度欄は `placeholder="0"` を持たない。空欄のまま確定すると、従来どおり拒否される（0 としては送らない） | `"0"` プレースホルダを戻すと落ちる |
 
 T-P4 の補足: 最後のエラー欄を、まだ不正な `"1e4"` に直しただけでも、現在のコードはメッセージを消し保護を下ろす。必須ケースは格子を満たす `"4000"` でよい。`"1e4"` まで足すかは任意（足すなら、その後の vector 更新で `"35000"` になることを見る）。
@@ -138,12 +141,12 @@ T-P4 / T-M2 は、「送信せずに直し切ったあとの未送信ドラフ�
 1. **上記の生存変異は、殺すか、同等だと証拠付きで示す。** 最終 head で `cd Frontend && npm run test:mutation:changed -- --base origin/main` を走らせ、本スライスが触ったコンポーネント行について、表の「殺す」は Survived / NoCoverage に残らない。「同等」は PR 本文に本 spec の証拠を書く。コンポーネント配下は CI の変異ゲートが報告のみでも、この条件は満たす。
 2. **T-P4 と T-M1 / T-M2 が、リテラルどおり通る。** `Object.keys(next).length === 0` を常に偽に戻す、メモの拒否時に保護を上げない、遅延 fetch 完了時に常に下書きを上書きする、のいずれかで、対応するテストが落ちる（R1）。
 3. **既存の T8 / T8b / 部分編集 / 整数・格子・矢印キーのテストを弱めない**（R7）。
-4. **振る舞いは変えない。** 例外:（a）プレースホルダ修正で空欄が `"0"` に見えないこと、（b）機体切替で Current state / Refresh を即座に消し、前機の値をコピーできないこと（見つかったバグ修正）。空欄拒否と `"0"` の意味は変えない。
+4. **振る舞いは変えない。** 例外:（a）プレースホルダ修正で空欄が `"0"` に見えないこと、（b）機体切替で Current state / Refresh を即座に消し、かつ切替前の間隔 fetch が後から返っても前機の Current を戻さないこと（見つかったバグ修正）。空欄拒否と `"0"` の意味は変えない。
 5. **プレースホルダを含めた場合**は T-PH と `Frontend/README.md` の該当段落更新が同じ PR に入る。含めない場合は、未解決事項に残し、README を触れない。Current state クリアのバグ修正も README に実測どおり書く。
 6. **品質ゲート。** PR 本文に必須見出し（反証テスト、確定経路、変異テスト（変更行）、既存テストの変更、触れないファイル）。typecheck / lint / format:check / tailwind:check / test / build の末尾を本文に貼る。
 7. Frontend の typecheck / lint / format:check / tailwind:check / test / build が通る。CI が通る。
 8. バグを直してユーザーから見える振る舞いが変わったときだけ、README（と、必要な場合はルート README）を同じ PR で更新する。未実装のことは書かない。
-9. **T-M3 / T-M4 がリテラルどおり通る。** `:126` を外すと T-M3 が落ち、切替時 Current state クリアを戻すと T-M4 が落ちる（R1）。
+9. **T-M3 / T-M4 / T-M5 がリテラルどおり通る。** `:126` を外すと T-M3、切替時 Current state クリアを戻すと T-M4、間隔の `cancelled` ガードを外すと T-M5 が落ちる（R1）。
 
 ブラウザでの手動確認は、プレースホルダ修正を含めたときは必須。Controller / Operator で空欄が 0 に見えないこと、空欄確定が拒否されること、機体切替直後に Refresh が前機の Current state を出さないことを確認し、本文に観測事実を書く。
 
@@ -151,7 +154,7 @@ T-P4 / T-M2 は、「送信せずに直し切ったあとの未送信ドラフ�
 
 ## 影響範囲
 
-- **変えるもの**: `Frontend/components/instructionMemo.test.tsx`、`Frontend/components/controlAircraftApply.test.tsx`、本 spec。プレースホルダを含めるときだけ、3 コンポーネントの `placeholder="0"` 削除と `Frontend/README.md`。見つかったバグ修正として `instructionMemo.tsx` の機体切替時 Current state クリアと README の該当記述。
+- **変えるもの**: `Frontend/components/instructionMemo.test.tsx`、`Frontend/components/controlAircraftApply.test.tsx`、本 spec。プレースホルダを含めるときだけ、3 コンポーネントの `placeholder="0"` 削除と `Frontend/README.md`。見つかったバグ修正として `instructionMemo.tsx` の機体切替時 Current state クリア、間隔 fetch の `cancelled` ガード（初回取得と同じ）、README の該当記述。
 - **変えないもの**: Backend、API、サンプル、`utility/display` のパーサとステッパ、#154 の表示、#155 の格子、#157 の巡航保持、メモの 3 秒間隔が下書きを触らないこと、レーダー選択時の埋め込み、巡航／復行／出発。
 - **確定経路（R4）**: 本スライスは新しい確定規則を足さない。T-P4 / T-M1 / T-M2 / T-M3 は既存の RECORD / EXECUTE / CONFIRM 拒否のあとの同期を見る。空欄拒否は既存テストと、T-PH を含めるときだけ再確認する。
 
@@ -161,7 +164,8 @@ T-P4 / T-M2 は、「送信せずに直し切ったあとの未送信ドラフ�
 2. メモに deferred fetch のハーネスを足し、T-M1 と T-M2 を追加する。
 3. プレースホルダを含めるなら、3 コンポーネントから `placeholder="0"` を外し、T-PH と README を更新する。
 4. 機体切替で Current state を消すバグ修正、T-M3（`:126` 殺し）と T-M4（切替クリア）を追加し、README を実測に合わせる。
-5. Jest / lint / format / build と `test:mutation:changed` を走らせ、生存表を PR 本文に書く。
+5. 間隔 fetch に初回と同じ `cancelled` ガードを入れ、T-M5（切替後に前機の間隔 fetch が返っても Current / Refresh を戻さない）を追加する。
+6. Jest / lint / format / build と `test:mutation:changed` を走らせ、生存表を PR 本文に書く。
 
 ## 検証
 
