@@ -222,8 +222,8 @@ const InstructionMemo = () => {
 
   if (!callsign || callsign.length < 2) {
     return (
-      <div className="bg-atc-surface border border-atc-border rounded-lg p-4">
-        <h3 className="text-sm font-bold text-atc-text font-mono tracking-wider mb-3">
+      <div className="bg-atc-surface border border-atc-border rounded-lg p-3">
+        <h3 className="text-sm font-bold text-atc-text font-mono tracking-wider mb-2">
           INSTRUCTION MEMO
         </h3>
         <p className="text-sm text-atc-text-muted">
@@ -234,22 +234,29 @@ const InstructionMemo = () => {
   }
 
   return (
-    <div className="bg-atc-surface border border-atc-border rounded-lg p-4">
-      <h3 className="text-sm font-bold text-atc-text font-mono tracking-wider mb-3">
+    <div className="bg-atc-surface border border-atc-border rounded-lg p-3">
+      <h3 className="text-sm font-bold text-atc-text font-mono tracking-wider mb-2">
         INSTRUCTION MEMO
       </h3>
-      <p className="text-xs text-atc-text-muted mb-3">
-        RECORD saves the values as server-side ATC clearance (shared on all
-        radar clients). Same JSON shape as pilot control; semantics are
-        controller clearance memo only. Leave a field at 0 to skip recording
-        that axis (radar memo only shows differences for recorded axes; use 360°
-        for north). Whole decimal integers only — decimals and exponents (e.g.
-        1e3) are rejected.
-      </p>
+      <details
+        data-testid="instruction-memo-help"
+        className="text-xs text-atc-text-muted mb-2"
+      >
+        <summary className="cursor-pointer select-none">
+          RECORD saves ATC clearance (integers; 0 skips an axis)
+        </summary>
+        <p className="mt-2">
+          Shared on all radar clients. Same JSON shape as pilot control;
+          semantics are controller clearance memo only. Leave a field at 0 to
+          skip recording that axis (radar memo only shows differences for
+          recorded axes; use 360° for north). Whole decimal integers only —
+          decimals and exponents (e.g. 1e3) are rejected.
+        </p>
+      </details>
 
       {currentState && (
-        <div className="mb-4 p-3 bg-atc-surface-elevated border border-atc-border rounded">
-          <div className="text-xs font-semibold text-atc-text-muted mb-2">
+        <div className="mb-2 p-2 bg-atc-surface-elevated border border-atc-border rounded">
+          <div className="text-xs font-semibold text-atc-text-muted mb-1">
             Current state
           </div>
           <div className="text-sm font-mono text-atc-text">
@@ -258,14 +265,14 @@ const InstructionMemo = () => {
           <button
             type="button"
             onClick={handleFillFromCurrent}
-            className="mt-2 text-xs text-atc-accent hover:text-atc-accent-hover transition-colors"
+            className="mt-1 text-xs text-atc-accent hover:text-atc-accent-hover transition-colors"
           >
             Refresh inputs from current
           </button>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-2">
         {fields.map(({ key, label, unit }) => (
           <div key={key} className="group relative">
             <label
@@ -283,7 +290,7 @@ const InstructionMemo = () => {
               onChange={(e) => {
                 handleDraftChange(key, e.target.value);
               }}
-              className="w-full px-3 py-2 bg-atc-surface-elevated border border-atc-border rounded
+              className="w-full px-3 py-1.5 bg-atc-surface-elevated border border-atc-border rounded
                          text-atc-text text-sm font-mono placeholder-atc-text-muted
                          focus:outline-none focus:border-atc-accent
                          hover:border-atc-text-muted"
@@ -303,7 +310,7 @@ const InstructionMemo = () => {
           type="button"
           onClick={() => void handleRecord()}
           disabled={recording}
-          className="w-full mt-4 px-4 py-3 bg-atc-surface-elevated text-atc-text font-bold text-sm
+          className="w-full mt-2 px-4 py-2 bg-atc-surface-elevated text-atc-text font-bold text-sm
                      rounded-lg border border-atc-accent
                      transition-colors duration-200
                      hover:bg-atc-accent hover:text-white

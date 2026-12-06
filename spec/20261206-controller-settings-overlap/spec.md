@@ -139,6 +139,7 @@ cd Horus
 
 なし（採用案は上のとおり）。再検討候補（本 PR の範囲外）:
 
+- 短い画面でメモ入力欄までスクロールが要る件は [20261206-controller-memo-visible](../20261206-controller-memo-visible/spec.md) へ
 - 長いフライトプランのとき、設定を常に見えるようにする分割スクロール
 - 巡航・GO AROUND / DEPART への同じ文字列規則、パイロット IAS の 1–600、速度ポーリングのタイムアウト、検出器と API の間隔一致テストと WAKE 再現シナリオ、MSAW の半径 / MSA 未満許可解除テスト、STAR 旋回と 2 NM TOD バイアス、#159 の初回 fetch 途中切替テストと T-M5b 追記
 

@@ -48,6 +48,7 @@ describe("ControllerSidePanel layout contract", () => {
     expect(className.includes("justify-between")).toBe(false);
     expect(className).toMatch(/\bflex\b/);
     expect(className).toMatch(/\bflex-col\b/);
+    expect(className).toMatch(/\boverflow-y-auto\b/);
   });
 
   it("places #settingArea after Instruction memo as a later sibling in the scroll column", () => {
@@ -72,6 +73,13 @@ describe("ControllerSidePanel layout contract", () => {
     const style = (settingArea as HTMLElement).style;
     expect(style.position).not.toBe("absolute");
     expect(style.position).not.toBe("fixed");
+    expect(style.position).not.toBe("sticky");
+
+    const className = (settingArea as HTMLElement).className;
+    expect(className).not.toMatch(/\babsolute\b/);
+    expect(className).not.toMatch(/\bfixed\b/);
+    expect(className).not.toMatch(/\bsticky\b/);
+    expect(className).toMatch(/\bmt-auto\b/);
   });
 
   it("keeps settings inside #settingArea after the memo block, not nested above it", () => {

@@ -66,7 +66,7 @@ const FlightPlanDisplay: React.FC = () => {
 
   if (!callsign) {
     return (
-      <div className="bg-atc-surface border border-atc-border rounded-lg p-4 mt-4">
+      <div className="bg-atc-surface border border-atc-border rounded-lg p-3">
         <p className="text-sm text-atc-text-muted">
           Select aircraft to view flight plan
         </p>
@@ -76,7 +76,7 @@ const FlightPlanDisplay: React.FC = () => {
 
   if (loading || !status) {
     return (
-      <div className="bg-atc-surface border border-atc-border rounded-lg p-4 mt-4">
+      <div className="bg-atc-surface border border-atc-border rounded-lg p-3">
         <p className="text-sm text-atc-text-muted">
           {loading ? "Loading..." : "No flight plan"}
         </p>
@@ -88,14 +88,14 @@ const FlightPlanDisplay: React.FC = () => {
   const hasPlan = status.hasFlightPlan !== false && waypoints.length > 0;
 
   return (
-    <div className="bg-atc-surface border border-atc-border rounded-lg p-4 mt-4">
-      <div className="text-xs font-semibold text-atc-text mb-2">
+    <div className="bg-atc-surface border border-atc-border rounded-lg p-3">
+      <div className="text-xs font-semibold text-atc-text mb-1">
         FLIGHT PLAN — {status.navigationMode}
       </div>
       {hasPlan ? (
         <>
           {(status.departureAirport || status.arrivalAirport) && (
-            <p className="text-xs text-atc-text-muted mb-2">
+            <p className="text-xs text-atc-text-muted mb-1">
               {status.departureAirport} → {status.arrivalAirport}
             </p>
           )}
@@ -106,7 +106,10 @@ const FlightPlanDisplay: React.FC = () => {
             </p>
           )}
           {waypoints.length > 0 && (
-            <div className="text-xs font-mono text-atc-text space-y-0.5 max-h-40 overflow-y-auto">
+            <div
+              data-testid="flight-plan-waypoint-list"
+              className="text-xs font-mono text-atc-text space-y-0.5 max-h-14 overflow-y-auto"
+            >
               {waypoints.map((wp, i) => {
                 const detail = status.route?.find((r) => r.fix === wp);
                 const constraintLabel =
@@ -128,7 +131,7 @@ const FlightPlanDisplay: React.FC = () => {
             </div>
           )}
           {status.procedureVaActive === true && (
-            <p className="text-xs text-atc-text-muted mt-2">VA leg active</p>
+            <p className="text-xs text-atc-text-muted mt-1">VA leg active</p>
           )}
         </>
       ) : (
