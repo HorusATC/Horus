@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InstructionMemo from "./instructionMemo";
 import {
@@ -782,6 +788,227 @@ describe("InstructionMemo", () => {
       expect(screen.getByText("10000ft / 200kts / 180°")).toBeInTheDocument();
     });
 
+    it("T-M3: Refresh after rejected RECORD clears protection so late first fetch follows", async () => {
+      jest.useFakeTimers();
+      try {
+        const user = userEvent.setup({
+          advanceTimers: jest.advanceTimersByTime,
+        });
+
+        const firstFetchPayload = [
+          locationDto({
+            altitude: 10000,
+            groundSpeed: 200,
+            heading: 180,
+          }),
+        ];
+        const intervalPayload = [
+          locationDto({
+            altitude: 12000,
+            groundSpeed: 220,
+            heading: 45,
+          }),
+        ];
+        expect(10000).not.toBe(12000);
+        expect(200).not.toBe(220);
+        expect(180).not.toBe(45);
+
+        let resolveFirstFetch: (() => void) | null = null;
+        let fetchCall = 0;
+        (global.fetch as jest.Mock).mockImplementation(() => {
+          fetchCall += 1;
+          if (fetchCall === 1) {
+            return new Promise((resolve) => {
+              resolveFirstFetch = () => {
+                resolve({
+                  ok: true,
+                  json: () => Promise.resolve(firstFetchPayload),
+                });
+              };
+            });
+          }
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(intervalPayload),
+          });
+        });
+        (postAtcClearance as jest.Mock).mockClear();
+
+        render(
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign="JAL123" />
+            <InstructionMemo />
+          </SelectedAircraftProvider>
+        );
+
+        await waitFor(() => {
+          expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("");
+        });
+        expect(screen.queryByText(/Current state/i)).not.toBeInTheDocument();
+
+        act(() => {
+          jest.advanceTimersByTime(3000);
+        });
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        await waitFor(() => {
+          expect(
+            screen.getByText("12000ft / 220kts / 45°")
+          ).toBeInTheDocument();
+        });
+
+        await user.type(screen.getByLabelText("Altitude"), "1e3");
+        await user.type(screen.getByLabelText("Speed"), "250");
+        await user.type(screen.getByLabelText("Heading"), "90");
+        await user.click(screen.getByRole("button", { name: /RECORD/i }));
+        await waitFor(() => {
+          expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+        });
+        expect(postAtcClearance).not.toHaveBeenCalled();
+
+        await user.click(
+          screen.getByRole("button", { name: /Refresh inputs from current/i })
+        );
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("12000");
+        expect(screen.getByLabelText("Speed")).toHaveDisplayValue("220");
+        expect(screen.getByLabelText("Heading")).toHaveDisplayValue("45");
+        expect(
+          screen.queryByText(/Enter a whole number/i)
+        ).not.toBeInTheDocument();
+
+        expect(resolveFirstFetch).not.toBeNull();
+        await act(async () => {
+          resolveFirstFetch!();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        await waitFor(() => {
+          expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+        });
+        expect(screen.getByLabelText("Speed")).toHaveDisplayValue("200");
+        expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
+        expect(screen.getByText("10000ft / 200kts / 180°")).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("T-M4: aircraft switch clears Current state so Refresh cannot copy the previous aircraft", async () => {
+      const user = userEvent.setup();
+      const jalPayload = locationDto({
+        altitude: 15000,
+        groundSpeed: 270,
+        heading: 191,
+      });
+      const anaPayload = {
+        ...locationDto({
+          altitude: 20000,
+          groundSpeed: 220,
+          heading: 45,
+        }),
+        callsign: "ANA456",
+      };
+      expect(jalPayload.position.altitude).not.toBe(
+        anaPayload.position.altitude
+      );
+      expect(jalPayload.vector.groundSpeed).not.toBe(
+        anaPayload.vector.groundSpeed
+      );
+      expect(jalPayload.vector.heading).not.toBe(anaPayload.vector.heading);
+
+      let resolveAnaFetch: (() => void) | null = null;
+      let anaFetchStarted = false;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        if (!anaFetchStarted) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve([jalPayload, anaPayload]),
+          });
+        }
+        return new Promise((resolve) => {
+          resolveAnaFetch = () => {
+            resolve({
+              ok: true,
+              json: () => Promise.resolve([jalPayload, anaPayload]),
+            });
+          };
+        });
+      });
+      (postAtcClearance as jest.Mock).mockClear();
+
+      function SwitchableMemo() {
+        const [cs, setCs] = React.useState<string | null>("JAL123");
+        return (
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign={cs} />
+            <InstructionMemo />
+            <button
+              type="button"
+              onClick={() => {
+                anaFetchStarted = true;
+                setCs("ANA456");
+              }}
+            >
+              switch-aircraft
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<SwitchableMemo />);
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("15000");
+      });
+      expect(screen.getByText("15000ft / 270kts / 191°")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Refresh inputs from current/i })
+      ).toBeInTheDocument();
+
+      await user.clear(screen.getByLabelText("Altitude"));
+      await user.type(screen.getByLabelText("Altitude"), "1e3");
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByText(/Current state/i)).not.toBeInTheDocument();
+      });
+      expect(
+        screen.queryByRole("button", { name: /Refresh inputs from current/i })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("15000ft / 270kts / 191°")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Enter a whole number/i)
+      ).not.toBeInTheDocument();
+
+      expect(resolveAnaFetch).not.toBeNull();
+      resolveAnaFetch!();
+
+      await waitFor(() => {
+        expect(screen.getByText("20000ft / 220kts / 45°")).toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole("button", { name: /Refresh inputs from current/i })
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("20000");
+      expect(screen.getByLabelText("Speed")).toHaveDisplayValue("220");
+      expect(screen.getByLabelText("Heading")).toHaveDisplayValue("45");
+      expect(
+        screen.queryByText("15000ft / 270kts / 191°")
+      ).not.toBeInTheDocument();
+    });
+
     it("T8: rejected draft survives same-callsign re-render; switch clears", async () => {
       const user = userEvent.setup();
       (global.fetch as jest.Mock).mockImplementation(() =>
@@ -986,12 +1213,10 @@ describe("InstructionMemo", () => {
 
       await user.clear(altitude);
       expect(altitude).toHaveDisplayValue("");
-      fireEvent.change(screen.getByLabelText("Speed"), {
-        target: { value: "250" },
-      });
-      fireEvent.change(screen.getByLabelText("Heading"), {
-        target: { value: "90" },
-      });
+      await user.clear(screen.getByLabelText("Speed"));
+      await user.type(screen.getByLabelText("Speed"), "250");
+      await user.clear(screen.getByLabelText("Heading"));
+      await user.type(screen.getByLabelText("Heading"), "90");
       await user.click(screen.getByRole("button", { name: /RECORD/i }));
       await waitFor(() => {
         expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
