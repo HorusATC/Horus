@@ -843,6 +843,127 @@ class MsawDetectorTest {
             assertLowPredictedAt(2.0, 160.0);
         }
 
+        @Test
+        @DisplayName("T-P7: past-threshold clause alone suppresses MSA/PREDICTED (RJAA 16R/34L)")
+        void pastThresholdClauseAloneSuppressesMsawPredicted() {
+            // 1.5 NM final, 200 kt level → predicted ~1.04 NM past threshold (outside 1.0 NM zone).
+            for (String designator : new String[] {"16R", "34L"}) {
+                for (double altFt : new double[] {800.0, 1500.0}) {
+                    RunwayDefinition rwy = runwayCatalog.findRunway("RJAA", designator).orElseThrow();
+                    double outbound = (rwy.heading() + 180.0) % 360.0;
+                    double[] point = GeodeticUtils.offsetPointNm(
+                            rwy.thresholdLatitude(), rwy.thresholdLongitude(), outbound, 1.5);
+                    Aircraft aircraft = createAircraft(
+                            "TEST_P7_" + designator + "_" + (int) altFt,
+                            point[0],
+                            point[1],
+                            altFt,
+                            rwy.heading(),
+                            200,
+                            0);
+                    AircraftPosition predicted = GeodeticUtils.predictPosition(
+                            aircraft.getAircraftPosition(),
+                            aircraft.getAircraftVector(),
+                            msaCatalog.getPredictionTimeSeconds());
+                    ClosestCenterlineRunway.Selection current =
+                            ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                                    aircraft.getAircraftPosition(),
+                                    runwayCatalog.getAllRunways(),
+                                    msaCatalog.getApproachCorridorWidthNm(),
+                                    msaCatalog.getApproachCorridorExtensionNm());
+                    assertNotNull(current);
+                    assertEquals(designator, current.designator());
+                    assertNull(
+                            ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                                    predicted,
+                                    runwayCatalog.getAllRunways(),
+                                    msaCatalog.getApproachCorridorWidthNm(),
+                                    msaCatalog.getApproachCorridorExtensionNm()),
+                            "predicted must be outside every corridor");
+                    assertFalse(
+                            isWithinAnyThresholdSuppression(predicted),
+                            "fixture must NOT rely on suppression-zone clause");
+                    MsawDetector.ApproachCorridorCheck corridor =
+                            new MsawDetector.ApproachCorridorCheck(
+                                    true,
+                                    current.alongTrackNm(),
+                                    msaCatalog.getAirportElevationFt(current.airportIcao()),
+                                    current.thresholdLatitude(),
+                                    current.thresholdLongitude(),
+                                    current.approachCourseHeading());
+                    assertTrue(
+                            MsawDetector.isPastSelectedApproachThreshold(predicted, corridor),
+                            "fixture must rely on past-threshold clause");
+                    assertNull(
+                            msawDetector.detectAlert(aircraft),
+                            "past-threshold-only landing must stay quiet (got alert for "
+                                    + designator + " @ " + altFt + ")");
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("T-P8: suppression-zone clause alone suppresses MSA/PREDICTED (RJTT 04)")
+        void suppressionZoneClauseAloneSuppressesMsawPredicted() {
+            // 0.8 NM left of RJTT 04 final, heading +10° (diverging), 120 kt, 1.6–2.0 NM.
+            RunwayDefinition rwy = runwayCatalog.findRunway("RJTT", "04").orElseThrow();
+            double outbound = (rwy.heading() + 180.0) % 360.0;
+            double lateralBearing = (outbound - 90.0 + 360.0) % 360.0;
+            double heading = (rwy.heading() + 10.0) % 360.0;
+            for (double nm = 1.6; nm <= 2.001; nm += 0.1) {
+                double[] base = GeodeticUtils.offsetPointNm(
+                        rwy.thresholdLatitude(), rwy.thresholdLongitude(), outbound, nm);
+                double[] point = GeodeticUtils.offsetPointNm(base[0], base[1], lateralBearing, 0.8);
+                double altFt = 19.0 + 318.0 * nm;
+                Aircraft aircraft = createAircraft(
+                        "TEST_P8_" + nm,
+                        point[0],
+                        point[1],
+                        altFt,
+                        heading,
+                        120,
+                        -120.0 * 5.3);
+                ClosestCenterlineRunway.Selection current =
+                        ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                                aircraft.getAircraftPosition(),
+                                runwayCatalog.getAllRunways(),
+                                msaCatalog.getApproachCorridorWidthNm(),
+                                msaCatalog.getApproachCorridorExtensionNm());
+                assertNotNull(current, "current point must still be in a corridor at nm=" + nm);
+                assertEquals("04", current.designator());
+                assertEquals(0.8, Math.abs(current.crossTrackNm()), 1e-3);
+
+                AircraftPosition predicted = GeodeticUtils.predictPosition(
+                        aircraft.getAircraftPosition(),
+                        aircraft.getAircraftVector(),
+                        msaCatalog.getPredictionTimeSeconds());
+                assertNull(
+                        ClosestCenterlineRunway.selectClosestCenterlineRunway(
+                                predicted,
+                                runwayCatalog.getAllRunways(),
+                                msaCatalog.getApproachCorridorWidthNm(),
+                                msaCatalog.getApproachCorridorExtensionNm()),
+                        "predicted must be outside every corridor at nm=" + nm);
+                assertTrue(
+                        isWithinAnyThresholdSuppression(predicted),
+                        "fixture must rely on suppression-zone clause at nm=" + nm);
+                MsawDetector.ApproachCorridorCheck corridor =
+                        new MsawDetector.ApproachCorridorCheck(
+                                true,
+                                current.alongTrackNm(),
+                                msaCatalog.getAirportElevationFt(current.airportIcao()),
+                                current.thresholdLatitude(),
+                                current.thresholdLongitude(),
+                                current.approachCourseHeading());
+                assertFalse(
+                        MsawDetector.isPastSelectedApproachThreshold(predicted, corridor),
+                        "fixture must NOT rely on past-threshold clause at nm=" + nm);
+                assertNull(
+                        msawDetector.detectAlert(aircraft),
+                        "suppression-zone-only landing must stay quiet at nm=" + nm);
+            }
+        }
+
         private void assertLowPredictedAt(double distanceNm, double groundSpeedKt) {
             double[] point = pointOnFinalNm(distanceNm);
             double altFt = RJTT_ELEVATION_FT + 318.0 * distanceNm;
@@ -858,6 +979,22 @@ class MsawDetectorTest {
             assertNotNull(alert, "gs=" + groundSpeedKt + " nm=" + distanceNm + " must alert");
             assertEquals(MsawAlertType.LOW, alert.type());
             assertEquals(MsawTrigger.PREDICTED, alert.trigger());
+        }
+
+        private boolean isWithinAnyThresholdSuppression(AircraftPosition position) {
+            double suppressionNm = msaCatalog.getSuppressionDistanceNm();
+            for (var runway : runwayCatalog.getAllRunways()) {
+                double distanceNm = GeodeticUtils.calculateHorizontalDistance(
+                        position,
+                        new AircraftPosition(
+                                new Latitude(runway.thresholdLatitude()),
+                                new Longitude(runway.thresholdLongitude()),
+                                new Altitude(0)));
+                if (MsawDetector.isInsideExclusiveRadiusNm(distanceNm, suppressionNm)) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
