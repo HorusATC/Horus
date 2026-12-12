@@ -22,7 +22,7 @@ node .cursor/skills/verify-horus/verify.mjs run [feature…]
 
 ## Doctor
 
-`node .cursor/skills/verify-horus/verify.mjs doctor`（読み取りのみ）。起動プロセスが生きている、2 ポートの待受がこのスタックの子孫である、`/docs.html` が 200、`/api/atis` が Backend の一覧を返す、HEAD と `Backend/` の差分が起動時と同じ、を確かめる。何か変なら最初にこれを実行する。Backend を変えたら `down` して `up` し直す（Frontend は hot reload）。
+`node .cursor/skills/verify-horus/verify.mjs doctor`（読み取りのみ）。起動プロセスが生きている、2 ポートの待受がこのスタックの子孫である（待受 PID は `lsof` → `ss` → Linux `netstat`）、`/docs.html` が 200、`/api/atis` が Backend の一覧を返す、HEAD と `Backend/` の差分が起動時と同じ、を確かめる。何か変なら最初にこれを実行する。Backend を変えたら `down` して `up` し直す（Frontend は hot reload）。
 
 ## Drive
 
