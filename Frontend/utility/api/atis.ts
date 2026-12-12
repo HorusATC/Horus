@@ -48,7 +48,8 @@ export interface UpdateAtisRequest {
 }
 
 type ParseStrictIntResult =
-  { ok: true; value: number } | { ok: false; message: string };
+  | { ok: true; value: number }
+  | { ok: false; message: string };
 
 /** Digits-only integer parser shared by wind and QNH; rejects decimals without truncating. */
 export function parseStrictNonNegativeInt(

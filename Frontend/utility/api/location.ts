@@ -123,17 +123,13 @@ void _dtoPartitionCovers;
 void _dtoPartitionNoExtras;
 
 type DtoIdentityKey = {
-  [
-    K in DtoPartitionKey
-  ]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "identity"
+  [K in DtoPartitionKey]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "identity"
     ? K
     : never;
 }[DtoPartitionKey];
 
 type DtoPolledMappedKey = {
-  [
-    K in DtoPartitionKey
-  ]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "polledMapped"
+  [K in DtoPartitionKey]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "polledMapped"
     ? K
     : never;
 }[DtoPartitionKey];
