@@ -20,25 +20,6 @@ public class Altitude {
         this.altitude = altitude;
     }
 
-    /**
-     * 高度を変更する
-     *
-     * @param altitudeDelta　変更する高度
-     * @return　変更後の高度
-     */
-    public Altitude changeAltitude(double altitudeDelta) {
-        return new Altitude(this.altitude + altitudeDelta);
-    }
-
-    /**
-     * 高度を比較する
-     *
-     * @return　比較後の高度
-     */
-    public double compareAltitude(final Altitude currentAltitude, final Altitude targetAltitude) {
-        return targetAltitude.altitude - currentAltitude.altitude;
-    }
-
     public double toDouble() {
         return this.altitude;
     }

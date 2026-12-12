@@ -52,11 +52,6 @@ public final class KinematicStep {
                     vector.verticalSpeed.toDouble());
         }
 
-        public AircraftPosition toPosition() {
-            return new AircraftPosition(
-                    new Latitude(latitude), new Longitude(longitude), new Altitude(altitudeFt));
-        }
-
         public AircraftVector toVector() {
             return new AircraftVector(
                     new Heading(headingDeg),
@@ -98,15 +93,6 @@ public final class KinematicStep {
                 yield WindTriangle.headingToMaintainCourseDeg(courseToFly, trueAirspeedKt, wind);
             }
         };
-    }
-
-    /** Desired ground track for a TrackCourse before WCA (course ± intercept). */
-    public static double resolveDesiredTrackDeg(
-            Guidance.TrackCourse track, double latitude, double longitude) {
-        FixPosition here = new FixPosition(new Latitude(latitude), new Longitude(longitude));
-        double xtk = HoldingPatternGeometry.crossTrackNm(track.anchorFix(), here, track.courseDeg());
-        double intercept = Math.max(-MAX_INTERCEPT_DEG, Math.min(MAX_INTERCEPT_DEG, XTK_GAIN_DEG_PER_NM * xtk));
-        return MathUtils.normalizeAngle(track.courseDeg() - intercept);
     }
 
     public static double nextHeading(
@@ -151,10 +137,6 @@ public final class KinematicStep {
                 MathUtils.normalizeAngle(currentHeadingDeg) - MathUtils.normalizeAngle(targetHeadingDeg));
         delta = Math.min(delta, 360.0 - delta);
         return delta <= HEADING_CAPTURE_DEG;
-    }
-
-    public static boolean trackCaptured(double trackDeg, double courseDeg) {
-        return headingCaptured(trackDeg, courseDeg);
     }
 
     public static State next(

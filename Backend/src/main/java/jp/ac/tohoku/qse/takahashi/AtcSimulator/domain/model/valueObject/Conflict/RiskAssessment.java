@@ -219,10 +219,6 @@ public class RiskAssessment {
                 && closestVerticalDistance < 1000.0;
     }
 
-    public boolean isUrgent() {
-        return timeToClosest >= 0 && timeToClosest <= 60.0;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

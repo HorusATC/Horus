@@ -78,7 +78,7 @@ docker compose up --build
 - **オープンソース**: 研究・教育目的で自由に利用可能
 - **拡張性**: モジュール化された設計により、新機能の追加が容易
 - **双方向インターフェース**: 管制官役（Controller）とパイロット役（Operator）の役割分担。音声による指示出しと復唱のシミュレーションを想定
-- **セッション記録**: シナリオ load 以降の航跡・操作・STCA/MSAW 変化を Backend メモリに記録し、`http://localhost:8080/api/session/tracks.csv` / `events.jsonl` / `summary` で取り出せる（v1・永続化なし）
+- **セッション記録**: シナリオ load 以降の航跡・操作・STCA/MSAW 変化を Backend メモリに記録し、`http://localhost:8080/api/session/tracks.csv` / `events.jsonl` / `summary` で取り出せる（v1・永続化なし。対応していないメソッドは 405）
 
 ## 開発環境のセットアップ
 

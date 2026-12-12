@@ -63,22 +63,6 @@ public class FighterJet extends AircraftBase {
         this.homeBase = homeBase;
     }
 
-    // 戦闘機特有のメソッド
-
-    /**
-     * 高G旋回が可能かどうかを判定
-     */
-    public boolean canPerformHighGTurn() {
-        return characteristics.getMaxTurnRate() >= 6.0;
-    }
-
-    /**
-     * 超音速飛行が可能かどうかを判定
-     */
-    public boolean canGoSupersonic() {
-        return characteristics.getMaxSpeed() > 661.0; // マッハ1
-    }
-
     /**
      * 戦闘機の戦術機動を実行
      * 緊急時の急激な方向転換
@@ -107,11 +91,6 @@ public class FighterJet extends AircraftBase {
                 gv.trackDeg(),
                 nextTas.toDouble()));
     }
-
-    // Getters
-    public String getSquadron() { return squadron; }
-    public String getMission() { return mission; }
-    public String getHomeBase() { return homeBase; }
 
     /**
      * フロントエンドのレーダー表示用フォーマットで戦闘機情報を出力

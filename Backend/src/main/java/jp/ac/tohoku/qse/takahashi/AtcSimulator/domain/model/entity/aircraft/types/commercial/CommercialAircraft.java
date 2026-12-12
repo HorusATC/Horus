@@ -328,15 +328,6 @@ public class CommercialAircraft extends AircraftBase {
                 originIata, destinationIata, eta, characteristics.getCategory().getDescription());
     }
 
-    /**
-     * パフォーマンス統計の取得（デバッグ用）
-     * 最適化効果の測定に使用
-     */
-    public String getPerformanceStats() {
-        double[] cacheStats = PerformanceUtils.getCacheStatistics();
-        return String.format("Performance Stats for %s: Cache Hits=%.0f, Misses=%.0f, Hit Rate=%.1f%%",
-                getCallsign(), cacheStats[0], cacheStats[1], cacheStats[2]);
-    }
 }
 
 // 定数定義（CommercialAircraft固有の最適化しきい値）

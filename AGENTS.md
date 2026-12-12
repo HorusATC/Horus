@@ -19,5 +19,5 @@
 
 ## 注意
 
-- ドメイン定数は、型付きの単一ソース（Backend は `shared/constants/*`、Frontend は各カタログと型）に置く。`config/globals/GlobalConstants` は参照ゼロの遺物。
+- ドメイン定数は、型付きの単一ソース（Backend は `shared/constants/*`、Frontend は各カタログと型）に置く。
 - 訓練用近似（間隔基準、MSAW 区域など）は公式基準ではない。その旨を保つ。

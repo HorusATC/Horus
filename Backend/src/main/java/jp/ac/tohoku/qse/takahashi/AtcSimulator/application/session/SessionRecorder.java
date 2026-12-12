@@ -135,10 +135,6 @@ public class SessionRecorder {
                 limits);
     }
 
-    public synchronized boolean isSessionActive() {
-        return sessionActive;
-    }
-
     private TrackSample toSample(
             SimTime simTime,
             Aircraft aircraft,

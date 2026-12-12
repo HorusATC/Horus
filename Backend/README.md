@@ -185,9 +185,6 @@ http://localhost:8080/docs.html
 ```bash
 # 基本テストの実行
 ./gradlew test --tests "*ConflictDetectorTest"
-
-# サンプル実行
-./gradlew run --args="jp.ac.tohoku.qse.takahashi.AtcSimulator.example.ConflictDetectionExample"
 ```
 
 6. 最適化されたリポジトリのテスト
@@ -258,7 +255,7 @@ npm run dev
 | PUT | `/simulation/speed` | JSON `{"speedMultiplier": …}`（必須。欠落・`null` は 400）。値は離散プリセットのみ（`0.25` / `0.5` / `1` / `2` / `4` / `10`）。他は 400 |
 | GET | `/api/session/tracks.csv` | 現セッションの航跡サンプル（CSV）。シナリオ `POST /api/scenario/load` 成功でリセット。シミュ実行中の tick のみ追記。BFF なし・`http://localhost:8080` 直叩き |
 | GET | `/api/session/events.jsonl` | 操作入力と STCA/MSAW の発生・解除（JSONL）。`GET` と `/api/session/**` は記録しない。失敗要求も status 付きで残る |
-| GET | `/api/session/summary` | シナリオ名、開始時刻、サンプル/イベント数、捨てた件数、上限。未 load 時は `scenarioName: null` |
+| GET | `/api/session/summary` | シナリオ名、開始時刻、サンプル/イベント数、捨てた件数、上限。未 load 時は `scenarioName: null`。対応していないメソッドは 405 `METHOD_NOT_ALLOWED`（`Allow: GET`） |
 
 セッション記録（v1）は Backend メモリのみ（再起動で消える）。上限は航跡 720,000 サンプル・イベント 100,000 件・要求本文 64 KiB（超過分は古いものから破棄し `dropped*` に計上、本文は切って `bodyTruncated`）。Frontend のダウンロード UI と永続化は範囲外。
 
@@ -347,11 +344,9 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │       ├── AircraftLocationDto.java  # 位置情報 JSON レスポンス用
 │       ├── ControlAircraftDto.java
 │       └── CreateAircraftDto.java
-├── shared/
-│   ├── constants/AtcSimulatorConstants.java
-│   └── utility/GeodeticUtils.java
-└── example/
-    └── ConflictDetectionExample.java
+└── shared/
+    ├── constants/AtcSimulatorConstants.java
+    └── utility/GeodeticUtils.java
 ```
 
 ### ドキュメント構成
@@ -537,9 +532,6 @@ RESTful APIを提供しており、詳細なAPI仕様は`UranosAPI.yml`ファイ
 
 # 全機コンフリクト評価（ConflictAlertService#getAllConflictAlerts）を 200 機で計測（ログに avg ms/run）
 ./gradlew test --tests "*ConflictDetectionTwoHundredAircraftPerformanceTest"
-
-# サンプル実行
-java -cp build/libs/atc-simulator.jar jp.ac.tohoku.qse.takahashi.AtcSimulator.example.ConflictDetectionExample
 ```
 
 ## 将来の拡張

@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Draft
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-13
 - **関連**: 整理週計画 `/workspace/horus-ops/cleanup-week-plan.md` の G1、[spec/20261206-code-rule-checks/spec.md](../20261206-code-rule-checks/spec.md)（`ArchitectureRulesTest` と凍結 allow-list）、[spec/20261206-session-recording/spec.md](../20261206-session-recording/spec.md)（`/api/session/summary`）、並行するスロット 1 [spec/20261213-frontend-knip/spec.md](../20261213-frontend-knip/spec.md)

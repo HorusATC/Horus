@@ -13,16 +13,6 @@ public class Heading {
         this.heading = MathUtils.normalizeAngle(heading);
     }
 
-    /**
-     * 方位を変更する
-     *
-     * @param headingDelta　変更する方位
-     * @return　変更後の方位
-     */
-    public Heading changeHeading(double headingDelta) {
-        return new Heading(this.heading + headingDelta);
-    }
-
     public double toDouble() {
         return this.heading;
     }

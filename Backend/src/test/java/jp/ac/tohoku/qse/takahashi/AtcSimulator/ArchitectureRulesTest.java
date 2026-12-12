@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,18 @@ class ArchitectureRulesTest {
     private static final Pattern IMPORT_JAVAX =
             Pattern.compile("(?m)^import\\s+(static\\s+)?javax\\.(validation|servlet|annotation|persistence|transaction)\\.");
     private static final Pattern REQUEST_BODY = Pattern.compile("@RequestBody\\b");
+
+    /** Spring entry points are reachable without other production references. */
+    private static final List<String> SPRING_ENTRY_ANNOTATIONS = List.of(
+            "@SpringBootApplication",
+            "@RestController",
+            "@Controller",
+            "@Service",
+            "@Component",
+            "@Repository",
+            "@Configuration",
+            "@ControllerAdvice",
+            "@RestControllerAdvice");
 
     // ---- rules (pure) -----------------------------------------------------------------------
 
@@ -123,6 +136,119 @@ class ArchitectureRulesTest {
         return out;
     }
 
+    /**
+     * Top-level types in {@code src/main/java} that no other production file references
+     * (comments and string literals stripped). Spring-annotated entry points are exempt.
+     */
+    static List<String> unreferencedTopLevelTypes(Map<String, String> files) {
+        Map<String, String> stripped = files.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> stripCommentsAndStringLiterals(e.getValue()),
+                        (a, b) -> a,
+                        TreeMap::new));
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, String> entry : files.entrySet()) {
+            String path = entry.getKey();
+            String typeName = typeNameFromPath(path);
+            if (isSpringEntryPoint(stripped.get(path))) {
+                continue;
+            }
+            Pattern word = Pattern.compile("\\b" + Pattern.quote(typeName) + "\\b");
+            boolean referenced = false;
+            for (Map.Entry<String, String> other : stripped.entrySet()) {
+                if (other.getKey().equals(path)) {
+                    continue;
+                }
+                if (word.matcher(other.getValue()).find()) {
+                    referenced = true;
+                    break;
+                }
+            }
+            if (!referenced) {
+                out.add(path);
+            }
+        }
+        return out;
+    }
+
+    static String typeNameFromPath(String path) {
+        int slash = path.lastIndexOf('/');
+        String file = slash < 0 ? path : path.substring(slash + 1);
+        return file.endsWith(".java") ? file.substring(0, file.length() - 5) : file;
+    }
+
+    static boolean isSpringEntryPoint(String sourceWithoutComments) {
+        for (String annotation : SPRING_ENTRY_ANNOTATIONS) {
+            if (sourceWithoutComments.contains(annotation)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Strip line/block comments and quoted literals so comment-only type names do not count as references.
+    static String stripCommentsAndStringLiterals(String src) {
+        StringBuilder out = new StringBuilder(src.length());
+        int i = 0;
+        while (i < src.length()) {
+            char c = src.charAt(i);
+            if (c == '/' && i + 1 < src.length()) {
+                char next = src.charAt(i + 1);
+                if (next == '/') {
+                    i += 2;
+                    while (i < src.length() && src.charAt(i) != '\n') {
+                        i++;
+                    }
+                    continue;
+                }
+                if (next == '*') {
+                    i += 2;
+                    while (i + 1 < src.length() && !(src.charAt(i) == '*' && src.charAt(i + 1) == '/')) {
+                        i++;
+                    }
+                    i = Math.min(i + 2, src.length());
+                    continue;
+                }
+            }
+            if (c == '"') {
+                i++;
+                while (i < src.length()) {
+                    char ch = src.charAt(i);
+                    if (ch == '\\') {
+                        i += 2;
+                        continue;
+                    }
+                    if (ch == '"') {
+                        i++;
+                        break;
+                    }
+                    i++;
+                }
+                continue;
+            }
+            if (c == '\'') {
+                i++;
+                while (i < src.length()) {
+                    char ch = src.charAt(i);
+                    if (ch == '\\') {
+                        i += 2;
+                        continue;
+                    }
+                    if (ch == '\'') {
+                        i++;
+                        break;
+                    }
+                    i++;
+                }
+                continue;
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
+    }
+
     // ---- real tree --------------------------------------------------------------------------
 
     @Test
@@ -157,6 +283,13 @@ class ArchitectureRulesTest {
         assertThat(stale).as("VALID_ALLOW_LIST entry no longer needed").isEmpty();
     }
 
+    @Test
+    void everyTopLevelTypeIsReferencedFromProductionOrIsASpringEntry() throws IOException {
+        assertThat(unreferencedTopLevelTypes(mainSources()))
+                .as("unreferenced top-level type (delete it or wire a production reference; no allow-list)")
+                .isEmpty();
+    }
+
     // ---- fail-proof fixtures: each rule must report a constructed violation --------------------
 
     @Test
@@ -171,6 +304,10 @@ class ArchitectureRulesTest {
         bad.put(BASE + "interfaces/api/NoValid.java", pkg
                 + "class E { void f(@RequestBody Foo foo) {} void g(@RequestBody @Valid Bar bar, int x) {}"
                 + " void h(@Valid @RequestBody Baz baz) {} }\n");
+        bad.put(BASE + "domain/Orphan.java", pkg + "class Orphan {}\n");
+        bad.put(BASE + "domain/CommentOnly.java", pkg + "class CommentOnly {}\n");
+        bad.put(BASE + "domain/MentionsComment.java", pkg + "// uses CommentOnly\nclass MentionsComment {}\n");
+        bad.put(BASE + "interfaces/api/Entry.java", pkg + "import org.springframework.web.bind.annotation.RestController;\n@RestController\nclass Entry {}\n");
 
         assertThat(domainSpringImports(bad)).containsExactly(BASE + "domain/Spring.java");
         assertThat(newLayerViolations(bad, Set.of()))
@@ -181,6 +318,11 @@ class ArchitectureRulesTest {
                 .containsExactlyInAnyOrder(BASE + "domain/Spring.java", BASE + "domain/Gone.java");
         assertThat(javaxImports(bad)).containsExactly(BASE + "shared/Javax.java");
         assertThat(requestBodyWithoutValid(bad)).containsExactly(BASE + "interfaces/api/NoValid.java#Foo");
+
+        List<String> unreferenced = unreferencedTopLevelTypes(bad);
+        assertThat(unreferenced).contains(BASE + "domain/Orphan.java");
+        assertThat(unreferenced).contains(BASE + "domain/CommentOnly.java");
+        assertThat(unreferenced).doesNotContain(BASE + "interfaces/api/Entry.java");
     }
 
     // ---- helpers ----------------------------------------------------------------------------
