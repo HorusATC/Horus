@@ -1,4 +1,4 @@
-export interface FlightPlanWaypointDto {
+interface FlightPlanWaypointDto {
   fix: string;
   altitude?: number;
   constraint?: string;

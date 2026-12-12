@@ -61,18 +61,6 @@ export async function fetchConflictAll(): Promise<ConflictAlertDto[] | null> {
   return fetchJson<ConflictAlertDto[]>("/api/conflict/all");
 }
 
-export async function fetchConflictCritical(): Promise<
-  ConflictAlertDto[] | null
-> {
-  return fetchJson<ConflictAlertDto[]>("/api/conflict/critical");
-}
-
-export async function fetchConflictViolations(): Promise<
-  ConflictAlertDto[] | null
-> {
-  return fetchJson<ConflictAlertDto[]>("/api/conflict/violations");
-}
-
 export async function fetchAircraftConflicts(
   callsign: string
 ): Promise<ConflictAlertDto[] | null> {

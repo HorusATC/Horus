@@ -1,4 +1,4 @@
-import { CoordinateManager } from "./CoordinateManager";
+import CoordinateManager from "./CoordinateManager";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 
 const centerCoordinate = { latitude: 35.0, longitude: 139.0 };

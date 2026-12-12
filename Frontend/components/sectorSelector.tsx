@@ -2,7 +2,7 @@
 import { useCenterCoordinate } from "@/context/centerCoordinateContext";
 import { useState } from "react";
 
-export const sectorCenterCoordinates: {
+const sectorCenterCoordinates: {
   [key: string]: { latitude: number; longitude: number };
 } = {
   RJTT: { latitude: 35.5494, longitude: 139.7798 },

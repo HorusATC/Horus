@@ -9,14 +9,14 @@ export interface DataBlockDisplaySetting {
   atcClearanceMemo: boolean;
 }
 
-export interface DataBlockDisplaySettingContextType {
+interface DataBlockDisplaySettingContextType {
   dataBlockDisplaySetting: DataBlockDisplaySetting;
   setDataBlockDisplaySetting: React.Dispatch<
     React.SetStateAction<DataBlockDisplaySetting>
   >;
 }
 
-export const DataBlockDisplaySettingContext = createContext<
+const DataBlockDisplaySettingContext = createContext<
   DataBlockDisplaySettingContextType | undefined
 >(undefined);
 

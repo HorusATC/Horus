@@ -1,32 +1,32 @@
 /** Single source of truth for range/bearing, threshold distance, CPA, and readout formats. */
 
-export const EARTH_RADIUS_KM = 6378.1;
-export const NM_TO_KM = 1.852;
+const EARTH_RADIUS_KM = 6378.1;
+const NM_TO_KM = 1.852;
 /** Backend GlobalConstants.EARTH_RADIUS_NM = 6378.1 / 1.852 */
-export const EARTH_RADIUS_NM = EARTH_RADIUS_KM / NM_TO_KM;
+const EARTH_RADIUS_NM = EARTH_RADIUS_KM / NM_TO_KM;
 
-export const APPROACH_CORRIDOR_EXTENSION_NM = 10.0;
-export const APPROACH_CORRIDOR_HALF_WIDTH_NM = 1.0;
-export const MIN_GROUND_SPEED_KT_FOR_TIME = 1;
-export const MAX_TIME_SECONDS_FOR_DISPLAY = 60 * 60;
+const APPROACH_CORRIDOR_EXTENSION_NM = 10.0;
+const APPROACH_CORRIDOR_HALF_WIDTH_NM = 1.0;
+const MIN_GROUND_SPEED_KT_FOR_TIME = 1;
+const MAX_TIME_SECONDS_FOR_DISPLAY = 60 * 60;
 
-export type LatLon = {
+type LatLon = {
   latitude: number;
   longitude: number;
 };
 
-export type HorizontalVelocity = {
+type HorizontalVelocity = {
   headingDeg: number;
   groundSpeedKt: number;
 };
 
-export type ApproachCorridorProjection = {
+type ApproachCorridorProjection = {
   alongTrackNm: number;
   crossTrackNm: number;
   inCorridor: boolean;
 };
 
-export type ThresholdDistanceResult = {
+type ThresholdDistanceResult = {
   airportIcao: string;
   designator: string;
   approachCourseHeading: number;
@@ -53,7 +53,7 @@ function toDegrees(rad: number): number {
   return (rad * 180) / Math.PI;
 }
 
-export function normalizeBearingDeg(deg: number): number {
+function normalizeBearingDeg(deg: number): number {
   const m = deg % 360;
   return m < 0 ? m + 360 : m;
 }
@@ -288,7 +288,7 @@ export function horizontalCpaSeconds(
   return tSeconds;
 }
 
-export function formatDistanceNm(distanceNm: number): string {
+function formatDistanceNm(distanceNm: number): string {
   return `${distanceNm.toFixed(1)}NM`;
 }
 

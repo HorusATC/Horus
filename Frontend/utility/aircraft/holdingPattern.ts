@@ -26,7 +26,7 @@ export type HoldingPatternDto = {
 };
 
 /** Closed ownership kinds for every HoldingPatternDto field. */
-export type HoldingPatternDtoFieldKind = "required" | "optional";
+type HoldingPatternDtoFieldKind = "required" | "optional";
 
 /**
  * Exhaustive partition of every {@link HoldingPatternDto} key.

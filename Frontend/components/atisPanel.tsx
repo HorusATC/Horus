@@ -21,7 +21,7 @@ type AtisPanelProps = {
 const DEFAULT_AIRPORT = "RJTT";
 const CONFLICT_MESSAGE = "ATIS changed by another controller";
 
-export type AtisDraft =
+type AtisDraft =
   | { kind: "pristine" }
   | {
       kind: "editing";

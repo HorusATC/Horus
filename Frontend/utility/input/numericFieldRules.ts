@@ -28,5 +28,3 @@ export const numericFieldRules = {
     step: ATC_ALTITUDE_STEP_FT,
   },
 } as const satisfies Record<string, NumericRule>;
-
-export type NumericFieldRuleName = keyof typeof numericFieldRules;

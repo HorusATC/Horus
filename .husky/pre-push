@@ -26,9 +26,9 @@ if [ "$frontend_changed" -eq 1 ]; then
     echo "error: Frontend deps missing — run: cd Frontend && npm ci" >&2
     exit 1
   fi
-  echo "pre-push: Frontend changes detected — running typecheck and format:check"
+  echo "pre-push: Frontend changes detected — running typecheck, format:check, and knip"
   # npm run uses local node_modules/.bin (no network install)
-  (cd Frontend && npm run typecheck && npm run format:check)
+  (cd Frontend && npm run typecheck && npm run format:check && npm run knip)
 fi
 
 if [ "$backend_changed" -eq 1 ]; then

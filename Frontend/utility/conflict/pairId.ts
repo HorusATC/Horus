@@ -55,7 +55,7 @@ export function formatTcpaSecondsLabel(timeToClosest: number): string {
   return `${formatIntegerMatchingToFixed0(timeToClosest)}s`;
 }
 
-export type ConflictPairLineAlert = {
+type ConflictPairLineAlert = {
   closestHorizontalDistance: number;
   closestVerticalDistance: number;
   riskLevel: number;

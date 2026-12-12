@@ -14,9 +14,7 @@ import {
   type ParseNumericFailReason,
 } from "@/utility/input/parseNumericText";
 
-export type NumericTextInputMessages = Partial<
-  Record<ParseNumericFailReason, string>
->;
+type NumericTextInputMessages = Partial<Record<ParseNumericFailReason, string>>;
 
 export type NumericTextInputFlushResult =
   | { kind: "unchanged" }
@@ -27,7 +25,7 @@ export type NumericTextInputHandle = {
   flush: () => NumericTextInputFlushResult;
 };
 
-export type NumericTextInputProps = {
+type NumericTextInputProps = {
   rule: NumericRule;
   value: number;
   onCommit: (value: number) => void;

@@ -10,7 +10,7 @@ export interface DisplaySettings {
   rnavRoute: boolean;
 }
 
-export interface RouteInfoDisplaySettingContextType {
+interface RouteInfoDisplaySettingContextType {
   isDisplaying: DisplaySettings;
   setRouteInfoDisplaySetting: React.Dispatch<
     React.SetStateAction<DisplaySettings>

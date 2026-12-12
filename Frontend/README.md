@@ -93,7 +93,7 @@ npm ci
 # または npm install
 ```
 
-`prepare` によりリポジトリルートの Git hooks（`.husky`）が自動で有効になる。pre-commit は staged の Frontend ファイルに Prettier / ESLint `--fix` を適用する。pre-push は Frontend 変更時に `npm run typecheck` と `npm run format:check` を実行する（`Frontend/node_modules` が無い場合は `cd Frontend && npm ci` を促して失敗する）。`--no-verify` は使わない。CI が最終ゲート。`./scripts/dev-up.sh` は `node_modules` が無い／古いときだけ `npm ci` を実行する。
+`prepare` によりリポジトリルートの Git hooks（`.husky`）が自動で有効になる。pre-commit は staged の Frontend ファイルに Prettier / ESLint `--fix` を適用する。pre-push は Frontend 変更時に `npm run typecheck` と `npm run format:check` と `npm run knip` を実行する（`Frontend/node_modules` が無い場合は `cd Frontend && npm ci` を促して失敗する）。`--no-verify` は使わない。CI が最終ゲート。`./scripts/dev-up.sh` は `node_modules` が無い／古いときだけ `npm ci` を実行する。
 
 3. 環境変数の設定
 
@@ -455,6 +455,7 @@ npm run lint         # ESLint type-aware (app, components, utility, context, typ
 npm run format       # Prettier で自動フォーマット
 npm run format:check # Prettier チェック (CI用)
 npm run typecheck    # TypeScript 型チェック (tsc --noEmit)
+npm run knip         # 未使用のファイル・export・依存の検出（CI 用）
 npm run tailwind:check # Tailwind content カバレッジチェック
 ```
 
@@ -475,7 +476,7 @@ npm run test:mutation:changed -- --base origin/main  # 変更行の変異テス�
 すべてのチェックが pass することを確認してください：
 
 ```bash
-npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build
+npm run typecheck && npm run lint && npm run format:check && npm run knip && npm run tailwind:check && npm test && npm run build
 npm run test:mutation:changed -- --base origin/main
 ```
 

@@ -16,7 +16,7 @@ import {
  * Cap only the pair list (not the count heading) so short viewports keep
  * Instruction memo inputs visible while one CURRENT pair line still fits.
  */
-export const SELECTED_AIRCRAFT_CONFLICTS_LIST_MAX_HEIGHT_CLASS = "max-h-14";
+const SELECTED_AIRCRAFT_CONFLICTS_LIST_MAX_HEIGHT_CLASS = "max-h-14";
 
 const SelectedAircraftConflictsPanel: React.FC = () => {
   const { callsign } = useSelectedAircraft();

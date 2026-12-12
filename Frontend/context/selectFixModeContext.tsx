@@ -8,16 +8,16 @@ import React, {
   type ReactNode,
 } from "react";
 
-export interface isSelectFixMode {
+interface isSelectFixMode {
   selectFixMode: boolean;
 }
 
-export interface SelectedFixGeo {
+interface SelectedFixGeo {
   latitude: number;
   longitude: number;
 }
 
-export interface SelectFixModeContextType {
+interface SelectFixModeContextType {
   isSelectFixMode: isSelectFixMode;
   setIsSelectFixMode: React.Dispatch<React.SetStateAction<isSelectFixMode>>;
   selectedFixName: string;
@@ -26,7 +26,7 @@ export interface SelectFixModeContextType {
   setSelectedFixGeo: (geo: SelectedFixGeo | null) => void;
 }
 
-export const SelectFixModeContext = createContext<
+const SelectFixModeContext = createContext<
   SelectFixModeContextType | undefined
 >(undefined);
 

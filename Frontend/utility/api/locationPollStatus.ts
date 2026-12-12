@@ -4,7 +4,7 @@
  */
 export type PositionFeedStatus = "live" | "lost";
 
-export type LocationPollOutcome = "ok" | "error";
+type LocationPollOutcome = "ok" | "error";
 
 /** One failed poll shows lost; the next successful poll clears it. */
 export function nextPositionFeedStatus(

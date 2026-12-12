@@ -17,7 +17,7 @@ import {
 export const LABEL_LEADER_LENGTH_PX = 50;
 
 /** Minimum data-block line count used when display settings are unavailable. */
-export const DEFAULT_DATA_BLOCK_LINE_COUNT = 4;
+const DEFAULT_DATA_BLOCK_LINE_COUNT = 4;
 
 /** Hit extent below the first baseline for the default 4-line block. */
 export const DEFAULT_LABEL_HIT_BOTTOM_OFFSET_PX =
@@ -35,11 +35,11 @@ export const LABEL_DIRECTIONS = [
   "NW",
 ] as const;
 
-export type LabelDirection = (typeof LABEL_DIRECTIONS)[number];
+type LabelDirection = (typeof LABEL_DIRECTIONS)[number];
 
-export type LabelOffset = { readonly x: number; readonly y: number };
+type LabelOffset = { readonly x: number; readonly y: number };
 
-export type CanvasBounds = {
+type CanvasBounds = {
   readonly width: number;
   readonly height: number;
 };
@@ -53,14 +53,14 @@ export type LabelPlacementAircraft = {
   readonly hitBottomOffsetPx: number;
 };
 
-export type ComputeLabelPlacementsOptions = {
+type ComputeLabelPlacementsOptions = {
   readonly canvas: CanvasBounds;
   /** Callsigns that must receive a fresh 8-direction assignment. */
   readonly forcePlaceCallsigns?: ReadonlySet<string>;
   readonly symbolRadiusPx?: number;
 };
 
-export type Rect = {
+type Rect = {
   readonly left: number;
   readonly top: number;
   readonly right: number;
@@ -85,7 +85,7 @@ export function offsetForDirection(direction: LabelDirection): LabelOffset {
 }
 
 /** Anchor of the first data-block baseline (same as drawAircraft). */
-export function labelAnchor(
+function labelAnchor(
   position: { readonly x: number; readonly y: number },
   label: LabelOffset
 ): { x: number; y: number } {
@@ -112,7 +112,7 @@ export function labelHitRect(
   };
 }
 
-export function symbolHitRect(
+function symbolHitRect(
   position: { readonly x: number; readonly y: number },
   radiusPx: number = AIRCRAFT_SYMBOL_RADIUS_PX
 ): Rect {
@@ -133,7 +133,7 @@ export function rectIntersectionArea(a: Rect, b: Rect): number {
   return w * h;
 }
 
-export function rectsOverlap(a: Rect, b: Rect): boolean {
+function rectsOverlap(a: Rect, b: Rect): boolean {
   return rectIntersectionArea(a, b) > 0;
 }
 

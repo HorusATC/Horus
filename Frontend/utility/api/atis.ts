@@ -22,7 +22,7 @@ export interface AtisState {
   revision: number;
 }
 
-export const ATIS_STATE_FIELD_KEYS = {
+const ATIS_STATE_FIELD_KEYS = {
   airportIcao: true,
   airportName: true,
   runwayInUse: true,
@@ -36,6 +36,8 @@ export const ATIS_STATE_FIELD_KEYS = {
   qnhHpa: true,
   revision: true,
 } as const satisfies Record<keyof AtisState, true>;
+// Value kept for satisfies exhaustiveness; knip/eslint need a value read.
+void ATIS_STATE_FIELD_KEYS;
 
 export interface UpdateAtisRequest {
   runwayInUse: string;
@@ -45,7 +47,7 @@ export interface UpdateAtisRequest {
   expectedRevision?: number;
 }
 
-export type ParseStrictIntResult =
+type ParseStrictIntResult =
   | { ok: true; value: number }
   | { ok: false; message: string };
 
@@ -67,7 +69,7 @@ export function parseStrictNonNegativeInt(
   return { ok: true, value };
 }
 
-export type UpdateAtisResult =
+type UpdateAtisResult =
   | { ok: true; state: AtisState }
   | { ok: false; conflict: true; state: AtisState; message: string }
   | { ok: false; conflict?: false; message: string };

@@ -12,7 +12,7 @@ export const ATC_ALTITUDE_STEP_ERROR_MESSAGE =
 declare const atcStepAltitudeBrand: unique symbol;
 
 /** Finite non-negative altitude on the 100 ft lattice (includes 0). */
-export type AtcStepAltitudeFt = number & {
+type AtcStepAltitudeFt = number & {
   readonly [atcStepAltitudeBrand]: void;
 };
 
