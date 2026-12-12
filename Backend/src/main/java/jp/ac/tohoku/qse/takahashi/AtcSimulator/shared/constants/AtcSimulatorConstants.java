@@ -55,6 +55,4 @@ public final class AtcSimulatorConstants {
     public static final double FLOATING_POINT_EPSILON = 1e-9;
     public static final double ANGULAR_EPSILON = 1e-6;
     public static final double DISTANCE_EPSILON = 1e-3;
-
-    public static final int POSITION_CACHE_SIZE = 1000;
 }

@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Type.AircraftType;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Heading;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
@@ -21,12 +20,10 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Type.AircraftType;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
-/**
- * Pins CPA closest-horizontal agreement with GeodeticUtils for near-stationary pairs.
- */
 class CpaDistanceAgreementTest {
 
     private ConflictDetector conflictDetector;
@@ -38,7 +35,6 @@ class CpaDistanceAgreementTest {
 
     @Test
     void underFiftyNmStationaryPairCpaMatchesGeodeticWithinOneNanoNm() {
-        // ~10 NM east of RJTT: planar and GeodeticUtils both use the same approximation under 50 NM.
         Aircraft a = aircraft("CPA001", 35.5494, 139.7798, 10000, 90, 0, 0);
         Aircraft b = aircraft("CPA002", 35.5494, 139.7798 + 0.20, 10000, 90, 0, 0);
 
@@ -53,7 +49,6 @@ class CpaDistanceAgreementTest {
 
     @Test
     void overFiftyNmStationaryPairRecordsPlanarVersusHaversineGap() {
-        // Haneda–Itami scale (~234 NM): CPA uses planar relative position; GeodeticUtils switches to haversine.
         Aircraft haneda = aircraft("HND001", 35.5494, 139.7798, 30000, 270, 0, 0);
         Aircraft itami = aircraft("ITM001", 34.7855, 135.4382, 30000, 270, 0, 0);
 
@@ -68,8 +63,6 @@ class CpaDistanceAgreementTest {
         double cpaNm = risk.getClosestHorizontalDistance();
         assertThat(cpaNm).isCloseTo(planarNm, within(1e-9));
         assertThat(Math.abs(cpaNm - geodeticNm)).isGreaterThan(0.01);
-
-        // Sanity: earth radius used by planar is the shared constant (km).
         assertThat(EARTH_RADIUS).isEqualTo(6378.1);
     }
 

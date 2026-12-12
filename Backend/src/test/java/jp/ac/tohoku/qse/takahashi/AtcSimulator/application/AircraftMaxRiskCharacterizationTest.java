@@ -11,7 +11,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -36,9 +35,6 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemo
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AircraftLocationDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictStatisticsDto;
 
-/**
- * Pins per-aircraft max risk and MSAW track/event content at public boundaries before dedupe.
- */
 class AircraftMaxRiskCharacterizationTest {
 
     private static final Instant T0 = Instant.parse("2026-12-13T00:00:00Z");
@@ -140,7 +136,6 @@ class AircraftMaxRiskCharacterizationTest {
             double location = locationRisk.get(callsign);
             double track = tracks.get(callsign).riskLevel();
             assertThat(track).isEqualTo(location);
-            // tracks.csv risk_level is Locale.ROOT "%.1f" (SessionRecordingController.formatSample).
             assertThat(String.format(Locale.ROOT, "%.1f", track))
                     .isEqualTo(String.format(Locale.ROOT, "%.1f", location));
         }

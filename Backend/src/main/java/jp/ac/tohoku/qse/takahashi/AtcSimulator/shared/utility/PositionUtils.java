@@ -163,6 +163,16 @@ public final class PositionUtils {
         return MathUtils.normalizeAngle(bearing);
     }
 
+    /** East/north km with mean-latitude longitude correction; shared by distance and CPA. */
+    public static double[] planarOffsetKm(double lat1, double lon1, double lat2, double lon2) {
+        double deltaLat = lat2 - lat1;
+        double deltaLon = lon2 - lon1;
+        double avgLatRad = MathUtils.toRadians((lat1 + lat2) / 2);
+        double eastKm = deltaLon * Math.cos(avgLatRad) * EARTH_RADIUS * DEGREES_TO_RADIANS;
+        double northKm = deltaLat * EARTH_RADIUS * DEGREES_TO_RADIANS;
+        return new double[] {eastKm, northKm};
+    }
+
     /**
      * 2点間の距離を計算（平面近似）
      *
@@ -173,18 +183,8 @@ public final class PositionUtils {
      * @return 距離（キロメートル）
      */
     public static double calculateApproximateDistance(double lat1, double lon1, double lat2, double lon2) {
-        double deltaLat = lat2 - lat1;
-        double deltaLon = lon2 - lon1;
-
-        // 平均緯度での経度補正
-        double avgLatRad = MathUtils.toRadians((lat1 + lat2) / 2);
-        double correctedDeltaLon = deltaLon * Math.cos(avgLatRad);
-
-        // 平面距離計算
-        double distanceDeg = Math.sqrt(deltaLat * deltaLat + correctedDeltaLon * correctedDeltaLon);
-
-        // 度からキロメートルに変換
-        return distanceDeg * EARTH_RADIUS * DEGREES_TO_RADIANS;
+        double[] offsetKm = planarOffsetKm(lat1, lon1, lat2, lon2);
+        return Math.sqrt(offsetKm[0] * offsetKm[0] + offsetKm[1] * offsetKm[1]);
     }
 
     /**

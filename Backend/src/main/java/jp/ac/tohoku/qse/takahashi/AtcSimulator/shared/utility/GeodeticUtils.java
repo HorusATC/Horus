@@ -17,7 +17,6 @@ public final class GeodeticUtils {
     // 計算効率化のための定数キャッシュ
     private static final double HALF_PI = Math.PI / 2.0;
     private static final double TWO_PI = 2.0 * Math.PI;
-    private static final double EARTH_RADIUS_NM = EARTH_RADIUS / NAUTICAL_MILES_TO_KM; // 海里での地球半径
 
     // 距離計算のしきい値（海里）- この距離未満では平面近似を使用
     private static final double PLANAR_APPROXIMATION_THRESHOLD = 50.0;

@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Draft
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-13
 - **関連**: 整理週計画 `/workspace/horus-ops/cleanup-week-plan.md` の G3、[spec/20261213-backend-dead-code/spec.md](../20261213-backend-dead-code/spec.md)（#171、G1）、[spec/20261206-code-rule-checks/spec.md](../20261206-code-rule-checks/spec.md)（`ArchitectureRulesTest`）、[spec/20261122-runway-distance-rbl/spec.md](../20261122-runway-distance-rbl/spec.md)（地球半径 6378.1 km と距離計算の前提）
@@ -125,17 +125,18 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] 特性化テストが、統合の前のコミットで main の挙動に対して合格している（PR 本文にそのコミットを書く）。
-- [ ] `SessionRecorder.maxRiskFor` と `GetAllAircraftLocationsWithRiskUseCase.calculateMaxRiskForAircraft` が無く、両方が 1 つの実装を呼ぶ。
-- [ ] `ConflictDetector.calculateRelativePosition` に、経度補正の平面近似が直接書かれていない。
-- [ ] `PerformanceUtils` に `DISTANCE_CACHE`、`cacheHits`、`cacheMisses`、`getCacheStatistics`、`clearCache` が無く、`POSITION_CACHE_SIZE` が無い。`PerformanceUtils` は残る。
-- [ ] `ArchitectureRulesTest` の新しい 2 規則が、allow-list なしで合格する。`LAYER_ALLOW_LIST`（8 件）と `VALID_ALLOW_LIST`（1 件）は変えない。
-- [ ] `cd Backend && ./gradlew spotlessCheck cleanTest test` を 3 回続けて合格する。
+- [x] 特性化テストが、統合の前のコミットで main の挙動に対して合格している（PR 本文にそのコミットを書く）。
+- [x] `SessionRecorder.maxRiskFor` と `GetAllAircraftLocationsWithRiskUseCase.calculateMaxRiskForAircraft` が無く、両方が 1 つの実装を呼ぶ。
+- [x] `ConflictDetector.calculateRelativePosition` に、経度補正の平面近似が直接書かれていない。
+- [x] `PerformanceUtils` に `DISTANCE_CACHE`、`cacheHits`、`cacheMisses`、`getCacheStatistics`、`clearCache` が無く、`POSITION_CACHE_SIZE` が無い。`PerformanceUtils` は残る。
+- [x] `ArchitectureRulesTest` の新しい 2 規則が、allow-list なしで合格する。`LAYER_ALLOW_LIST`（8 件）と `VALID_ALLOW_LIST`（1 件）は変えない。
+- [x] `cd Backend && ./gradlew spotlessCheck cleanTest test` を 3 回続けて合格する。
 - [ ] main と変更後で、スクリプトで同じシナリオを動かし、API 応答を比べて差が無い（「検証」）。
-- [ ] `node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` が合格する。
-- [ ] `git diff origin/main --stat -- Frontend .github .husky` が空。
-- [ ] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。
-- [ ] `Backend/README.md` と `spec/spec.md` が更新されている。
+- [x] `node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` が合格する。
+- [x] `git diff origin/main --stat -- Frontend .github .husky` が空。
+- [x] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。
+- [x] `Backend/README.md` と `spec/spec.md` が更新されている。
+- [x] PdM: `detectAlert` は tick あたり機体ごとに 1 回。`fix/airports.json` の RJAF ARP を AIP AD 2.2 に合わせ、滑走路付き空港の ARP 近接テストを追加。
 
 ### テスト件数
 
@@ -143,12 +144,14 @@ main `8fe725e` の基準: **598 テスト、うち 1 skipped**（結果 XML 110 
 
 | ファイル | 内容 | 本数 |
 |---|---|---|
-| 特性化（新規、例: `application/AircraftMaxRiskCharacterizationTest`） | 位置 API の機体ごとの最大、0 機・1 機、tracks.csv と位置 API の一致、統計の最大は全ペア | +4 |
-| 特性化（新規、例: `domain/model/service/conflict/CpaDistanceAgreementTest`） | 50 NM 未満の組で CPA 距離と `GeodeticUtils` の差 <= 1e-9 NM、50 NM 以上で平面近似と haversine の差を記録 | +2 |
+| 特性化（新規、`application/AircraftMaxRiskCharacterizationTest`） | 位置 API の機体ごとの最大、0 機・1 機、tracks.csv と位置 API の一致、統計の最大は全ペア、MSAW 記録内容 | +5 |
+| 特性化（新規、`domain/model/service/conflict/CpaDistanceAgreementTest`） | 50 NM 未満の組で CPA 距離と `GeodeticUtils` の差 <= 1e-9 NM、50 NM 以上で平面近似と haversine の差を記録 | +2 |
 | `ArchitectureRulesTest`（既存 6 → 8） | 地球半径が 1 ファイル、距離の実装が各 1 ファイル | +2 |
 | 同上 | fixture のテストに新規則の `containsExactly` を足す（件数は増えない） | 0 |
 | `CommercialAircraftOptimizationTest`（既存 6） | キャッシュの assert を消すが、テストメソッドは消さない | 0 |
-| **合計** | | **598 → 606**（skipped 1 のまま。XML 110 → 112） |
+| `SessionRecorderTest` | `detectAlert` を機体ごとに 1 回だけ呼ぶ | +1 |
+| `AirportArpProximityTest`（新規） | RJAF ARP を AIP に固定、滑走路付き空港の ARP が閾値から 10 km 以内 | +2 |
+| **合計** | | **598 → 610**（skipped 1 のまま。XML 110 → 113） |
 
 既存テストの期待値は変えない（「既存テストの変更: `CommercialAircraftOptimizationTest` から、死んだキャッシュだけを見る部分を削除」）。
 

@@ -16,6 +16,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
 /**
  * 航空機間のコンフリクト検出を行うドメインサービス
@@ -443,18 +444,13 @@ public class ConflictDetector {
      * 相対位置ベクトルの計算（メートル単位）
      */
     private double[] calculateRelativePosition(AircraftPosition pos1, AircraftPosition pos2) {
-        // 緯度・経度差をキロメートルに変換
-        double deltaLatKm = (pos2.latitude.toDouble() - pos1.latitude.toDouble()) * EARTH_RADIUS * DEGREES_TO_RADIANS;
-
-        // 経度差は平均緯度で補正
-        double avgLatRad = Math.toRadians((pos1.latitude.toDouble() + pos2.latitude.toDouble()) / 2);
-        double deltaLonKm = (pos2.longitude.toDouble() - pos1.longitude.toDouble()) *
-                           EARTH_RADIUS * DEGREES_TO_RADIANS * Math.cos(avgLatRad);
-
-        // 高度差はフィート単位で保持
+        double[] offsetKm = PositionUtils.planarOffsetKm(
+                pos1.latitude.toDouble(),
+                pos1.longitude.toDouble(),
+                pos2.latitude.toDouble(),
+                pos2.longitude.toDouble());
         double deltaAltFt = pos2.altitude.toDouble() - pos1.altitude.toDouble();
-
-        return new double[]{deltaLonKm * 1000, deltaLatKm * 1000, deltaAltFt}; // x,y:メートル, z:フィート
+        return new double[] {offsetKm[0] * 1000, offsetKm[1] * 1000, deltaAltFt};
     }
 
     /**

@@ -138,6 +138,53 @@ class ArchitectureRulesTest {
         return out;
     }
 
+    /**
+     * Production files that define an earth-radius literal ({@code 6378}/{@code 6371}) or
+     * declare a field named {@code EARTH_RADIUS...}. Comments and string literals are ignored.
+     */
+    static List<String> earthRadiusDefinitionFiles(Map<String, String> files) {
+        Pattern literal = Pattern.compile("(?<!\\d)(6378|6371)(\\.\\d+)?(?!\\d)");
+        Pattern fieldDecl = Pattern.compile("\\bEARTH_RADIUS\\w*\\s*=");
+        List<String> out = new ArrayList<>();
+        files.forEach((path, src) -> {
+            String body = stripCommentsAndStringLiterals(src);
+            if (literal.matcher(body).find() || fieldDecl.matcher(body).find()) {
+                out.add(path);
+            }
+        });
+        return out;
+    }
+
+    /** Production files that contain a haversine {@code atan2(Math.sqrt} signature. */
+    static List<String> haversineImplementationFiles(Map<String, String> files) {
+        Pattern haversine = Pattern.compile("atan2\\(Math\\.sqrt");
+        List<String> out = new ArrayList<>();
+        files.forEach((path, src) -> {
+            String body = stripCommentsAndStringLiterals(src);
+            if (haversine.matcher(body).find()) {
+                out.add(path);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * Production files that contain the planar mean-latitude longitude correction
+     * ({@code Math.cos(} and {@code EARTH_RADIUS} on the same line, or {@code correctedDeltaLon}).
+     */
+    static List<String> planarApproximationImplementationFiles(Map<String, String> files) {
+        Pattern cosAndRadius = Pattern.compile("(?m)^.*Math\\.cos\\(.*EARTH_RADIUS.*$|^.*EARTH_RADIUS.*Math\\.cos\\(.*$");
+        Pattern corrected = Pattern.compile("correctedDeltaLon");
+        List<String> out = new ArrayList<>();
+        files.forEach((path, src) -> {
+            String body = stripCommentsAndStringLiterals(src);
+            if (cosAndRadius.matcher(body).find() || corrected.matcher(body).find()) {
+                out.add(path);
+            }
+        });
+        return out;
+    }
+
     static List<String> unreferencedTopLevelTypes(Map<String, String> files) {
         Map<String, String> stripped = files.entrySet().stream()
                 .collect(Collectors.toMap(
@@ -288,6 +335,24 @@ class ArchitectureRulesTest {
                 .isEmpty();
     }
 
+    @Test
+    void earthRadiusIsDefinedOnlyInAtcSimulatorConstants() throws IOException {
+        assertThat(earthRadiusDefinitionFiles(mainSources()))
+                .as("earth-radius literal or EARTH_RADIUS field must live only in AtcSimulatorConstants")
+                .containsExactly(BASE + "shared/constants/AtcSimulatorConstants.java");
+    }
+
+    @Test
+    void distanceImplementationsLiveInSingleUtilityEach() throws IOException {
+        Map<String, String> files = mainSources();
+        assertThat(haversineImplementationFiles(files))
+                .as("haversine atan2(Math.sqrt must live only in GeodeticUtils")
+                .containsExactly(BASE + "shared/utility/GeodeticUtils.java");
+        assertThat(planarApproximationImplementationFiles(files))
+                .as("planar mean-latitude correction must live only in PositionUtils")
+                .containsExactly(BASE + "shared/utility/PositionUtils.java");
+    }
+
     // ---- fail-proof fixtures: each rule must report a constructed violation --------------------
 
     @Test
@@ -307,6 +372,18 @@ class ArchitectureRulesTest {
         bad.put(BASE + "domain/MentionsComment.java", pkg + "// uses CommentOnly\nclass MentionsComment {}\n");
         bad.put(BASE + "domain/ConfigProps.java", pkg + "@ConfigurationProperties\nclass ConfigProps {}\n");
         bad.put(BASE + "interfaces/api/Entry.java", pkg + "import org.springframework.web.bind.annotation.RestController;\n@RestController\nclass Entry {}\n");
+        bad.put(BASE + "shared/constants/AtcSimulatorConstants.java",
+                pkg + "class AtcSimulatorConstants { public static final double EARTH_RADIUS = 6378.1; }\n");
+        bad.put(BASE + "shared/OtherRadius.java",
+                pkg + "class OtherRadius { double r = 6371.0; }\n");
+        bad.put(BASE + "shared/utility/GeodeticUtils.java",
+                pkg + "class GeodeticUtils { double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); }\n");
+        bad.put(BASE + "shared/OtherHaversine.java",
+                pkg + "class OtherHaversine { double c = Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }\n");
+        bad.put(BASE + "shared/utility/PositionUtils.java",
+                pkg + "class PositionUtils { double e = d * Math.cos(lat) * EARTH_RADIUS * k; }\n");
+        bad.put(BASE + "shared/OtherPlanar.java",
+                pkg + "class OtherPlanar { double correctedDeltaLon = d * Math.cos(lat); }\n");
 
         assertThat(domainSpringImports(bad)).containsExactly(BASE + "domain/Spring.java");
         assertThat(newLayerViolations(bad, Set.of()))
@@ -318,6 +395,16 @@ class ArchitectureRulesTest {
         assertThat(javaxImports(bad)).containsExactly(BASE + "shared/Javax.java");
         assertThat(requestBodyWithoutValid(bad)).containsExactly(BASE + "interfaces/api/NoValid.java#Foo");
 
+        assertThat(earthRadiusDefinitionFiles(bad)).containsExactly(
+                BASE + "shared/OtherRadius.java",
+                BASE + "shared/constants/AtcSimulatorConstants.java");
+        assertThat(haversineImplementationFiles(bad)).containsExactly(
+                BASE + "shared/OtherHaversine.java",
+                BASE + "shared/utility/GeodeticUtils.java");
+        assertThat(planarApproximationImplementationFiles(bad)).containsExactly(
+                BASE + "shared/OtherPlanar.java",
+                BASE + "shared/utility/PositionUtils.java");
+
         assertThat(unreferencedTopLevelTypes(bad)).containsExactly(
                 BASE + "application/Dto.java",
                 BASE + "domain/CommentOnly.java",
@@ -327,7 +414,13 @@ class ArchitectureRulesTest {
                 BASE + "domain/Orphan.java",
                 BASE + "domain/Spring.java",
                 BASE + "interfaces/api/NoValid.java",
-                BASE + "shared/Javax.java");
+                BASE + "shared/Javax.java",
+                BASE + "shared/OtherHaversine.java",
+                BASE + "shared/OtherPlanar.java",
+                BASE + "shared/OtherRadius.java",
+                BASE + "shared/constants/AtcSimulatorConstants.java",
+                BASE + "shared/utility/GeodeticUtils.java",
+                BASE + "shared/utility/PositionUtils.java");
     }
 
     // ---- helpers ----------------------------------------------------------------------------
