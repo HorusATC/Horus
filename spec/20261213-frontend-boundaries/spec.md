@@ -258,7 +258,7 @@ types → data → utility → context → components → app
 - [x] `CoordinateManager.calculateDistance`、`degToRad`、`routePreviewGeometry.geoDistanceKm` が無い。
 - [x] `resetButton` が無い。`rg -n 'resetButton|RESET' Frontend --glob '!node_modules'` が、`README` の「reset API は無い」の 1 文以外で空。
 - [x] `rangeBearing.ts` に `GlobalConstants` が無い。
-- [x] `rg -n 'eslint-disable' Frontend --glob '!node_modules'` の指令（行頭が `//` または `/*` のもの）が 0 件。`.eslintrc.json` に `noInlineConfig: true` と `react-hooks/exhaustive-deps: error`。
+- [x] `rg -n 'eslint-disable' Frontend --glob '!node_modules'` の指令（行頭が `//` または `/*` のもの）が 0 件。`.eslintrc.json` に `noInlineConfig: true` と `react-hooks/exhaustive-deps: error`（`eslintConfigGuards.test.ts` で固定）。`npm run lint` は `--max-warnings 0`。
 - [x] 次が合格する: `cd Frontend && npm run knip && npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build`、`npm run test:mutation:changed -- --base origin/main`（`utility/**` の変更行は全員 killed）、`node scripts/check-doc-facts.mjs`。
 - [x] ブラウザの確認（「検証」）で、Controller / Operator / flight-plan-setup の動作が変更前と同じ。
 
@@ -275,7 +275,9 @@ types → data → utility → context → components → app
 | `utility/coordinateManager/CoordinateManager.test.ts`（既存） | 速度ベクトルの絶対量と向き（60 kt、東・北）。既存は比率しか見ていなかった | +1 |
 | `utility/flightPlanSetup/routePreviewGeometry.test.ts`（既存） | `computeBounds` の経度幅が `cos(緯度)` で縮む（60°N で 4° = 222 km → 311） | +1 |
 | `utility/measure/earthRadius.static.test.ts`（新規、PdM） | 地球半径・NM↔km・deg→rad・haversine 核が production で `rangeBearing.ts` だけ | +2 |
-| **合計** | | **617 → 631**（75 → 77 suites） |
+| `test-utils/eslintConfigGuards.test.ts`（新規） | `noInlineConfig` / `exhaustive-deps: error` / `--max-warnings 0` | +2 |
+| `components/simulationControlButtons.test.tsx`（新規） | START / PAUSE のみ（RESET 無し） | +1 |
+| **合計** | | **617 → 634**（75 → 79 suites） |
 
 ### 既存テストの変更
 
@@ -330,7 +332,7 @@ assert は 1 つも変えない。変えるのは import の行だけ。
     - `:454`: `lint` の対象の説明に `data`、`test-utils` を足す。
   - `AGENTS.md`: `:3` が「lint 規則の正は `Frontend/.eslintrc.json`。ここには書かない」とあり、変更不要。
   - `spec/spec.md`: この spec の変更履歴の行を**この PR で足す**（PdM 決定）。
-  - ルート `README.md`: `npm run lint` の対象ディレクトリ説明が変わる場合のみ更新する。
+  - ルート `README.md`: `npm run lint` の対象ディレクトリ説明が変わる場合は同じ PR で更新する（PdM: README の事実は同伴。spec もこれを許すよう改正済み）。
 - **触れないファイル**（`git diff --stat` が空であること）:
   - `Backend/**`（#172 とは別の PR。Frontend の既存静的テストが Backend のファイルを読むが、そのテストは変えない）
   - `.github/**`、`.husky/**`、`scripts/**`、`docs/**`、`.cursor/**`
@@ -362,7 +364,7 @@ assert は 1 つも変えない。変えるのは import の行だけ。
 
 ## 検証
 
-1. `cd Frontend && npm ci && npm run knip && npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build`。Jest は 77 suites / 631 tests。
+1. `cd Frontend && npm ci && npm run knip && npm run typecheck && npm run lint && npm run format:check && npm run tailwind:check && npm test && npm run build`。Jest は 79 suites / 634 tests。
 2. `npm run test:mutation:changed -- --base origin/main`: `utility/**` は all mutants killed。
 3. 変異テスト表の 1〜15 を 1 つずつ戻し、落ちるチェックを確認して元に戻す。結果を PR 本文に書く。
 4. `daaa262` の worktree に新しい `.eslintrc.json` だけを入れて `npm run lint`: 23 件・12 ファイル（件数を PR 本文に貼る）。

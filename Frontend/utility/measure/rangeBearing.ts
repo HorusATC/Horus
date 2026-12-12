@@ -89,17 +89,14 @@ function centralAngleRad(a: LatLon, b: LatLon): number {
   return 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-/** Spherical Haversine distance in kilometres (always spherical; no planar shortcut). */
 export function haversineDistanceKm(a: LatLon, b: LatLon): number {
   return EARTH_RADIUS_KM * centralAngleRad(a, b);
 }
 
-/** Spherical Haversine distance in nautical miles (always spherical; no planar shortcut). */
 export function haversineDistanceNm(a: LatLon, b: LatLon): number {
   return EARTH_RADIUS_NM * centralAngleRad(a, b);
 }
 
-/** Forward azimuth from `from` to `to` (radians, −π..π). */
 export function initialBearingRad(from: LatLon, to: LatLon): number {
   const lat1 = toRadians(from.latitude);
   const lat2 = toRadians(to.latitude);
@@ -111,7 +108,6 @@ export function initialBearingRad(from: LatLon, to: LatLon): number {
   return Math.atan2(y, x);
 }
 
-/** Forward azimuth from `from` to `to` (degrees, 0–360). */
 export function initialBearingDeg(from: LatLon, to: LatLon): number {
   return normalizeBearingDeg(toDegrees(initialBearingRad(from, to)));
 }
@@ -136,7 +132,6 @@ function destinationByAngle(
   return { latitude: toDegrees(lat2), longitude: toDegrees(lon2) };
 }
 
-/** Destination point after traveling `distanceKm` on initial bearing `bearingRad`. */
 export function destinationPointKm(
   from: LatLon,
   bearingRad: number,
@@ -145,7 +140,6 @@ export function destinationPointKm(
   return destinationByAngle(from, bearingRad, distanceKm / EARTH_RADIUS_KM);
 }
 
-/** Destination point after traveling `distanceNm` on initial bearing `bearingDeg`. */
 export function destinationPoint(
   from: LatLon,
   bearingDeg: number,

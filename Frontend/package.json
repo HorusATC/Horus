@@ -8,7 +8,7 @@
     "dev:clean": "rm -rf .next && next dev -p 3333",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint --dir app --dir components --dir utility --dir context --dir types --dir data --dir test-utils",
+    "lint": "next lint --dir app --dir components --dir utility --dir context --dir types --dir data --dir test-utils --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",

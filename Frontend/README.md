@@ -24,7 +24,7 @@
 - **状態管理**: React Context API
 - **ビルドツール**: esbuild
 - **TypeScript Flags**: noImplicitReturns, noUnusedLocals, noUnusedParameters, noUncheckedIndexedAccess, forceConsistentCasingInFileNames, etc.
-- **ESLint**: `next/core-web-vitals` + `next/typescript` + `plugin:@typescript-eslint/recommended-type-checked-only`（`parserOptions.project` / `projectService`）。`@typescript-eslint/switch-exhaustiveness-check` は error。テストファイル（`**/*.{test,spec}.{ts,tsx}`）でのみ `unbound-method` を off。対象ディレクトリは `app` / `components` / `utility` / `context` / `types` / `data` / `test-utils`。`react-hooks/exhaustive-deps` は error（`eslint-disable` で消さず、コードを直す）。import の向きは `types` → `data` → `utility` → `context` → `components` → `app` の一方向で、逆向きは `no-restricted-imports` が error にする（例外なし）。複数のレイヤーが使う型は `types/` に置く。
+- **ESLint**: `next/core-web-vitals` + `next/typescript` + `plugin:@typescript-eslint/recommended-type-checked-only`（`parserOptions.project` / `projectService`）。`@typescript-eslint/switch-exhaustiveness-check` は error。テストファイル（`**/*.{test,spec}.{ts,tsx}`）でのみ `unbound-method` を off。対象ディレクトリは `app` / `components` / `utility` / `context` / `types` / `data` / `test-utils`。`react-hooks/exhaustive-deps` は error（`eslint-disable` で消さず、コードを直す。`noInlineConfig: true`）。`npm run lint` は `--max-warnings 0`。import の向きは `types` → `data` → `utility` → `context` → `components` → `app` の一方向で、逆向きは `no-restricted-imports` が error にする（例外なし）。複数のレイヤーが使う型は `types/` に置く。
 
 ## 🎨 デザインシステム
 
@@ -453,7 +453,7 @@ npm start           # ビルド後の本番実行
 ### 静的チェック
 
 ```bash
-npm run lint         # ESLint type-aware (app, components, utility, context, types, data, test-utils)
+npm run lint         # ESLint type-aware (app, components, utility, context, types, data, test-utils; --max-warnings 0)
 npm run format       # Prettier で自動フォーマット
 npm run format:check # Prettier チェック (CI用)
 npm run typecheck    # TypeScript 型チェック (tsc --noEmit)
