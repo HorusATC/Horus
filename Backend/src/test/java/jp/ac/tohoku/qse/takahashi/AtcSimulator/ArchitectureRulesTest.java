@@ -55,8 +55,8 @@ class ArchitectureRulesTest {
             Pattern.compile("(?m)^import\\s+(static\\s+)?javax\\.(validation|servlet|annotation|persistence|transaction)\\.");
     private static final Pattern REQUEST_BODY = Pattern.compile("@RequestBody\\b");
 
-    /** Spring entry points are reachable without other production references. */
-    private static final List<String> SPRING_ENTRY_ANNOTATIONS = List.of(
+    // Exact annotation tokens only; substring matches would exempt @ConfigurationProperties / @ComponentScan.
+    private static final List<Pattern> SPRING_ENTRY_ANNOTATIONS = List.of(
             "@SpringBootApplication",
             "@RestController",
             "@Controller",
@@ -65,7 +65,9 @@ class ArchitectureRulesTest {
             "@Repository",
             "@Configuration",
             "@ControllerAdvice",
-            "@RestControllerAdvice");
+            "@RestControllerAdvice").stream()
+            .map(name -> Pattern.compile(Pattern.quote(name) + "(?!\\w)"))
+            .toList();
 
     // ---- rules (pure) -----------------------------------------------------------------------
 
@@ -136,10 +138,6 @@ class ArchitectureRulesTest {
         return out;
     }
 
-    /**
-     * Top-level types in {@code src/main/java} that no other production file references
-     * (comments and string literals stripped). Spring-annotated entry points are exempt.
-     */
     static List<String> unreferencedTopLevelTypes(Map<String, String> files) {
         Map<String, String> stripped = files.entrySet().stream()
                 .collect(Collectors.toMap(
@@ -179,8 +177,8 @@ class ArchitectureRulesTest {
     }
 
     static boolean isSpringEntryPoint(String sourceWithoutComments) {
-        for (String annotation : SPRING_ENTRY_ANNOTATIONS) {
-            if (sourceWithoutComments.contains(annotation)) {
+        for (Pattern annotation : SPRING_ENTRY_ANNOTATIONS) {
+            if (annotation.matcher(sourceWithoutComments).find()) {
                 return true;
             }
         }
@@ -307,6 +305,7 @@ class ArchitectureRulesTest {
         bad.put(BASE + "domain/Orphan.java", pkg + "class Orphan {}\n");
         bad.put(BASE + "domain/CommentOnly.java", pkg + "class CommentOnly {}\n");
         bad.put(BASE + "domain/MentionsComment.java", pkg + "// uses CommentOnly\nclass MentionsComment {}\n");
+        bad.put(BASE + "domain/ConfigProps.java", pkg + "@ConfigurationProperties\nclass ConfigProps {}\n");
         bad.put(BASE + "interfaces/api/Entry.java", pkg + "import org.springframework.web.bind.annotation.RestController;\n@RestController\nclass Entry {}\n");
 
         assertThat(domainSpringImports(bad)).containsExactly(BASE + "domain/Spring.java");
@@ -319,10 +318,16 @@ class ArchitectureRulesTest {
         assertThat(javaxImports(bad)).containsExactly(BASE + "shared/Javax.java");
         assertThat(requestBodyWithoutValid(bad)).containsExactly(BASE + "interfaces/api/NoValid.java#Foo");
 
-        List<String> unreferenced = unreferencedTopLevelTypes(bad);
-        assertThat(unreferenced).contains(BASE + "domain/Orphan.java");
-        assertThat(unreferenced).contains(BASE + "domain/CommentOnly.java");
-        assertThat(unreferenced).doesNotContain(BASE + "interfaces/api/Entry.java");
+        assertThat(unreferencedTopLevelTypes(bad)).containsExactly(
+                BASE + "application/Dto.java",
+                BASE + "domain/CommentOnly.java",
+                BASE + "domain/ConfigProps.java",
+                BASE + "domain/Infra.java",
+                BASE + "domain/MentionsComment.java",
+                BASE + "domain/Orphan.java",
+                BASE + "domain/Spring.java",
+                BASE + "interfaces/api/NoValid.java",
+                BASE + "shared/Javax.java");
     }
 
     // ---- helpers ----------------------------------------------------------------------------

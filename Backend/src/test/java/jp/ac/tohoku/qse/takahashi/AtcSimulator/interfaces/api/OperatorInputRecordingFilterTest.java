@@ -2,6 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -131,9 +132,8 @@ class OperatorInputRecordingFilterTest {
     void bodyOverSixtyFourKiBIsTruncatedInRecordingButControllerSeesFullBody() {
         sessionRecorder.startSession("big-body");
         String padding = "x".repeat(70_000);
-        // LinkedHashMap keeps scenarioName before the large description so truncation
-        // assertions do not depend on Map.of iteration order.
-        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        // Put scenarioName before the large description so the truncated slice still contains it.
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("scenarioName", "big-body");
         body.put("description", padding);
         body.put("aircraft", List.of(Map.of(

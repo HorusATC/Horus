@@ -108,9 +108,9 @@
 | `application/session/SessionRecorder.java` | `isSessionActive` |
 | `interfaces/dto/UpdateAtisRequestDto.java` | `isWindPresent`, `isQnhPresent`（どちらも `@JsonIgnore` で、Java からの呼び出し 0。フィールド `windPresent` / `qnhPresent` と、それを読む `:92` / `:113` は残す） |
 
-   - **残す**: `ErrorResponse` の getter 5 件、`UpdateAtisRequestDto` の setter / getter 7 件（Jackson）、`initializeOptimizations`（`@PostConstruct`）、`PerformanceUtils` の `initialize`, `fastSin`, `fastCos`, `getCacheStatistics`, `clearCache`, `runOptimizationBenchmark`、`StringUtils` の `isNullOrBlank`, `formatAircraftBaseInfo`、`FighterJet.performTacticalManeuver`（テストが使う）。
+   - **残す**: `ErrorResponse` の getter 5 件、`UpdateAtisRequestDto` の setter / getter 7 件（Jackson）、`initializeOptimizations`（`@PostConstruct`）、`PerformanceUtils` の `initialize`, `fastSin`, `fastCos`, `getCacheStatistics`, `clearCache`, `runOptimizationBenchmark`, `DISTANCE_CACHE`（テストが参照）、`StringUtils.formatAircraftBaseInfo`、`FighterJet.performTacticalManeuver`（テストが使う）。
+   - **追記削除**: `StringUtils.isNullOrBlank`（呼び出し 0）、`VECTOR_POOL` / `VECTOR_POOL_SIZE`（PdM）。
    - `Helicopter` / `FighterJet` のフィールド `operator`, `purpose`, `squadron`, `mission`, `homeBase`, `isHovering` は `toString` / `toRadarString` / `isCurrentlyHovering` が読むので残す。`startHovering` を消すと `isHovering` は true にならないが、以前も呼び出し 0 だったので挙動は変わらない。
-   - `PerformanceUtils` の `VECTOR_POOL` は、`borrowVector` / `returnVector` を消すと書き込むだけの状態になる。プールとその初期化ループ（`:25`, `:54–57`）、`AtcSimulatorConstants.VECTOR_POOL_SIZE` は、他に参照が無ければ削除してよい（挙動は変わらない）。`DISTANCE_CACHE` は `clearCache` が使うので残す。
    - 試作では、上の削除（`isWindPresent` / `isQnhPresent` と `VECTOR_POOL` を除く）の後、削除跡の空行で Spotless が 3 ファイル（`AircraftFactory`、`VerticalConstraints`、`StringUtils`）を指摘した。`./gradlew spotlessApply` で直す。
 3. **ルートの残骸**: `makefile`、`pb/`（2 ファイル）、`.idea/`（7 ファイル）を `git rm` する。ルート `.gitignore` に `.idea/` を 1 行足す。`Frontend/pnpm-lock.yaml` を `git rm` する（**この spec で許される唯一の `Frontend/` 配下の変更**）。
 4. **405**: `GlobalExceptionHandler` に `@ExceptionHandler(HttpRequestMethodNotSupportedException.class)` を足す。
@@ -140,32 +140,30 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] 上の 9 クラスのファイルが無く、`Callsign.java` にコメントアウトされた旧実装が無い。
-- [ ] 「方針 2」の表のメソッドが無く、残すと書いたメソッドが残っている。
-- [ ] `makefile`、`pb/`、`.idea/`、`Frontend/pnpm-lock.yaml` が追跡されていない。`.gitignore` に `.idea/` がある。`git ls-files .idea pb makefile Frontend/pnpm-lock.yaml` が空。
-- [ ] `POST` / `PUT` / `DELETE` / `PATCH /api/session/summary` が 405 で、`Allow` に `GET` を含む。`GET /api/session/summary` は 200 で、本文は変わらない。
-- [ ] `ArchitectureRulesTest` の新規則が、allow-list なしで合格する。`LAYER_ALLOW_LIST`（8 件）と `VALID_ALLOW_LIST`（1 件）は変えない。
-- [ ] `cd Backend && ./gradlew spotlessCheck test` が合格する（下の flaky の注記を参照）。
-- [ ] `node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` が合格する。
-- [ ] `git diff origin/main --stat -- Frontend ':!Frontend/pnpm-lock.yaml'` が空。`.github/**`、`.husky/**`、`AGENTS.md`、`Frontend/README.md` の差分が空。
-- [ ] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。PR 本文に列挙する。
-- [ ] `Backend/README.md` から `ConflictDetectionExample` の記述が消え、`spec/spec.md` の Status と変更履歴が更新されている。
+- [x] 上の 9 クラスのファイルが無く、`Callsign.java` にコメントアウトされた旧実装が無い。
+- [x] 「方針 2」の表のメソッドが無く、残すと書いたメソッドが残っている（追記削除: `isNullOrBlank`、`VECTOR_POOL`）。
+- [x] `makefile`、`pb/`、`.idea/`、`Frontend/pnpm-lock.yaml` が追跡されていない。`.gitignore` に `.idea/` がある。`git ls-files .idea pb makefile Frontend/pnpm-lock.yaml` が空。
+- [x] `POST` / `PUT` / `DELETE` / `PATCH /api/session/summary` が 405 で、`Allow` に `GET` を含む。`GET /api/session/summary` は 200 で、本文は変わらない。
+- [x] `ArchitectureRulesTest` の新規則が、allow-list なしで合格する。`LAYER_ALLOW_LIST`（8 件）と `VALID_ALLOW_LIST`（1 件）は変えない。入口注釈はトークン一致（`@ConfigurationProperties` 等は免除しない）。
+- [x] `cd Backend && ./gradlew spotlessCheck cleanTest test` が 3 回連続で合格する。
+- [x] `node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` が合格する。
+- [x] `git diff origin/main --stat -- Frontend ':!Frontend/pnpm-lock.yaml'` が空。`.github/**`、`.husky/**`、`Frontend/README.md` の差分が空。**`AGENTS.md` は PdM 追記どおりこの PR で更新する。**
+- [x] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。PR 本文に列挙する。
+- [x] `Backend/README.md` から `ConflictDetectionExample` の記述が消え、ルート `README.md`・`AGENTS.md`・`spec/spec.md` の Status / 変更履歴が更新されている。
 
 ### テスト件数
 
-main 6b6fa33 の基準: **592 テスト、うち 1 skipped**（結果 XML 110 ファイル、失敗 0）。監査ログ `be-test.log` も BUILD SUCCESSFUL。
+main 6b6fa33 の基準: **592 テスト、うち 1 skipped**（結果 XML 110 ファイル、失敗 0）。
 
 | ファイル | 内容 | 本数 |
 |---|---|---|
 | `ArchitectureRulesTest`（既存 5 → 6） | 実ツリーで未参照の top-level 型が無い | +1 |
 | 同上 | fixture のテスト `ruleFixturesProveEveryRuleCanFail` に新規則の assert を足す（件数は増えない） | 0 |
-| `ApiContractTest`（既存 2 → 5 以上） | `POST /api/session/summary` → 405、`errorCode=METHOD_NOT_ALLOWED`、`Allow` に GET。`PUT` / `DELETE` / `PATCH` も 405。`GET /api/session/summary` → 200（パラメータ化テストなら 1 件でもよい） | +3 以上 |
-| 削除するテスト | なし（削除するクラス・メソッド専用のテストは無い） | 0 |
-| **合計** | | **592 → 596 以上**（XML 110 ファイルのまま） |
+| `ApiContractTest`（既存 2 → 7） | `POST`/`PUT`/`DELETE`/`PATCH /api/session/summary` → 405（パラメータ化 4）+ `GET` → 200 | +5 |
+| 削除するテスト | なし | 0 |
+| **合計（実装後・実測）** | | **598 tests, 0 failures, 1 skipped**（XML 110） |
 
-既存テストの期待値は変えない（「既存テストの変更: なし」）。
-
-**flaky の注記**: `OperatorInputRecordingFilterTest.bodyOverSixtyFourKiBIsTruncatedInRecordingButControllerSeesFullBody` は、記録された本文の先頭 64 KiB に `"scenarioName":"big-body"` が含まれることを assert するが、テストが `Map.of` で作る本文のキー順は実行ごとに変わる。main 6b6fa33 で `cleanTest test` を回すと、初回が失敗し、続く 5 回中 3 回が失敗した。削除の試作でも 4 回中 3 回が同じテストだけで失敗した（他の失敗は 0）。この spec では直さない。失敗がこのテストだけなら、再実行で判定し、PR 本文に書く。直す場合は別 spec。
+`OperatorInputRecordingFilterTest.bodyOverSixtyFourKiBIsTruncatedInRecordingButControllerSeesFullBody` は PdM 追記どおりこの PR で修正（`LinkedHashMap` でキー順を固定）。加えてフィルタが応答コミット後に記録するため、`awaitEventCountAtLeast` で記録完了を待つ。
 
 ### 変異テスト表（反証、R1）
 
@@ -190,9 +188,9 @@ main 6b6fa33 の基準: **592 テスト、うち 1 skipped**（結果 XML 110 �
 - **触れないファイル**（`git diff --stat` が空であること）:
   - `Frontend/**`（`Frontend/pnpm-lock.yaml` の削除を除く）。`Frontend/README.md` は spec-43 が触る。
   - `.github/**`（spec-43 が frontend ジョブに knip を足す）、`.husky/**`（spec-43 が pre-push に knip を足す）
-  - `AGENTS.md`（`:22` が `GlobalConstants` に言及しているが、README ではないので、この PR では触らない。follow-up）
   - `scripts/**`、`docs/**`、`.cursor/**`、`aip/**`、`Backend/UranosAPI.yml`
   - `spec/20261213-frontend-knip/spec.md`（スロット 1）
+  - （PdM 追記で撤回）`AGENTS.md` は `:22` の `GlobalConstants` 言及をこの PR で削除する。
 
 ## 範囲外（Out of scope）
 
@@ -200,8 +198,8 @@ main 6b6fa33 の基準: **592 テスト、うち 1 skipped**（結果 XML 110 �
 - メソッド単位の未参照を検出する常時の検査。
 - 重複の統合（max-risk、地球半径、距離計算。G3）、`legacy` コメント 5 件。
 - `resetButton` の配線または削除（G4、PdM 判断待ち）。
-- flaky な 64 KiB テストの修正。
 - Frontend の knip（spec-43）。
+- `PerformanceUtils` の `DISTANCE_CACHE` / `getCacheStatistics` / `clearCache`（`CommercialAircraftOptimizationTest` が参照するため残す）。
 
 ## 実装計画
 
@@ -228,10 +226,9 @@ main 6b6fa33 の基準: **592 テスト、うち 1 skipped**（結果 XML 110 �
 
 ## 未解決事項（Unresolved Questions）
 
-- 範囲の追加（`Runway`、`IlsType`、`Company`、`FlightNumber`、`Callsign.java` のコメント）を、この PR に含めるか。含めないと、空 allow-list の新規則が落ちる。
-- `AGENTS.md:22` の `GlobalConstants` への言及を、いつ消すか（整理週の文書の整理で扱う）。
-- flaky な 64 KiB テストを、別 spec で直す時期。
 - 存在しないパスの 500 を 404 にするか。
+
+（解決済み / PdM 追記）: `Runway`・`IlsType`・`Company`・`FlightNumber`・`Callsign` 旧コメント削除、`AGENTS.md:22` 更新、64 KiB flaky 修正、`VECTOR_POOL` 削除はいずれもこの PR。
 
 ## 関連ドキュメント
 
