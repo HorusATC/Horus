@@ -3,6 +3,8 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
@@ -179,6 +181,21 @@ class SessionRecorderTest {
         MsawAlertChange clear = (MsawAlertChange) recorder.eventsSnapshot().get(1);
         assertThat(clear.from()).contains(MsawAlertType.LOW);
         assertThat(clear.to()).isEmpty();
+    }
+
+    @Test
+    void recordTickCallsDetectAlertOncePerAircraft() {
+        Aircraft ac = aircraft("ONCE1", RJTT_LAT, RJTT_LON, 2000);
+        aircraftRepository.add(ac);
+        MsawAlert low = new MsawAlert(MsawAlertType.LOW, 1600.0, MsawTrigger.CURRENT);
+        when(msawDetector.detectAlert(any())).thenReturn(low);
+
+        recorder.startSession("msaw-once");
+        recorder.recordTick();
+
+        verify(msawDetector, times(1)).detectAlert(ac);
+        assertThat(recorder.trackSamplesSnapshot().get(0).msaw()).contains(MsawAlertType.LOW);
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
     }
 
     @Test

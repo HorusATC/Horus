@@ -2,25 +2,12 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility;
 
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.*;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-/**
- * パフォーマンス最適化のためのユーティリティクラス
- * 計算結果のキャッシュ、メモリプール、三角関数の最適化機能を提供
- */
+/** 三角関数キャッシュによる高速 sin/cos。 */
 public final class PerformanceUtils {
 
     // 三角関数のキャッシュテーブル（0.001度刻み）
     private static final double[] SIN_CACHE = new double[SIN_COS_CACHE_SIZE];
     private static final double[] COS_CACHE = new double[SIN_COS_CACHE_SIZE];
-
-    // 距離計算結果のキャッシュ（LRU的な実装）
-    private static final Map<String, Double> DISTANCE_CACHE = new ConcurrentHashMap<>(POSITION_CACHE_SIZE);
-
-    // キャッシュの統計情報
-    private static volatile long cacheHits = 0;
-    private static volatile long cacheMisses = 0;
 
     // 初期化フラグ
     private static volatile boolean initialized = false;
@@ -100,26 +87,6 @@ public final class PerformanceUtils {
 
         // キャッシュ範囲外の場合は標準のMath.cosを使用
         return Math.cos(Math.toRadians(normalizedAngle));
-    }
-
-    /**
-     * キャッシュの統計情報を取得
-     *
-     * @return [ヒット数, ミス数, ヒット率%]
-     */
-    public static double[] getCacheStatistics() {
-        long totalRequests = cacheHits + cacheMisses;
-        double hitRate = totalRequests > 0 ? (double)cacheHits / totalRequests * 100.0 : 0.0;
-        return new double[]{cacheHits, cacheMisses, hitRate};
-    }
-
-    /**
-     * キャッシュクリア（テスト用）
-     */
-    public static void clearCache() {
-        DISTANCE_CACHE.clear();
-        cacheHits = 0;
-        cacheMisses = 0;
     }
 
     /**

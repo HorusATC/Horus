@@ -42,11 +42,7 @@ public class CommercialAircraftOptimizationTest {
 
     @BeforeEach
     void setUp() {
-        // PerformanceUtilsの初期化
         PerformanceUtils.initialize();
-        PerformanceUtils.clearCache();
-
-        // テスト用航空機の生成
         testAircraft = createTestAircraft(AIRCRAFT_COUNT);
     }
 
@@ -197,46 +193,28 @@ public class CommercialAircraftOptimizationTest {
     void testLargeScaleSimulationPerformance() {
         System.out.println("=== 大規模シミュレーションパフォーマンステスト ===");
 
-        // 事前にキャッシュをクリア
-        PerformanceUtils.clearCache();
-
         long startTime = System.currentTimeMillis();
 
-        // 大規模シミュレーションの実行
         for (int step = 0; step < SIMULATION_STEPS; step++) {
             for (CommercialAircraft aircraft : testAircraft) {
                 aircraft.calculateNextAircraftVector(SimulationTiming.SIM_DELTA_SECONDS);
                 aircraft.calculateNextAircraftPosition(SimulationTiming.SIM_DELTA_SECONDS);
-                aircraft.toRadarString(); // レーダー表示も含む
+                aircraft.toRadarString();
             }
         }
 
         long endTime = System.currentTimeMillis();
         long totalTime = endTime - startTime;
 
-        // パフォーマンス統計の取得
-        double[] cacheStats = PerformanceUtils.getCacheStatistics();
-
-        // 結果の出力
         System.out.printf("航空機数: %d機\n", AIRCRAFT_COUNT);
         System.out.printf("シミュレーションステップ数: %d回\n", SIMULATION_STEPS);
         System.out.printf("総計算時間: %d ms\n", totalTime);
         System.out.printf("1機あたり1ステップの平均時間: %.3f ms\n",
                         (double) totalTime / (AIRCRAFT_COUNT * SIMULATION_STEPS));
-        System.out.printf("キャッシュヒット数: %.0f\n", cacheStats[0]);
-        System.out.printf("キャッシュミス数: %.0f\n", cacheStats[1]);
-        System.out.printf("キャッシュヒット率: %.1f%%\n", cacheStats[2]);
 
-        // パフォーマンス要件の確認（開発環境のばらつきを許容、大きな劣化は検出）
         double averageTimePerStep = (double) totalTime / (AIRCRAFT_COUNT * SIMULATION_STEPS);
         assertTrue(averageTimePerStep < 10.0,
                   String.format("1機あたりの計算時間が閾値(10ms)を超えています: %.3f ms", averageTimePerStep));
-
-        double totalCacheRequests = cacheStats[0] + cacheStats[1];
-        if (totalCacheRequests > 0) {
-            assertFalse(Double.isNaN(cacheStats[2]),
-                    String.format("キャッシュヒット率が不正です: %.1f%%", cacheStats[2]));
-        }
 
         System.out.println("✓ 大規模シミュレーションパフォーマンステスト完了\n");
     }

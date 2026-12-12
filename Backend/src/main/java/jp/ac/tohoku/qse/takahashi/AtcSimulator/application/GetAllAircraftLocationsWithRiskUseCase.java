@@ -14,6 +14,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Na
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
@@ -61,7 +62,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
             return fallbackDto(aircraft, 0.0, null);
         }
 
-        double riskLevel = calculateMaxRiskForAircraft(
+        double riskLevel = AircraftMaxRisk.forAircraft(
                 base.getCallsign().toString(), allConflicts, allAircraft);
 
         MsawAlert msawAlert = msawDetector.detectAlert(aircraft);
@@ -189,22 +190,6 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 pattern,
                 entryProcedure != null ? entryProcedure.name() : null
         );
-    }
-
-    private double calculateMaxRiskForAircraft(String targetCallsign,
-                                              Map<ConflictDetector.ConflictPair, RiskAssessment> allConflicts,
-                                              List<Aircraft> allAircraft) {
-        double maxRisk = 0.0;
-        for (Aircraft other : allAircraft) {
-            if (!other.getCallsign().toString().equals(targetCallsign)) {
-                var pair = new ConflictDetector.ConflictPair(targetCallsign, other.getCallsign().toString());
-                RiskAssessment risk = allConflicts.get(pair);
-                if (risk != null && risk.getRiskLevel() > maxRisk) {
-                    maxRisk = risk.getRiskLevel();
-                }
-            }
-        }
-        return maxRisk;
     }
 
     private static AircraftLocationDto.InstructedVectorDto toAtcClearanceDto(AircraftBase base) {

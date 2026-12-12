@@ -16,6 +16,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
 /**
  * 航空機間のコンフリクト検出を行うドメインサービス
@@ -172,8 +173,7 @@ public class ConflictDetector {
         AircraftVector vec1 = aircraft1.getAircraftVector();
         AircraftVector vec2 = aircraft2.getAircraftVector();
 
-        // 相対位置ベクトル（球面座標系での近似計算）
-        double[] relativePosition = calculateRelativePosition(pos1, pos2);
+        RelativeOffset relativePosition = calculateRelativePosition(pos1, pos2);
 
         // 相対速度ベクトル（水平:メートル/秒、垂直:フィート/秒）
         double[] relativeVelocity = calculateRelativeVelocity(vec1, vec2);
@@ -194,32 +194,30 @@ public class ConflictDetector {
             // 距離は一定のため、現在距離をそのまま使用
             timeToClosest = Double.POSITIVE_INFINITY; // 接近しない
             closestHorizontalDistance = Math.sqrt(
-                relativePosition[0] * relativePosition[0] +
-                relativePosition[1] * relativePosition[1]
+                relativePosition.eastM() * relativePosition.eastM() +
+                relativePosition.northM() * relativePosition.northM()
             ) / 1000.0 / NAUTICAL_MILES_TO_KM; // メートルから海里に変換
-            closestVerticalDistance = Math.abs(relativePosition[2]); // フィート単位
+            closestVerticalDistance = Math.abs(relativePosition.altFt());
         } else {
             // 最接近時刻を計算: t = -(r·v) / |v|²
-            double dotProduct = -(relativePosition[0] * relativeVelocity[0] +
-                                 relativePosition[1] * relativeVelocity[1] +
-                                 relativePosition[2] * relativeVelocity[2]);
+            double dotProduct = -(relativePosition.eastM() * relativeVelocity[0] +
+                                 relativePosition.northM() * relativeVelocity[1] +
+                                 relativePosition.altFt() * relativeVelocity[2]);
 
             timeToClosest = dotProduct / (relativeSpeedMagnitude * relativeSpeedMagnitude);
 
             // 最接近時の位置計算: r_closest = r + t * v
-            double[] closestRelativePosition = {
-                relativePosition[0] + timeToClosest * relativeVelocity[0],
-                relativePosition[1] + timeToClosest * relativeVelocity[1],
-                relativePosition[2] + timeToClosest * relativeVelocity[2]
-            };
+            double closestEastM = relativePosition.eastM() + timeToClosest * relativeVelocity[0];
+            double closestNorthM = relativePosition.northM() + timeToClosest * relativeVelocity[1];
+            double closestAltFt = relativePosition.altFt() + timeToClosest * relativeVelocity[2];
 
             // 水平距離と垂直距離を計算
             closestHorizontalDistance = Math.sqrt(
-                closestRelativePosition[0] * closestRelativePosition[0] +
-                closestRelativePosition[1] * closestRelativePosition[1]
+                closestEastM * closestEastM +
+                closestNorthM * closestNorthM
             ) / 1000.0 / NAUTICAL_MILES_TO_KM; // メートルから海里に変換
 
-            closestVerticalDistance = Math.abs(closestRelativePosition[2]); // フィート単位
+            closestVerticalDistance = Math.abs(closestAltFt);
         }
 
         // 予測時間範囲の制限（並行飛行の場合は制限なし）
@@ -439,22 +437,18 @@ public class ConflictDetector {
         return candidatePairs;
     }
 
-    /**
-     * 相対位置ベクトルの計算（メートル単位）
-     */
-    private double[] calculateRelativePosition(AircraftPosition pos1, AircraftPosition pos2) {
-        // 緯度・経度差をキロメートルに変換
-        double deltaLatKm = (pos2.latitude.toDouble() - pos1.latitude.toDouble()) * EARTH_RADIUS * DEGREES_TO_RADIANS;
+    private record RelativeOffset(double eastM, double northM, double altFt) {}
 
-        // 経度差は平均緯度で補正
-        double avgLatRad = Math.toRadians((pos1.latitude.toDouble() + pos2.latitude.toDouble()) / 2);
-        double deltaLonKm = (pos2.longitude.toDouble() - pos1.longitude.toDouble()) *
-                           EARTH_RADIUS * DEGREES_TO_RADIANS * Math.cos(avgLatRad);
-
-        // 高度差はフィート単位で保持
-        double deltaAltFt = pos2.altitude.toDouble() - pos1.altitude.toDouble();
-
-        return new double[]{deltaLonKm * 1000, deltaLatKm * 1000, deltaAltFt}; // x,y:メートル, z:フィート
+    private RelativeOffset calculateRelativePosition(AircraftPosition pos1, AircraftPosition pos2) {
+        double[] offsetKm = PositionUtils.planarOffsetKm(
+                pos1.latitude.toDouble(),
+                pos1.longitude.toDouble(),
+                pos2.latitude.toDouble(),
+                pos2.longitude.toDouble());
+        return new RelativeOffset(
+                offsetKm[0] * 1000,
+                offsetKm[1] * 1000,
+                pos2.altitude.toDouble() - pos1.altitude.toDouble());
     }
 
     /**

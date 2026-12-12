@@ -345,8 +345,10 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │       ├── ControlAircraftDto.java
 │       └── CreateAircraftDto.java
 └── shared/
-    ├── constants/AtcSimulatorConstants.java
-    └── utility/GeodeticUtils.java
+    ├── constants/AtcSimulatorConstants.java  # EARTH_RADIUS の単一ソース
+    └── utility/
+        ├── GeodeticUtils.java               # haversine / 短距離は平面近似へ委譲
+        └── PositionUtils.java               # 平面近似（east/north）の単一実装
 ```
 
 ### ドキュメント構成
@@ -403,7 +405,9 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - **★ `ConflictDetector.java` - コンフリクト検出メインロジック** (`domain/model/service/conflict/`)
 
 **共有ユーティリティ** (`shared/utility/`):
-- **★ `GeodeticUtils.java` - 測地計算ユーティリティ**
+- **★ `GeodeticUtils.java` - 測地計算ユーティリティ**（短距離は平面近似、長距離は haversine。haversine の実装はこのクラスのみ）
+- **`PositionUtils.java` - 位置・平面近似**（平均緯度で経度を補正する平面近似の唯一の実装。CPA の相対位置もここから取る）
+- 地球半径は `shared/constants/AtcSimulatorConstants.EARTH_RADIUS`（6378.1 km）の 1 か所のみ
 
 ### 4. インフラストラクチャ
 

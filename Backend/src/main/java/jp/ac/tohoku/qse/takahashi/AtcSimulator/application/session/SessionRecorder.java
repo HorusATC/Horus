@@ -18,6 +18,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
@@ -78,11 +79,17 @@ public class SessionRecorder {
         List<Aircraft> allAircraft = aircraftRepository.findAll();
         Map<ConflictPair, RiskAssessment> conflicts = conflictAlertService.getAllConflictAlerts();
 
+        // One detectAlert per aircraft per tick; shared by tracks.csv and MSAW events.
+        Map<String, MsawAlert> msawByCallsign = new HashMap<>();
         for (Aircraft aircraft : allAircraft) {
-            appendTrack(toSample(simTime, aircraft, conflicts, allAircraft));
+            msawByCallsign.put(aircraft.getCallsign().toString(), msawDetector.detectAlert(aircraft));
+        }
+
+        for (Aircraft aircraft : allAircraft) {
+            appendTrack(toSample(simTime, aircraft, conflicts, allAircraft, msawByCallsign));
         }
         recordConflictDiffs(simTime, wallTime, conflicts);
-        recordMsawDiffs(simTime, wallTime, allAircraft);
+        recordMsawDiffs(simTime, wallTime, msawByCallsign);
         simTimeSeconds++;
     }
 
@@ -139,10 +146,11 @@ public class SessionRecorder {
             SimTime simTime,
             Aircraft aircraft,
             Map<ConflictPair, RiskAssessment> conflicts,
-            List<Aircraft> allAircraft) {
+            List<Aircraft> allAircraft,
+            Map<String, MsawAlert> msawByCallsign) {
         String callsign = aircraft.getCallsign().toString();
-        double risk = maxRiskFor(callsign, conflicts, allAircraft);
-        MsawAlert alert = msawDetector.detectAlert(aircraft);
+        double risk = AircraftMaxRisk.forAircraft(callsign, conflicts, allAircraft);
+        MsawAlert alert = msawByCallsign.get(callsign);
         Optional<MsawAlertType> msaw = alert == null ? Optional.empty() : Optional.of(alert.type());
         String squawk = null;
         if (aircraft instanceof AircraftBase base) {
@@ -161,24 +169,6 @@ public class SessionRecorder {
                 squawk,
                 risk,
                 msaw);
-    }
-
-    private static double maxRiskFor(
-            String targetCallsign,
-            Map<ConflictPair, RiskAssessment> conflicts,
-            List<Aircraft> allAircraft) {
-        double maxRisk = 0.0;
-        for (Aircraft other : allAircraft) {
-            String otherCs = other.getCallsign().toString();
-            if (otherCs.equals(targetCallsign)) {
-                continue;
-            }
-            RiskAssessment risk = conflicts.get(new ConflictPair(targetCallsign, otherCs));
-            if (risk != null && risk.getRiskLevel() > maxRisk) {
-                maxRisk = risk.getRiskLevel();
-            }
-        }
-        return maxRisk;
     }
 
     private void recordConflictDiffs(SimTime simTime, Instant wallTime, Map<ConflictPair, RiskAssessment> conflicts) {
@@ -212,12 +202,11 @@ public class SessionRecorder {
         previousConflictLevels.putAll(currentLevels);
     }
 
-    private void recordMsawDiffs(SimTime simTime, Instant wallTime, List<Aircraft> allAircraft) {
+    private void recordMsawDiffs(SimTime simTime, Instant wallTime, Map<String, MsawAlert> msawByCallsign) {
         Map<String, Optional<MsawAlertType>> current = new HashMap<>();
-        for (Aircraft aircraft : allAircraft) {
-            String callsign = aircraft.getCallsign().toString();
-            MsawAlert alert = msawDetector.detectAlert(aircraft);
-            current.put(callsign, alert == null ? Optional.empty() : Optional.of(alert.type()));
+        for (Map.Entry<String, MsawAlert> entry : msawByCallsign.entrySet()) {
+            MsawAlert alert = entry.getValue();
+            current.put(entry.getKey(), alert == null ? Optional.empty() : Optional.of(alert.type()));
         }
 
         Set<String> keys = new HashSet<>();
