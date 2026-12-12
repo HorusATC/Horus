@@ -3,6 +3,7 @@
 import React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import RadarCanvas from "./radarCanvas";
+import loadAtsRoutes from "@/utility/AtsRouteManager/atsRoutesLoader";
 import { Aircraft } from "@/utility/aircraft/aircraftClass";
 import * as locationApi from "@/utility/api/location";
 import * as simulationApi from "@/utility/api/simulation";
@@ -226,5 +227,33 @@ describe("RadarCanvas location poll feed status", () => {
     expect(
       document.querySelector('canvas[data-position-feed="live"]')
     ).not.toBeNull();
+  });
+
+  it("re-renders from polling do not reload routes or re-register canvas listeners", async () => {
+    const fleet = [seedAircraft("KEEP1")];
+    (locationApi.fetchAircraftLocation as jest.Mock).mockResolvedValue({
+      kind: "ok",
+      data: fleet,
+    });
+    (loadAtsRoutes as jest.Mock).mockClear();
+    const addListener = jest.spyOn(
+      HTMLCanvasElement.prototype,
+      "addEventListener"
+    );
+
+    renderRadarCanvas();
+    await waitFor(() => {
+      expect(simulationApi.fetchSimulationSpeed).toHaveBeenCalled();
+    });
+    const registeredAfterMount = addListener.mock.calls.length;
+
+    await advancePollInterval();
+    await advancePollInterval();
+    await waitFor(() => {
+      expect(locationApi.fetchAircraftLocation).toHaveBeenCalledTimes(2);
+    });
+
+    expect(loadAtsRoutes).toHaveBeenCalledTimes(1);
+    expect(addListener.mock.calls.length).toBe(registeredAfterMount);
   });
 });

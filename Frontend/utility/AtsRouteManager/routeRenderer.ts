@@ -6,14 +6,12 @@ import CoordinateManager from "../coordinateManager/CoordinateManager";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 
-import { DisplaySettings } from "@/context/routeInfoDisplaySettingContext";
-import { Coordinate } from "@/context/centerCoordinateContext";
-import { DisplayRange } from "@/context/displayRangeContext";
-import type { RangeRingsSetting } from "@/context/rangeRingsSettingContext";
-import {
-  NM_TO_KM,
-  nmToCanvasRadiusPx,
-} from "@/utility/rangeRings/rangeRingsUtils";
+import type { DisplaySettings } from "@/types/routeInfoDisplaySetting";
+import type { Coordinate } from "@/types/coordinate";
+import type { DisplayRange } from "@/types/displayRange";
+import type { RangeRingsSetting } from "@/types/rangeRingsSetting";
+import { NM_TO_KM } from "@/utility/measure/rangeBearing";
+import { nmToCanvasRadiusPx } from "@/utility/rangeRings/rangeRingsUtils";
 
 export function renderMap(
   waypoints: Waypoint[],

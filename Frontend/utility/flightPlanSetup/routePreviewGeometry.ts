@@ -2,7 +2,7 @@ import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoin
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import { GLOBAL_SETTINGS } from "@/utility/globals/settings";
-import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
+import { haversineDistanceKm, toRadians } from "@/utility/measure/rangeBearing";
 
 export const DEFAULT_CENTER = { latitude: 34.5, longitude: 138.5 };
 export const DEFAULT_RANGE = 500;
@@ -75,7 +75,7 @@ export function computeBounds(
   const centerLon = (minLon + maxLon) / 2;
   const latSpanKm = (maxLat - minLat) * KM_PER_DEG_LAT;
   const lonSpanKm =
-    (maxLon - minLon) * KM_PER_DEG_LAT * Math.cos((centerLat * Math.PI) / 180);
+    (maxLon - minLon) * KM_PER_DEG_LAT * Math.cos(toRadians(centerLat));
   const rangeKm = Math.max(latSpanKm, lonSpanKm, 50) * PADDING_FACTOR;
   return {
     center: { latitude: centerLat, longitude: centerLon },
@@ -162,26 +162,6 @@ export function previewCanvasToGeo(
   });
 }
 
-function geoDistanceKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = GLOBAL_CONSTANTS.EARTH_RADIUS_KM;
-  const toR = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toR(lat2 - lat1);
-  const dLon = toR(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toR(lat1)) *
-      Math.cos(toR(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
 export function nearestCatalogFix(
   lat: number,
   lon: number,
@@ -190,7 +170,7 @@ export function nearestCatalogFix(
 ): { name: string; distKm: number } | null {
   let best: { name: string; distKm: number } | null = null;
   for (const [name, pos] of Array.from(lookup.entries())) {
-    const d = geoDistanceKm(lat, lon, pos.latitude, pos.longitude);
+    const d = haversineDistanceKm({ latitude: lat, longitude: lon }, pos);
     if (d <= maxKm && (!best || d < best.distKm)) {
       best = { name, distKm: d };
     }

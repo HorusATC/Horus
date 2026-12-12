@@ -1,5 +1,5 @@
 import { fetchAircraftLocation } from "@/utility/api/location";
-import type { DisplayRange } from "@/context/displayRangeContext";
+import type { DisplayRange } from "@/types/displayRange";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 describe("fetchAircraftLocation timeout", () => {

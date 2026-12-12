@@ -35,20 +35,15 @@ import { useCenterCoordinate } from "@/context/centerCoordinateContext";
 import { useDisplayRange } from "@/context/displayRangeContext";
 import { useVelocityVectorLookahead } from "@/context/velocityVectorLookaheadContext";
 import { useRangeRingsSetting } from "@/context/rangeRingsSettingContext";
-import {
-  useDataBlockDisplaySetting,
-  type DataBlockDisplaySetting,
-} from "@/context/dataBlockDisplaySettingContext";
+import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
+import { useDataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
 import { useSelectFixMode } from "@/context/selectFixModeContext";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { searchFixName } from "@/utility/AtsRouteManager/FixNameSearch";
 import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
-import {
-  useRblTool,
-  type RblEndpoint,
-  type RblLine,
-} from "@/context/rblToolContext";
+import type { RblEndpoint, RblLine } from "@/types/rblTool";
+import { useRblTool } from "@/context/rblToolContext";
 import {
   formatRblLabel,
   haversineDistanceNm,
@@ -69,10 +64,9 @@ function resetCanvas2dState(ctx: CanvasRenderingContext2D): void {
 }
 
 const RadarCanvas: React.FC = () => {
-  const canvasRefs = [
-    useRef<HTMLCanvasElement>(null),
-    useRef<HTMLCanvasElement>(null),
-  ];
+  const primaryCanvasRef = useRef<HTMLCanvasElement>(null);
+  const secondaryCanvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRefs = useMemo(() => [primaryCanvasRef, secondaryCanvasRef], []);
   const [controllingAircrafts, setControllingAircrafts] = useState<Aircraft[]>(
     []
   );
@@ -187,6 +181,14 @@ const RadarCanvas: React.FC = () => {
     // Load ATS route data and initialize event listeners
     void initializeAtsRouteData();
 
+    const onMouseDown = (event: MouseEvent) =>
+      latestRef.current.onMouseDown(event);
+    const onMouseMove = (event: MouseEvent) =>
+      latestRef.current.onMouseMove(event);
+    const onMouseUp = () => latestRef.current.onMouseUp();
+    const onLabelDoubleClick = (event: MouseEvent) =>
+      latestRef.current.onLabelDoubleClick(event);
+
     const handleMouseEvents = (canvas: HTMLCanvasElement) => {
       canvas.addEventListener("mousedown", onMouseDown);
       canvas.addEventListener("mousemove", onMouseMove);
@@ -220,23 +222,22 @@ const RadarCanvas: React.FC = () => {
       });
       window.removeEventListener("keydown", onKeyDown);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setup on mount only; canvasRefs/onMouseDown are refs/stable
-  }, []);
+  }, [canvasRefs]);
 
   useEffect(() => {
     if (!atsRouteData) return;
 
-    updateCanvas();
+    latestRef.current.updateCanvas();
     void fetchSimulationSpeed().then((s) => {
       if (s != null) simulationSpeedMultiplierRef.current = s.speedMultiplier;
     });
-    const stopUpdating = startUpdatingAircraftLocations();
+    const stopUpdating = latestRef.current.startUpdatingAircraftLocations();
 
     let rafId = 0;
     let running = true;
     const renderLoop = () => {
       if (!running) return;
-      updateCanvas();
+      latestRef.current.updateCanvas();
       rafId = requestAnimationFrame(renderLoop);
     };
     rafId = requestAnimationFrame(renderLoop);
@@ -246,7 +247,6 @@ const RadarCanvas: React.FC = () => {
       cancelAnimationFrame(rafId);
       stopUpdating();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: run when atsRouteData is set; functions are stable
   }, [atsRouteData]);
 
   const initializeAtsRouteData = async () => {
@@ -754,6 +754,23 @@ const RadarCanvas: React.FC = () => {
     }, GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
 
     return () => clearInterval(fetchLocationInterval);
+  };
+
+  const latestRef = useRef({
+    onMouseDown,
+    onMouseMove,
+    onMouseUp,
+    onLabelDoubleClick,
+    updateCanvas,
+    startUpdatingAircraftLocations,
+  });
+  latestRef.current = {
+    onMouseDown,
+    onMouseMove,
+    onMouseUp,
+    onLabelDoubleClick,
+    updateCanvas,
+    startUpdatingAircraftLocations,
   };
 
   return (

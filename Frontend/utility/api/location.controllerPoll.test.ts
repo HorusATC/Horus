@@ -1,5 +1,5 @@
 import { Aircraft } from "@/utility/aircraft/aircraftClass";
-import type { DisplayRange } from "@/context/displayRangeContext";
+import type { DisplayRange } from "@/types/displayRange";
 import { fetchAircraftLocation } from "@/utility/api/location";
 
 /**

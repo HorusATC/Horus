@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { fetchAircraftLocation } from "@/utility/api/location";
 import { Aircraft } from "@/utility/aircraft/aircraftClass";
-import type { DisplayRange } from "@/context/displayRangeContext";
+import type { DisplayRange } from "@/types/displayRange";
 import FlightPlanDisplay from "@/components/flightPlanDisplay";
 import {
   SelectedAircraftProvider,

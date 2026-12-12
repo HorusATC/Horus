@@ -1,19 +1,24 @@
 import { describe, it, expect } from "@jest/globals";
 import {
   angularDifferenceDeg,
+  NM_TO_KM,
   destinationPoint,
+  destinationPointKm,
   findThresholdDistance,
   formatDurationMss,
   formatRblLabel,
   formatThresholdReadout,
   formatTrueBearingDeg,
+  haversineDistanceKm,
   haversineDistanceNm,
   horizontalCpaSeconds,
   initialBearingDeg,
+  initialBearingRad,
   isInApproachCorridor,
   isInboundToApproachCourse,
   projectOntoApproachCorridor,
   timeToDistanceSeconds,
+  toRadians,
   type RunwayApproachGeometry,
 } from "./rangeBearing";
 
@@ -31,6 +36,69 @@ const RJTT_RUNWAY: RunwayApproachGeometry = {
   approachCourseHeading: RJTT_APPROACH_COURSE,
   usableForLanding: true,
 };
+
+const KM_PER_DEGREE_AT_EARTH_RADIUS = (6378.1 * Math.PI) / 180;
+
+describe("rangeBearing unit constants and radian helpers", () => {
+  it("1 NM is exactly 1.852 km", () => {
+    expect(NM_TO_KM).toBe(1.852);
+  });
+
+  it("converts degrees to radians", () => {
+    expect(toRadians(0)).toBe(0);
+    expect(toRadians(180)).toBeCloseTo(Math.PI, 12);
+    expect(toRadians(-90)).toBeCloseTo(-Math.PI / 2, 12);
+  });
+});
+
+describe("rangeBearing kilometre variants", () => {
+  it("one degree of latitude is R·π/180 km", () => {
+    const km = haversineDistanceKm(
+      { latitude: 0, longitude: 0 },
+      { latitude: 1, longitude: 0 }
+    );
+    expect(km).toBeCloseTo(KM_PER_DEGREE_AT_EARTH_RADIUS, 9);
+  });
+
+  it("km and NM distances differ only by NM_TO_KM", () => {
+    const km = haversineDistanceKm(RJTT_16R_THRESHOLD, RJAA_16R_THRESHOLD);
+    const nm = haversineDistanceNm(RJTT_16R_THRESHOLD, RJAA_16R_THRESHOLD);
+    expect(km).toBeCloseTo(nm * NM_TO_KM, 9);
+  });
+
+  it("initialBearingRad keeps the sign: east +π/2, west −π/2, north 0, south π", () => {
+    const origin = { latitude: 0, longitude: 0 };
+    expect(
+      initialBearingRad(origin, { latitude: 0, longitude: 1 })
+    ).toBeCloseTo(Math.PI / 2, 12);
+    expect(
+      initialBearingRad(origin, { latitude: 0, longitude: -1 })
+    ).toBeCloseTo(-Math.PI / 2, 12);
+    expect(
+      initialBearingRad(origin, { latitude: 1, longitude: 0 })
+    ).toBeCloseTo(0, 12);
+    expect(
+      initialBearingRad(origin, { latitude: -1, longitude: 0 })
+    ).toBeCloseTo(Math.PI, 12);
+  });
+
+  it("destinationPointKm moves one degree east along the equator", () => {
+    const point = destinationPointKm(
+      { latitude: 0, longitude: 0 },
+      Math.PI / 2,
+      KM_PER_DEGREE_AT_EARTH_RADIUS
+    );
+    expect(point.latitude).toBeCloseTo(0, 9);
+    expect(point.longitude).toBeCloseTo(1, 9);
+  });
+
+  it("destinationPointKm round-trips with haversineDistanceKm and bearing", () => {
+    const from = { latitude: 35.5, longitude: 139.8 };
+    const point = destinationPointKm(from, toRadians(70), 123.4);
+    expect(haversineDistanceKm(from, point)).toBeCloseTo(123.4, 9);
+    expect(initialBearingDeg(from, point)).toBeCloseTo(70, 9);
+  });
+});
 
 describe("rangeBearing haversine / bearing (spec numeric cases)", () => {
   it("distance/bearing 1: 8 NM at outbound from RJTT 16R threshold", () => {

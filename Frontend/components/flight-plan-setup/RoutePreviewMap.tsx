@@ -25,6 +25,7 @@ import {
 import type { RoutePreviewPickPayload } from "./routePreviewTypes";
 import { RoutePreviewMapChrome } from "./RoutePreviewMapChrome";
 import { useObservedSize } from "./useObservedSize";
+import { toRadians } from "@/utility/measure/rangeBearing";
 
 const RNAV_AIRWAY_COLOR = "#376";
 const ATS_LOWER_AIRWAY_COLOR = "#0ff";
@@ -245,7 +246,7 @@ export function RoutePreviewMap({
       }
       const pos = toCanvas(latitude, longitude, center, range, w, h);
       const hdg = selectedAircraft.initialPosition.heading;
-      const rad = ((90 - hdg) * Math.PI) / 180;
+      const rad = toRadians(90 - hdg);
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -317,7 +318,7 @@ export function RoutePreviewMap({
 
     const pos = toCanvas(latitude, longitude, center, range, w, h);
     const hdg = selectedAircraft.initialPosition.heading;
-    const hdgRad = ((90 - hdg) * Math.PI) / 180;
+    const hdgRad = toRadians(90 - hdg);
     ctx.strokeStyle = "#f59e0b";
     ctx.lineWidth = 2;
     ctx.beginPath();

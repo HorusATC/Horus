@@ -1,10 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-export interface Coordinate {
-  latitude: number;
-  longitude: number;
-}
+import type { Coordinate } from "@/types/coordinate";
 
 interface CenterCoordinateContextType {
   centerCoordinate: Coordinate;

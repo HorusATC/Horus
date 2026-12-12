@@ -111,6 +111,30 @@ describe("CoordinateManager", () => {
       }
     );
 
+    it("moves speed×1.852/60 km per minute along the heading (screen up = north)", () => {
+      const pxPerKm = futurePosBase.canvasWidth / displayRange.range;
+      const east = CoordinateManager.calculateFuturePositionOnCanvas(
+        60,
+        90,
+        futurePosBase.canvasWidth,
+        futurePosBase.canvasHeight,
+        displayRange,
+        futurePosBase.current
+      );
+      expect(east.futureX - 500).toBeCloseTo((1.852 / 60) * pxPerKm * 60, 9);
+      expect(east.futureY).toBeCloseTo(500, 9);
+      const north = CoordinateManager.calculateFuturePositionOnCanvas(
+        60,
+        0,
+        futurePosBase.canvasWidth,
+        futurePosBase.canvasHeight,
+        displayRange,
+        futurePosBase.current
+      );
+      expect(north.futureX).toBeCloseTo(500, 9);
+      expect(500 - north.futureY).toBeCloseTo(1.852 * pxPerKm, 9);
+    });
+
     it("defaults duration to 1 minute", () => {
       const implicit = callFuturePosition();
       const explicit = callFuturePosition(1);

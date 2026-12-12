@@ -100,18 +100,6 @@ const SimulationControlButtons: React.FC = () => {
           >
             PAUSE
           </button>
-
-          <button
-            type="button"
-            id="resetButton"
-            className="flex-1 px-3 py-2 bg-atc-danger text-white font-bold text-xs
-                       rounded border border-transparent font-mono tracking-wider
-                       transition-opacity duration-200
-                       hover:opacity-90
-                       focus:outline-none focus:ring-2 focus:ring-atc-danger focus:ring-offset-2 focus:ring-offset-atc-bg"
-          >
-            RESET
-          </button>
         </div>
 
         <div className="pt-1 border-t border-atc-border">

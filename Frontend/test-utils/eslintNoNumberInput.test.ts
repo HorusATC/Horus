@@ -4,19 +4,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-type LintMessage = { ruleId: string | null; message: string };
-type LinterLike = {
-  defineParser(name: string, parser: unknown): void;
-  verify(
-    source: string,
-    config: unknown,
-    options: { filename: string; allowInlineConfig?: boolean }
-  ): LintMessage[];
-};
-/* eslint-disable @typescript-eslint/no-require-imports */
-const { Linter } = require("eslint") as { Linter: new () => LinterLike };
-const tsParser: unknown = require("@typescript-eslint/parser");
-/* eslint-enable @typescript-eslint/no-require-imports */
+import * as tsParser from "@typescript-eslint/parser";
+import { TSESLint } from "@typescript-eslint/utils";
+
+type LintMessage = TSESLint.Linter.LintMessage;
 
 type RestrictedEntry = { selector: string; message: string };
 
@@ -43,7 +34,7 @@ function lintNumberInputs(
   source: string,
   options: { filename?: string; allowInlineConfig?: boolean } = {}
 ): LintMessage[] {
-  const linter = new Linter();
+  const linter = new TSESLint.Linter();
   linter.defineParser("ts", tsParser);
   return linter.verify(
     source,

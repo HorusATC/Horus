@@ -1,4 +1,4 @@
-export const NM_TO_KM = 1.852;
+import { NM_TO_KM } from "@/utility/measure/rangeBearing";
 
 export function nmToKm(nm: number): number {
   return nm * NM_TO_KM;

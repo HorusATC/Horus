@@ -1,14 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-export interface DisplaySettings {
-  waypointName: boolean;
-  waypointPoint: boolean;
-  radioNavigationAidsName: boolean;
-  radioNavigationAidsPoint: boolean;
-  atsLowerRoute: boolean;
-  rnavRoute: boolean;
-}
+import type { DisplaySettings } from "@/types/routeInfoDisplaySetting";
 
 interface RouteInfoDisplaySettingContextType {
   isDisplaying: DisplaySettings;

@@ -1,5 +1,5 @@
 import { controlAircraft } from "./controlAircraft";
-import type { InstructedVector } from "@/context/selectedAircraftContext";
+import type { InstructedVector } from "@/types/instructedVector";
 
 const originalFetch = global.fetch;
 
