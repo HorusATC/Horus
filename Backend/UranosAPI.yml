@@ -18,7 +18,48 @@ tags:
     description: "Scenario load and management."
   - name: "simulation"
     description: "Simulation run/pause, status, and wall-clock speed multiplier."
+  - name: "session"
+    description: "In-memory session recording export (tracks CSV, events JSONL, summary)."
 paths:
+  "/api/session/tracks.csv":
+    get:
+      tags: ["session"]
+      summary: "Export track samples as CSV"
+      description: "Returns the current session's per-tick aircraft samples. Reset on successful scenario load. Empty header-only CSV when no samples."
+      responses:
+        "200":
+          description: CSV with header row
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                sim_time_s,callsign,lat_deg,lon_deg,alt_ft,gs_kt,hdg_deg,trk_deg,vs_fpm,squawk,risk_level,msaw
+                0,JAL001,35.500000,139.500000,10000.0,250.0,90.0,90.0,0.0,1200,0.0,
+  "/api/session/events.jsonl":
+    get:
+      tags: ["session"]
+      summary: "Export operator inputs and alert changes as JSONL"
+      description: "One JSON object per line with kind OPERATOR_INPUT, CONFLICT_ALERT_CHANGE, or MSAW_ALERT_CHANGE. Empty body when no events."
+      responses:
+        "200":
+          description: NDJSON event stream
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+  "/api/session/summary":
+    get:
+      tags: ["session"]
+      summary: "Session recording summary"
+      responses:
+        "200":
+          description: Counts and limits for the current in-memory session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionSummary"
+
   "/startGame":
     post:
       tags: ["startGame"]
@@ -1078,4 +1119,39 @@ components:
       properties:
         message:
           type: string
+
+    SessionSummary:
+      type: object
+      properties:
+        scenarioName:
+          type: string
+          nullable: true
+        startedAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+        simTimeSeconds:
+          type: integer
+          format: int64
+        trackSampleCount:
+          type: integer
+          format: int64
+        eventCount:
+          type: integer
+          format: int64
+        droppedTrackSamples:
+          type: integer
+          format: int64
+        droppedEvents:
+          type: integer
+          format: int64
+        limits:
+          type: object
+          properties:
+            maxTrackSamples:
+              type: integer
+            maxEvents:
+              type: integer
+            maxBodyBytes:
+              type: integer
 

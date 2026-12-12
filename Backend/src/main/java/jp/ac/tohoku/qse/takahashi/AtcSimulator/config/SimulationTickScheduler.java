@@ -6,6 +6,7 @@ import java.util.concurrent.ScheduledFuture;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 
@@ -18,15 +19,18 @@ public class SimulationTickScheduler {
     private final AirspaceManagement airspaceManagement;
     private final SimulationTiming simulationTiming;
     private final ThreadPoolTaskScheduler taskScheduler;
+    private final SessionRecorder sessionRecorder;
     private volatile ScheduledFuture<?> currentFuture;
 
     public SimulationTickScheduler(
             AirspaceManagement airspaceManagement,
             SimulationTiming simulationTiming,
-            ThreadPoolTaskScheduler simulationTaskScheduler) {
+            ThreadPoolTaskScheduler simulationTaskScheduler,
+            SessionRecorder sessionRecorder) {
         this.airspaceManagement = airspaceManagement;
         this.simulationTiming = simulationTiming;
         this.taskScheduler = simulationTaskScheduler;
+        this.sessionRecorder = sessionRecorder;
     }
 
     @PostConstruct
@@ -55,10 +59,11 @@ public class SimulationTickScheduler {
         }
     }
 
-    private void tick() {
+    void tick() {
         if (!GlobalVariables.isSimulationRunning) {
             return;
         }
         airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
+        sessionRecorder.recordTick();
     }
 }

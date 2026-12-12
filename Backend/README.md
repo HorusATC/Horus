@@ -256,6 +256,11 @@ npm run dev
 | PUT | `/api/atis/{airportIcao}` | 使用滑走路を更新（`runwayInUse` 必須）。任意 `wind`（`{ directionDeg, speedKt }` / CALM `speedKt: 0` / 欠測 `null`）。任意 `qnhHpa`（整数 850–1100 / 欠測 `null`）。任意 `expectedRevision`（キー省略時は現行どおり無条件更新。キーありで現在の `revision` と不一致なら状態を変えず **409**、本文は現在の空港オブジェクト + `message`）。風の値が変わると両空港の情報識別を 1 つ進める（共有一様風）。QNH が当該空港で変わると**その空港だけ**識別送り。キー省略は既存どおり風／QNH を変えない。範囲外は 400。JOIN FINAL／復行／`DEPART`／タワー移管／Hold／位置 API の契約は変更しない（高度・IAS→TAS・MSAW／STCA の垂直判定は QNH を見ない。RJTT 05 への JOIN FINAL のみ着陸不可で 400） |
 | GET | `/simulation/speed` | シミュレーション時間倍率と実時間ティック間隔（ms） |
 | PUT | `/simulation/speed` | JSON `{"speedMultiplier": …}`（必須。欠落・`null` は 400）。値は離散プリセットのみ（`0.25` / `0.5` / `1` / `2` / `4` / `10`）。他は 400 |
+| GET | `/api/session/tracks.csv` | 現セッションの航跡サンプル（CSV）。シナリオ `POST /api/scenario/load` 成功でリセット。シミュ実行中の tick のみ追記。BFF なし・`http://localhost:8080` 直叩き |
+| GET | `/api/session/events.jsonl` | 操作入力と STCA/MSAW の発生・解除（JSONL）。`GET` と `/api/session/**` は記録しない。失敗要求も status 付きで残る |
+| GET | `/api/session/summary` | シナリオ名、開始時刻、サンプル/イベント数、捨てた件数、上限。未 load 時は `scenarioName: null` |
+
+セッション記録（v1）は Backend メモリのみ（再起動で消える）。上限は航跡 720,000 サンプル・イベント 100,000 件・要求本文 64 KiB（超過分は古いものから破棄し `dropped*` に計上、本文は切って `bodyTruncated`）。Frontend のダウンロード UI と永続化は範囲外。
 
 滑走路カタログ（`fix/runways.json`）は RJTT の A/B/C/D（16R/34L、16L/34R、04/22、05/23）と RJAA の A/B（16R/34L、16L/34R）の **12 末端**を調査値で保持する。`heading` は AD 2.12 の **真方位（TRUE BRG）** を `double` で保持（例: RJTT 16R = 149.88）。進入端座標は着陸進入端（変位がある 16R/16L/34R は変位後）。`GET /ats/runways` の既存キーは維持し、件数は 12。任意キーとして `usableForLanding` / `source` / `ldaM` 等を加算する。
 

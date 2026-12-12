@@ -22,6 +22,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
@@ -53,6 +54,7 @@ public class ScenarioController {
     private final AtisService atisService;
     private final ProcedureSpawnSupport procedureSpawnSupport;
     private final RunwayCatalog runwayCatalog;
+    private final SessionRecorder sessionRecorder;
 
     public ScenarioController(
             ScenarioService scenarioService,
@@ -61,7 +63,8 @@ public class ScenarioController {
             AtsRouteFixPositionRepository airportRepository,
             AtisService atisService,
             ProcedureSpawnSupport procedureSpawnSupport,
-            RunwayCatalog runwayCatalog) {
+            RunwayCatalog runwayCatalog,
+            SessionRecorder sessionRecorder) {
         this.scenarioService = scenarioService;
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
@@ -69,6 +72,7 @@ public class ScenarioController {
         this.atisService = atisService;
         this.procedureSpawnSupport = procedureSpawnSupport;
         this.runwayCatalog = runwayCatalog;
+        this.sessionRecorder = sessionRecorder;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
@@ -157,6 +161,7 @@ public class ScenarioController {
             count++;
         }
 
+        sessionRecorder.startSession(dto.scenarioName());
         logger.info("Scenario loaded: {} aircraft, scenarioName={}", count, dto.scenarioName());
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
