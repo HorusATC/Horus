@@ -131,7 +131,7 @@
 - [x] `PerformanceUtils` に `DISTANCE_CACHE`、`cacheHits`、`cacheMisses`、`getCacheStatistics`、`clearCache` が無く、`POSITION_CACHE_SIZE` が無い。`PerformanceUtils` は残る。
 - [x] `ArchitectureRulesTest` の新しい 2 規則が、allow-list なしで合格する。`LAYER_ALLOW_LIST`（8 件）と `VALID_ALLOW_LIST`（1 件）は変えない。
 - [x] `cd Backend && ./gradlew spotlessCheck cleanTest test` を 3 回続けて合格する。
-- [ ] main と変更後で、スクリプトで同じシナリオを動かし、API 応答を比べて差が無い（「検証」）。
+- [x] main と変更後で、スクリプトで同じシナリオを動かし、API 応答を比べて差が無い（「検証」）。
 - [x] `node scripts/check-doc-facts.mjs` と `python3 .github/scripts/check_pr_body.py --diff` が合格する。
 - [x] `git diff origin/main --stat -- Frontend .github .husky` が空。
 - [x] `git diff origin/main -- 'Backend/**/*.java' | rg '^\+\s*(//|/\*|\*\s)'` は、理由コメント（あれば 1 行ずつ）のみ。
