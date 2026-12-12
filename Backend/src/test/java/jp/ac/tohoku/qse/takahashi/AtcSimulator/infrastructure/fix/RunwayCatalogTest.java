@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +9,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Runwa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
@@ -25,15 +25,15 @@ class RunwayCatalogTest {
         assertEquals(12, catalog.getAllRunways().size());
         assertTrue(catalog.getAllRunways().stream()
                 .allMatch(r -> RunwayDefinition.SOURCE_AIP_AD_2_12.equals(r.source())));
-        assertTrue(catalog.findRunway("RJTT", "22").isPresent());
-        assertTrue(catalog.findRunway("RJAA", "16L").isPresent());
-        assertFalse(catalog.findRunway("RJTT", "05").orElseThrow().usableForLanding());
+        assertTrue(catalog.findRunway(AirportIcao.of("RJTT"), "22").isPresent());
+        assertTrue(catalog.findRunway(AirportIcao.of("RJAA"), "16L").isPresent());
+        assertFalse(catalog.findRunway(AirportIcao.of("RJTT"), "05").orElseThrow().usableForLanding());
     }
 
     @Test
     void surveyed34LIsNotOld16RDerivation() {
         RunwayCatalog catalog = new RunwayCatalog();
-        var r34l = catalog.findRunway("RJTT", "34L").orElseThrow();
+        var r34l = catalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
         // Old catalog: 16R at 35.553/139.781 heading 163 length 3360 → derived 34L elsewhere.
         assertEquals(35.5366, r34l.thresholdLatitude(), 1e-7);
         assertEquals(139.78566944, r34l.thresholdLongitude(), 1e-7);
@@ -44,7 +44,7 @@ class RunwayCatalogTest {
     @Test
     void inboundApproachCourseUsesSurveyTrueBearing() {
         RunwayCatalog catalog = new RunwayCatalog();
-        var rwy = catalog.findRunway("RJTT", "16R").orElseThrow();
+        var rwy = catalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
         var geom = catalog.buildFinalApproachGeometry(rwy).orElseThrow();
         assertEquals(RJTT_16R_HEADING, geom.approachCourseHeading(), 0.01);
         assertEquals(RJTT_16R_LAT, rwy.thresholdLatitude(), 1e-7);
@@ -56,8 +56,8 @@ class RunwayCatalogTest {
     @Test
     void departureEndUsesOppositeThresholdNotPavementFromDisplacedLanding() {
         RunwayCatalog catalog = new RunwayCatalog();
-        var rwy = catalog.findRunway("RJTT", "16R").orElseThrow();
-        var opp = catalog.findRunway("RJTT", "34L").orElseThrow();
+        var rwy = catalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
+        var opp = catalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
         var geom = catalog.buildFinalApproachGeometry(rwy).orElseThrow();
         assertEquals(opp.thresholdLatitude(), geom.departureEndLatitude(), 1e-7);
         assertEquals(opp.thresholdLongitude(), geom.departureEndLongitude(), 1e-7);
@@ -77,7 +77,7 @@ class RunwayCatalogTest {
     @Test
     void interceptLiesOnOutboundExtensionFromLandingThreshold() {
         RunwayCatalog catalog = new RunwayCatalog();
-        var rwy = catalog.findRunway("RJTT", "16R").orElseThrow();
+        var rwy = catalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
         var geom = catalog.buildFinalApproachGeometry(rwy).orElseThrow();
         AircraftPosition threshold = new AircraftPosition(
                 new Latitude(rwy.thresholdLatitude()),
@@ -99,8 +99,7 @@ class RunwayCatalogTest {
     @Test
     void reciprocalDerivationFallbackRoundTrip() {
         // Synthetic single-end definition (survey preference path is covered by the 12-end catalog).
-        RunwayDefinition original = new RunwayDefinition(
-                "TEST", "09", 90.0, 35.0, 139.0, 2000);
+        RunwayDefinition original = new RunwayDefinition(AirportIcao.of("TEST"), "09", 90.0, 35.0, 139.0, 2000);
         var once = RunwayCatalog.deriveReciprocal(original);
         assertEquals("27", once.designator());
         assertEquals(RunwayDefinition.SOURCE_DERIVED_RECIPROCAL, once.source());

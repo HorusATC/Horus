@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -36,6 +35,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Fl
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAltitudeTargetResolver;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
@@ -134,7 +134,7 @@ class QuickstartDepartureScenarioIntegrationTest {
         assertThat(load.getBody()).containsEntry("aircraftCount", 1);
 
         AircraftBase jal900 = (AircraftBase) aircraftRepository.findByCallsign(new Callsign("JAL900"));
-        var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+        var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
         var dep = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
         double startAlt = InitialClimbGeometry.startAltitudeFt(dep.startElevationFt());
         double distanceNm = GeodeticUtils.calculateHorizontalDistance(

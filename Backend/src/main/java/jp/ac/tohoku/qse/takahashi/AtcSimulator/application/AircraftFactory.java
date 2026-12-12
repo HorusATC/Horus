@@ -1,7 +1,11 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
+import java.util.Optional;
+
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -26,9 +30,15 @@ public final class AircraftFactory {
                 new VerticalSpeed(dto.verticalSpeed)
         );
         AircraftType aircraftType = new AircraftType(dto.type);
+        Optional<AirportIata> originIata = AirportCodeParsing.requireIataOrEmpty(dto.originIata, "originIata");
+        Optional<AirportIcao> originIcao = AirportCodeParsing.requireIcaoOrEmpty(dto.originIcao, "originIcao");
+        Optional<AirportIata> destinationIata =
+                AirportCodeParsing.requireIataOrEmpty(dto.destinationIata, "destinationIata");
+        Optional<AirportIcao> destinationIcao =
+                AirportCodeParsing.requireIcaoOrEmpty(dto.destinationIcao, "destinationIcao");
         return new CommercialAircraft(
                 callsign, aircraftType, aircraftPosition, aircraftVector,
-                dto.originIata, dto.originIcao, dto.destinationIata, dto.destinationIcao, dto.eta
+                originIata, originIcao, destinationIata, destinationIcao, dto.eta
         );
     }
 }

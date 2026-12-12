@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -21,6 +20,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.Ins
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedurePathDescriptor;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureType;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 
 /**
@@ -225,8 +225,8 @@ class AipSlice3ProcedureCatalogSchemaTest {
         assertThat(catalog.findById("TETRA8.RWY16R")).isPresent();
         assertThat(catalog.findById("RUTASE")).isPresent();
 
-        assertThat(catalog.listByAirport("RJTT")).hasSize(24 + 66);
-        assertThat(catalog.listByAirport("RJAA")).hasSize(48);
+        assertThat(catalog.listByAirport(AirportIcao.of("RJTT"))).hasSize(24 + 66);
+        assertThat(catalog.listByAirport(AirportIcao.of("RJAA"))).hasSize(48);
 
         long stars = catalog.all().stream().filter(p -> p.type() == ProcedureType.STAR).count();
         long transitions =

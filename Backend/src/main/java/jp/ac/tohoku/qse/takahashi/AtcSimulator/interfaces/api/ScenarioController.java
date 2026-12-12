@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AircraftFactory;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AirportCodeParsing;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
@@ -29,7 +30,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
@@ -38,6 +40,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioAtisSeedDt
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioDepartDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.DefaultAirports;
 
 import jakarta.validation.Valid;
 
@@ -50,7 +53,7 @@ public class ScenarioController {
     private final ScenarioService scenarioService;
     private final AircraftRepository aircraftRepository;
     private final FlightPlanFromDtoConverter flightPlanConverter;
-    private final AtsRouteFixPositionRepository airportRepository;
+    private final AirportCatalog airportCatalog;
     private final AtisService atisService;
     private final ProcedureSpawnSupport procedureSpawnSupport;
     private final RunwayCatalog runwayCatalog;
@@ -60,7 +63,7 @@ public class ScenarioController {
             ScenarioService scenarioService,
             AircraftRepository aircraftRepository,
             FlightPlanFromDtoConverter flightPlanConverter,
-            AtsRouteFixPositionRepository airportRepository,
+            AirportCatalog airportCatalog,
             AtisService atisService,
             ProcedureSpawnSupport procedureSpawnSupport,
             RunwayCatalog runwayCatalog,
@@ -68,7 +71,7 @@ public class ScenarioController {
         this.scenarioService = scenarioService;
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
-        this.airportRepository = airportRepository;
+        this.airportCatalog = airportCatalog;
         this.atisService = atisService;
         this.procedureSpawnSupport = procedureSpawnSupport;
         this.runwayCatalog = runwayCatalog;
@@ -176,21 +179,23 @@ public class ScenarioController {
             return null;
         }
         for (ScenarioAtisSeedDto seed : seeds) {
-            String icao = seed.icao() == null ? "" : seed.icao().trim().toUpperCase(Locale.ROOT);
             String runway = seed.runwayInUse() == null
                     ? ""
                     : seed.runwayInUse().trim().toUpperCase(Locale.ROOT);
-            if (icao.isEmpty() || runwayCatalog.findByAirportIcao(icao).isEmpty()) {
+            var parsed = AirportIcao.parse(seed.icao());
+            if (parsed.isEmpty()
+                    || airportCatalog.find(parsed.get()).filter(a -> !a.runways().isEmpty()).isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Unknown airport: " + seed.icao()));
             }
+            AirportIcao icao = parsed.get();
             if (runwayCatalog.findRunway(icao, runway).isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of(
                                 "success",
                                 false,
                                 "message",
-                                "Unknown runway: " + runway + " at " + icao));
+                                "Unknown runway: " + runway + " at " + icao.value()));
             }
         }
         return null;
@@ -201,7 +206,8 @@ public class ScenarioController {
             return;
         }
         for (ScenarioAtisSeedDto seed : seeds) {
-            atisService.updateAtis(seed.icao(), seed.runwayInUse(), null);
+            AirportIcao.parse(seed.icao()).ifPresent(code ->
+                    atisService.updateAtis(code, seed.runwayInUse(), null));
         }
     }
 
@@ -211,7 +217,7 @@ public class ScenarioController {
             if (depart == null) {
                 continue;
             }
-            var runway = runwayCatalog.findRunway(depart.airportIcao(), depart.runwayDesignator());
+            var runway = AirportIcao.parse(depart.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator()));
             if (runway.isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of(
@@ -260,7 +266,7 @@ public class ScenarioController {
         if (depart == null) {
             return null;
         }
-        var runway = runwayCatalog.findRunway(depart.airportIcao(), depart.runwayDesignator()).orElseThrow();
+        var runway = AirportIcao.parse(depart.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator())).orElseThrow();
         var dep = runwayCatalog.resolveDepartureEndpoints(runway).orElseThrow();
         try {
             aircraft.beginInitialClimb(
@@ -284,10 +290,12 @@ public class ScenarioController {
     }
 
     private CommercialAircraft createAircraftFromSpawn(FlightPlanDto fpDto, InitialPositionDto pos) {
-        String dep = fpDto.departureAirport() != null ? fpDto.departureAirport() : "RJTT";
-        String arr = fpDto.arrivalAirport() != null ? fpDto.arrivalAirport() : "RJAA";
-        String originIata = airportRepository.findIataByIcao(dep);
-        String destIata = airportRepository.findIataByIcao(arr);
+        AirportIcao dep = AirportCodeParsing.requireIcaoOrEmpty(fpDto.departureAirport(), "departureAirport")
+                .orElse(DefaultAirports.DEPARTURE);
+        AirportIcao arr = AirportCodeParsing.requireIcaoOrEmpty(fpDto.arrivalAirport(), "arrivalAirport")
+                .orElse(DefaultAirports.ARRIVAL);
+        String originIata = airportCatalog.find(dep).flatMap(a -> a.iata()).map(Object::toString).orElse(dep.value());
+        String destIata = airportCatalog.find(arr).flatMap(a -> a.iata()).map(Object::toString).orElse(arr.value());
         return AircraftFactory.createCommercialAircraft(
                 new CreateAircraftDto(
                         fpDto.callsign(),
@@ -299,9 +307,9 @@ public class ScenarioController {
                         pos.heading(),
                         fpDto.aircraftType() != null ? fpDto.aircraftType() : "B738",
                         originIata,
-                        dep,
+                        dep.value(),
                         destIata,
-                        arr,
+                        arr.value(),
                         DEFAULT_SIMULATION_ETA.toString()));
     }
 }

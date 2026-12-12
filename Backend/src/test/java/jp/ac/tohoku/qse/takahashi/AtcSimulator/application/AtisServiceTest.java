@@ -10,8 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 
 class AtisServiceTest {
@@ -20,7 +20,8 @@ class AtisServiceTest {
 
     @BeforeEach
     void setUp() {
-        atisService = new AtisService(new RunwayCatalog(), new AtsRouteFixPositionRepository());
+        RunwayCatalog runwayCatalog = new RunwayCatalog();
+        atisService = new AtisService(new jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog(runwayCatalog));
     }
 
     @Test
@@ -47,7 +48,7 @@ class AtisServiceTest {
 
     @Test
     void runwayChangeToCrossRunwayAdvancesIdent() {
-        Map<String, Object> updated = atisService.updateAtis("RJTT", "22", null);
+        Map<String, Object> updated = atisService.updateAtis(AirportIcao.of("RJTT"), "22", null);
         assertEquals("22", updated.get("runwayInUse"));
         assertEquals("B", updated.get("informationIdent"));
         assertTrue(((String) updated.get("text")).contains("RUNWAY 22"));
@@ -55,7 +56,7 @@ class AtisServiceTest {
 
     @Test
     void runwayChangeAdvancesIdentAndText() {
-        Map<String, Object> updated = atisService.updateAtis("RJTT", "34L", null);
+        Map<String, Object> updated = atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null);
         assertEquals("34L", updated.get("runwayInUse"));
         assertEquals("B", updated.get("informationIdent"));
         assertTrue(((String) updated.get("text")).contains("RUNWAY 34L"));
@@ -64,15 +65,15 @@ class AtisServiceTest {
 
     @Test
     void sameRunwayPutDoesNotAdvanceIdent() {
-        atisService.updateAtis("RJTT", "34L", null);
-        Map<String, Object> again = atisService.updateAtis("RJTT", "34L", null);
+        atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null);
+        Map<String, Object> again = atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null);
         assertEquals("B", again.get("informationIdent"));
     }
 
     @Test
     void identWrapsFromZuluToAlphaOnRunwayChange() {
-        atisService.updateAtis("RJTT", "16R", 'Z');
-        Map<String, Object> updated = atisService.updateAtis("RJTT", "34L", null);
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", 'Z');
+        Map<String, Object> updated = atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null);
         assertEquals("A", updated.get("informationIdent"));
         assertTrue(((String) updated.get("text")).contains("INFORMATION ALPHA"));
     }
@@ -81,7 +82,7 @@ class AtisServiceTest {
     void unknownRunwayRejected() {
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
-                () -> atisService.updateAtis("RJTT", "99X", null));
+                () -> atisService.updateAtis(AirportIcao.of("RJTT"), "99X", null));
         assertTrue(ex.getMessage().contains("Unknown runway"));
     }
 
@@ -89,14 +90,13 @@ class AtisServiceTest {
     void unknownAirportRejected() {
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
-                () -> atisService.updateAtis("XXXX", "16R", null));
+                () -> atisService.updateAtis(AirportIcao.of("XXXX"), "16R", null));
         assertTrue(ex.getMessage().contains("Unknown airport"));
     }
 
     @Test
     void windSetAdvancesBothAirportIdents() {
-        Map<String, Object> rjtt = atisService.updateAtis(
-                "RJTT", "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
+        Map<String, Object> rjtt = atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
         assertEquals("B", rjtt.get("informationIdent"));
         assertEquals(true, rjtt.get("windAvailable"));
         assertEquals(160, rjtt.get("windDirectionDeg"));
@@ -112,16 +112,16 @@ class AtisServiceTest {
 
     @Test
     void omitWindPreservesObservation() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.set(UniformWind.measured(90, 8)));
-        Map<String, Object> again = atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent());
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(90, 8)));
+        Map<String, Object> again = atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent());
         assertEquals(90, again.get("windDirectionDeg"));
         assertEquals("B", again.get("informationIdent"));
     }
 
     @Test
     void nullWindClearsToMissing() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.set(UniformWind.calm()));
-        Map<String, Object> cleared = atisService.updateAtis("RJTT", "16R", null, WindUpdate.clear());
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.calm()));
+        Map<String, Object> cleared = atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.clear());
         assertEquals(false, cleared.get("windAvailable"));
         assertTrue(((String) cleared.get("text")).contains("WIND AND WEATHER NOT AVAILABLE"));
         assertEquals("C", cleared.get("informationIdent"));
@@ -129,23 +129,21 @@ class AtisServiceTest {
 
     @Test
     void sameWindResendDoesNotAdvanceIdent() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
-        Map<String, Object> again = atisService.updateAtis(
-                "RJTT", "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
+        Map<String, Object> again = atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(160, 12)));
         assertEquals("B", again.get("informationIdent"));
     }
 
     @Test
     void runwayAndWindChangeAdvancesTargetOnce() {
-        Map<String, Object> updated = atisService.updateAtis(
-                "RJTT", "34L", null, WindUpdate.set(UniformWind.measured(270, 20)));
+        Map<String, Object> updated = atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null, WindUpdate.set(UniformWind.measured(270, 20)));
         assertEquals("B", updated.get("informationIdent"));
         assertEquals("34L", updated.get("runwayInUse"));
     }
 
     @Test
     void resetToDefaultsClearsWind() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.set(UniformWind.measured(10, 5)));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(10, 5)));
         atisService.resetToDefaults();
         assertTrue(atisService.getSessionWind().isMissing());
         Map<String, Object> rjtt = atisService.getAllAtis().stream()
@@ -165,8 +163,7 @@ class AtisServiceTest {
 
     @Test
     void qnhSetAdvancesOnlyTargetAirportIdent() {
-        Map<String, Object> rjtt = atisService.updateAtis(
-                "RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        Map<String, Object> rjtt = atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         assertEquals(true, rjtt.get("qnhAvailable"));
         assertEquals(1013, rjtt.get("qnhHpa"));
         assertEquals("B", rjtt.get("informationIdent"));
@@ -184,18 +181,18 @@ class AtisServiceTest {
 
     @Test
     void omitQnhPreservesObservation() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         Map<String, Object> again =
-                atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.absent());
+                atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.absent());
         assertEquals(1013, again.get("qnhHpa"));
         assertEquals("B", again.get("informationIdent"));
     }
 
     @Test
     void nullQnhClearsToMissing() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         Map<String, Object> cleared =
-                atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.clear());
+                atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.clear());
         assertEquals(false, cleared.get("qnhAvailable"));
         assertTrue(!cleared.containsKey("qnhHpa"));
         assertTrue(((String) cleared.get("text")).contains("WIND AND WEATHER NOT AVAILABLE"));
@@ -204,16 +201,15 @@ class AtisServiceTest {
 
     @Test
     void sameQnhResendDoesNotAdvanceIdent() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         Map<String, Object> again =
-                atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+                atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         assertEquals("B", again.get("informationIdent"));
     }
 
     @Test
     void runwayAndQnhChangeAdvancesTargetOnce() {
-        Map<String, Object> updated = atisService.updateAtis(
-                "RJTT", "34L", null, WindUpdate.absent(), QnhUpdate.set(995));
+        Map<String, Object> updated = atisService.updateAtis(AirportIcao.of("RJTT"), "34L", null, WindUpdate.absent(), QnhUpdate.set(995));
         assertEquals("B", updated.get("informationIdent"));
         assertEquals("34L", updated.get("runwayInUse"));
         assertEquals(995, updated.get("qnhHpa"));
@@ -221,8 +217,7 @@ class AtisServiceTest {
 
     @Test
     void windAndQnhTogetherAdvancesBothAirportsOnceForWind() {
-        Map<String, Object> rjtt = atisService.updateAtis(
-                "RJTT",
+        Map<String, Object> rjtt = atisService.updateAtis(AirportIcao.of("RJTT"),
                 "16R",
                 null,
                 WindUpdate.set(UniformWind.measured(160, 12)),
@@ -244,7 +239,7 @@ class AtisServiceTest {
 
     @Test
     void resetToDefaultsClearsQnh() {
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         atisService.resetToDefaults();
         Map<String, Object> rjtt = atisService.getAllAtis().stream()
                 .filter(m -> "RJTT".equals(m.get("airportIcao")))
@@ -262,9 +257,8 @@ class AtisServiceTest {
 
     @Test
     void qnhDoesNotChangeSessionWind() {
-        atisService.updateAtis(
-                "RJTT", "16R", null, WindUpdate.set(UniformWind.measured(90, 8)), QnhUpdate.absent());
-        atisService.updateAtis("RJTT", "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.set(UniformWind.measured(90, 8)), QnhUpdate.absent());
+        atisService.updateAtis(AirportIcao.of("RJTT"), "16R", null, WindUpdate.absent(), QnhUpdate.set(1013));
         assertEquals(90, atisService.getSessionWind().directionDeg().orElseThrow());
         assertEquals(8, atisService.getSessionWind().speedKt().orElseThrow());
     }

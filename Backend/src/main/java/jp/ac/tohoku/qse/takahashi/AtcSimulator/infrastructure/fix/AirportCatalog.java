@@ -35,7 +35,7 @@ public final class AirportCatalog {
         this(loadAirportRows(), runwayCatalog.getAllRunways());
     }
 
-    AirportCatalog(List<AirportRow> rows, List<RunwayDefinition> runways) {
+    public AirportCatalog(List<AirportRow> rows, List<RunwayDefinition> runways) {
         this.byIcao = Collections.unmodifiableMap(combine(rows, runways));
     }
 
@@ -128,6 +128,6 @@ public final class AirportCatalog {
         }
     }
 
-    record AirportRow(AirportIcao icao, Optional<AirportIata> iata, String name, GeoPoint arp) {
+    public record AirportRow(AirportIcao icao, Optional<AirportIata> iata, String name, GeoPoint arp) {
     }
 }

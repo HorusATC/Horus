@@ -1,9 +1,10 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -105,8 +108,7 @@ class TowerHandoffTest {
                 new Callsign("TWRIA2"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(3000)),
-                new AircraftVector(new Heading(90), new GroundSpeed(180), new VerticalSpeed(0)),
-                "HND", "RJTT", "HND", "RJTT", "2026-10-17T06:00:00Z");
+                new AircraftVector(new Heading(90), new GroundSpeed(180), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), "2026-10-17T06:00:00Z");
         aircraft.setInstructedVector(
                 new InstructedVector(new Heading(90), new Altitude(3000), new GroundSpeed(180)),
                 180);
@@ -128,8 +130,7 @@ class TowerHandoffTest {
                 new Callsign("TWR99"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(3000)),
-                new AircraftVector(new Heading(90), new GroundSpeed(180), new VerticalSpeed(0)),
-                "HND", "RJTT", "HND", "RJTT", "2026-10-17T06:00:00Z");
+                new AircraftVector(new Heading(90), new GroundSpeed(180), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), "2026-10-17T06:00:00Z");
         aircraft.beginTowerHandoff(35.0, 139.08);
         assertTrue(aircraft.isTowerHandoffActive());
 

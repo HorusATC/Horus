@@ -1,8 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -25,6 +25,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -65,7 +66,7 @@ class FlightPlanNavigationTest {
         void setFlightPlanSetsNavigationModeAndIndex() {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("WP1", fixAt(35.1, 139.0), new Altitude(10000), null, AltitudeConstraint.AT_OR_ABOVE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1),
                     new Altitude(35000), new GroundSpeed(450));
 
             aircraft.setFlightPlan(plan);
@@ -79,7 +80,7 @@ class FlightPlanNavigationTest {
         void setDirectToSetsNavigationMode() {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("WP1", fixAt(35.1, 139.0), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
 
@@ -92,7 +93,7 @@ class FlightPlanNavigationTest {
         void setResumeNavigationResetsToFlightPlan() {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("WP1", fixAt(35.1, 139.0), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
             aircraft.setNavigationMode(NavigationMode.HEADING);
@@ -107,7 +108,7 @@ class FlightPlanNavigationTest {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("ABENO", fixAt(35.1, 139.0), new Altitude(12000), new GroundSpeed(280),
                     AltitudeConstraint.AT, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
             aircraft.setInstructedVector(new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector(
@@ -138,7 +139,7 @@ class FlightPlanNavigationTest {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("ABENO", fixAt(35.1, 139.0), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
             var wp2 = new FlightPlanWaypoint("MAIKO", fixAt(35.2, 139.1), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1, wp2),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1, wp2),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
 
@@ -154,7 +155,7 @@ class FlightPlanNavigationTest {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("ABENO", fixAt(35.1, 139.0), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
             var wp2 = new FlightPlanWaypoint("MAIKO", fixAt(35.2, 139.1), null, null, AltitudeConstraint.NONE, WaypointAction.REMOVE_AIRCRAFT);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1, wp2),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1, wp2),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
 
@@ -173,7 +174,7 @@ class FlightPlanNavigationTest {
         void instructedVectorUpdatesTowardNextWaypoint() {
             var aircraft = createTestAircraft(35.0, 139.0, 5000, 0, 250);
             var wp1 = new FlightPlanWaypoint("WP1", fixAt(35.1, 139.0), new Altitude(10000), null, AltitudeConstraint.AT_OR_ABOVE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp1),
                     new Altitude(35000), new GroundSpeed(450));
             aircraft.setFlightPlan(plan);
 

@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Draft
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-13
 - **関連**: 整理週計画 `/workspace/horus-ops/cleanup-week-plan.md`、[spec/20261213-backend-dedupe/spec.md](../20261213-backend-dedupe/spec.md)（#172、G3。PR #172 のレビュー所見 A「airports.json の ARP が多数誤り」が出発点）、[spec/20261213-backend-dead-code/spec.md](../20261213-backend-dead-code/spec.md)（#171）、[spec/20261206-code-rule-checks/spec.md](../20261206-code-rule-checks/spec.md)（`ArchitectureRulesTest`）、[spec/20261122-runway-catalog/spec.md](../20261122-runway-catalog/spec.md)（`runways.json`）

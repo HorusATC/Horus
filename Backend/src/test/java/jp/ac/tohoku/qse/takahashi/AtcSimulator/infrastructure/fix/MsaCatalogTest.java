@@ -1,10 +1,11 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 
 @DisplayName("MSA Catalog Tests")
 class MsaCatalogTest {
@@ -34,8 +35,8 @@ class MsaCatalogTest {
         assertNotNull(airports);
         assertTrue(airports.size() >= 2);
 
-        boolean hasRjtt = airports.stream().anyMatch(a -> a.icao().equals("RJTT"));
-        boolean hasRjaa = airports.stream().anyMatch(a -> a.icao().equals("RJAA"));
+        boolean hasRjtt = airports.stream().anyMatch(a -> a.icao().equals(AirportIcao.of("RJTT")));
+        boolean hasRjaa = airports.stream().anyMatch(a -> a.icao().equals(AirportIcao.of("RJAA")));
 
         assertTrue(hasRjtt, "Catalog should contain RJTT");
         assertTrue(hasRjaa, "Catalog should contain RJAA");
@@ -84,8 +85,8 @@ class MsaCatalogTest {
     @Test
     @DisplayName("Airport elevations are retrievable")
     void testAirportElevations() {
-        double rjttElevation = catalog.getAirportElevationFt("RJTT");
-        double rjaaElevation = catalog.getAirportElevationFt("RJAA");
+        double rjttElevation = catalog.getAirportElevationFt(AirportIcao.of("RJTT"));
+        double rjaaElevation = catalog.getAirportElevationFt(AirportIcao.of("RJAA"));
 
         assertEquals(20.0, rjttElevation);
         assertEquals(140.0, rjaaElevation);
@@ -94,7 +95,7 @@ class MsaCatalogTest {
     @Test
     @DisplayName("Unknown airport returns default elevation")
     void testUnknownAirport() {
-        double elevation = catalog.getAirportElevationFt("UNKN");
+        double elevation = catalog.getAirportElevationFt(AirportIcao.of("UNKN"));
         assertEquals(0.0, elevation);
     }
 

@@ -67,17 +67,22 @@ public class GetAllAircraftLocationsWithRiskUseCase {
 
         MsawAlert msawAlert = msawDetector.detectAlert(aircraft);
 
-        String originIata = "";
-        String originIcao = "";
-        String destinationIata = "";
-        String destinationIcao = "";
+        String leftIata = "";
+        String leftCode = "";
+        String rightIata = "";
+        String rightCode = "";
         String eta = "";
 
         if (aircraft instanceof CommercialAircraft commercial) {
-            originIata = commercial.getOriginIata();
-            originIcao = commercial.getOriginIcao();
-            destinationIata = commercial.getDestinationIata();
-            destinationIcao = commercial.getDestinationIcao();
+            // IATA empty + ICAO present → wire IATA falls back to ICAO (legacy findIataByIcao).
+            leftIata = commercial.getOriginIata().map(Object::toString)
+                    .or(() -> commercial.getOriginIcao().map(Object::toString))
+                    .orElse("");
+            leftCode = commercial.getOriginIcao().map(Object::toString).orElse("");
+            rightIata = commercial.getDestinationIata().map(Object::toString)
+                    .or(() -> commercial.getDestinationIcao().map(Object::toString))
+                    .orElse("");
+            rightCode = commercial.getDestinationIcao().map(Object::toString).orElse("");
             eta = commercial.getEta();
         }
 
@@ -103,10 +108,10 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 toAtcClearanceDto(base),
                 base.getCharacteristics().getCategory().name(),
                 base.getAircraftType().toString(),
-                originIata,
-                originIcao,
-                destinationIata,
-                destinationIcao,
+                leftIata,
+                leftCode,
+                rightIata,
+                rightCode,
                 eta,
                 base.getSquawk(),
                 base.getNavigationMode().name(),

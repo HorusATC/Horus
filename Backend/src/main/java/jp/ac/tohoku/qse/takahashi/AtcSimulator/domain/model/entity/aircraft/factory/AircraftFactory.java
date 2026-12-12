@@ -1,9 +1,13 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.factory;
 
+import java.util.Optional;
+
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.characteristics.AircraftCharacteristics;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.helicopter.Helicopter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.military.FighterJet;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -20,7 +24,8 @@ public class AircraftFactory {
      */
     public static CommercialAircraft createCommercialAircraft(
             String callsign, String aircraftTypeStr, AircraftPosition position, AircraftVector vector,
-            String originIata, String originIcao, String destinationIata, String destinationIcao, String eta) {
+            Optional<AirportIata> originIata, Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata, Optional<AirportIcao> destinationIcao, String eta) {
 
         return new CommercialAircraft(
             new Callsign(callsign),
@@ -40,7 +45,8 @@ public class AircraftFactory {
      */
     public static CommercialAircraft createCommercialAircraft(
             String callsign, String aircraftTypeStr, AircraftPosition position, AircraftVector vector,
-            String originIata, String originIcao, String destinationIata, String destinationIcao, String eta,
+            Optional<AirportIata> originIata, Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata, Optional<AirportIcao> destinationIcao, String eta,
             AircraftCharacteristics customCharacteristics) {
 
         return new CommercialAircraft(

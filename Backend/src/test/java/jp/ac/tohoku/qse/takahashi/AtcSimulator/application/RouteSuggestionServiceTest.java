@@ -16,6 +16,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Radi
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Route;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RoutePoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Waypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.GeoPoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 
 @DisplayName("RouteSuggestionService")
@@ -33,6 +36,23 @@ class RouteSuggestionServiceTest {
 
     private static RoutePoint rp(String name, double lat, double lon) {
         return new RoutePoint(name, lat, lon, "waypoint");
+    }
+
+    private static AirportCatalog airports(String a, double alat, double alon, String b, double blat, double blon) {
+        return new AirportCatalog(
+                List.of(
+                        new AirportCatalog.AirportRow(
+                                AirportIcao.of(a), Optional.empty(), a, new GeoPoint(alat, alon)),
+                        new AirportCatalog.AirportRow(
+                                AirportIcao.of(b), Optional.empty(), b, new GeoPoint(blat, blon))),
+                List.of());
+    }
+
+    private static AirportCatalog singleAirport(String code, double lat, double lon) {
+        return new AirportCatalog(
+                List.of(new AirportCatalog.AirportRow(
+                        AirportIcao.of(code), Optional.empty(), code, new GeoPoint(lat, lon))),
+                List.of());
     }
 
     @BeforeEach
@@ -56,11 +76,10 @@ class RouteSuggestionServiceTest {
             when(repository.getAtsLowerRoutes()).thenReturn(List.of(
                     route("R1", rp("A", 35.0, 139.0), rp("B", 35.5, 139.5), rp("C", 36.0, 139.0))));
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("ORIG")).thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("DEST")).thenReturn(Optional.of(new double[] { 36.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("ORIG", "DEST");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("ORIG"), AirportIcao.of("DEST"));
 
             assertThat(result).containsExactly("A", "B", "C");
         }
@@ -79,11 +98,10 @@ class RouteSuggestionServiceTest {
                     route("R1", rp("A", 35.0, 139.0), rp("B", 35.5, 139.2), rp("D", 36.0, 139.0)),
                     route("R2", rp("A", 35.0, 139.0), rp("C", 35.5, 138.8), rp("D", 36.0, 139.0))));
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("ORIG")).thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("DEST")).thenReturn(Optional.of(new double[] { 36.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("ORIG", "DEST");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("ORIG"), AirportIcao.of("DEST"));
 
             assertThat(result).startsWith("A").endsWith("D");
             assertThat(result).hasSize(3);
@@ -97,10 +115,10 @@ class RouteSuggestionServiceTest {
             when(repository.getRadioNavigationAids()).thenReturn(List.<RadioNavigationAid>of());
             when(repository.getAtsLowerRoutes()).thenReturn(List.of());
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("SAME")).thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("SAME", "SAME");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, singleAirport("SAME", 35.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("SAME"), AirportIcao.of("SAME"));
 
             assertThat(result).containsExactly("A");
         }
@@ -112,29 +130,27 @@ class RouteSuggestionServiceTest {
             when(repository.getRadioNavigationAids()).thenReturn(List.<RadioNavigationAid>of());
             when(repository.getAtsLowerRoutes()).thenReturn(List.of());
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("UNKNOWN")).thenReturn(Optional.empty());
-            when(repository.findAirportPositionByIcao("DEST")).thenReturn(Optional.of(new double[] { 36.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("UNKNOWN", "DEST");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, singleAirport("DEST", 36.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("ZZZZ"), AirportIcao.of("DEST"));
 
             assertThat(result).isEmpty();
         }
 
         @Test
-        @DisplayName("returns empty when params are null or blank")
+        @DisplayName("returns empty when params are null")
         void returnsEmptyWhenParamsInvalid() {
             when(repository.getWaypoints()).thenReturn(List.of());
             when(repository.getRadioNavigationAids()).thenReturn(List.<RadioNavigationAid>of());
             when(repository.getAtsLowerRoutes()).thenReturn(List.of());
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.0, 139.0));
 
-            assertThat(service.suggestRoute(null, "DEST")).isEmpty();
-            assertThat(service.suggestRoute("ORIG", null)).isEmpty();
-            assertThat(service.suggestRoute("", "DEST")).isEmpty();
-            assertThat(service.suggestRoute("ORIG", "  ")).isEmpty();
+            assertThat(service.suggestRoute(null, AirportIcao.of("DEST"))).isEmpty();
+            assertThat(service.suggestRoute(AirportIcao.of("ORIG"), null)).isEmpty();
         }
 
         @Test
@@ -150,11 +166,10 @@ class RouteSuggestionServiceTest {
                     route("ATS1", rp("A", 35.0, 139.0), rp("B", 35.5, 139.0))));
             when(repository.getRnavRoutes()).thenReturn(List.of(
                     route("RNAV1", rp("B", 35.5, 139.0), rp("C", 36.0, 139.0))));
-            when(repository.findAirportPositionByIcao("ORIG")).thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("DEST")).thenReturn(Optional.of(new double[] { 36.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("ORIG", "DEST");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("ORIG"), AirportIcao.of("DEST"));
 
             assertThat(result).containsExactly("A", "B", "C");
         }
@@ -167,13 +182,10 @@ class RouteSuggestionServiceTest {
             when(repository.getRadioNavigationAids()).thenReturn(List.<RadioNavigationAid>of());
             when(repository.getAtsLowerRoutes()).thenReturn(List.of());
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("FAR"))
-                    .thenReturn(Optional.of(new double[] { 20.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("NEAR"))
-                    .thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            assertThat(service.suggestRoute("FAR", "NEAR")).isEmpty();
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("FARA", 20.0, 139.0, "NEAR", 35.0, 139.0));
+            assertThat(service.suggestRoute(AirportIcao.of("FARA"), AirportIcao.of("NEAR"))).isEmpty();
         }
 
         @Test
@@ -190,13 +202,11 @@ class RouteSuggestionServiceTest {
                     route("R1", rp("A", 35.0, 139.0), rp("B", 35.5, 139.0)),
                     route("R2", rp("C", 36.0, 140.0), rp("D", 36.5, 140.0))));
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("ORIG"))
-                    .thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("DEST"))
-                    .thenReturn(Optional.of(new double[] { 36.5, 140.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            assertThat(service.suggestRoute("ORIG", "DEST")).containsExactly("A", "D");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.5, 140.0));
+            assertThat(service.suggestRoute(AirportIcao.of("ORIG"), AirportIcao.of("DEST")))
+                    .containsExactly("A", "D");
         }
 
         @Test
@@ -210,11 +220,10 @@ class RouteSuggestionServiceTest {
             when(repository.getAtsLowerRoutes()).thenReturn(List.of(
                     route("R1", rp("A", 35.0, 139.0), rp("ORPHAN", 35.5, 139.0), rp("C", 36.0, 139.0))));
             when(repository.getRnavRoutes()).thenReturn(List.<Route>of());
-            when(repository.findAirportPositionByIcao("ORIG")).thenReturn(Optional.of(new double[] { 35.0, 139.0 }));
-            when(repository.findAirportPositionByIcao("DEST")).thenReturn(Optional.of(new double[] { 36.0, 139.0 }));
 
-            RouteSuggestionService service = new RouteSuggestionService(repository);
-            List<String> result = service.suggestRoute("ORIG", "DEST");
+            RouteSuggestionService service = new RouteSuggestionService(
+                    repository, airports("ORIG", 35.0, 139.0, "DEST", 36.0, 139.0));
+            List<String> result = service.suggestRoute(AirportIcao.of("ORIG"), AirportIcao.of("DEST"));
 
             assertThat(result).containsExactly("A", "C");
         }

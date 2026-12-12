@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -13,6 +12,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureFlightPlanMa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
@@ -47,8 +47,8 @@ class ProcedureCatalogGoldenTest {
         assertThat(transitions).isEqualTo(9);
         assertThat(catalog.findById("VISIP1")).isPresent();
         assertThat(catalog.findById("VISIP1").orElseThrow().isAssignablePrimary()).isFalse();
-        assertThat(catalog.listByAirport("RJTT")).hasSize(90);
-        assertThat(catalog.listByAirport("RJAA")).hasSize(48);
+        assertThat(catalog.listByAirport(AirportIcao.of("RJTT"))).hasSize(90);
+        assertThat(catalog.listByAirport(AirportIcao.of("RJAA"))).hasSize(48);
     }
 
     @Test

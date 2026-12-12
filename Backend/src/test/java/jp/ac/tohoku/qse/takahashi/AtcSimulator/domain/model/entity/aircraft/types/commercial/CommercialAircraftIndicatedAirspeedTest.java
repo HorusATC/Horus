@@ -1,6 +1,7 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -27,8 +30,7 @@ class CommercialAircraftIndicatedAirspeedTest {
                 new Callsign("IAS01"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(10_000)),
-                new AircraftVector(new Heading(90), new GroundSpeed(250), new VerticalSpeed(0)),
-                "HND", "RJTT", "NRT", "RJAA", "2026-01-01T00:00:00Z");
+                new AircraftVector(new Heading(90), new GroundSpeed(250), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), "2026-01-01T00:00:00Z");
         aircraft.setNavigationMode(NavigationMode.HEADING);
         aircraft.setInstructedVector(new InstructedVector(
                 new Heading(90), new Altitude(10_000), new GroundSpeed(250)), null);

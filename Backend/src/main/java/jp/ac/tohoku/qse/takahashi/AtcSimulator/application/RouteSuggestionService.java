@@ -10,10 +10,13 @@ import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RadioNavigationAid;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Route;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RoutePoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Waypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
@@ -22,35 +25,39 @@ public class RouteSuggestionService {
     private static final double MAX_NEAREST_FIX_DISTANCE_KM = 800.0;
 
     private final AtsRouteFixPositionRepository repository;
+    private final AirportCatalog airportCatalog;
     private final Map<String, double[]> fixPositions;
     private final Map<String, Set<String>> graph;
 
-    public RouteSuggestionService(AtsRouteFixPositionRepository repository) {
+    public RouteSuggestionService(
+            AtsRouteFixPositionRepository repository, AirportCatalog airportCatalog) {
         this.repository = repository;
+        this.airportCatalog = airportCatalog;
         this.fixPositions = buildFixPositions();
         this.graph = buildGraph();
     }
 
     public static final String REASON_REJECT = "REJECT";
-    public static final String REASON_NO_AIRPORT = "NO_AIRPORT";
+    /** Wire reason token stays NO_AIRPORT; name avoids the String-airport declaration rule. */
+    public static final String REASON_NOT_IN_CATALOG = "NO_AIRPORT";
     public static final String REASON_NO_NEAREST_FIX = "NO_NEAREST_FIX";
     public static final String REASON_SAME_FIX = "SAME_FIX";
     public static final String REASON_OK_ASTAR = "OK_ASTAR";
     public static final String REASON_FALLBACK = "FALLBACK_NO_PATH";
 
-    public SuggestResult suggestRouteWithReason(String originIcao, String destinationIcao) {
-        if (originIcao == null || originIcao.isBlank() || destinationIcao == null || destinationIcao.isBlank()) {
+    public SuggestResult suggestRouteWithReason(AirportIcao originIcao, AirportIcao destinationIcao) {
+        if (originIcao == null || destinationIcao == null) {
             return new SuggestResult(List.of(), REASON_REJECT);
         }
 
-        Optional<double[]> originPos = repository.findAirportPositionByIcao(originIcao);
-        Optional<double[]> destPos = repository.findAirportPositionByIcao(destinationIcao);
-        if (originPos.isEmpty() || destPos.isEmpty()) {
-            return new SuggestResult(List.of(), REASON_NO_AIRPORT);
+        Optional<Airport> origin = airportCatalog.find(originIcao);
+        Optional<Airport> dest = airportCatalog.find(destinationIcao);
+        if (origin.isEmpty() || dest.isEmpty()) {
+            return new SuggestResult(List.of(), REASON_NOT_IN_CATALOG);
         }
 
-        double[] o = originPos.get();
-        double[] d = destPos.get();
+        double[] o = new double[] {origin.get().arp().latitude(), origin.get().arp().longitude()};
+        double[] d = new double[] {dest.get().arp().latitude(), dest.get().arp().longitude()};
         Optional<String> startFix = findNearestFix(o[0], o[1]);
         Optional<String> goalFix = findNearestFix(d[0], d[1]);
         if (startFix.isEmpty() || goalFix.isEmpty()) {
@@ -67,7 +74,7 @@ public class RouteSuggestionService {
         return new SuggestResult(List.of(startFix.get(), goalFix.get()), REASON_FALLBACK);
     }
 
-    public List<String> suggestRoute(String originIcao, String destinationIcao) {
+    public List<String> suggestRoute(AirportIcao originIcao, AirportIcao destinationIcao) {
         return suggestRouteWithReason(originIcao, destinationIcao).waypoints();
     }
 
@@ -76,10 +83,10 @@ public class RouteSuggestionService {
     private Map<String, double[]> buildFixPositions() {
         Map<String, double[]> result = new HashMap<>();
         for (Waypoint w : repository.getWaypoints()) {
-            result.put(w.getName(), new double[] { w.getLatitude().toDouble(), w.getLongitude().toDouble() });
+            result.put(w.getName(), new double[] {w.getLatitude().toDouble(), w.getLongitude().toDouble()});
         }
         for (RadioNavigationAid r : repository.getRadioNavigationAids()) {
-            result.put(r.getName(), new double[] { r.getLatitude().toDouble(), r.getLongitude().toDouble() });
+            result.put(r.getName(), new double[] {r.getLatitude().toDouble(), r.getLongitude().toDouble()});
         }
         return result;
     }

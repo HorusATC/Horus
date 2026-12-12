@@ -319,13 +319,17 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   ├── aggregate/airspace/          # AirspaceManagement（シナリオ駆動）
 │   ├── entity/
 │   │   ├── aircraft/
+│   │   ├── airport/                     # Airport（ICAO・任意 IATA・ARP・滑走路）
 │   │   └── fix/
 │   │       └── FixPositionRepository.java  # Fix 位置取得インターフェース
 │   ├── service/conflict/
 │   │   └── ConflictDetector.java
 │   └── valueObject/
+│       ├── Airport/                     # AirportIcao / AirportIata
+│       └── Position/GeoPoint.java       # ARP 用（Longitude 正規化なし）
 ├── infrastructure/
 │   ├── fix/
+│   │   ├── AirportCatalog.java          # airports.json ⊕ runways.json
 │   │   └── AtsRouteFixPositionRepository.java  # Fix・ATS 経路データ
 │   └── persistence/inMemory/
 │       └── AircraftRepositoryInMemory.java
@@ -415,13 +419,17 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 
 **主要クラス**:
 - **★ `AircraftRepositoryInMemory.java`** - インメモリ航空機リポジトリ (`infrastructure/persistence/inMemory/`)
+- **`AirportCatalog.java`** - 空港カタログ (`infrastructure/fix/`)
+  - 読み込み元: `fix/airports.json`（104 空港。ARP は AIP Japan AD 2.2 を小数 4 桁 HALF_UP。照合日 2026-12-13。写し: `https://nagodede.github.io/aip/japan/documents/<ICAO>_full.pdf`）。`RunwayCatalog` の滑走路と ICAO で結合して `Airport` を作る
+  - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
+  - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
+  - `GET /ats/airports` は `AtsRouteService` 経由で組み立てる。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)
-  - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`, `fix/airports.json`
+  - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
   - 第二スライス目録は `aip/slice2-20261101.json`（レグは空。不足プレート一覧）。利用者向け出発サンプルは `docs/test-data/quickstart-departure-sample.json`（Frontend と同内容）。VISIP・従来方式プレートは未コード
   - SID/STAR 出典: Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.
-  - `GET /ats/airports` は `icaoCode`・`latitude`・`longitude` に加え、`name` と（ある場合）`iataCode` を返す
-  - 経路提案グラフは各ルートの隣接 Fix 同士の辺のみ。ウェイポイントが **ルート定義に一度も出現しない**と最寄り Fix がグラフに載らず A\* が失敗し二点フォールバックになる。欠落は `rnav_routes.json` に **`_HORUS_GAP_*`** のブリッジ区間（各空港の最寄りウェイポイント［`airports.json` 基準］から、距離最短の既存グラフノードへ 1 本つなぐ訓練用ギャップ埋め）で補う。**テンプレ既定 O/D はすべて連結になるよう一括整備済み**（運航の公式ルート複製ではない）。
+  - 経路提案グラフは各ルートの隣接 Fix 同士の辺のみ。ウェイポイントが **ルート定義に一度も出現しない**と最寄り Fix がグラフに載らず A\* が失敗し二点フォールバックになる。欠落は `rnav_routes.json` に **`_HORUS_GAP_*`** のブリッジ区間（各空港の最寄りウェイポイント［`AirportCatalog` の ARP 基準］から、距離最短の既存グラフノードへ 1 本つなぐ訓練用ギャップ埋め）で補う。**テンプレ既定 O/D はすべて連結になるよう一括整備済み**（運航の公式ルート複製ではない）。
 
 ### 5. インターフェース
 

@@ -1,6 +1,7 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +12,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
@@ -49,11 +52,11 @@ class HeadingAlignedCorridorTest {
         msaCatalog = new MsaCatalog();
         runwayCatalog = new RunwayCatalog();
         msawDetector = new MsawDetector(msaCatalog, runwayCatalog);
-        rwy16L = runwayCatalog.findRunway("RJTT", "16L").orElseThrow();
-        rwy16R = runwayCatalog.findRunway("RJTT", "16R").orElseThrow();
-        rwy22 = runwayCatalog.findRunway("RJTT", "22").orElseThrow();
-        rwy34L = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
-        rwy04 = runwayCatalog.findRunway("RJTT", "04").orElseThrow();
+        rwy16L = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16L").orElseThrow();
+        rwy16R = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
+        rwy22 = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "22").orElseThrow();
+        rwy34L = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
+        rwy04 = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "04").orElseThrow();
         assertEquals(RJTT_16L_COURSE, rwy16L.heading(), 1e-9);
         assertEquals(RJTT_22_COURSE, rwy22.heading(), 1e-9);
         assertEquals(RJTT_34L_COURSE, rwy34L.heading(), 1e-9);
@@ -424,7 +427,7 @@ class HeadingAlignedCorridorTest {
         @DisplayName("N6: T-P7 past-threshold (RJAA 16R/34L) still suppresses")
         void n6_pastThresholdStillQuiet() {
             for (String designator : new String[] {"16R", "34L"}) {
-                RunwayDefinition rwy = runwayCatalog.findRunway("RJAA", designator).orElseThrow();
+                RunwayDefinition rwy = runwayCatalog.findRunway(AirportIcao.of("RJAA"), designator).orElseThrow();
                 double outbound = (rwy.heading() + 180.0) % 360.0;
                 double[] point = GeodeticUtils.offsetPointNm(
                         rwy.thresholdLatitude(), rwy.thresholdLongitude(), outbound, 1.5);
@@ -513,7 +516,7 @@ class HeadingAlignedCorridorTest {
         @Test
         @DisplayName("N10: GO AROUND / DEPART / SID 8.0 / departure 5.0 inclusive expectations unchanged")
         void n10_departAndSidBoundariesUnchanged() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft climbing = (CommercialAircraft) createAircraft(
                     "N10_DEP",
@@ -677,11 +680,7 @@ class HeadingAlignedCorridorTest {
                         new GroundSpeed(groundSpeed),
                         new VerticalSpeed(verticalSpeed),
                         trackDeg,
-                        groundSpeed),
-                "HND",
-                "RJTT",
-                "NRT",
-                "RJAA",
+                        groundSpeed), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2024-12-13T15:00:00Z");
     }
 }

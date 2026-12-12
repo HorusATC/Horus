@@ -8,11 +8,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atis.AtisTextComposer;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 
 public class AtisService {
 
@@ -21,15 +22,13 @@ public class AtisService {
     /** Session-start revision; bumps when that airport's GET representation actually changes. */
     private static final int INITIAL_REVISION = 0;
 
-    private final RunwayCatalog runwayCatalog;
-    private final AtsRouteFixPositionRepository airportRepository;
-    private final ConcurrentHashMap<String, AirportAtisState> states = new ConcurrentHashMap<>();
+    private final AirportCatalog airportCatalog;
+    private final ConcurrentHashMap<AirportIcao, AirportAtisState> states = new ConcurrentHashMap<>();
     private UniformWind sessionWind = UniformWind.missing();
 
-    public AtisService(RunwayCatalog runwayCatalog, AtsRouteFixPositionRepository airportRepository) {
-        this.runwayCatalog = runwayCatalog;
-        this.airportRepository = airportRepository;
-        for (String icao : catalogAirportIcaos()) {
+    public AtisService(AirportCatalog airportCatalog) {
+        this.airportCatalog = airportCatalog;
+        for (AirportIcao icao : catalogAirportIcaos()) {
             ensureDefault(icao);
         }
     }
@@ -41,63 +40,61 @@ public class AtisService {
     public void resetToDefaults() {
         states.clear();
         sessionWind = UniformWind.missing();
-        for (String icao : catalogAirportIcaos()) {
+        for (AirportIcao icao : catalogAirportIcaos()) {
             ensureDefault(icao);
         }
     }
 
     public List<Map<String, Object>> getAllAtis() {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (String icao : catalogAirportIcaos()) {
+        for (AirportIcao icao : catalogAirportIcaos()) {
             result.add(toApiMap(icao, ensureDefault(icao)));
         }
         return result;
     }
 
-    public Map<String, Object> getAtis(String airportIcao) {
-        String icao = normalizeIcao(airportIcao);
-        if (icao.isEmpty() || runwayCatalog.findByAirportIcao(icao).isEmpty()) {
-            throw new IllegalArgumentException("Unknown airport: " + airportIcao);
+    public Map<String, Object> getAtis(AirportIcao icao) {
+        if (!isAtisAirport(icao)) {
+            throw new IllegalArgumentException("Unknown airport: " + icao.value());
         }
         return toApiMap(icao, ensureDefault(icao));
     }
 
-    public int currentRevision(String airportIcao) {
-        return ensureDefault(normalizeIcao(airportIcao)).revision();
+    public int currentRevision(AirportIcao icao) {
+        return ensureDefault(icao).revision();
     }
 
-    public Map<String, Object> updateAtis(String airportIcao, String runwayInUse, Character informationIdent) {
-        return updateAtis(airportIcao, runwayInUse, informationIdent, WindUpdate.absent(), QnhUpdate.absent());
+    public Map<String, Object> updateAtis(AirportIcao icao, String runwayInUse, Character informationIdent) {
+        return updateAtis(icao, runwayInUse, informationIdent, WindUpdate.absent(), QnhUpdate.absent());
     }
 
     public Map<String, Object> updateAtis(
-            String airportIcao,
+            AirportIcao icao,
             String runwayInUse,
             Character informationIdent,
             WindUpdate windUpdate) {
-        return updateAtis(airportIcao, runwayInUse, informationIdent, windUpdate, QnhUpdate.absent());
+        return updateAtis(icao, runwayInUse, informationIdent, windUpdate, QnhUpdate.absent());
     }
 
     public Map<String, Object> updateAtis(
-            String airportIcao,
+            AirportIcao icao,
             String runwayInUse,
             Character informationIdent,
             WindUpdate windUpdate,
             QnhUpdate qnhUpdate) {
-        String icao = normalizeIcao(airportIcao);
-        if (icao.isEmpty() || runwayCatalog.findByAirportIcao(icao).isEmpty()) {
-            throw new IllegalArgumentException("Unknown airport: " + airportIcao);
+        if (!isAtisAirport(icao)) {
+            throw new IllegalArgumentException("Unknown airport: " + icao.value());
         }
         String runway = runwayInUse == null ? "" : runwayInUse.toUpperCase(Locale.ROOT).trim();
-        if (runwayCatalog.findRunway(icao, runway).isEmpty()) {
-            throw new IllegalArgumentException("Unknown runway: " + runway + " at " + icao);
+        if (runwaysOf(icao).stream().noneMatch(r -> r.designator().equals(runway))) {
+            throw new IllegalArgumentException("Unknown runway: " + runway + " at " + icao.value());
         }
         WindUpdate wind = windUpdate != null ? windUpdate : WindUpdate.absent();
         QnhUpdate qnh = qnhUpdate != null ? qnhUpdate : QnhUpdate.absent();
         boolean windChanged = applyWindUpdate(wind);
 
         if (windChanged) {
-            for (String airport : catalogAirportIcaos()) {
+            for (AirportIcao airport : catalogAirportIcaos()) {
                 AirportAtisState current = ensureDefault(airport);
                 char nextIdent = resolveIdentAfterWindChange(airport, icao, informationIdent, current);
                 String runwayForState = airport.equals(icao) ? runway : current.runwayInUse();
@@ -156,7 +153,7 @@ public class AtisService {
     }
 
     private char resolveIdentAfterWindChange(
-            String airport, String targetIcao, Character informationIdent, AirportAtisState current) {
+            AirportIcao airport, AirportIcao targetIcao, Character informationIdent, AirportAtisState current) {
         if (airport.equals(targetIcao) && informationIdent != null) {
             char next = Character.toUpperCase(informationIdent);
             if (next < 'A' || next > 'Z') {
@@ -186,11 +183,13 @@ public class AtisService {
         return current.informationIdent();
     }
 
-    private AirportAtisState ensureDefault(String icao) {
+    private AirportAtisState ensureDefault(AirportIcao icao) {
         return states.computeIfAbsent(icao, key -> {
-            String runway = runwayCatalog.findRunway(key, DEFAULT_RUNWAY)
+            String runway = runwaysOf(key).stream()
                     .map(RunwayDefinition::designator)
-                    .orElseGet(() -> runwayCatalog.findByAirportIcao(key).stream()
+                    .filter(DEFAULT_RUNWAY::equals)
+                    .findFirst()
+                    .orElseGet(() -> runwaysOf(key).stream()
                             .findFirst()
                             .map(RunwayDefinition::designator)
                             .orElse(DEFAULT_RUNWAY));
@@ -198,10 +197,11 @@ public class AtisService {
         });
     }
 
-    private Map<String, Object> toApiMap(String icao, AirportAtisState state) {
-        String name = airportRepository.findAirportNameByIcao(icao);
+    private Map<String, Object> toApiMap(AirportIcao icao, AirportAtisState state) {
+        Airport airport = airportCatalog.find(icao).orElseThrow();
+        String name = airport.name();
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("airportIcao", icao);
+        map.put("airportIcao", icao.value());
         map.put("airportName", name);
         map.put("runwayInUse", state.runwayInUse());
         map.put("informationIdent", String.valueOf(state.informationIdent()));
@@ -225,7 +225,7 @@ public class AtisService {
         if (qnhAvailable) {
             map.put("qnhHpa", state.qnhHpa());
         }
-        List<String> available = runwayCatalog.findByAirportIcao(icao).stream()
+        List<String> available = runwaysOf(icao).stream()
                 .map(RunwayDefinition::designator)
                 .toList();
         map.put("availableRunways", available);
@@ -233,19 +233,19 @@ public class AtisService {
         return map;
     }
 
-    private List<String> catalogAirportIcaos() {
-        return runwayCatalog.getAllRunways().stream()
-                .map(RunwayDefinition::airportIcao)
-                .distinct()
-                .sorted()
+    private List<AirportIcao> catalogAirportIcaos() {
+        return airportCatalog.all().stream()
+                .filter(a -> !a.runways().isEmpty())
+                .map(Airport::icao)
                 .toList();
     }
 
-    private static String normalizeIcao(String airportIcao) {
-        if (airportIcao == null) {
-            return "";
-        }
-        return airportIcao.toUpperCase(Locale.ROOT).trim();
+    private boolean isAtisAirport(AirportIcao icao) {
+        return airportCatalog.find(icao).filter(a -> !a.runways().isEmpty()).isPresent();
+    }
+
+    private List<RunwayDefinition> runwaysOf(AirportIcao icao) {
+        return airportCatalog.find(icao).map(Airport::runways).orElse(List.of());
     }
 
     private record AirportAtisState(

@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 
 /**
@@ -15,16 +16,16 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign
  */
 public final class FlightPlan {
     private final Callsign callsign;
-    private final String departureAirport;
-    private final String arrivalAirport;
+    private final Optional<AirportIcao> departureAirport;
+    private final Optional<AirportIcao> arrivalAirport;
     private final List<FlightPlanWaypoint> waypoints;
     private final Altitude cruiseAltitude;
     private final GroundSpeed cruiseSpeed;
 
     public FlightPlan(
             Callsign callsign,
-            String departureAirport,
-            String arrivalAirport,
+            Optional<AirportIcao> departureAirport,
+            Optional<AirportIcao> arrivalAirport,
             List<FlightPlanWaypoint> waypoints,
             Altitude cruiseAltitude,
             GroundSpeed cruiseSpeed) {
@@ -42,11 +43,11 @@ public final class FlightPlan {
         return callsign;
     }
 
-    public String getDepartureAirport() {
+    public Optional<AirportIcao> getDepartureAirport() {
         return departureAirport;
     }
 
-    public String getArrivalAirport() {
+    public Optional<AirportIcao> getArrivalAirport() {
         return arrivalAirport;
     }
 
