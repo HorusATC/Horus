@@ -25,6 +25,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.HorizontalMinimumKind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
@@ -105,6 +106,22 @@ class AircraftMaxRiskCharacterizationTest {
         List<AircraftLocationDto> one = locationsUseCase.execute();
         assertThat(one).hasSize(1);
         assertThat(one.get(0).riskLevel()).isEqualTo(0.0);
+    }
+
+    @Test
+    void forAircraftIgnoresSelfPairEvenWhenPresentInMap() {
+        Aircraft a = aircraft("AAA001", RJTT_LAT, RJTT_LON, 10000);
+        Aircraft b = aircraft("BBB002", RJTT_LAT + 0.02, RJTT_LON, 10000);
+        RiskAssessment self = risk(99.0);
+        RiskAssessment ab = risk(40.0);
+        assertThat(self.getRiskLevel()).isNotEqualTo(ab.getRiskLevel());
+
+        Map<ConflictPair, RiskAssessment> pairs = Map.of(
+                new ConflictPair("AAA001", "AAA001"), self,
+                new ConflictPair("AAA001", "BBB002"), ab);
+
+        assertThat(AircraftMaxRisk.forAircraft("AAA001", pairs, List.of(a, b))).isEqualTo(40.0);
+        assertThat(AircraftMaxRisk.forAircraft("BBB002", pairs, List.of(a, b))).isEqualTo(40.0);
     }
 
     @Test

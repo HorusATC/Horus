@@ -2,10 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility;
 
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.*;
 
-/**
- * パフォーマンス最適化のためのユーティリティクラス
- * 計算結果のキャッシュ、メモリプール、三角関数の最適化機能を提供
- */
+/** 三角関数キャッシュによる高速 sin/cos。 */
 public final class PerformanceUtils {
 
     // 三角関数のキャッシュテーブル（0.001度刻み）

@@ -138,13 +138,10 @@ class ArchitectureRulesTest {
         return out;
     }
 
-    /**
-     * Production files that define an earth-radius literal ({@code 6378}/{@code 6371}) or
-     * declare a field named {@code EARTH_RADIUS...}. Comments and string literals are ignored.
-     */
+    // Detect definitions only; `EARTH_RADIUS == …` must not count as a declaration.
     static List<String> earthRadiusDefinitionFiles(Map<String, String> files) {
         Pattern literal = Pattern.compile("(?<!\\d)(6378|6371)(\\.\\d+)?(?!\\d)");
-        Pattern fieldDecl = Pattern.compile("\\bEARTH_RADIUS\\w*\\s*=");
+        Pattern fieldDecl = Pattern.compile("\\bEARTH_RADIUS\\w*\\s*=(?!=)");
         List<String> out = new ArrayList<>();
         files.forEach((path, src) -> {
             String body = stripCommentsAndStringLiterals(src);
@@ -155,7 +152,6 @@ class ArchitectureRulesTest {
         return out;
     }
 
-    /** Production files that contain a haversine {@code atan2(Math.sqrt} signature. */
     static List<String> haversineImplementationFiles(Map<String, String> files) {
         Pattern haversine = Pattern.compile("atan2\\(Math\\.sqrt");
         List<String> out = new ArrayList<>();
@@ -168,10 +164,7 @@ class ArchitectureRulesTest {
         return out;
     }
 
-    /**
-     * Production files that contain the planar mean-latitude longitude correction
-     * ({@code Math.cos(} and {@code EARTH_RADIUS} on the same line, or {@code correctedDeltaLon}).
-     */
+    // Planar longitude correction must stay in PositionUtils only.
     static List<String> planarApproximationImplementationFiles(Map<String, String> files) {
         Pattern cosAndRadius = Pattern.compile("(?m)^.*Math\\.cos\\(.*EARTH_RADIUS.*$|^.*EARTH_RADIUS.*Math\\.cos\\(.*$");
         Pattern corrected = Pattern.compile("correctedDeltaLon");
@@ -398,6 +391,11 @@ class ArchitectureRulesTest {
         assertThat(earthRadiusDefinitionFiles(bad)).containsExactly(
                 BASE + "shared/OtherRadius.java",
                 BASE + "shared/constants/AtcSimulatorConstants.java");
+        assertThat(earthRadiusDefinitionFiles(Map.of(
+                        BASE + "shared/CompareRadius.java",
+                        pkg + "class CompareRadius { boolean eq = EARTH_RADIUS == other; }\n")))
+                .as("EARTH_RADIUS == must not count as a field declaration")
+                .isEmpty();
         assertThat(haversineImplementationFiles(bad)).containsExactly(
                 BASE + "shared/OtherHaversine.java",
                 BASE + "shared/utility/GeodeticUtils.java");

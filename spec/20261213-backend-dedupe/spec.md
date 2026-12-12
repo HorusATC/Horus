@@ -144,14 +144,14 @@ main `8fe725e` の基準: **598 テスト、うち 1 skipped**（結果 XML 110 
 
 | ファイル | 内容 | 本数 |
 |---|---|---|
-| 特性化（新規、`application/AircraftMaxRiskCharacterizationTest`） | 位置 API の機体ごとの最大、0 機・1 機、tracks.csv と位置 API の一致、統計の最大は全ペア、MSAW 記録内容 | +5 |
+| 特性化（新規、`application/AircraftMaxRiskCharacterizationTest`） | 位置 API の機体ごとの最大、0 機・1 機、tracks.csv と位置 API の一致、統計の最大は全ペア、MSAW 記録内容、自己ペア除外 | +6 |
 | 特性化（新規、`domain/model/service/conflict/CpaDistanceAgreementTest`） | 50 NM 未満の組で CPA 距離と `GeodeticUtils` の差 <= 1e-9 NM、50 NM 以上で平面近似と haversine の差を記録 | +2 |
 | `ArchitectureRulesTest`（既存 6 → 8） | 地球半径が 1 ファイル、距離の実装が各 1 ファイル | +2 |
 | 同上 | fixture のテストに新規則の `containsExactly` を足す（件数は増えない） | 0 |
 | `CommercialAircraftOptimizationTest`（既存 6） | キャッシュの assert を消すが、テストメソッドは消さない | 0 |
 | `SessionRecorderTest` | `detectAlert` を機体ごとに 1 回だけ呼ぶ | +1 |
 | `AirportArpProximityTest`（新規） | RJAF ARP を AIP に固定、滑走路付き空港の ARP が閾値から 10 km 以内 | +2 |
-| **合計** | | **598 → 610**（skipped 1 のまま。XML 110 → 113） |
+| **合計** | | **598 → 611**（skipped 1 のまま。XML 110 → 113） |
 
 既存テストの期待値は変えない（「既存テストの変更: `CommercialAircraftOptimizationTest` から、死んだキャッシュだけを見る部分を削除」）。
 
@@ -160,10 +160,10 @@ main `8fe725e` の基準: **598 テスト、うち 1 skipped**（結果 XML 110 
 | # | 戻し方 | 落ちるテスト |
 |---|---|---|
 | 1 | 共通の最大危険度で `>` を `>=` ではなく `<` にする | 特性化テスト（位置 API） |
-| 2 | `SessionRecorder` だけ、対象機自身を除かない | tracks.csv と位置 API の一致 |
+| 2 | `AircraftMaxRisk` の自己除外を外し、map に `ConflictPair(a,a)` を置く | `AircraftMaxRiskCharacterizationTest.forAircraftIgnoresSelfPairEvenWhenPresentInMap` |
 | 3 | 統計の最大を機体ごとの最大に置き換える | 統計の特性化テスト |
 | 4 | `ConflictDetector` に独自の平面近似を書き戻す | 距離の実装の規則 |
-| 5 | 平面近似の経度補正を片方だけ `cos(lat1)` にする | CPA 距離の特性化テスト |
+| 5 | 平面近似の経度補正を片方だけ `cos(lat1)` にする | MSAW / 進入廊 / wake 境界テスト（`CpaDistanceAgreementTest` では生き残る） |
 | 6 | 地球半径のリテラルを別の production ファイルに書く | 地球半径の規則 |
 | 7 | `AtcSimulatorConstants` の `EARTH_RADIUS` の名前を変えて定義を消す | 地球半径の規則（0 件） |
 | 8 | haversine をもう 1 ファイルに書く | 距離の実装の規則 |
@@ -203,7 +203,7 @@ main `8fe725e` の基準: **598 テスト、うち 1 skipped**（結果 XML 110 
 
 ## 検証
 
-1. `cd Backend && ./gradlew spotlessCheck cleanTest test` を 3 回。件数 606、skipped 1。
+1. `cd Backend && ./gradlew spotlessCheck cleanTest test` を 3 回。件数 611、skipped 1。
 2. API 応答の比較（#171 のレビューと同じ方法）: main `8fe725e` と変更後の Backend をそれぞれ起動し、`/workspace/horus-verify-artifacts/pr171-live/ab.py` と同じ手順（羽田テンプレートを load、各 GET、指示・ATIS・エラー系、対応していないメソッド）を実行する。さらに、一時停止した状態でシミュレーションを一定 tick 進め、各 tick で `/aircraft/location/all`、`/api/conflict/all`、`/api/conflict/statistics`、`/api/session/tracks.csv` を保存して比べる。
    - 比べ方: `timestamp` と `traceId` を除いて一致すること。距離と危険度の数値は、差が 1e-9 以下なら一致とみなす。
    - シミュレーションは実時間で進むので、tick を揃えるには、開始後に一時停止し、決めた手順で進める。tick を揃えられない場合は、tracks.csv の同じ `sim_time_s` の行どうしを比べる。
