@@ -480,6 +480,7 @@ npm run test:mutation:changed -- --base origin/main  # 変更行の変異テス�
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm run knip && npm run tailwind:check && npm test && npm run build
 npm run test:mutation:changed -- --base origin/main
+cd .. && node .cursor/skills/verify-horus/verify.mjs run   # 画面や API を変えたとき（Backend + Frontend を起動して確認）
 ```
 
 PR 本文の必須見出し（`反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル`）はリポジトリの PR テンプレートを参照。詳細は [AGENTS.md](../AGENTS.md) と [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc)。

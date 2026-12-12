@@ -75,3 +75,138 @@ test("Node 16 and Node 22 are outside the supported range", () => {
   assert.match(r.stderr, /Node 16/);
   assert.match(r.stderr, /Node 22/);
 });
+
+const FEATURE_MD = (over = {}) => {
+  const list = (key, fallback) => {
+    if (Object.prototype.hasOwnProperty.call(over, key) && over[key] === "") return `${key}:`;
+    const items = Object.prototype.hasOwnProperty.call(over, key)
+      ? Array.isArray(over[key])
+        ? over[key]
+        : [over[key]]
+      : [fallback];
+    return [`${key}:`, ...items.map((p) => `  - ${p}`)].join("\n");
+  };
+  return [
+    "---",
+    list("code", "src/a.ts"),
+    list("tests", "src/a.test.ts"),
+    list("spec", "spec/x/spec.md"),
+    Object.prototype.hasOwnProperty.call(over, "drive")
+      ? over.drive === ""
+        ? "drive:"
+        : `drive: ${over.drive}`
+      : "drive: .cursor/skills/verify-x/drive/a.mjs",
+    "---",
+    "# A",
+    "",
+    "## Sub-features",
+    "",
+    "- `a-works` x",
+    "",
+    "## How to get to it (user POV)",
+    "",
+    "- x",
+    "",
+    "## Driving it with verify.mjs",
+    "",
+    "- x",
+    "",
+    "## Gotchas",
+    "",
+    "- x",
+    "",
+  ].join("\n");
+};
+
+const featureFixture = (extra = {}) =>
+  fixture({
+    "src/a.ts": "",
+    "src/a.test.ts": "",
+    "spec/x/spec.md": "# x\n",
+    ".cursor/skills/verify-x/drive/a.mjs": 't.check("a-works", true);\n',
+    ".cursor/skills/verify-x/features/README.md": "- [A](./a.md)\n",
+    ".cursor/skills/verify-x/features/a.md": FEATURE_MD(),
+    ...extra,
+  });
+
+test("a complete feature map passes", () => {
+  const r = run(featureFixture());
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("a feature whose code path does not exist is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": FEATURE_MD({ code: "src/gone.ts" }) }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\[FEATURE\] code path does not exist: src\/gone\.ts/);
+});
+
+test("an empty frontmatter list is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": FEATURE_MD({ tests: "" }) }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\[FEATURE\] frontmatter list tests is empty or missing/);
+});
+
+test("a feature whose tests path does not exist is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": FEATURE_MD({ tests: "src/gone.test.ts" }) }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\[FEATURE\] tests path does not exist: src\/gone\.test\.ts/);
+});
+
+test("a feature whose spec path does not exist is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": FEATURE_MD({ spec: "spec/gone/spec.md" }) }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\[FEATURE\] spec path does not exist: spec\/gone\/spec\.md/);
+});
+
+test("a feature whose drive path does not exist is rejected", () => {
+  const r = run(
+    featureFixture({
+      ".cursor/skills/verify-x/features/a.md": FEATURE_MD({ drive: ".cursor/skills/verify-x/drive/gone.mjs" }),
+    })
+  );
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\[FEATURE\] drive path does not exist: \.cursor\/skills\/verify-x\/drive\/gone\.mjs/);
+});
+
+test("a sub-feature id that the drive script never asserts is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/drive/a.mjs": 't.check("other", true);\n' }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /sub-feature a-works is never asserted/);
+});
+
+test("a feature file missing from the index is rejected", () => {
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/README.md": "no links\n" }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /index does not link a\.md/);
+});
+
+test("reordered feature headings are rejected", () => {
+  const swapped = FEATURE_MD().replace("## Gotchas", "## Zzz");
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": swapped }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /H2 sections must be/);
+});
+
+test("a Frontend page that no feature claims is rejected", () => {
+  const r = run(featureFixture({ "Frontend/app/new/page.tsx": "export default function P() { return null; }\n" }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Frontend\/app\/new\/page\.tsx is not listed in any feature's code/);
+});
+
+test("SKILL.md is included in the checked set (REF applies)", () => {
+  const r = run(
+    featureFixture({
+      ".cursor/skills/verify-x/SKILL.md":
+        "---\nname: verify-x\ndescription: x\n---\nSee `does-not-exist-skill-ref.ts`.\n",
+    })
+  );
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\.cursor\/skills\/verify-x\/SKILL\.md:\d+: \[REF\] missing file does-not-exist-skill-ref\.ts/);
+});
+
+test("feature markdown is included in the checked set (REF applies)", () => {
+  const body = FEATURE_MD() + "\nSee `does-not-exist-feature-ref.ts`.\n";
+  const r = run(featureFixture({ ".cursor/skills/verify-x/features/a.md": body }));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\.cursor\/skills\/verify-x\/features\/a\.md:\d+: \[REF\] missing file does-not-exist-feature-ref\.ts/);
+});
