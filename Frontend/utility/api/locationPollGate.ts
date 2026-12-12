@@ -2,7 +2,7 @@ import type { Aircraft } from "../aircraft/aircraftClass";
 import type { FetchResult } from "./fetchResult";
 
 /** In-flight guard + monotonic seq for location polling (P-2). */
-export type LocationPollGate = {
+type LocationPollGate = {
   inFlight: boolean;
   nextSeq: number;
   lastAppliedSeq: number;

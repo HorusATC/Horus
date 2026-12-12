@@ -5,14 +5,14 @@ export interface DisplayRange {
   range: number;
 }
 
-export interface DisplayRangeContextType {
+interface DisplayRangeContextType {
   displayRange: DisplayRange;
   setDisplayRange: React.Dispatch<React.SetStateAction<DisplayRange>>;
 }
 
-export const DisplayRangeContext = createContext<
-  DisplayRangeContextType | undefined
->(undefined);
+const DisplayRangeContext = createContext<DisplayRangeContextType | undefined>(
+  undefined
+);
 
 export const DisplayRangeProvider: React.FC<{ children: ReactNode }> = ({
   children,

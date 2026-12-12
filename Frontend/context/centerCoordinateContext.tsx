@@ -6,12 +6,12 @@ export interface Coordinate {
   longitude: number;
 }
 
-export interface CenterCoordinateContextType {
+interface CenterCoordinateContextType {
   centerCoordinate: Coordinate;
   setCenterCoordinate: React.Dispatch<React.SetStateAction<Coordinate>>;
 }
 
-export const CenterCoordinateContext = createContext<
+const CenterCoordinateContext = createContext<
   CenterCoordinateContextType | undefined
 >(undefined);
 

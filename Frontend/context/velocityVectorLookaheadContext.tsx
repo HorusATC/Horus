@@ -41,12 +41,12 @@ function readStoredDurationMinutes(): number {
   }
 }
 
-export interface VelocityVectorLookaheadContextType {
+interface VelocityVectorLookaheadContextType {
   durationMinutes: number;
   setDurationMinutes: (value: number) => void;
 }
 
-export const VelocityVectorLookaheadContext = createContext<
+const VelocityVectorLookaheadContext = createContext<
   VelocityVectorLookaheadContextType | undefined
 >(undefined);
 

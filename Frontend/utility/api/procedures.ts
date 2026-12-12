@@ -14,19 +14,19 @@ export interface ProcedureSummary {
   legCount: number;
 }
 
-export interface ProcedureListResponse {
+interface ProcedureListResponse {
   sourceNotice: string;
   procedures: ProcedureSummary[];
 }
 
-export interface AssignProcedureRequest {
+interface AssignProcedureRequest {
   procedureId: string;
   transitionId?: string;
   cruiseAltitude?: number;
   cruiseSpeed?: number;
 }
 
-export interface AssignProcedureResponse {
+interface AssignProcedureResponse {
   success: boolean;
   callsign: string;
   procedureId: string;

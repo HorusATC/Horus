@@ -1,7 +1,7 @@
 import type { HoldingPatternDto } from "./holdingPattern";
 import type { MsawAlertDto } from "./msawAlert";
 
-export type AtcClearanceVector = {
+type AtcClearanceVector = {
   heading: number;
   groundSpeed: number;
   altitude: number;
@@ -38,14 +38,14 @@ export const POSITION_HISTORY_MAX_POINTS = 120;
  * Data-property keys of {@link Aircraft} (methods excluded).
  * Used so a new class field must land in {@link AIRCRAFT_FIELD_PARTITION}.
  */
-export type AircraftDataKey = {
+type AircraftDataKey = {
   [K in keyof Aircraft]: Aircraft[K] extends (...args: never[]) => unknown
     ? never
     : K;
 }[keyof Aircraft];
 
 /** Closed ownership kinds for every Aircraft data field. */
-export type AircraftFieldKind = "client" | "identity" | "polled";
+type AircraftFieldKind = "client" | "identity" | "polled";
 
 /**
  * Exhaustive partition of Aircraft data keys.
@@ -116,7 +116,7 @@ export type PolledAircraftServerFields = Pick<Aircraft, PolledAircraftKey>;
  * Exhaustive key checklist for {@link PolledAircraftServerFields}.
  * Adding a polled partition entry without an entry here is a TypeScript error.
  */
-export const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
+const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
   position: true,
   geoPosition: true,
   vector: true,

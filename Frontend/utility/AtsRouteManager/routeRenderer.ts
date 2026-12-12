@@ -2,7 +2,7 @@ import { Waypoint } from "./RouteInterfaces/Waypoint";
 import { Route } from "./RouteInterfaces/Route";
 import { RoutePoint } from "./RouteInterfaces/RoutePoint";
 import { RadioNavigationAid } from "./RouteInterfaces/RadioNavigationAid";
-import { CoordinateManager } from "../coordinateManager/CoordinateManager";
+import CoordinateManager from "../coordinateManager/CoordinateManager";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 

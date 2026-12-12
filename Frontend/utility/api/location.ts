@@ -6,12 +6,9 @@ import {
   type FlightPlanRoutePoint,
   type PolledAircraftServerFields,
 } from "../aircraft/aircraftClass";
-import { CoordinateManager } from "../coordinateManager/CoordinateManager";
+import CoordinateManager from "../coordinateManager/CoordinateManager";
 import { DisplayRange } from "@/context/displayRangeContext";
-import {
-  type HoldingPatternDto,
-  type HoldingPatternPointDto,
-} from "../aircraft/holdingPattern";
+import { type HoldingPatternDto } from "../aircraft/holdingPattern";
 import { parseMsawAlert, type MsawAlertDto } from "../aircraft/msawAlert";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
@@ -22,8 +19,7 @@ import {
 } from "../aircraft/labelPlacement";
 import type { FetchResult } from "./fetchResult";
 
-export type { HoldingPatternDto, HoldingPatternPointDto };
-export type { FetchResult };
+export type { HoldingPatternDto };
 
 export interface AircraftLocationDto {
   callsign: string;
@@ -79,13 +75,13 @@ export interface AircraftLocationDto {
  * - `identity`: set at Aircraft construction; not overwritten by polling
  * - `polledMapped`: feeds {@link PolledAircraftServerFields} (directly or derived)
  */
-export type AircraftLocationDtoFieldKind = "identity" | "polledMapped";
+type AircraftLocationDtoFieldKind = "identity" | "polledMapped";
 
 /**
  * Exhaustive partition of every {@link AircraftLocationDto} key.
  * Adding a DTO field without an entry (or an entry without a DTO field) is a tsc error.
  */
-export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
+const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   callsign: "identity",
   type: "identity",
   model: "identity",
@@ -112,6 +108,8 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   keyof AircraftLocationDto,
   AircraftLocationDtoFieldKind
 >;
+// Value kept for satisfies exhaustiveness; knip/eslint need a value read.
+void AIRCRAFT_LOCATION_DTO_FIELD_PARTITION;
 
 type DtoPartitionKey = keyof typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION;
 type _DtoPartitionCoversInterface =
@@ -125,13 +123,17 @@ void _dtoPartitionCovers;
 void _dtoPartitionNoExtras;
 
 type DtoIdentityKey = {
-  [K in DtoPartitionKey]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "identity"
+  [
+    K in DtoPartitionKey
+  ]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "identity"
     ? K
     : never;
 }[DtoPartitionKey];
 
 type DtoPolledMappedKey = {
-  [K in DtoPartitionKey]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "polledMapped"
+  [
+    K in DtoPartitionKey
+  ]: (typeof AIRCRAFT_LOCATION_DTO_FIELD_PARTITION)[K] extends "polledMapped"
     ? K
     : never;
 }[DtoPartitionKey];
@@ -140,7 +142,7 @@ type DtoPolledMappedKey = {
  * Each Aircraft identity key is supplied by the same-named DTO identity key
  * at construction time only (not by polling).
  */
-export const AIRCRAFT_IDENTITY_DTO_SOURCE = {
+const AIRCRAFT_IDENTITY_DTO_SOURCE = {
   callsign: "callsign",
   type: "type",
   model: "model",
@@ -149,13 +151,15 @@ export const AIRCRAFT_IDENTITY_DTO_SOURCE = {
   destinationIata: "destinationIata",
   destinationIcao: "destinationIcao",
 } as const satisfies Record<AircraftIdentityKey, DtoIdentityKey>;
+// Value kept for satisfies exhaustiveness; knip/eslint need a value read.
+void AIRCRAFT_IDENTITY_DTO_SOURCE;
 
 /**
  * Each polled Aircraft field is fed by a DTO polledMapped key.
  * `geoPosition` comes from DTO `position`; `indicatedAirspeedKnots` from
  * `instructedVector.indicatedAirspeed`.
  */
-export const POLLED_AIRCRAFT_DTO_SOURCE = {
+const POLLED_AIRCRAFT_DTO_SOURCE = {
   position: "position",
   geoPosition: "position",
   vector: "vector",
@@ -177,6 +181,8 @@ export const POLLED_AIRCRAFT_DTO_SOURCE = {
   keyof PolledAircraftServerFields,
   DtoPolledMappedKey
 >;
+// Value kept for satisfies exhaustiveness; knip/eslint need a value read.
+void POLLED_AIRCRAFT_DTO_SOURCE;
 
 type MappedDtoPolledKeys =
   (typeof POLLED_AIRCRAFT_DTO_SOURCE)[keyof typeof POLLED_AIRCRAFT_DTO_SOURCE];

@@ -16,19 +16,19 @@ export interface InstructedVector {
   heading: number;
 }
 
-export type ApplyInstructedVectorHandler = (
+type ApplyInstructedVectorHandler = (
   callsign: string,
   instructedVector: InstructedVector,
   indicatedAirspeedKnots: number | null
 ) => void;
 
-export interface SelectedAircraftGeo {
+interface SelectedAircraftGeo {
   latitude: number;
   longitude: number;
   altitude: number;
 }
 
-export interface SelectedAircraftContextType {
+interface SelectedAircraftContextType {
   callsign: string | null;
   setCallsign: (callsign: string | null) => void;
   instructedVector: InstructedVector;
@@ -54,7 +54,7 @@ const DEFAULT_INSTRUCTED_VECTOR: InstructedVector = {
   heading: 0,
 };
 
-export const SelectedAircraftContext = createContext<
+const SelectedAircraftContext = createContext<
   SelectedAircraftContextType | undefined
 >(undefined);
 

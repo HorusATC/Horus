@@ -3,7 +3,7 @@
  * aip/slice3-20261101.json (slice 3, RJTT + RJAA). Keep in sync with the
  * catalog; quickstart sample procedureIds must satisfy the slice-1 union.
  */
-export const RJTT_SLICE1_PROCEDURE_IDS = [
+const RJTT_SLICE1_PROCEDURE_IDS = [
   "OSHIMA1A",
   "OSHIMA1K",
   "OSHIMA2C",
@@ -163,10 +163,7 @@ export type ProcedureCatalogAirport =
 export type RjttCatalogProcedureId =
   (typeof RJTT_CATALOG_PROCEDURE_IDS)[number];
 
-export type Slice3CatalogProcedureId =
-  (typeof SLICE3_CATALOG_PROCEDURE_IDS)[number];
-
-export type CatalogProcedureId = (typeof CATALOG_PROCEDURE_IDS)[number];
+type CatalogProcedureId = (typeof CATALOG_PROCEDURE_IDS)[number];
 
 export function isRjttCatalogProcedureId(
   id: string

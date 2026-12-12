@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Draft
+- **Status**: Done
 - **Author**: Kazuki Futawatari
 - **Date**: 2026-12-13
 - **関連**: 整理週計画 `/workspace/horus-ops/cleanup-week-plan.md` の G2、[spec/20261206-code-rule-checks/spec.md](../20261206-code-rule-checks/spec.md)（lint で規約を機械検査する流れ）、並行するスロット 2 [spec/20261213-backend-dead-code/spec.md](../20261213-backend-dead-code/spec.md)

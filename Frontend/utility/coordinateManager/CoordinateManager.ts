@@ -4,7 +4,7 @@ import { GLOBAL_SETTINGS } from "../globals/settings";
 import { DisplayRange } from "@/context/displayRangeContext";
 
 // 地球の丸みを考慮にいれ、緯度・経度をキャンバス上の座標に変換するクラス
-export class CoordinateManager {
+class CoordinateManager {
   /**
    * 緯度・経度をキャンバス上の座標に変換します。
    * @param centerLatitude 中心の緯度

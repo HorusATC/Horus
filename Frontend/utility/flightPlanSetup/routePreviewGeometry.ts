@@ -1,6 +1,6 @@
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
-import { CoordinateManager } from "@/utility/coordinateManager/CoordinateManager";
+import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import { GLOBAL_SETTINGS } from "@/utility/globals/settings";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
@@ -9,7 +9,7 @@ export const DEFAULT_RANGE = 500;
 const KM_PER_DEG_LAT = 111;
 const PADDING_FACTOR = 1.4;
 
-export const MARKER_HIT_PX = 18;
+const MARKER_HIT_PX = 18;
 export const SEGMENT_HIT_PX = 12;
 export const NEAREST_FIX_MAX_KM = 150;
 const LABEL_CHAR_PX = 7.5;
@@ -162,7 +162,7 @@ export function previewCanvasToGeo(
   });
 }
 
-export function geoDistanceKm(
+function geoDistanceKm(
   lat1: number,
   lon1: number,
   lat2: number,

@@ -1,7 +1,7 @@
 import type { Waypoint } from "./RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "./RouteInterfaces/RadioNavigationAid";
 
-export interface GeoCoordinate {
+interface GeoCoordinate {
   latitude: number;
   longitude: number;
 }

@@ -3,7 +3,7 @@ export const ATC_ALTITUDE_TOLERANCE_FT = 200;
 export const ATC_HEADING_TOLERANCE_DEG = 5;
 export const ATC_GROUND_SPEED_TOLERANCE_KT = 10;
 
-export type InstructedVectorLike = {
+type InstructedVectorLike = {
   heading: number;
   groundSpeed: number;
   altitude: number;
@@ -58,7 +58,7 @@ function isGroundSpeedClearanceRecorded(c: InstructedVectorLike): boolean {
   return c.groundSpeed > 0;
 }
 
-export type FormatAtcClearanceMemoLineOptions = {
+type FormatAtcClearanceMemoLineOptions = {
   /**
    * Controller 画面で高度行が既に「クリアランス vs 実測」として描画されているとき、
    * 水色行に高度ペアを重ねない。

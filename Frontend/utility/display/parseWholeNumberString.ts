@@ -11,9 +11,7 @@ export const SPEED_NON_NEGATIVE_ERROR_MESSAGE = "Speed must be 0 or greater";
 
 const WHOLE_NUMBER_PATTERN = /^[+-]?\d+$/;
 
-export type ParseWholeNumberResult =
-  | { ok: true; value: number }
-  | { ok: false };
+type ParseWholeNumberResult = { ok: true; value: number } | { ok: false };
 
 /**
  * Trim surrounding whitespace, then accept only an optional sign and decimal digits.

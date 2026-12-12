@@ -21,7 +21,7 @@ export const TRACK_DISPLAY_DOT_RADIUS_PX = 2;
  * When the newest history sample is older than this, skip drawing trail dots so
  * frozen positions do not leave persistent marks after location polling stops.
  */
-export const TRACK_HISTORY_DRAW_MAX_STALE_MS = 10_000;
+const TRACK_HISTORY_DRAW_MAX_STALE_MS = 10_000;
 
 function recordedAtMs(p: PositionHistoryPoint): number | null {
   const t = Date.parse(p.recordedAt);

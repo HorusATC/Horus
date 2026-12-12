@@ -17,7 +17,7 @@ export type InstructionFieldErrors = Partial<
   Record<InstructionFieldKey, string>
 >;
 
-export type ParsedInstructionFields = {
+type ParsedInstructionFields = {
   altitude: number;
   groundSpeed: number;
   heading: number;

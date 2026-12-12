@@ -6,12 +6,12 @@ export interface RangeRingsSetting {
   intervalNm: number;
 }
 
-export interface RangeRingsSettingContextType {
+interface RangeRingsSettingContextType {
   rangeRingsSetting: RangeRingsSetting;
   setRangeRingsSetting: React.Dispatch<React.SetStateAction<RangeRingsSetting>>;
 }
 
-export const RangeRingsSettingContext = createContext<
+const RangeRingsSettingContext = createContext<
   RangeRingsSettingContextType | undefined
 >(undefined);
 

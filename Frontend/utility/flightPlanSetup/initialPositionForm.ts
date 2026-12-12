@@ -1,7 +1,7 @@
 import type { InitialPositionDto } from "@/types/scenario";
 import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 
-export type InitialPositionFormStrings = {
+type InitialPositionFormStrings = {
   lat: string;
   lon: string;
   altitude: string;

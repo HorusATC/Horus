@@ -20,7 +20,7 @@ export type BundledScenarioPath =
   | `data/${string}.json`
   | `public/samples/${string}.json`;
 
-export type SampleScenario = {
+type SampleScenario = {
   id: SampleScenarioId;
   label: string;
   summary: string;

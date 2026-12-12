@@ -141,6 +141,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Knip (unused files, exports, dependencies)
+        run: npm run knip
+
       - name: Check Tailwind content coverage
         run: npm run tailwind:check
 
