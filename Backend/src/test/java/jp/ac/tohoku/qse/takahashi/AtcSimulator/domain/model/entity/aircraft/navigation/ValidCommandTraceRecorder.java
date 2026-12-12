@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.navigation;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +20,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -61,8 +62,7 @@ final class ValidCommandTraceRecorder {
         double[] wp = GeodeticUtils.offsetPointNm(35.40, 139.70, 45.0, 8.0);
         FlightPlan plan = new FlightPlan(
                 new Callsign("TRC1"),
-                "RJTT",
-                "RJTT",
+                Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJTT")),
                 List.of(
                         new FlightPlanWaypoint(
                                 "WP1",
@@ -265,11 +265,7 @@ final class ValidCommandTraceRecorder {
                 new Callsign(cs),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(lat), new Longitude(lon), new Altitude(alt)),
-                new AircraftVector(new Heading(hdg), new GroundSpeed(gs), new VerticalSpeed(0)),
-                "HND",
-                "RJTT",
-                "HND",
-                "RJTT",
+                new AircraftVector(new Heading(hdg), new GroundSpeed(gs), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2026-11-23T00:00:00Z");
     }
 }

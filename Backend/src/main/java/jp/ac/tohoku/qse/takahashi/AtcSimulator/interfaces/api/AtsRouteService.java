@@ -12,7 +12,11 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.RouteSuggestReason;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.RouteSuggestionService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 
@@ -22,26 +26,33 @@ public class AtsRouteService {
     private final AtsRouteFixPositionRepository atsRouteFixPositionRepository;
     private final RouteSuggestionService routeSuggestionService;
     private final RunwayCatalog runwayCatalog;
+    private final AirportCatalog airportCatalog;
 
     public AtsRouteService(
             AtsRouteFixPositionRepository atsRouteFixPositionRepository,
             RouteSuggestionService routeSuggestionService,
-            RunwayCatalog runwayCatalog) {
+            RunwayCatalog runwayCatalog,
+            AirportCatalog airportCatalog) {
         this.atsRouteFixPositionRepository = atsRouteFixPositionRepository;
         this.routeSuggestionService = routeSuggestionService;
         this.runwayCatalog = runwayCatalog;
+        this.airportCatalog = airportCatalog;
     }
 
     @RequestMapping(path = "/airports", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
     public List<Map<String, Object>> getAirports() {
-        return atsRouteFixPositionRepository.getAirportsForApi();
+        return airportCatalog.toApiMaps();
     }
 
     @RequestMapping(path = "/runways", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
     public List<Map<String, Object>> getRunways(
             @RequestParam(name = "airport", required = false) String airportIcao) {
         if (airportIcao != null && !airportIcao.isBlank()) {
-            return runwayCatalog.findByAirportIcao(airportIcao).stream()
+            return AirportIcao.parse(airportIcao)
+                    .flatMap(airportCatalog::find)
+                    .map(Airport::runways)
+                    .orElse(List.of())
+                    .stream()
                     .flatMap(rwy -> runwayCatalog.buildFinalApproachGeometry(rwy).stream())
                     .map(RunwayCatalog.FinalApproachGeometry::toApiMap)
                     .toList();
@@ -64,11 +75,15 @@ public class AtsRouteService {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     Map.of("error", "origin and destination are required"));
         }
-        var result = routeSuggestionService.suggestRouteWithReason(origin, destination);
+        var originCode = AirportIcao.parse(origin);
+        var destinationCode = AirportIcao.parse(destination);
+        var result = originCode.isEmpty() || destinationCode.isEmpty()
+                ? new RouteSuggestionService.SuggestResult(List.of(), RouteSuggestReason.NO_AIRPORT)
+                : routeSuggestionService.suggestRouteWithReason(originCode.get(), destinationCode.get());
         Map<String, Object> body = new HashMap<>();
         body.put("waypoints", result.waypoints());
         if (result.waypoints().isEmpty()) {
-            body.put("reason", result.reason());
+            body.put("reason", result.reason().name());
         }
         return ResponseEntity.ok(body);
     }

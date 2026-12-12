@@ -1,9 +1,9 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict;
-
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.*;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +15,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameter
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
@@ -583,8 +585,7 @@ class ConflictDetectorTest {
             new VerticalSpeed(verticalSpeed)
         );
 
-        return new CommercialAircraft(cs, type, position, vector,
-            "NRT", "RJAA", "KIX", "RJBB", "2024-01-01T12:00:00Z");
+        return new CommercialAircraft(cs, type, position, vector, Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), Optional.of(AirportIata.of("LAX")), Optional.of(AirportIcao.of("KLAX")), "2024-01-01T12:00:00Z");
     }
 
     /**

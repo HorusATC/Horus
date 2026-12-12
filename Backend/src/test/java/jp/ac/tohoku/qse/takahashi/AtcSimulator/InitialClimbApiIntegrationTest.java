@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -22,6 +21,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.In
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
@@ -84,7 +84,7 @@ class InitialClimbApiIntegrationTest {
         assertThat(dep16.get("goAround")).isEqualTo(false);
 
         var endpoints = runwayCatalog.resolveDepartureEndpoints(
-                runwayCatalog.findRunway("RJTT", "16R").orElseThrow()).orElseThrow();
+                runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow()).orElseThrow();
         @SuppressWarnings("unchecked")
         Map<String, Object> position = (Map<String, Object>) dep16.get("position");
         AircraftPosition placed = new AircraftPosition(

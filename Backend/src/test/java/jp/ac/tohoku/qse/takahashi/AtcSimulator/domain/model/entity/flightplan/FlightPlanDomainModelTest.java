@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -13,6 +12,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 
@@ -117,8 +117,7 @@ class FlightPlanDomainModelTest {
             var wp3 = new FlightPlanWaypoint("WP3", fixAt(36.0, 140.0), null, null, AltitudeConstraint.NONE, WaypointAction.REMOVE_AIRCRAFT);
             return new FlightPlan(
                     new Callsign("JAL512"),
-                    "RJTT",
-                    "RJOO",
+                    Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")),
                     List.of(wp1, wp2, wp3),
                     new Altitude(35000),
                     new GroundSpeed(450)
@@ -129,8 +128,8 @@ class FlightPlanDomainModelTest {
         void createsPlanWithAllFields() {
             var plan = createSamplePlan();
             assertEquals("JAL512", plan.getCallsign().getCallsign());
-            assertEquals("RJTT", plan.getDepartureAirport());
-            assertEquals("RJOO", plan.getArrivalAirport());
+            assertEquals(Optional.of(AirportIcao.of("RJTT")), plan.getDepartureAirport());
+            assertEquals(Optional.of(AirportIcao.of("RJOO")), plan.getArrivalAirport());
             assertEquals(3, plan.getWaypoints().size());
             assertEquals(35000, plan.getCruiseAltitude().toDouble());
             assertEquals(450, plan.getCruiseSpeed().toDouble());
@@ -198,8 +197,7 @@ class FlightPlanDomainModelTest {
         void emptyWaypointsListIsValid() {
             var plan = new FlightPlan(
                     new Callsign("TEST"),
-                    "RJTT",
-                    "RJOO",
+                    Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")),
                     List.of(),
                     new Altitude(35000),
                     new GroundSpeed(450)

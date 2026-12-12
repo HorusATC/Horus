@@ -18,6 +18,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.MsaCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
@@ -49,6 +50,11 @@ public class AtcSimulatorDomainConfig {
     }
 
     @Bean
+    public AirportCatalog airportCatalog(RunwayCatalog runwayCatalog) {
+        return new AirportCatalog(runwayCatalog);
+    }
+
+    @Bean
     public MsaCatalog msaCatalog() {
         return new MsaCatalog();
     }
@@ -65,8 +71,9 @@ public class AtcSimulatorDomainConfig {
 
     @Bean
     public RouteSuggestionService routeSuggestionService(
-            AtsRouteFixPositionRepository atsRouteFixPositionRepository) {
-        return new RouteSuggestionService(atsRouteFixPositionRepository);
+            AtsRouteFixPositionRepository atsRouteFixPositionRepository,
+            AirportCatalog airportCatalog) {
+        return new RouteSuggestionService(atsRouteFixPositionRepository, airportCatalog);
     }
 
     @Bean
@@ -81,10 +88,8 @@ public class AtcSimulatorDomainConfig {
     }
 
     @Bean
-    public AtisService atisService(
-            RunwayCatalog runwayCatalog,
-            AtsRouteFixPositionRepository atsRouteFixPositionRepository) {
-        return new AtisService(runwayCatalog, atsRouteFixPositionRepository);
+    public AtisService atisService(AirportCatalog airportCatalog) {
+        return new AtisService(airportCatalog);
     }
 
     @Bean

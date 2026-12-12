@@ -11,6 +11,8 @@ import org.springframework.core.io.ClassPathResource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+
 public final class MsaCatalog {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -80,9 +82,9 @@ public final class MsaCatalog {
         return areas;
     }
 
-    public double getAirportElevationFt(String icao) {
+    public double getAirportElevationFt(AirportIcao icao) {
         return airports.stream()
-                .filter(a -> a.icao.equalsIgnoreCase(icao))
+                .filter(a -> a.icao.equals(icao))
                 .findFirst()
                 .map(a -> a.elevationFt)
                 .orElse(0.0);
@@ -101,7 +103,7 @@ public final class MsaCatalog {
             List<AirportElevation> airportList = new ArrayList<>();
             for (JsonNode node : root.get("airports")) {
                 airportList.add(new AirportElevation(
-                        node.get("icao").asText(),
+                        AirportIcao.of(node.get("icao").asText()),
                         node.get("name").asText(),
                         node.get("elevationFt").asDouble()));
             }
@@ -137,7 +139,7 @@ public final class MsaCatalog {
             List<AirportElevation> airports,
             List<MsaArea> areas) {}
 
-    public record AirportElevation(String icao, String name, double elevationFt) {}
+    public record AirportElevation(AirportIcao icao, String name, double elevationFt) {}
 
     public record MsaArea(String id, String name, double minimumAltitudeFt, List<LatLon> polygon) {}
 

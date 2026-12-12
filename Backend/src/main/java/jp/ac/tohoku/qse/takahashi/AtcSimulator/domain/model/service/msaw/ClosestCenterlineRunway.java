@@ -7,6 +7,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Runwa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
@@ -28,7 +29,7 @@ public final class ClosestCenterlineRunway {
     private ClosestCenterlineRunway() {}
 
     public record Selection(
-            String airportIcao,
+            AirportIcao airportIcao,
             String designator,
             double approachCourseHeading,
             double alongTrackNm,

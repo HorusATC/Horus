@@ -1,11 +1,11 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +22,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -54,8 +56,7 @@ class OffProcedureVerticalBitIdenticalTest {
                 WaypointAction.CONTINUE);
         FlightPlan plan = new FlightPlan(
                 new Callsign("OFF1"),
-                "RJTT",
-                "RJAA",
+                Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJAA")),
                 List.of(wp0, wp1),
                 new Altitude(10000),
                 new GroundSpeed(250));
@@ -64,11 +65,7 @@ class OffProcedureVerticalBitIdenticalTest {
                 new Callsign("OFF1"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(5000)),
-                new AircraftVector(new Heading(45), new GroundSpeed(250), new VerticalSpeed(0)),
-                "HND",
-                "RJTT",
-                "NRT",
-                "RJAA",
+                new AircraftVector(new Heading(45), new GroundSpeed(250), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2026-11-23T00:00:00Z");
         aircraft.setFlightPlan(plan);
         assertFalse(aircraft.isProcedureVerticalGuidance());
@@ -96,11 +93,7 @@ class OffProcedureVerticalBitIdenticalTest {
                 new Callsign("HDG1"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(5000)),
-                new AircraftVector(new Heading(90), new GroundSpeed(250), new VerticalSpeed(0)),
-                "HND",
-                "RJTT",
-                "NRT",
-                "RJAA",
+                new AircraftVector(new Heading(90), new GroundSpeed(250), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2026-11-23T00:00:00Z");
         aircraft.setInstructedVector(
                 new InstructedVector(new Heading(90), new Altitude(8000), new GroundSpeed(250)));
@@ -181,16 +174,11 @@ class OffProcedureVerticalBitIdenticalTest {
                 new Callsign(callsign),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(35.0), new Longitude(139.0), new Altitude(startAlt)),
-                new AircraftVector(new Heading(45), new GroundSpeed(250), new VerticalSpeed(0)),
-                "HND",
-                "RJTT",
-                "NRT",
-                "RJAA",
+                new AircraftVector(new Heading(45), new GroundSpeed(250), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2026-11-23T00:00:00Z");
         aircraft.setFlightPlan(new FlightPlan(
                 new Callsign(callsign),
-                "RJTT",
-                "RJAA",
+                Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJAA")),
                 List.of(wp0, wp1),
                 new Altitude(cruiseAlt),
                 new GroundSpeed(250)));

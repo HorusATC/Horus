@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 
 /**
  * Inverted stale-runway repro (PR-B / ⑩b): with expectedRevision, an older client's wind PUT
@@ -50,7 +51,7 @@ class AtisStaleRunwayReproTest {
     @Test
     void staleExpectedRevisionWindPutReturns409AndKeepsRunway34L() {
         HttpMethod put = HttpMethod.PUT;
-        int revisionBeforeB = atisService.currentRevision("RJTT");
+        int revisionBeforeB = atisService.currentRevision(AirportIcao.of("RJTT"));
 
         ResponseEntity<Map> clientB = restTemplate.exchange(
                 baseUrl() + "/api/atis/RJTT",

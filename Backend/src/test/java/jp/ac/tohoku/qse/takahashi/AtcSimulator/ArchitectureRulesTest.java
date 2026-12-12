@@ -178,6 +178,56 @@ class ArchitectureRulesTest {
         return out;
     }
 
+    private static final Pattern ICAO_OR_AIRPORT_IDENT =
+            Pattern.compile("\\b\\w*(?i:icao|airport)\\w*\\b");
+    private static final Pattern CASE_FOLD_CALL =
+            Pattern.compile("\\.(?:toUpperCase|toLowerCase|equalsIgnoreCase)\\s*\\(");
+    // Fields, locals, parameters, and record components (not only line-start decls).
+    private static final Pattern FORBIDDEN_STRING_DECL = Pattern.compile(
+            "\\bString\\s+(\\w*(?:icao|airport|origin|destination|departure|arrival)\\w*)\\b",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern CALL_RECEIVER = Pattern.compile("([\\w$]+)\\s*$");
+
+    /** ICAO/airport identifiers must not call case-folding helpers outside AirportIcao/Iata.parse. */
+    static List<String> airportCaseFoldFiles(Map<String, String> files) {
+        List<String> out = new ArrayList<>();
+        files.forEach((path, src) -> {
+            String body = stripCommentsAndStringLiterals(src);
+            Matcher caseFold = CASE_FOLD_CALL.matcher(body);
+            while (caseFold.find()) {
+                Matcher receiver = CALL_RECEIVER.matcher(body.substring(0, caseFold.start()));
+                if (receiver.find() && ICAO_OR_AIRPORT_IDENT.matcher(receiver.group(1)).matches()) {
+                    out.add(path);
+                    break;
+                }
+            }
+        });
+        return out;
+    }
+
+    /** Outside interfaces/, String declarations whose names look like airport codes are forbidden. */
+    static List<String> rawAirportStringDeclarationFiles(Map<String, String> files) {
+        List<String> out = new ArrayList<>();
+        files.forEach((path, src) -> {
+            if (path.contains("/interfaces/")) {
+                return;
+            }
+            String body = stripCommentsAndStringLiterals(src);
+            Matcher m = FORBIDDEN_STRING_DECL.matcher(body);
+            while (m.find()) {
+                String name = m.group(1);
+                String lower = name.toLowerCase();
+                if (lower.contains("iata") || lower.equals("name") || lower.contains("airportname")) {
+                    continue;
+                }
+                out.add(path);
+                break;
+            }
+        });
+        return out;
+    }
+
     static List<String> unreferencedTopLevelTypes(Map<String, String> files) {
         Map<String, String> stripped = files.entrySet().stream()
                 .collect(Collectors.toMap(
@@ -346,6 +396,16 @@ class ArchitectureRulesTest {
                 .containsExactly(BASE + "shared/utility/PositionUtils.java");
     }
 
+    @Test
+    void airportIdentifiersAreNotCaseFoldedOutsideParse() throws IOException {
+        assertThat(airportCaseFoldFiles(mainSources())).isEmpty();
+    }
+
+    @Test
+    void airportCodeStringsOutsideInterfacesAreTyped() throws IOException {
+        assertThat(rawAirportStringDeclarationFiles(mainSources())).isEmpty();
+    }
+
     // ---- fail-proof fixtures: each rule must report a constructed violation --------------------
 
     @Test
@@ -377,6 +437,12 @@ class ArchitectureRulesTest {
                 pkg + "class PositionUtils { double e = d * Math.cos(lat) * EARTH_RADIUS * k; }\n");
         bad.put(BASE + "shared/OtherPlanar.java",
                 pkg + "class OtherPlanar { double correctedDeltaLon = d * Math.cos(lat); }\n");
+        bad.put(BASE + "application/Fold.java",
+                pkg + "class Fold {\n  void f() { airportIcao.toUpperCase(); }\n}\n");
+        bad.put(BASE + "application/RawString.java",
+                pkg + "class RawString {\n  boolean known(String airportIcao) { return true; }\n}\n");
+        bad.put(BASE + "domain/model/valueObject/Airport/AirportIcao.java",
+                pkg + "class AirportIcao {\n  String parse(String raw) { return raw.toUpperCase(); }\n}\n");
 
         assertThat(domainSpringImports(bad)).containsExactly(BASE + "domain/Spring.java");
         assertThat(newLayerViolations(bad, Set.of()))
@@ -402,15 +468,22 @@ class ArchitectureRulesTest {
         assertThat(planarApproximationImplementationFiles(bad)).containsExactly(
                 BASE + "shared/OtherPlanar.java",
                 BASE + "shared/utility/PositionUtils.java");
+        assertThat(airportCaseFoldFiles(bad)).containsExactly(BASE + "application/Fold.java");
+        assertThat(rawAirportStringDeclarationFiles(bad))
+                .as("parameter String airportIcao must be detected (spec mutant #10)")
+                .containsExactly(BASE + "application/RawString.java");
 
         assertThat(unreferencedTopLevelTypes(bad)).containsExactly(
                 BASE + "application/Dto.java",
+                BASE + "application/Fold.java",
+                BASE + "application/RawString.java",
                 BASE + "domain/CommentOnly.java",
                 BASE + "domain/ConfigProps.java",
                 BASE + "domain/Infra.java",
                 BASE + "domain/MentionsComment.java",
                 BASE + "domain/Orphan.java",
                 BASE + "domain/Spring.java",
+                BASE + "domain/model/valueObject/Airport/AirportIcao.java",
                 BASE + "interfaces/api/NoValid.java",
                 BASE + "shared/Javax.java",
                 BASE + "shared/OtherHaversine.java",

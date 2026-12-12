@@ -1,5 +1,4 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.InputStream;
@@ -18,6 +17,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Runwa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.MsaCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
@@ -42,7 +42,7 @@ class MsawOverlapReproTest {
         msaCatalog = new MsaCatalog();
         parallelEnds = new ArrayList<>();
         for (String designator : List.of("16L", "16R", "34L", "34R")) {
-            parallelEnds.add(runwayCatalog.findRunway("RJTT", designator).orElseThrow());
+            parallelEnds.add(runwayCatalog.findRunway(AirportIcao.of("RJTT"), designator).orElseThrow());
         }
     }
 
@@ -77,7 +77,7 @@ class MsawOverlapReproTest {
             String designator = c.get("centerlineDesignator").asText();
             double along = c.get("alongTrackNm").asDouble();
             String expected = c.get("expectedDesignator").asText();
-            RunwayDefinition rwy = runwayCatalog.findRunway("RJTT", designator).orElseThrow();
+            RunwayDefinition rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), designator).orElseThrow();
             ClosestCenterlineRunway.Selection selected = selectOnCenterline(rwy, along);
             assertThat(selected).as("%s @ %s NM", designator, along).isNotNull();
             assertThat(selected.designator()).isEqualTo(expected);

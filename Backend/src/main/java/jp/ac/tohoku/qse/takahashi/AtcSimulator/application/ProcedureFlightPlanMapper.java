@@ -21,6 +21,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.Pro
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 
@@ -114,8 +115,12 @@ public class ProcedureFlightPlanMapper {
                 ? cruiseAltitudeFt
                 : defaultCruiseAltitudeFt(primary.type(), waypoints);
         int cruiseSpd = cruiseSpeedKt != null ? cruiseSpeedKt : DEFAULT_CRUISE_SPEED_KT;
-        String departure = primary.type() == ProcedureType.SID ? primary.airportIcao() : "";
-        String arrival = primary.type() == ProcedureType.STAR ? primary.airportIcao() : "";
+        var departure = primary.type() == ProcedureType.SID
+                ? Optional.of(primary.airportIcao())
+                : Optional.<AirportIcao>empty();
+        var arrival = primary.type() == ProcedureType.STAR
+                ? Optional.of(primary.airportIcao())
+                : Optional.<AirportIcao>empty();
 
         FlightPlan plan = new FlightPlan(
                 callsign,

@@ -4,8 +4,8 @@
       "icaoCode": "RJAA",
       "iataCode": "NRT",
       "name": "Narita International Airport",
-      "latitude": 35.7647,
-      "longitude": 140.3864
+      "latitude": 35.7653,
+      "longitude": 140.3856
     },
     {
       "icaoCode": "RJAF",
@@ -18,43 +18,43 @@
       "icaoCode": "RJAH",
       "iataCode": "IBR",
       "name": "Ibaraki Airport",
-      "latitude": 36.1797,
-      "longitude": 140.4164
+      "latitude": 36.1817,
+      "longitude": 140.4147
     },
     {
       "icaoCode": "RJAK",
       "iataCode": null,
       "name": "Kasumigaura Air Field",
-      "latitude": 36.0944,
-      "longitude": 140.3308
+      "latitude": 36.0347,
+      "longitude": 140.1928
     },
     {
       "icaoCode": "RJAM",
       "iataCode": "MUS",
       "name": "Minami Torishima Airport",
-      "latitude": 24.2833,
-      "longitude": 143.9667
+      "latitude": 24.2897,
+      "longitude": 153.9792
     },
     {
       "icaoCode": "RJAN",
       "iataCode": null,
       "name": "Niijima Airport",
       "latitude": 34.3694,
-      "longitude": 139.2691
+      "longitude": 139.2686
     },
     {
       "icaoCode": "RJAW",
       "iataCode": "IWO",
       "name": "Iwo Jima Air Base",
-      "latitude": 24.7833,
-      "longitude": 141.3167
+      "latitude": 24.7842,
+      "longitude": 141.3228
     },
     {
       "icaoCode": "RJAZ",
       "iataCode": null,
       "name": "Kozushima Airport",
-      "latitude": 34.1903,
-      "longitude": 139.1344
+      "latitude": 34.1894,
+      "longitude": 139.1336
     },
     {
       "icaoCode": "RJBB",
@@ -67,8 +67,8 @@
       "icaoCode": "RJBD",
       "iataCode": "SHM",
       "name": "Nanki-Shirahama Airport",
-      "latitude": 33.6631,
-      "longitude": 135.3658
+      "latitude": 33.6622,
+      "longitude": 135.3644
     },
     {
       "icaoCode": "RJBE",
@@ -78,39 +78,25 @@
       "longitude": 135.2239
     },
     {
-      "icaoCode": "RJBH",
-      "iataCode": "HIW",
-      "name": "Hiroshima-Nishi Airport",
-      "latitude": 34.3972,
-      "longitude": 132.9197
-    },
-    {
       "icaoCode": "RJBK",
       "iataCode": "OKS",
       "name": "Konan Airport",
-      "latitude": 34.6667,
-      "longitude": 134.5833
-    },
-    {
-      "icaoCode": "RJBM",
-      "iataCode": null,
-      "name": "Maizuru Air Station",
-      "latitude": 35.4747,
-      "longitude": 135.3864
+      "latitude": 34.5914,
+      "longitude": 133.9333
     },
     {
       "icaoCode": "RJBT",
       "iataCode": "TJH",
       "name": "Tajima Airport",
-      "latitude": 35.5333,
-      "longitude": 134.8333
+      "latitude": 35.5128,
+      "longitude": 134.7869
     },
     {
       "icaoCode": "RJCA",
       "iataCode": null,
       "name": "Asahikawa Air Field",
-      "latitude": 43.6708,
-      "longitude": 142.4475
+      "latitude": 43.7944,
+      "longitude": 142.365
     },
     {
       "icaoCode": "RJCB",
@@ -130,15 +116,15 @@
       "icaoCode": "RJCH",
       "iataCode": "HKD",
       "name": "Hakodate Airport",
-      "latitude": 41.7700,
+      "latitude": 41.77,
       "longitude": 140.8219
     },
     {
       "icaoCode": "RJCJ",
       "iataCode": null,
       "name": "Chitose Air Base",
-      "latitude": 42.8167,
-      "longitude": 141.6333
+      "latitude": 42.7944,
+      "longitude": 141.6664
     },
     {
       "icaoCode": "RJCK",
@@ -158,64 +144,64 @@
       "icaoCode": "RJCN",
       "iataCode": "SHB",
       "name": "Nakashibetsu Airport",
-      "latitude": 43.5667,
-      "longitude": 144.9833
+      "latitude": 43.5775,
+      "longitude": 144.96
     },
     {
       "icaoCode": "RJCO",
       "iataCode": "OKD",
       "name": "Okadama Airport",
-      "latitude": 43.1333,
-      "longitude": 141.3333
+      "latitude": 43.1175,
+      "longitude": 141.3814
     },
     {
       "icaoCode": "RJCR",
       "iataCode": "RBJ",
       "name": "Rebun Airport",
-      "latitude": 45.3667,
-      "longitude": 141.2000
+      "latitude": 45.455,
+      "longitude": 141.0392
     },
     {
       "icaoCode": "RJCW",
       "iataCode": "WKJ",
       "name": "Wakkanai Airport",
-      "latitude": 45.4042,
-      "longitude": 141.8008
+      "latitude": 45.4044,
+      "longitude": 141.8022
     },
     {
       "icaoCode": "RJDA",
       "iataCode": null,
       "name": "Amakusa Airfield",
-      "latitude": 32.4823,
+      "latitude": 32.4822,
       "longitude": 130.1589
     },
     {
       "icaoCode": "RJDB",
       "iataCode": "IKI",
       "name": "Iki Airport",
-      "latitude": 34.7500,
-      "longitude": 129.7333
+      "latitude": 33.7492,
+      "longitude": 129.7858
     },
     {
       "icaoCode": "RJDC",
       "iataCode": "UBJ",
       "name": "Yamaguchi Ube Airport",
-      "latitude": 33.9300,
+      "latitude": 33.93,
       "longitude": 131.2786
     },
     {
       "icaoCode": "RJDK",
       "iataCode": null,
       "name": "Kamigoto Airport",
-      "latitude": 33.0111,
-      "longitude": 129.1914
+      "latitude": 33.0136,
+      "longitude": 129.1925
     },
     {
       "icaoCode": "RJDM",
       "iataCode": null,
       "name": "Metabaru Air Field",
-      "latitude": 36.2048,
-      "longitude": 138.2529
+      "latitude": 33.3253,
+      "longitude": 130.4136
     },
     {
       "icaoCode": "RJDO",
@@ -228,15 +214,15 @@
       "icaoCode": "RJDT",
       "iataCode": "TSJ",
       "name": "Tsushima Airport",
-      "latitude": 34.3333,
-      "longitude": 129.2667
+      "latitude": 34.285,
+      "longitude": 129.3306
     },
     {
       "icaoCode": "RJEB",
       "iataCode": "MBE",
       "name": "Monbetsu Airport",
-      "latitude": 44.3667,
-      "longitude": 143.3667
+      "latitude": 44.3042,
+      "longitude": 143.4042
     },
     {
       "icaoCode": "RJEC",
@@ -249,28 +235,28 @@
       "icaoCode": "RJEO",
       "iataCode": "OIR",
       "name": "Okushiri Airport",
-      "latitude": 44.9667,
-      "longitude": 140.5333
+      "latitude": 42.0717,
+      "longitude": 139.4328
     },
     {
       "icaoCode": "RJER",
       "iataCode": "RIS",
       "name": "Rishiri Airport",
-      "latitude": 45.2333,
-      "longitude": 141.2000
+      "latitude": 45.2419,
+      "longitude": 141.1875
     },
     {
       "icaoCode": "RJFC",
       "iataCode": "KUM",
       "name": "Yakushima Airport",
-      "latitude": 30.3833,
-      "longitude": 130.6500
+      "latitude": 30.3856,
+      "longitude": 130.6592
     },
     {
       "icaoCode": "RJFE",
       "iataCode": "FUJ",
       "name": "Fukue Airport",
-      "latitude": 32.6661,
+      "latitude": 32.6664,
       "longitude": 128.8328
     },
     {
@@ -284,15 +270,15 @@
       "icaoCode": "RJFG",
       "iataCode": "TNE",
       "name": "New Tanegashima Airport",
-      "latitude": 30.7333,
-      "longitude": 131.0000
+      "latitude": 30.605,
+      "longitude": 130.9917
     },
     {
       "icaoCode": "RJFK",
       "iataCode": "KOJ",
       "name": "Kagoshima Airport",
       "latitude": 31.8033,
-      "longitude": 130.7169
+      "longitude": 130.7194
     },
     {
       "icaoCode": "RJFM",
@@ -313,7 +299,7 @@
       "iataCode": "KKJ",
       "name": "Kitakyushu Airport",
       "latitude": 33.8456,
-      "longitude": 131.0350
+      "longitude": 131.035
     },
     {
       "icaoCode": "RJFS",
@@ -340,8 +326,8 @@
       "icaoCode": "RJGG",
       "iataCode": "NGO",
       "name": "Chubu Centrair International Airport",
-      "latitude": 34.8584,
-      "longitude": 136.8042
+      "latitude": 34.8583,
+      "longitude": 136.8053
     },
     {
       "icaoCode": "RJKA",
@@ -354,29 +340,29 @@
       "icaoCode": "RJKB",
       "iataCode": "OKE",
       "name": "Okinoerabu Airport",
-      "latitude": 27.4333,
-      "longitude": 128.7000
+      "latitude": 27.4317,
+      "longitude": 128.7056
     },
     {
       "icaoCode": "RJKI",
       "iataCode": "KKX",
       "name": "Kikai Airport",
-      "latitude": 28.3000,
-      "longitude": 129.9333
+      "latitude": 28.3214,
+      "longitude": 129.9281
     },
     {
       "icaoCode": "RJKN",
       "iataCode": "TKN",
       "name": "Tokunoshima Airport",
-      "latitude": 27.8167,
-      "longitude": 129.2833
+      "latitude": 27.8364,
+      "longitude": 128.8814
     },
     {
       "icaoCode": "RJNA",
       "iataCode": "NKM",
       "name": "Nagoya Airfield",
-      "latitude": 35.2667,
-      "longitude": 136.8667
+      "latitude": 35.255,
+      "longitude": 136.9244
     },
     {
       "icaoCode": "RJNF",
@@ -389,29 +375,29 @@
       "icaoCode": "RJNG",
       "iataCode": null,
       "name": "Gifu Air Field",
-      "latitude": 35.3667,
-      "longitude": 136.7333
+      "latitude": 35.3944,
+      "longitude": 136.8694
     },
     {
       "icaoCode": "RJNK",
       "iataCode": "KMQ",
       "name": "Komatsu Airport",
-      "latitude": 36.3944,
-      "longitude": 136.4000
+      "latitude": 36.3939,
+      "longitude": 136.4075
     },
     {
       "icaoCode": "RJNO",
       "iataCode": "OKI",
       "name": "Oki Airport",
-      "latitude": 36.1667,
-      "longitude": 133.3333
+      "latitude": 36.1783,
+      "longitude": 133.3233
     },
     {
       "icaoCode": "RJNS",
       "iataCode": "FSZ",
       "name": "Mt. Fuji Shizuoka Airport",
-      "latitude": 35.1667,
-      "longitude": 138.1833
+      "latitude": 34.7961,
+      "longitude": 138.1894
     },
     {
       "icaoCode": "RJNT",
@@ -424,8 +410,8 @@
       "icaoCode": "RJNW",
       "iataCode": "NTQ",
       "name": "Noto Airport",
-      "latitude": 37.2833,
-      "longitude": 136.6667
+      "latitude": 37.2933,
+      "longitude": 136.9622
     },
     {
       "icaoCode": "RJOA",
@@ -445,29 +431,29 @@
       "icaoCode": "RJOC",
       "iataCode": "IZO",
       "name": "Izumo Airport",
-      "latitude": 35.3333,
-      "longitude": 132.2333
+      "latitude": 35.4136,
+      "longitude": 132.89
     },
     {
       "icaoCode": "RJOE",
       "iataCode": null,
       "name": "Akeno Air Field",
-      "latitude": 36.2584,
-      "longitude": 139.4764
+      "latitude": 34.5339,
+      "longitude": 136.6717
     },
     {
       "icaoCode": "RJOH",
       "iataCode": "YGJ",
       "name": "Miho-Yonago Airport",
-      "latitude": 35.4333,
-      "longitude": 133.2333
+      "latitude": 35.4933,
+      "longitude": 133.2392
     },
     {
       "icaoCode": "RJOI",
       "iataCode": "IWK",
       "name": "Iwakuni Airport",
-      "latitude": 34.1667,
-      "longitude": 132.2333
+      "latitude": 34.145,
+      "longitude": 132.2469
     },
     {
       "icaoCode": "RJOK",
@@ -494,15 +480,15 @@
       "icaoCode": "RJOR",
       "iataCode": "TTJ",
       "name": "Tottori Airport",
-      "latitude": 35.5333,
-      "longitude": 134.2000
+      "latitude": 35.53,
+      "longitude": 134.165
     },
     {
       "icaoCode": "RJOS",
       "iataCode": "TKS",
       "name": "Tokushima Airport",
-      "latitude": 34.1333,
-      "longitude": 134.6000
+      "latitude": 34.1322,
+      "longitude": 134.6092
     },
     {
       "icaoCode": "RJOT",
@@ -515,8 +501,8 @@
       "icaoCode": "RJOW",
       "iataCode": "IWJ",
       "name": "Iwami Airport",
-      "latitude": 34.6667,
-      "longitude": 131.6667
+      "latitude": 34.6764,
+      "longitude": 131.7903
     },
     {
       "icaoCode": "RJSA",
@@ -536,8 +522,8 @@
       "icaoCode": "RJSD",
       "iataCode": "SDS",
       "name": "Sado Airport",
-      "latitude": 38.1333,
-      "longitude": 138.4333
+      "latitude": 38.0606,
+      "longitude": 138.415
     },
     {
       "icaoCode": "RJSF",
@@ -550,8 +536,8 @@
       "icaoCode": "RJSI",
       "iataCode": "HNA",
       "name": "Hanamaki Airport",
-      "latitude": 39.6333,
-      "longitude": 141.1333
+      "latitude": 39.4286,
+      "longitude": 141.1353
     },
     {
       "icaoCode": "RJSK",
@@ -564,8 +550,8 @@
       "icaoCode": "RJSM",
       "iataCode": "MSJ",
       "name": "Misawa Airport",
-      "latitude": 40.6833,
-      "longitude": 141.3667
+      "latitude": 40.7031,
+      "longitude": 141.3683
     },
     {
       "icaoCode": "RJSN",
@@ -578,8 +564,8 @@
       "icaoCode": "RJSR",
       "iataCode": "ONJ",
       "name": "Odate-Noshiro Airport",
-      "latitude": 40.2167,
-      "longitude": 140.3667
+      "latitude": 40.1919,
+      "longitude": 140.3717
     },
     {
       "icaoCode": "RJSS",
@@ -592,106 +578,99 @@
       "icaoCode": "RJSY",
       "iataCode": "SYO",
       "name": "Shonai Airport",
-      "latitude": 38.8000,
-      "longitude": 139.7833
+      "latitude": 38.8122,
+      "longitude": 139.7872
     },
     {
       "icaoCode": "RJTA",
       "iataCode": "NJA",
       "name": "Atsugi Naval Air Facility",
-      "latitude": 35.4500,
-      "longitude": 139.4500
+      "latitude": 35.4547,
+      "longitude": 139.45
     },
     {
       "icaoCode": "RJTH",
       "iataCode": "HAC",
       "name": "Hachijojima Airport",
-      "latitude": 33.1167,
-      "longitude": 139.7833
+      "latitude": 33.115,
+      "longitude": 139.7858
     },
     {
       "icaoCode": "RJTF",
       "iataCode": null,
       "name": "Chofu Airport",
-      "latitude": 35.6725,
-      "longitude": 139.5464
+      "latitude": 35.6717,
+      "longitude": 139.5281
     },
     {
       "icaoCode": "RJTO",
       "iataCode": "OIM",
       "name": "Oshima Airport",
-      "latitude": 34.7333,
-      "longitude": 139.3667
+      "latitude": 34.7819,
+      "longitude": 139.3603
     },
     {
       "icaoCode": "RJTQ",
       "iataCode": "MYE",
       "name": "Miyakejima Airport",
-      "latitude": 34.0833,
-      "longitude": 139.5333
+      "latitude": 34.0736,
+      "longitude": 139.5603
     },
     {
       "icaoCode": "RJTT",
       "iataCode": "HND",
       "name": "Tokyo International Airport",
-      "latitude": 35.5494,
-      "longitude": 139.7798
-    },
-    {
-      "icaoCode": "RJTZ",
-      "iataCode": null,
-      "name": "Fuchu Airport",
-      "latitude": 35.6689,
-      "longitude": 139.4777
+      "latitude": 35.5533,
+      "longitude": 139.7811
     },
     {
       "icaoCode": "ROAH",
       "iataCode": "OKA",
       "name": "Naha Airport",
-      "latitude": 26.1958,
-      "longitude": 127.6458
+      "latitude": 26.1933,
+      "longitude": 127.6397
     },
     {
       "icaoCode": "RODN",
       "iataCode": "DNA",
       "name": "Kadena Air Base",
-      "latitude": 26.3667,
-      "longitude": 127.7667
+      "latitude": 26.3556,
+      "longitude": 127.7676
     },
     {
       "icaoCode": "ROIG",
       "iataCode": "ISG",
       "name": "Ishigaki Airport",
-      "latitude": 24.3333,
-      "longitude": 124.2333
+      "latitude": 24.3964,
+      "longitude": 124.245
     },
     {
       "icaoCode": "ROKJ",
       "iataCode": "UEO",
       "name": "Kumejima Airport",
-      "latitude": 26.3333,
-      "longitude": 126.8333
+      "latitude": 26.3636,
+      "longitude": 126.7139
     },
     {
       "icaoCode": "ROKR",
       "iataCode": "KJP",
       "name": "Kerama Airport",
-      "latitude": 26.1667,
-      "longitude": 127.3333
+      "latitude": 26.1683,
+      "longitude": 127.2933
     },
     {
       "icaoCode": "ROMD",
       "iataCode": "MMD",
       "name": "Minamidaito Airport",
-      "latitude": 25.8465,
-      "longitude": 131.2631
+      "latitude": 25.8467,
+      "longitude": 131.2636
     },
     {
       "icaoCode": "ROMY",
       "iataCode": "MMY",
       "name": "Miyako Airport",
-      "latitude": 24.7333,
-      "longitude": 125.2833
+      "latitude": 24.7828,
+      "longitude": 125.295
     },
     {
       "icaoCode": "RORA",
@@ -704,50 +683,50 @@
       "icaoCode": "RORE",
       "iataCode": "IEJ",
       "name": "Iejima Airport",
-      "latitude": 26.7333,
-      "longitude": 127.8000
+      "latitude": 26.7225,
+      "longitude": 127.7869
     },
     {
       "icaoCode": "RORH",
       "iataCode": "HTR",
       "name": "Hateruma Airport",
-      "latitude": 24.0667,
-      "longitude": 123.8167
+      "latitude": 24.0583,
+      "longitude": 123.8039
     },
     {
       "icaoCode": "RORK",
       "iataCode": "KTD",
       "name": "Kitadaito Airport",
-      "latitude": 25.9500,
-      "longitude": 131.3167
+      "latitude": 25.9447,
+      "longitude": 131.3269
     },
     {
       "icaoCode": "RORS",
       "iataCode": "SHI",
       "name": "Shimojishima Airport",
-      "latitude": 24.8333,
-      "longitude": 125.1500
+      "latitude": 24.8267,
+      "longitude": 125.1447
     },
     {
       "icaoCode": "RORT",
       "iataCode": "TRA",
       "name": "Tarama Airport",
-      "latitude": 24.6333,
-      "longitude": 125.1333
+      "latitude": 24.6539,
+      "longitude": 124.6753
     },
     {
       "icaoCode": "RORY",
       "iataCode": "RNJ",
       "name": "Yoron Airport",
-      "latitude": 27.0333,
-      "longitude": 128.4333
+      "latitude": 27.0439,
+      "longitude": 128.4017
     },
     {
       "icaoCode": "ROYN",
       "iataCode": "OGN",
       "name": "Yonaguni Airport",
-      "latitude": 24.4667,
-      "longitude": 123.0167
+      "latitude": 24.4675,
+      "longitude": 122.9797
     }
   ]
 }

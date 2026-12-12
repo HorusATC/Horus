@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.UnknownAirportException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.UpdateAtisRequestDto;
 
 import jakarta.validation.Valid;
@@ -41,8 +43,10 @@ public class AtisController {
             @PathVariable String airportIcao,
             @Valid @RequestBody UpdateAtisRequestDto request) {
         try {
+            AirportIcao icao = AirportIcao.parse(airportIcao)
+                    .orElseThrow(() -> new UnknownAirportException(airportIcao));
             if (request.isExpectedRevisionPresent()) {
-                Map<String, Object> current = atisService.getAtis(airportIcao);
+                Map<String, Object> current = atisService.getAtis(icao);
                 Object revisionValue = current.get("revision");
                 if (!Objects.equals(request.getExpectedRevision(), revisionValue)) {
                     Map<String, Object> conflictBody = new LinkedHashMap<>(current);
@@ -55,11 +59,15 @@ public class AtisController {
                 ident = request.getInformationIdent().charAt(0);
             }
             return ResponseEntity.ok(atisService.updateAtis(
-                    airportIcao,
+                    icao,
                     request.getRunwayInUse(),
                     ident,
                     request.resolveWindUpdate(),
                     request.resolveQnhUpdate()));
+        } catch (UnknownAirportException ex) {
+            // Path variable keeps client casing; typed catch replaces message-prefix sniffing.
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Unknown airport: " + airportIcao));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest()
                     .body(Map.of("success", false, "message", ex.getMessage()));

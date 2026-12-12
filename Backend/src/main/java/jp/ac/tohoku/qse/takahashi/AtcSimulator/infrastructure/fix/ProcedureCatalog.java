@@ -21,6 +21,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.Pro
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedurePathDescriptor;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureType;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 
 /**
  * Loads RJTT/RJAA SID/STAR extracts from classpath.
@@ -70,14 +71,13 @@ public final class ProcedureCatalog {
         return Optional.ofNullable(proceduresById.get(id.trim()));
     }
 
-    public List<InstrumentProcedure> listByAirport(String airportIcao) {
-        if (airportIcao == null || airportIcao.isBlank()) {
+    public List<InstrumentProcedure> listByAirport(AirportIcao airportIcao) {
+        if (airportIcao == null) {
             return List.of();
         }
-        String key = airportIcao.trim().toUpperCase(Locale.ROOT);
         List<InstrumentProcedure> result = new ArrayList<>();
         for (InstrumentProcedure procedure : proceduresById.values()) {
-            if (key.equalsIgnoreCase(procedure.airportIcao())) {
+            if (airportIcao.equals(procedure.airportIcao())) {
                 result.add(procedure);
             }
         }
@@ -175,7 +175,7 @@ public final class ProcedureCatalog {
         String name = textOrEmpty(node.get("name"));
         String family = textOrEmpty(node.get("family"));
         String variant = textOrEmpty(node.get("variant"));
-        String airportIcao = requiredText(node, "airportIcao");
+        AirportIcao airportIcao = AirportIcao.of(requiredText(node, "airportIcao"));
         boolean rnav = node.path("rnav").asBoolean(false);
         List<String> runways = readStringList(node.get("applicableRunways"));
         List<ProcedureLeg> legs = new ArrayList<>();

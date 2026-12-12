@@ -2,6 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atis;
 
 import java.util.Locale;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 
 /**
@@ -22,7 +23,7 @@ public final class AtisTextComposer {
 
     public static String compose(
             String airportName,
-            String airportIcao,
+            AirportIcao airportIcao,
             char informationIdent,
             String runwayInUse,
             UniformWind wind) {
@@ -31,19 +32,18 @@ public final class AtisTextComposer {
 
     public static String compose(
             String airportName,
-            String airportIcao,
+            AirportIcao airportIcao,
             char informationIdent,
             String runwayInUse,
             UniformWind wind,
             Integer qnhHpa) {
         UniformWind sessionWind = wind != null ? wind : UniformWind.missing();
         String name = airportName == null || airportName.isBlank()
-                ? airportIcao
+                ? airportIcao.value()
                 : airportName.trim();
-        String icao = airportIcao.toUpperCase(Locale.ROOT).trim();
         String letterWord = phoneticWord(informationIdent);
         String runway = runwayInUse.toUpperCase(Locale.ROOT).trim();
-        return name + " (" + icao + ") INFORMATION " + letterWord + ".\n"
+        return name + " (" + airportIcao.value() + ") INFORMATION " + letterWord + ".\n"
                 + "LANDING AND DEPARTURE RUNWAY " + runway + ".\n"
                 + windAndWeatherSection(sessionWind, qnhHpa)
                 + "ADVISE YOU HAVE INFORMATION " + letterWord + ".";

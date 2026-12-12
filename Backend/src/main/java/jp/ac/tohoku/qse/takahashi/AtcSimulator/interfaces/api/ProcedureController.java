@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureAltitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 
 @RestController
@@ -32,7 +33,9 @@ public class ProcedureController {
             @RequestParam(value = "airport", required = false) String airport) {
         List<InstrumentProcedure> procedures = airport == null || airport.isBlank()
                 ? procedureCatalog.all()
-                : procedureCatalog.listByAirport(airport);
+                : AirportIcao.parse(airport)
+                        .map(procedureCatalog::listByAirport)
+                        .orElse(List.of());
 
         List<Map<String, Object>> items = new ArrayList<>();
         for (InstrumentProcedure procedure : procedures) {
@@ -59,7 +62,7 @@ public class ProcedureController {
         row.put("name", procedure.name());
         row.put("family", procedure.family());
         row.put("variant", procedure.variant());
-        row.put("airportIcao", procedure.airportIcao());
+        row.put("airportIcao", procedure.airportIcao().value());
         row.put("rnav", procedure.rnav());
         row.put("assignable", procedure.isAssignablePrimary());
         row.put("applicableRunways", procedure.applicableRunways());

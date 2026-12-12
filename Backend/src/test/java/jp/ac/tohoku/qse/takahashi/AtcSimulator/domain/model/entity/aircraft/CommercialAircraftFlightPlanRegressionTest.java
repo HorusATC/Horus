@@ -1,8 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -20,6 +20,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -38,8 +40,7 @@ class CommercialAircraftFlightPlanRegressionTest {
                 new Callsign("TEST01"),
                 new AircraftType("B738"),
                 new AircraftPosition(new Latitude(lat), new Longitude(lon), new Altitude(alt)),
-                new AircraftVector(new Heading(heading), new GroundSpeed(speed), new VerticalSpeed(0)),
-                "HND", "RJTT", "ITM", "RJOO", "2024-12-13T14:30:00Z"
+                new AircraftVector(new Heading(heading), new GroundSpeed(speed), new VerticalSpeed(0)), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), "2024-12-13T14:30:00Z"
         );
     }
 
@@ -71,7 +72,7 @@ class CommercialAircraftFlightPlanRegressionTest {
         void afterWaypointPass_instructedVectorPointsToNextWaypoint() {
             var wp0 = new FlightPlanWaypoint("KOITO", fixAt(34.4046, 138.5381), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
             var wp1 = new FlightPlanWaypoint("UNAGI", fixAt(34.6544, 138.6113), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp0, wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp0, wp1),
                     new Altitude(10000), new GroundSpeed(250));
 
             var aircraft = createAircraft(34.40, 138.53, 5000, 270, 250);
@@ -95,7 +96,7 @@ class CommercialAircraftFlightPlanRegressionTest {
         void waypointPass_detectedWhenMovingAwayWithinThreshold() throws Exception {
             var wp0 = new FlightPlanWaypoint("KOITO", fixAt(34.4046, 138.5381), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
             var wp1 = new FlightPlanWaypoint("UNAGI", fixAt(34.6544, 138.6113), null, null, AltitudeConstraint.NONE, WaypointAction.CONTINUE);
-            var plan = new FlightPlan(new Callsign("TEST01"), "RJTT", "RJOO", List.of(wp0, wp1),
+            var plan = new FlightPlan(new Callsign("TEST01"), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIcao.of("RJOO")), List.of(wp0, wp1),
                     new Altitude(10000), new GroundSpeed(250));
 
             var aircraft = createAircraft(34.4046, 138.5381, 5000, 270, 250);

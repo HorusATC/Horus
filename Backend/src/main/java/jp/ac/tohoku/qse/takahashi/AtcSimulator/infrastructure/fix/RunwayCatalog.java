@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
 public final class RunwayCatalog {
@@ -37,22 +38,13 @@ public final class RunwayCatalog {
         return Collections.unmodifiableList(runways);
     }
 
-    public List<RunwayDefinition> findByAirportIcao(String icao) {
-        if (icao == null || icao.isBlank()) {
-            return List.of();
-        }
-        String key = icao.toUpperCase(Locale.ROOT).trim();
-        return runways.stream().filter(r -> r.airportIcao().equals(key)).toList();
-    }
-
-    public Optional<RunwayDefinition> findRunway(String airportIcao, String designator) {
+    public Optional<RunwayDefinition> findRunway(AirportIcao airportIcao, String designator) {
         if (airportIcao == null || designator == null) {
             return Optional.empty();
         }
-        String icao = airportIcao.toUpperCase(Locale.ROOT).trim();
         String rwy = designator.toUpperCase(Locale.ROOT).trim();
         return runways.stream()
-                .filter(r -> r.airportIcao().equals(icao) && r.designator().equals(rwy))
+                .filter(r -> r.airportIcao().equals(airportIcao) && r.designator().equals(rwy))
                 .findFirst();
     }
 
@@ -221,8 +213,8 @@ public final class RunwayCatalog {
         }
     }
 
-    private static String catalogKey(String airportIcao, String designator) {
-        return airportIcao.toUpperCase(Locale.ROOT) + "/" + designator.toUpperCase(Locale.ROOT);
+    private static String catalogKey(AirportIcao airportIcao, String designator) {
+        return airportIcao.value() + "/" + designator.toUpperCase(Locale.ROOT);
     }
 
     private static RunwayDefinition parseRunway(JsonNode node) {
@@ -233,7 +225,7 @@ public final class RunwayCatalog {
                 ? node.get("source").asText()
                 : RunwayDefinition.SOURCE_AIP_AD_2_12;
         return new RunwayDefinition(
-                node.get("airportIcao").asText(),
+                AirportIcao.of(node.get("airportIcao").asText()),
                 node.get("designator").asText(),
                 node.get("heading").asDouble(),
                 node.get("thresholdLatitude").asDouble(),
@@ -271,7 +263,7 @@ public final class RunwayCatalog {
 
         public Map<String, Object> toApiMap() {
             Map<String, Object> map = new HashMap<>();
-            map.put("airportIcao", runway.airportIcao());
+            map.put("airportIcao", runway.airportIcao().value());
             map.put("designator", runway.designator());
             map.put("heading", runway.heading());
             map.put("thresholdLatitude", runway.thresholdLatitude());

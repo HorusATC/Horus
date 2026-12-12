@@ -2,13 +2,15 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure;
 
 import java.util.List;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+
 public record InstrumentProcedure(
         String id,
         ProcedureType type,
         String name,
         String family,
         String variant,
-        String airportIcao,
+        AirportIcao airportIcao,
         boolean rnav,
         List<String> applicableRunways,
         List<ProcedureLeg> legs,

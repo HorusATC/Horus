@@ -1,12 +1,14 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+
 /**
  * Catalog runway end. {@code threshold*} is the landing threshold (displaced when applicable).
  * {@code heading} is true bearing (AD 2.12 TRUE BRG), stored as double.
  * {@code physicalThreshold*} is the pavement start (TORA begin) when the landing threshold is displaced.
  */
 public record RunwayDefinition(
-        String airportIcao,
+        AirportIcao airportIcao,
         String designator,
         double heading,
         double thresholdLatitude,
@@ -28,7 +30,7 @@ public record RunwayDefinition(
 
     /** Minimal constructor used by reciprocal derivation fallback. */
     public RunwayDefinition(
-            String airportIcao,
+            AirportIcao airportIcao,
             String designator,
             double heading,
             double thresholdLatitude,

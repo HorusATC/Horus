@@ -1,9 +1,9 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +16,8 @@ import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTiming;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -299,8 +301,7 @@ public class CommercialAircraftOptimizationTest {
             );
 
             aircraft.add(new CommercialAircraft(
-                callsign, type, position, vector,
-                "NRT", "RJAA", "LAX", "KLAX", "2024-12-20T10:00:00Z"
+                callsign, type, position, vector, Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), Optional.of(AirportIata.of("LAX")), Optional.of(AirportIcao.of("KLAX")), "2024-12-20T10:00:00Z"
             ));
         }
 
@@ -338,8 +339,7 @@ public class CommercialAircraftOptimizationTest {
                 new Heading(90.0),
                 new GroundSpeed(speed),
                 new VerticalSpeed(0.0)
-            ),
-            "NRT", "RJAA", "SFO", "KSFO", "2024-12-20T12:00:00Z"
+            ), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), Optional.of(AirportIata.of("LAX")), Optional.of(AirportIcao.of("KLAX")), "2024-12-20T12:00:00Z"
         );
     }
 

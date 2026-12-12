@@ -1,8 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -18,6 +18,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFound
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -212,7 +214,6 @@ public class AircraftRepositoryInMemoryTest {
             new VerticalSpeed(verticalSpeed)
         );
 
-        return new CommercialAircraft(cs, type, position, vector,
-            "NRT", "RJAA", "KIX", "RJBB", "2024-01-01T12:00:00Z");
+        return new CommercialAircraft(cs, type, position, vector, Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")), Optional.of(AirportIata.of("LAX")), Optional.of(AirportIcao.of("KLAX")), "2024-01-01T12:00:00Z");
     }
 }

@@ -2,6 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Fl
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAction;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
@@ -28,8 +30,10 @@ public class FlightPlanFromDtoConverter {
 
     public FlightPlan toDomain(FlightPlanDto dto) {
         Callsign callsign = new Callsign(dto.callsign());
-        String departure = dto.departureAirport() != null ? dto.departureAirport() : "";
-        String arrival = dto.arrivalAirport() != null ? dto.arrivalAirport() : "";
+        Optional<AirportIcao> departure =
+                AirportCodeParsing.requireIcaoOrEmpty(dto.departureAirport(), "departureAirport");
+        Optional<AirportIcao> arrival =
+                AirportCodeParsing.requireIcaoOrEmpty(dto.arrivalAirport(), "arrivalAirport");
         Altitude cruiseAltitude = new Altitude(dto.cruiseAltitude());
         GroundSpeed cruiseSpeed = new GroundSpeed(dto.cruiseSpeed());
 

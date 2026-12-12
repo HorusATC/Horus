@@ -1,8 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +13,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.*;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
@@ -247,7 +249,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("initialClimb within departure corridor suppresses MSAW; outside corridor does not")
         void testInitialClimbDepartureCorridorSuppression() {
-            var rwy = runwayCatalog.findRunway("RJTT", "16R").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_DEP_CORR",
@@ -298,7 +300,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("plain DEPART leveling at 2000 ft beyond corridor alerts like main")
         void testPlainDepartLevelingBelowMsaBeyondCorridorAlerts() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_PLAIN_2000",
@@ -370,7 +372,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("after SID handback, beyond-corridor inhibit suppresses below MSA near origin")
         void testDeparturePhaseInhibitAfterSidHandback() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_DEP_PHASE",
@@ -417,7 +419,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("SID MSAW suppress ends at area MSA and never re-arms on later descent")
         void testSidMsawSuppressEndsAtMsaWithNoRearmOnDescent() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_NO_REARM",
@@ -472,7 +474,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("vector heading 250 + descend 1000 after SID handback alerts promptly")
         void testVectorOffSidAfterHandbackAlertsPromptly() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_VECTOR_OFF",
@@ -851,7 +853,7 @@ class MsawDetectorTest {
             // 1.5 NM final, 200 kt level → predicted ~1.04 NM past threshold (outside 1.0 NM zone).
             for (String designator : new String[] {"16R", "34L"}) {
                 for (double altFt : new double[] {800.0, 1500.0}) {
-                    RunwayDefinition rwy = runwayCatalog.findRunway("RJAA", designator).orElseThrow();
+                    RunwayDefinition rwy = runwayCatalog.findRunway(AirportIcao.of("RJAA"), designator).orElseThrow();
                     double outbound = (rwy.heading() + 180.0) % 360.0;
                     double[] point = GeodeticUtils.offsetPointNm(
                             rwy.thresholdLatitude(), rwy.thresholdLongitude(), outbound, 1.5);
@@ -910,7 +912,7 @@ class MsawDetectorTest {
         @DisplayName("T-P8: suppression-zone clause alone suppresses MSA/PREDICTED (RJTT 04)")
         void suppressionZoneClauseAloneSuppressesMsawPredicted() {
             // 0.8 NM left of RJTT 04 final, heading +10° (diverging), 120 kt, 1.6–2.0 NM.
-            RunwayDefinition rwy = runwayCatalog.findRunway("RJTT", "04").orElseThrow();
+            RunwayDefinition rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "04").orElseThrow();
             double outbound = (rwy.heading() + 180.0) % 360.0;
             double lateralBearing = (outbound - 90.0 + 360.0) % 360.0;
             double heading = (rwy.heading() + 10.0) % 360.0;
@@ -1020,7 +1022,7 @@ class MsawDetectorTest {
             double[] point = pointOnFinalNm(10.0);
             AircraftPosition pos = new AircraftPosition(
                     new Latitude(point[0]), new Longitude(point[1]), new Altitude(2000));
-            RunwayDefinition rjtt = runwayCatalog.findRunway("RJTT", "16R").orElseThrow();
+            RunwayDefinition rjtt = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16R").orElseThrow();
             double measured = GeodeticUtils.calculateHorizontalDistance(
                     pos,
                     new AircraftPosition(
@@ -1045,7 +1047,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("T-E4: plain DEPART at specified 5.0 NM stays suppressed; 5.002 NM alerts")
         void plainDepartFiveNmInclusive() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_E4",
@@ -1143,7 +1145,7 @@ class MsawDetectorTest {
         @Test
         @DisplayName("T-E6: departure corridor half-width exactly 1.0 NM stays suppressed")
         void departureHalfWidthOneNmInclusive() {
-            var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+            var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
             var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
             CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                     "TEST_E6",
@@ -1364,7 +1366,7 @@ class MsawDetectorTest {
      * along the reciprocal of the approach course (same geometry as RunwayCatalog).
      */
     private double[] pointOnFinalNm(double distanceNm) {
-        RunwayDefinition rjtt = runwayCatalog.findRunway("RJTT", "16R")
+        RunwayDefinition rjtt = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "16R")
                 .orElseThrow(() -> new IllegalStateException("RJTT 16R missing from RunwayCatalog"));
         var geometry = runwayCatalog.buildFinalApproachGeometry(rjtt)
                 .orElseThrow(() -> new IllegalStateException("RJTT final geometry missing"));
@@ -1379,7 +1381,7 @@ class MsawDetectorTest {
             double originLon) {}
 
     private SidArmedFixture armSid34L(String callsign) {
-        var rwy = runwayCatalog.findRunway("RJTT", "34L").orElseThrow();
+        var rwy = runwayCatalog.findRunway(AirportIcao.of("RJTT"), "34L").orElseThrow();
         var endpoints = runwayCatalog.resolveDepartureEndpoints(rwy).orElseThrow();
         CommercialAircraft aircraft = (CommercialAircraft) createAircraft(
                 callsign,
@@ -1448,9 +1450,7 @@ class MsawDetectorTest {
                         new Heading(heading),
                         new GroundSpeed(groundSpeed),
                         new VerticalSpeed(verticalSpeed)
-                ),
-                "HND", "RJTT",
-                "NRT", "RJAA",
+                ), Optional.of(AirportIata.of("HND")), Optional.of(AirportIcao.of("RJTT")), Optional.of(AirportIata.of("NRT")), Optional.of(AirportIcao.of("RJAA")),
                 "2024-12-13T15:00:00Z"
         );
     }

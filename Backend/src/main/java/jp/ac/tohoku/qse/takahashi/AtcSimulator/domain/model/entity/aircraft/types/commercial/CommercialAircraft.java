@@ -2,10 +2,15 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.typ
 
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.*;
 
+import java.util.Objects;
+import java.util.Optional;
+
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.behavior.FixedWingFlightBehavior;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.characteristics.AircraftCharacteristics;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -22,10 +27,10 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
  */
 public class CommercialAircraft extends AircraftBase {
 
-    private final String originIata;
-    private final String originIcao;
-    private final String destinationIata;
-    private final String destinationIcao;
+    private final Optional<AirportIata> originIata;
+    private final Optional<AirportIcao> originIcao;
+    private final Optional<AirportIata> destinationIata;
+    private final Optional<AirportIcao> destinationIcao;
     private final String eta; // Estimated Time of Arrival in ISO 8601 format
 
     // 最適化のためのキャッシュ変数
@@ -58,16 +63,23 @@ public class CommercialAircraft extends AircraftBase {
     /**
      * コンストラクタ
      */
-    public CommercialAircraft(Callsign callsign, AircraftType aircraftType, AircraftPosition aircraftPosition,
-                            AircraftVector aircraftVector, String originIata, String originIcao,
-                            String destinationIata, String destinationIcao, String eta) {
+    public CommercialAircraft(
+            Callsign callsign,
+            AircraftType aircraftType,
+            AircraftPosition aircraftPosition,
+            AircraftVector aircraftVector,
+            Optional<AirportIata> originIata,
+            Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata,
+            Optional<AirportIcao> destinationIcao,
+            String eta) {
         super(callsign, aircraftType, aircraftPosition, aircraftVector,
               new FixedWingFlightBehavior(), DEFAULT_COMMERCIAL_CHARACTERISTICS);
 
-        this.originIata = originIata;
-        this.originIcao = originIcao;
-        this.destinationIata = destinationIata;
-        this.destinationIcao = destinationIcao;
+        this.originIata = Objects.requireNonNull(originIata, "originIata");
+        this.originIcao = Objects.requireNonNull(originIcao, "originIcao");
+        this.destinationIata = Objects.requireNonNull(destinationIata, "destinationIata");
+        this.destinationIcao = Objects.requireNonNull(destinationIcao, "destinationIcao");
         this.eta = eta;
 
         // 最適化用初期化
@@ -81,17 +93,24 @@ public class CommercialAircraft extends AircraftBase {
     /**
      * カスタム特性を持つコンストラクタ
      */
-    public CommercialAircraft(Callsign callsign, AircraftType aircraftType, AircraftPosition aircraftPosition,
-                            AircraftVector aircraftVector, String originIata, String originIcao,
-                            String destinationIata, String destinationIcao, String eta,
-                            AircraftCharacteristics customCharacteristics) {
+    public CommercialAircraft(
+            Callsign callsign,
+            AircraftType aircraftType,
+            AircraftPosition aircraftPosition,
+            AircraftVector aircraftVector,
+            Optional<AirportIata> originIata,
+            Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata,
+            Optional<AirportIcao> destinationIcao,
+            String eta,
+            AircraftCharacteristics customCharacteristics) {
         super(callsign, aircraftType, aircraftPosition, aircraftVector,
               new FixedWingFlightBehavior(), customCharacteristics);
 
-        this.originIata = originIata;
-        this.originIcao = originIcao;
-        this.destinationIata = destinationIata;
-        this.destinationIcao = destinationIcao;
+        this.originIata = Objects.requireNonNull(originIata, "originIata");
+        this.originIcao = Objects.requireNonNull(originIcao, "originIcao");
+        this.destinationIata = Objects.requireNonNull(destinationIata, "destinationIata");
+        this.destinationIcao = Objects.requireNonNull(destinationIcao, "destinationIcao");
         this.eta = eta;
 
         // 最適化用初期化
@@ -281,10 +300,10 @@ public class CommercialAircraft extends AircraftBase {
     }
 
     // Getters for commercial-specific properties
-    public String getOriginIata() { return originIata; }
-    public String getOriginIcao() { return originIcao; }
-    public String getDestinationIata() { return destinationIata; }
-    public String getDestinationIcao() { return destinationIcao; }
+    public Optional<AirportIata> getOriginIata() { return originIata; }
+    public Optional<AirportIcao> getOriginIcao() { return originIcao; }
+    public Optional<AirportIata> getDestinationIata() { return destinationIata; }
+    public Optional<AirportIcao> getDestinationIcao() { return destinationIcao; }
     public String getEta() { return eta; }
 
     /**
@@ -310,7 +329,12 @@ public class CommercialAircraft extends AircraftBase {
                 aircraftPosition.latitude.toDouble(), aircraftPosition.longitude.toDouble(), aircraftPosition.altitude.toDouble(),
                 aircraftVector.heading.toDouble(), aircraftVector.groundSpeed.toDouble(), aircraftVector.verticalSpeed.toDouble(),
                 instructedVector.instructedHeading.toDouble(), instructedVector.instructedGroundSpeed.toDouble(), instructedVector.instructedAltitude.toDouble(),
-                getAircraftCategory(), aircraftType, originIata, originIcao, destinationIata, destinationIcao, eta);
+                getAircraftCategory(), aircraftType,
+                originIata.map(Object::toString).orElse(""),
+                originIcao.map(Object::toString).orElse(""),
+                destinationIata.map(Object::toString).orElse(""),
+                destinationIcao.map(Object::toString).orElse(""),
+                eta);
 
         lastRadarStringUpdate = currentTime;
         return cachedRadarString;

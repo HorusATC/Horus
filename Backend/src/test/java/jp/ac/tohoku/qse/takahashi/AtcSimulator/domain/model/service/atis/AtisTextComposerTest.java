@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 
 class AtisTextComposerTest {
@@ -12,7 +13,7 @@ class AtisTextComposerTest {
     @Test
     void composeGoldenBothMissing() {
         String text = AtisTextComposer.compose(
-                "Tokyo International Airport", "RJTT", 'A', "16R", UniformWind.missing(), null);
+                "Tokyo International Airport", AirportIcao.of("RJTT"), 'A', "16R", UniformWind.missing(), null);
         assertEquals(
                 """
                 Tokyo International Airport (RJTT) INFORMATION ALPHA.
@@ -29,7 +30,7 @@ class AtisTextComposerTest {
     void composeGoldenWindOnly() {
         String text = AtisTextComposer.compose(
                 "Tokyo International Airport",
-                "RJTT",
+                AirportIcao.of("RJTT"),
                 'C',
                 "22",
                 UniformWind.measured(160, 12),
@@ -48,7 +49,7 @@ class AtisTextComposerTest {
     @Test
     void composeGoldenQnhOnly() {
         String text = AtisTextComposer.compose(
-                "Tokyo International Airport", "RJTT", 'B', "16R", UniformWind.missing(), 1013);
+                "Tokyo International Airport", AirportIcao.of("RJTT"), 'B', "16R", UniformWind.missing(), 1013);
         assertEquals(
                 """
                 Tokyo International Airport (RJTT) INFORMATION BRAVO.
@@ -63,7 +64,7 @@ class AtisTextComposerTest {
     void composeGoldenWindAndQnh() {
         String text = AtisTextComposer.compose(
                 "Tokyo International Airport",
-                "RJTT",
+                AirportIcao.of("RJTT"),
                 'D',
                 "16R",
                 UniformWind.measured(270, 15),
@@ -82,7 +83,7 @@ class AtisTextComposerTest {
     @Test
     void composeGoldenCalmWithQnh() {
         String text = AtisTextComposer.compose(
-                "Tokyo International Airport", "RJTT", 'E', "16R", UniformWind.calm(), 1013);
+                "Tokyo International Airport", AirportIcao.of("RJTT"), 'E', "16R", UniformWind.calm(), 1013);
         assertEquals(
                 """
                 Tokyo International Airport (RJTT) INFORMATION ECHO.
@@ -96,7 +97,7 @@ class AtisTextComposerTest {
     @Test
     void composeGoldenCalmWithoutQnh() {
         String text = AtisTextComposer.compose(
-                "Tokyo International Airport", "RJTT", 'B', "16R", UniformWind.calm());
+                "Tokyo International Airport", AirportIcao.of("RJTT"), 'B', "16R", UniformWind.calm());
         assertEquals(
                 """
                 Tokyo International Airport (RJTT) INFORMATION BRAVO.
