@@ -5,7 +5,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-LOG_DIR="${ROOT_DIR}/.dev-logs"
+LOG_DIR="${HORUS_LOG_DIR:-${ROOT_DIR}/.dev-logs}"
+BACKEND_PORT="${HORUS_BACKEND_PORT:-8080}"
+FRONTEND_PORT="${HORUS_FRONTEND_PORT:-3333}"
 BACKEND_LOG="${LOG_DIR}/backend.log"
 FRONTEND_LOG="${LOG_DIR}/frontend.log"
 BACKEND_PID=""
@@ -151,28 +153,32 @@ needs_npm_ci() {
 
 port_in_use() {
   local port="$1"
+  local have_listener_tool=0
   if command -v lsof >/dev/null 2>&1; then
-    lsof -tiTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1
-    return $?
+    have_listener_tool=1
+    if lsof -tiTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+      return 0
+    fi
   fi
   if command -v ss >/dev/null 2>&1; then
-    ss -ltn 2>/dev/null | grep -qE ":${port}\\s"
-    return $?
+    have_listener_tool=1
+    if ss -ltn 2>/dev/null | grep -qE ":${port}\\s"; then
+      return 0
+    fi
   fi
-  # Fallback: try binding briefly via python (rare environments without lsof/ss).
-  if command -v python3 >/dev/null 2>&1; then
-    python3 - "$port" <<'PY'
-import socket, sys
-port = int(sys.argv[1])
-s = socket.socket()
-try:
-    s.bind(("127.0.0.1", port))
-except OSError:
-    sys.exit(0)  # in use
-s.close()
-sys.exit(1)  # free
-PY
-    return $?
+  # Linux: -ltnp. Darwin keeps lsof; GNU netstat flags are invalid there.
+  if [[ "$(uname -s)" != Darwin ]] && command -v netstat >/dev/null 2>&1; then
+    have_listener_tool=1
+    if netstat -ltn 2>/dev/null | grep -qE "[.:]${port}\\s"; then
+      return 0
+    fi
+  fi
+  # Bind only when no listener tool exists (same gate as main); EADDRNOTAVAIL/EAFNOSUPPORT ≠ in use.
+  if [[ "$have_listener_tool" -eq 0 ]]; then
+    if command -v node >/dev/null 2>&1; then
+      node "${ROOT_DIR}/scripts/port-bind-probe.mjs" "$port"
+      return $?
+    fi
   fi
   return 1
 }
@@ -188,7 +194,7 @@ describe_port_holder() {
 
 assert_ports_free() {
   local port
-  for port in 8080 3333; do
+  for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
     if port_in_use "$port"; then
       printf 'Port %s is already in use. Stop the other process before running ./scripts/dev-up.sh.\n' "$port" >&2
       printf 'Find it with: lsof -iTCP:%s -sTCP:LISTEN\n' "$port" >&2
@@ -231,7 +237,7 @@ kill_tree() {
 start_backend() {
   if command -v setsid >/dev/null 2>&1; then
     USE_SETSID=1
-    setsid bash -c "cd \"${ROOT_DIR}/Backend\" && exec ./gradlew bootRun --no-daemon" \
+    setsid bash -c "cd \"${ROOT_DIR}/Backend\" && SERVER_PORT=${BACKEND_PORT} exec ./gradlew bootRun --no-daemon" \
       >"$BACKEND_LOG" 2>&1 &
     BACKEND_PID=$!
   else
@@ -240,7 +246,7 @@ start_backend() {
     set -m
     (
       cd "${ROOT_DIR}/Backend"
-      exec ./gradlew bootRun --no-daemon
+      SERVER_PORT="${BACKEND_PORT}" exec ./gradlew bootRun --no-daemon
     ) >"$BACKEND_LOG" 2>&1 &
     BACKEND_PID=$!
   fi
@@ -249,7 +255,7 @@ start_backend() {
 start_frontend() {
   if command -v setsid >/dev/null 2>&1; then
     USE_SETSID=1
-    setsid bash -c "cd \"${ROOT_DIR}/Frontend\" && exec npm run dev" \
+    setsid bash -c "cd \"${ROOT_DIR}/Frontend\" && exec npm run dev -- -p ${FRONTEND_PORT}" \
       >"$FRONTEND_LOG" 2>&1 &
     FRONTEND_PID=$!
   else
@@ -257,7 +263,7 @@ start_frontend() {
     set -m
     (
       cd "${ROOT_DIR}/Frontend"
-      exec npm run dev
+      exec npm run dev -- -p "${FRONTEND_PORT}"
     ) >"$FRONTEND_LOG" 2>&1 &
     FRONTEND_PID=$!
   fi
@@ -324,6 +330,8 @@ else
   printf 'Frontend/node_modules is present and up to date; skipping npm ci.\n'
 fi
 
+export BACKEND_SERVER_PORT="$BACKEND_PORT"
+
 printf 'Starting Backend (./gradlew bootRun)...\n'
 start_backend
 printf 'Starting Frontend (npm run dev)...\n'
@@ -334,14 +342,14 @@ else
   printf 'Process launcher: job-control fallback (no setsid)\n'
 fi
 
-wait_for_url "http://localhost:8080/docs.html" "Backend" 180
-wait_for_url "http://localhost:3333/" "Frontend" 120
+wait_for_url "http://localhost:${BACKEND_PORT}/docs.html" "Backend" 180
+wait_for_url "http://localhost:${FRONTEND_PORT}/" "Frontend" 120
 
 cat <<EOF
 
 Horus is ready.
 
-  Open:  http://localhost:3333
+  Open:  http://localhost:${FRONTEND_PORT}
   Then:  click "START WITH SAMPLE (サンプルで始める)"
 
 Logs: ${LOG_DIR}/

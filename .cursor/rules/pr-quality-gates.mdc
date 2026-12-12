@@ -8,14 +8,14 @@ alwaysApply: true
 
 機械検査（lint、型、Spotless、`toFixed`、変更行の変異テスト、PR 必須節、UNTOUCH / WEAKEN / spec・README 同伴）は CI。ここは人の判断のみ。
 
-- **R1 反証**: 変えた振る舞いごとに戻すと落ちるテストを、配線するコンポーネント/ハンドラ越しに。PR 表は `振る舞い | 戻し方 | 落ちるテスト`。
+- **R1 反証**: 変えた振る舞いごとに戻すと落ちるテストを、配線するコンポーネント/ハンドラ越しに。テストは製品コードを import し、ロジックをコピーしない。PR 表は `振る舞い | 戻し方 | 落ちるテスト`。
 - **R2 異なる値**: 先に `expect(a).not.toBe(b)` で 2 値が違うことを示す。
-- **R3 境界**: 「ちょうど」は許容誤差なし。作れないなら名前から外す。
-- **R4 確定経路**: blur / Enter / ボタン / 他欄 blur / 並べ替え / 選択変更ごとに受理と拒否。PR は `欄 | 経路 | テスト`。
+- **R3 境界**: 「ちょうど」は許容誤差なし。作れないなら名前から外す。`<` と `<=` は内側・境界・外側で分ける。
+- **R4 確定経路**: blur / Enter / ボタン / 他欄 blur / 並べ替え / 選択変更ごとに受理と拒否（`Frontend/test-utils/commit.ts`）。PR は `欄 | 経路 | テスト`。
 - **R5 表示≠送信**: 未編集 focus→blur は確定しない。他欄編集は元の値を送る。
 - **R6 触れないファイル**: CI の UNTOUCH。「範囲外ごとにピン留めテスト」半は廃止（差分ゲートで代替）。番号はテンプレートに合わせ R7 へ続く。
 - **R7 既存テストを弱めない**: 期待値・許容差・除外・評価点の変更は spec 根拠を「既存テストの変更」に。無ければやらない。
 - **R8 エラーの寿命**: 新しいエラーは編集・対象切替・成功で消える。
 - **R9 実測だけ**: README / PR の数値・挙動は最終 head。未実装を書かない。
-- **R10 出力を添える**: 最終 head の `typecheck` / `lint` / `format:check` / `tailwind:check` / `test` / `build` / `test:mutation:changed`（Backend は `spotlessCheck test`）の末尾と件数。
+- **R10 出力を添える**: 最終 head の `typecheck` / `lint` / `format:check` / `tailwind:check` / `test` / `build` / `test:mutation:changed`（Backend は `spotlessCheck test`）の末尾と件数。画面や API を変えた PR は、`verify.mjs run` の末尾（`N/N checks passed`）も。
 - **変異テスト**: 未検出は `テスト追加` / `equivalent: <理由>` / `既存・範囲外`。`Stryker disable` には理由。

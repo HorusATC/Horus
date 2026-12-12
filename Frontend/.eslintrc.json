@@ -16,11 +16,11 @@
       "error",
       {
         "selector": "CallExpression[callee.property.name='toFixed'][arguments.length=0]",
-        "message": "整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
+        "message": "整数表示は `formatDisplayWholeNumber`（TCPA 秒は `formatTcpaSecondsLabel`）を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
       },
       {
         "selector": "CallExpression[callee.property.name='toFixed'][arguments.0.value=0]",
-        "message": "整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
+        "message": "整数表示は `formatDisplayWholeNumber`（TCPA 秒は `formatTcpaSecondsLabel`）を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
       },
       {
         "selector": "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value='number']",
@@ -53,11 +53,11 @@
           "error",
           {
             "selector": "CallExpression[callee.property.name='toFixed'][arguments.length=0]",
-            "message": "整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
+            "message": "整数表示は `formatDisplayWholeNumber`（TCPA 秒は `formatTcpaSecondsLabel`）を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
           },
           {
             "selector": "CallExpression[callee.property.name='toFixed'][arguments.0.value=0]",
-            "message": "整数表示は `formatDisplayWholeNumber` を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
+            "message": "整数表示は `formatDisplayWholeNumber`（TCPA 秒は `formatTcpaSecondsLabel`）を使う（`(-1.5).toFixed(0)` は `-2`、`(-0.4).toFixed(0)` は `-0`）"
           },
           {
             "selector": "CallExpression[callee.name='proxyToBackend'] > Identifier.arguments:first-child",
