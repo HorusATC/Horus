@@ -1,8 +1,8 @@
 import { drawRangeRings } from "./routeRenderer";
 import { GLOBAL_SETTINGS } from "../globals/settings";
-import type { RangeRingsSetting } from "@/context/rangeRingsSettingContext";
-import type { DisplayRange } from "@/context/displayRangeContext";
-import { NM_TO_KM } from "@/utility/rangeRings/rangeRingsUtils";
+import type { RangeRingsSetting } from "@/types/rangeRingsSetting";
+import type { DisplayRange } from "@/types/displayRange";
+import { NM_TO_KM } from "@/utility/measure/rangeBearing";
 
 function createMockContext() {
   return {

@@ -1,8 +1,7 @@
 /** Single source of truth for range/bearing, threshold distance, CPA, and readout formats. */
 
 const EARTH_RADIUS_KM = 6378.1;
-const NM_TO_KM = 1.852;
-/** Backend GlobalConstants.EARTH_RADIUS_NM = 6378.1 / 1.852 */
+export const NM_TO_KM = 1.852;
 const EARTH_RADIUS_NM = EARTH_RADIUS_KM / NM_TO_KM;
 
 const APPROACH_CORRIDOR_EXTENSION_NM = 10.0;
@@ -45,7 +44,7 @@ export type RunwayApproachGeometry = {
   usableForLanding?: boolean;
 };
 
-function toRadians(deg: number): number {
+export function toRadians(deg: number): number {
   return (deg * Math.PI) / 180;
 }
 
@@ -78,8 +77,7 @@ export function isInboundToApproachCourse(
   return angularDifferenceDeg(trackOrHeadingDeg, approachCourseHeading) < 90;
 }
 
-/** Spherical Haversine distance in nautical miles (always spherical; no planar shortcut). */
-export function haversineDistanceNm(a: LatLon, b: LatLon): number {
+function centralAngleRad(a: LatLon, b: LatLon): number {
   const lat1 = toRadians(a.latitude);
   const lat2 = toRadians(b.latitude);
   const dLat = toRadians(b.latitude - a.latitude);
@@ -88,12 +86,18 @@ export function haversineDistanceNm(a: LatLon, b: LatLon): number {
   const sinDLon = Math.sin(dLon * 0.5);
   const h =
     sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
-  const c = 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-  return EARTH_RADIUS_NM * c;
+  return 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-/** Forward azimuth from `from` to `to` (degrees, 0–360). */
-export function initialBearingDeg(from: LatLon, to: LatLon): number {
+export function haversineDistanceKm(a: LatLon, b: LatLon): number {
+  return EARTH_RADIUS_KM * centralAngleRad(a, b);
+}
+
+export function haversineDistanceNm(a: LatLon, b: LatLon): number {
+  return EARTH_RADIUS_NM * centralAngleRad(a, b);
+}
+
+export function initialBearingRad(from: LatLon, to: LatLon): number {
   const lat1 = toRadians(from.latitude);
   const lat2 = toRadians(to.latitude);
   const dLon = toRadians(to.longitude - from.longitude);
@@ -101,30 +105,51 @@ export function initialBearingDeg(from: LatLon, to: LatLon): number {
   const x =
     Math.cos(lat1) * Math.sin(lat2) -
     Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
-  return normalizeBearingDeg(toDegrees(Math.atan2(y, x)));
+  return Math.atan2(y, x);
 }
 
-/** Destination point after traveling `distanceNm` on initial bearing `bearingDeg`. */
+export function initialBearingDeg(from: LatLon, to: LatLon): number {
+  return normalizeBearingDeg(toDegrees(initialBearingRad(from, to)));
+}
+
+function destinationByAngle(
+  from: LatLon,
+  bearingRad: number,
+  angDist: number
+): LatLon {
+  const lat1 = toRadians(from.latitude);
+  const lon1 = toRadians(from.longitude);
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(angDist) +
+      Math.cos(lat1) * Math.sin(angDist) * Math.cos(bearingRad)
+  );
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(bearingRad) * Math.sin(angDist) * Math.cos(lat1),
+      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2)
+    );
+  return { latitude: toDegrees(lat2), longitude: toDegrees(lon2) };
+}
+
+export function destinationPointKm(
+  from: LatLon,
+  bearingRad: number,
+  distanceKm: number
+): LatLon {
+  return destinationByAngle(from, bearingRad, distanceKm / EARTH_RADIUS_KM);
+}
+
 export function destinationPoint(
   from: LatLon,
   bearingDeg: number,
   distanceNm: number
 ): LatLon {
-  const lat1 = toRadians(from.latitude);
-  const lon1 = toRadians(from.longitude);
-  const brng = toRadians(bearingDeg);
-  const angDist = distanceNm / EARTH_RADIUS_NM;
-  const lat2 = Math.asin(
-    Math.sin(lat1) * Math.cos(angDist) +
-      Math.cos(lat1) * Math.sin(angDist) * Math.cos(brng)
+  return destinationByAngle(
+    from,
+    toRadians(bearingDeg),
+    distanceNm / EARTH_RADIUS_NM
   );
-  const lon2 =
-    lon1 +
-    Math.atan2(
-      Math.sin(brng) * Math.sin(angDist) * Math.cos(lat1),
-      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2)
-    );
-  return { latitude: toDegrees(lat2), longitude: toDegrees(lon2) };
 }
 
 /**

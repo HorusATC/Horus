@@ -34,7 +34,8 @@
         "selector": "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] > JSXExpressionContainer > TemplateLiteral[expressions.length=0][quasis.0.value.cooked='number']",
         "message": "`<input type=\"number\">` は `1e`/`abc` を空文字にし、`0x10` を `010` に変える。代わりに `NumericTextInput`（`type=\"text\"` + `inputMode`）を使う。"
       }
-    ]
+    ],
+    "react-hooks/exhaustive-deps": "error"
   },
   "ignorePatterns": ["reports/", ".stryker-tmp/", ".stryker-changed*.json"],
   "overrides": [
@@ -72,6 +73,98 @@
           }
         ]
       }
+    },
+    {
+      "files": ["types/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/data/**",
+                  "**/utility/**",
+                  "**/context/**",
+                  "**/components/**",
+                  "**/app/**"
+                ],
+                "message": "types は上位レイヤー（data / utility / context / components / app）に依存しない。依存の向きは types → data → utility → context → components → app。共有する型は @/types/ に置く。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["data/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/utility/**",
+                  "**/context/**",
+                  "**/components/**",
+                  "**/app/**"
+                ],
+                "message": "data は上位レイヤー（utility / context / components / app）に依存しない。依存の向きは types → data → utility → context → components → app。共有する型は @/types/ に置く。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["utility/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/context/**", "**/components/**", "**/app/**"],
+                "message": "utility は上位レイヤー（context / components / app）に依存しない。依存の向きは types → data → utility → context → components → app。共有する型は @/types/ に置く。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["context/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/components/**", "**/app/**"],
+                "message": "context は上位レイヤー（components / app）に依存しない。依存の向きは types → data → utility → context → components → app。共有する型は @/types/ に置く。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["components/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/app/**"],
+                "message": "components は上位レイヤー（app）に依存しない。依存の向きは types → data → utility → context → components → app。共有する型は @/types/ に置く。"
+              }
+            ]
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "noInlineConfig": true
 }

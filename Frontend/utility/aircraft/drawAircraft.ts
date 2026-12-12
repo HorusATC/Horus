@@ -3,9 +3,9 @@ import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import { Aircraft } from "./aircraftClass";
 import { holdEntryProcedureLabel } from "./holdingPattern";
-import { DisplayRange } from "@/context/displayRangeContext";
-import type { Coordinate } from "@/context/centerCoordinateContext";
-import type { DataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
+import type { DisplayRange } from "@/types/displayRange";
+import type { Coordinate } from "@/types/coordinate";
+import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import {
   formatAtcClearanceMemoLine,
   isAltitudeClearanceRecorded,

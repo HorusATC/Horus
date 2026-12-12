@@ -1,4 +1,4 @@
-import { Coordinate } from "@/context/centerCoordinateContext";
+import type { Coordinate } from "@/types/coordinate";
 import {
   Aircraft,
   type AircraftIdentityKey,
@@ -7,7 +7,7 @@ import {
   type PolledAircraftServerFields,
 } from "../aircraft/aircraftClass";
 import CoordinateManager from "../coordinateManager/CoordinateManager";
-import { DisplayRange } from "@/context/displayRangeContext";
+import type { DisplayRange } from "@/types/displayRange";
 import { type HoldingPatternDto } from "../aircraft/holdingPattern";
 import { parseMsawAlert, type MsawAlertDto } from "../aircraft/msawAlert";
 import { GLOBAL_CONSTANTS } from "../globals/constants";

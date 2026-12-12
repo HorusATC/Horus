@@ -29,8 +29,7 @@ export function useObservedSize(containerRef: RefObject<HTMLElement | null>): {
     });
     ro.observe(el);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- containerRef identity is stable; subscribe once on mount
-  }, []);
+  }, [containerRef]);
 
   return disp;
 }

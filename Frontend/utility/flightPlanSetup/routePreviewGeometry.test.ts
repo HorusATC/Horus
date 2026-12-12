@@ -26,6 +26,14 @@ describe("computeBounds", () => {
     expect(r.center.longitude).toBeCloseTo(140.5, 5);
     expect(r.range).toBeGreaterThan(50);
   });
+
+  it("shrinks the longitude span by cos(latitude): 4° at 60°N is 222 km → 311", () => {
+    const r = computeBounds([
+      { latitude: 60, longitude: 10 },
+      { latitude: 60, longitude: 14 },
+    ]);
+    expect(r.range).toBe(311);
+  });
 });
 
 describe("nearestCatalogFix", () => {

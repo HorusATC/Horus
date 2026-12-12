@@ -1,12 +1,7 @@
-import { NM_TO_KM, nmToKm, nmToCanvasRadiusPx } from "./rangeRingsUtils";
+import { NM_TO_KM } from "@/utility/measure/rangeBearing";
+import { nmToKm, nmToCanvasRadiusPx } from "./rangeRingsUtils";
 
 describe("rangeRingsUtils", () => {
-  describe("NM_TO_KM", () => {
-    it("is 1.852 (international nautical mile)", () => {
-      expect(NM_TO_KM).toBe(1.852);
-    });
-  });
-
   describe("nmToKm", () => {
     it("converts 1 NM to 1.852 km", () => {
       expect(nmToKm(1)).toBe(1.852);

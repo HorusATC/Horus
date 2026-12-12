@@ -1,4 +1,4 @@
-import type { InstructedVector } from "@/context/selectedAircraftContext";
+import type { InstructedVector } from "@/types/instructedVector";
 
 export interface ControlAircraftDto {
   instructedAltitude: number;

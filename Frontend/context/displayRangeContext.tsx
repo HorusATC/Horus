@@ -1,9 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-export interface DisplayRange {
-  range: number;
-}
+import type { DisplayRange } from "@/types/displayRange";
 
 interface DisplayRangeContextType {
   displayRange: DisplayRange;

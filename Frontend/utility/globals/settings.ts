@@ -1,3 +1,5 @@
+import type { DisplaySettings } from "@/types/routeInfoDisplaySetting";
+
 // グローバル設定の型を定義
 interface GlobalSettings {
   canvasWidth: number;
@@ -6,16 +8,6 @@ interface GlobalSettings {
   centerCoordinates: { latitude: number; longitude: number }; // 座標はオブジェクトとして定義
   isDisplaying: DisplaySettings;
   callsignExtractionStatus: string;
-}
-
-// 表示に関する設定を別途分けて定義
-interface DisplaySettings {
-  waypointName: boolean;
-  waypointPoint: boolean;
-  radioNavigationAidsName: boolean;
-  radioNavigationAidsPoint: boolean;
-  atsLowerRoute: boolean;
-  rnavRoute: boolean;
 }
 
 // グローバル設定の初期値

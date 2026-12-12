@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-13 | Frontend のレイヤー境界（ESLint）と距離・方位の単一定義源、context 型の types 移設、resetButton 削除（[20261213-frontend-boundaries](20261213-frontend-boundaries/spec.md)） |
 | 2026-12-13 | Backend の重複統合: 機体ごとの最大危険度、距離の平面近似、死んだ距離キャッシュ、地球半径と距離実装の規則（[20261213-backend-dedupe](20261213-backend-dedupe/spec.md)） |
 | 2026-12-13 | Backend の死コードとルートの残骸の削除、未参照クラス規則、405（[20261213-backend-dead-code](20261213-backend-dead-code/spec.md)） |
 | 2026-12-06 | セッション記録 v1（[20261206-session-recording](20261206-session-recording/spec.md)）。航跡 CSV・操作/警報 JSONL・summary をメモリから GET。シナリオ load でリセット。Frontend / BFF は範囲外。 |

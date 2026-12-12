@@ -1,6 +1,6 @@
 import { DrawAircraft } from "./drawAircraft";
 import { Aircraft } from "./aircraftClass";
-import type { DataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
+import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import CoordinateManager from "../coordinateManager/CoordinateManager";
 

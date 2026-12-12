@@ -1,7 +1,7 @@
 import type { Waypoint } from "./RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "./RouteInterfaces/RadioNavigationAid";
-import type { Coordinate } from "@/context/centerCoordinateContext";
-import type { DisplayRange } from "@/context/displayRangeContext";
+import type { Coordinate } from "@/types/coordinate";
+import type { DisplayRange } from "@/types/displayRange";
 import CoordinateManager from "../coordinateManager/CoordinateManager";
 import { findNearestFixName } from "./findNearestFix";
 

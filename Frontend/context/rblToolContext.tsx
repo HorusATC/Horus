@@ -1,14 +1,6 @@
 "use client";
 import React, { createContext, useContext, useMemo, useState } from "react";
-
-export type RblEndpoint =
-  | { kind: "aircraft"; callsign: string }
-  | { kind: "geo"; latitude: number; longitude: number };
-
-export type RblLine = {
-  start: RblEndpoint;
-  end: RblEndpoint;
-};
+import type { RblEndpoint, RblLine } from "@/types/rblTool";
 
 type RblToolContextValue = {
   toolEnabled: boolean;

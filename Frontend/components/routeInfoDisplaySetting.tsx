@@ -1,10 +1,8 @@
 "use client";
 import React from "react";
 import CollapsiblePanel from "@/components/ui/collapsiblePanel";
-import {
-  useRouteInfoDisplaySetting,
-  DisplaySettings,
-} from "@/context/routeInfoDisplaySettingContext";
+import type { DisplaySettings } from "@/types/routeInfoDisplaySetting";
+import { useRouteInfoDisplaySetting } from "@/context/routeInfoDisplaySettingContext";
 
 const SETTING_LABELS: Record<keyof DisplaySettings, string> = {
   waypointName: "Wpt Name",

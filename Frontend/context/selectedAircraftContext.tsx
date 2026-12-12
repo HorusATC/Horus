@@ -9,12 +9,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-
-export interface InstructedVector {
-  altitude: number;
-  groundSpeed: number;
-  heading: number;
-}
+import type { InstructedVector } from "@/types/instructedVector";
 
 type ApplyInstructedVectorHandler = (
   callsign: string,

@@ -86,33 +86,19 @@ const SimulationControlButtons: React.FC = () => {
           START SIMULATION
         </button>
 
-        <div className="flex space-x-2">
-          <button
-            type="button"
-            onClick={() => {
-              void onPause();
-            }}
-            className="flex-1 px-3 py-2 bg-atc-warning text-white font-bold text-xs
-                       rounded border border-transparent font-mono tracking-wider
-                       transition-opacity duration-200
-                       hover:opacity-90
-                       focus:outline-none focus:ring-2 focus:ring-atc-warning focus:ring-offset-2 focus:ring-offset-atc-bg"
-          >
-            PAUSE
-          </button>
-
-          <button
-            type="button"
-            id="resetButton"
-            className="flex-1 px-3 py-2 bg-atc-danger text-white font-bold text-xs
-                       rounded border border-transparent font-mono tracking-wider
-                       transition-opacity duration-200
-                       hover:opacity-90
-                       focus:outline-none focus:ring-2 focus:ring-atc-danger focus:ring-offset-2 focus:ring-offset-atc-bg"
-          >
-            RESET
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            void onPause();
+          }}
+          className="w-full px-3 py-2 bg-atc-warning text-white font-bold text-xs
+                     rounded border border-transparent font-mono tracking-wider
+                     transition-opacity duration-200
+                     hover:opacity-90
+                     focus:outline-none focus:ring-2 focus:ring-atc-warning focus:ring-offset-2 focus:ring-offset-atc-bg"
+        >
+          PAUSE
+        </button>
 
         <div className="pt-1 border-t border-atc-border">
           <div className="text-[10px] font-mono text-atc-text/80 tracking-wider mb-1.5 text-center">

@@ -1,10 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-
-export interface RangeRingsSetting {
-  enabled: boolean;
-  intervalNm: number;
-}
+import type { RangeRingsSetting } from "@/types/rangeRingsSetting";
 
 interface RangeRingsSettingContextType {
   rangeRingsSetting: RangeRingsSetting;
