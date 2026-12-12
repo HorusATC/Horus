@@ -84,6 +84,17 @@ docker compose up --build
 
 コンポーネント単位の詳細は `Backend/README.md` / `Frontend/README.md` を参照してください。最短起動はルートの `./scripts/dev-up.sh` です。
 
+### 動作確認
+
+Backend と Frontend を実際に起動し、ブラウザと API で機能を確かめる手順は `.cursor/skills/verify-horus/` にある。1 コマンドで起動・確認・停止まで行う。
+
+```bash
+node .cursor/skills/verify-horus/verify.mjs run              # 全機能
+node .cursor/skills/verify-horus/verify.mjs run atis-runway  # 1 機能
+```
+
+機能の一覧と、コード・テスト・spec の場所は `.cursor/skills/verify-horus/features/README.md`。ポートは `HORUS_BACKEND_PORT`（既定 8080）と `HORUS_FRONTEND_PORT`（既定 3333）で変えられ、`./scripts/dev-up.sh` も同じ変数を読む。Java 21、Node.js 20 以上、Google Chrome が要る。証拠は `.verify/`（gitignore 済み）に残る。
+
 ### Git hooks（自動）
 
 `Frontend` で `npm ci`（または `npm install`）すると `prepare` がリポジトリルートの `.husky` を有効化する。ルートで `npm ci` / `npm install` しても同様。pre-commit は staged ファイルに Prettier / ESLint / Spotless をかけ、pre-push は変更があった側で `tsc`・`format:check` または `spotlessCheck` を走らせる。`--no-verify` は使わない。CI が最終ゲート。
@@ -182,6 +193,9 @@ cd Frontend && npm run test:mutation:changed -- --base origin/main
 
 # Backend
 cd Backend && ./gradlew spotlessCheck && ./gradlew test
+
+# 画面や API を変えたとき
+node .cursor/skills/verify-horus/verify.mjs run
 ```
 
 変更行の変異テスト（`test:mutation:changed`）は `utility/**` の未検出変異で失敗し、`components` 等は報告のみ。PR 本文には `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` の見出しが必須（`.github/PULL_REQUEST_TEMPLATE.md`、チェックは `pr-body.yml`）。ルールは [.cursor/rules/pr-quality-gates.mdc](.cursor/rules/pr-quality-gates.mdc) と [AGENTS.md](AGENTS.md)。

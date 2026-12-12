@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-13 | verify-horus スキルと機能マップ（[20261213-verify-skill](20261213-verify-skill/spec.md)）。`verify.mjs run` で 22 チェック、`check-doc-facts` の FEATURE 節、常時読み込み文書の削減。Backend / `.github` は不変。 |
 | 2026-12-13 | 空港を型にする: AirportIcao / AirportIata / Airport / AirportCatalog、ARP の AIP 照合（[20261213-airport-type](20261213-airport-type/spec.md)） |
 | 2026-12-13 | Frontend のレイヤー境界（ESLint）と距離・方位の単一定義源、context 型の types 移設、resetButton 削除（[20261213-frontend-boundaries](20261213-frontend-boundaries/spec.md)） |
 | 2026-12-13 | Backend の重複統合: 機体ごとの最大危険度、距離の平面近似、死んだ距離キャッシュ、地球半径と距離実装の規則（[20261213-backend-dedupe](20261213-backend-dedupe/spec.md)） |

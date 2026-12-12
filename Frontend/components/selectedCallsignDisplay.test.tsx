@@ -58,4 +58,17 @@ describe("SelectedCallsignDisplay", () => {
     expect(el).toBeInTheDocument();
     expect(el?.textContent).toBe("\u00a0");
   });
+
+  it.each(["operator", "controller"] as const)(
+    "exposes the callsign under data-testid selected-callsign (%s variant)",
+    async (variant) => {
+      renderWithProvider(
+        <SelectedCallsignDisplay variant={variant} />,
+        "SKY123"
+      );
+      expect(await screen.findByTestId("selected-callsign")).toHaveTextContent(
+        /^SKY123$/
+      );
+    }
+  );
 });

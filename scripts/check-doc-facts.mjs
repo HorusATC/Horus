@@ -5,6 +5,8 @@
 //   FRONTMATTER  every *.mdc has alwaysApply: true, or non-empty globs, or non-empty description
 //   REF          backticked / linked repo paths exist (relative links resolve from the linking file)
 //   VERSION      Java / Spring Boot / Gradle / Next.js / Node versions equal their source of truth
+//   FEATURE      .cursor/skills/*/features/*.md: listed code/tests/spec/drive paths exist, headings are fixed, every
+//                Sub-features id is asserted in the drive script, the index links every file, every Frontend page is claimed
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -20,6 +22,7 @@ const DOC_FILES = tracked.filter(
   (f) =>
     f === "AGENTS.md" ||
     /(^|\/)\.cursor\/rules\/[^/]+\.mdc$/.test(f) ||
+    /^\.cursor\/skills\/[^/]+\/(SKILL\.md|features\/[^/]+\.md)$/.test(f) ||
     f === "docs/DEVELOPMENT.md" ||
     f === ".github/PULL_REQUEST_TEMPLATE.md" ||
     /^(Backend\/|Frontend\/)?README\.md$/.test(f)
@@ -120,6 +123,58 @@ if (Object.values(T).every(Boolean)) {
     read(f).split("\n").forEach((line, i) => {
       for (const p of versionProblems(line, T)) add(f, i + 1, "VERSION", p);
     });
+  }
+}
+
+// ---- FEATURE -----------------------------------------------------------------------------
+const FEATURE_HEADINGS = ["Sub-features", "How to get to it (user POV)", "Driving it with", "Gotchas"];
+export function parseFeature(text) {
+  const fm = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
+  const lists = {};
+  let key = null;
+  for (const line of fm.split("\n")) {
+    const item = line.match(/^\s+- (\S+)\s*$/);
+    const head = line.match(/^(\w+):\s*(\S*)\s*$/);
+    if (item && key) lists[key].push(item[1]);
+    else if (head) {
+      key = head[1];
+      lists[key] = head[2] ? [head[2]] : [];
+    }
+  }
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, "");
+  const headings = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  const subSection = body.split(/^## /m).find((x) => x.startsWith("Sub-features")) ?? "";
+  const ids = [...subSection.matchAll(/^- `([a-z0-9-]+)`/gm)].map((m) => m[1]);
+  return { lists, headings, ids };
+}
+const isTracked = (p) => trackedSet.has(p) || (p.endsWith("/") && tracked.some((t) => t.startsWith(p)));
+const claimedCode = new Set();
+const featureDirs = new Set();
+for (const f of tracked.filter((t) => /^\.cursor\/skills\/[^/]+\/features\/(?!README\.md$)[^/]+\.md$/.test(t))) {
+  featureDirs.add(path.posix.dirname(f));
+  const { lists, headings, ids } = parseFeature(read(f));
+  for (const key of ["code", "tests", "spec", "drive"]) {
+    if (!lists[key]?.length) add(f, 0, "FEATURE", `frontmatter list ${key} is empty or missing`);
+    for (const p of lists[key] ?? []) if (!isTracked(p)) add(f, 0, "FEATURE", `${key} path does not exist: ${p}`);
+  }
+  for (const p of lists.code ?? []) claimedCode.add(p);
+  const shape = headings.map((h) => FEATURE_HEADINGS.find((x) => h.startsWith(x)) ?? h);
+  if (shape.join("|") !== FEATURE_HEADINGS.join("|")) add(f, 0, "FEATURE", `H2 sections must be: ${FEATURE_HEADINGS.join(" / ")} (got ${headings.join(" / ")})`);
+  const drive = lists.drive?.[0];
+  if (drive && trackedSet.has(drive)) {
+    const source = read(drive);
+    for (const id of ids) if (!source.includes(`"${id}"`)) add(f, 0, "FEATURE", `sub-feature ${id} is never asserted in ${drive}`);
+  }
+}
+for (const dir of featureDirs) {
+  const index = trackedSet.has(`${dir}/README.md`) ? read(`${dir}/README.md`) : "";
+  for (const t of tracked.filter((x) => path.posix.dirname(x) === dir && x.endsWith(".md") && !x.endsWith("/README.md"))) {
+    if (!index.includes(`(./${path.posix.basename(t)})`)) add(`${dir}/README.md`, 0, "FEATURE", `index does not link ${path.posix.basename(t)}`);
+  }
+}
+if (featureDirs.size) {
+  for (const page of tracked.filter((t) => /^Frontend\/app\/(.*\/)?page\.tsx$/.test(t))) {
+    if (!claimedCode.has(page)) add("Frontend/app", 0, "FEATURE", `${page} is not listed in any feature's code`);
   }
 }
 
