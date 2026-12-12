@@ -605,33 +605,6 @@ public final class ProcedureVerticalGuidance {
         return rawFromStart + 0.5 * turnArcNm;
     }
 
-    /**
-     * Elapsed minutes to the first fly-by of {@code waypoints[toIndex]} along the SID climb
-     * track (VA then rate-limited turns) with the start→cruise speed schedule.
-     */
-    public static double minutesSidClimbDryRun(
-            FixPosition from,
-            List<FlightPlanWaypoint> waypoints,
-            int toIndex,
-            ProcedureVaConstraint va,
-            double startAltFt,
-            double maxClimbRateFpm,
-            double startGroundSpeedKt,
-            double cruiseGroundSpeedKt,
-            double accelKtPerSec) {
-        return sidClimbDryRun(
-                        from,
-                        waypoints,
-                        toIndex,
-                        va,
-                        startAltFt,
-                        maxClimbRateFpm,
-                        startGroundSpeedKt,
-                        cruiseGroundSpeedKt,
-                        accelKtPerSec)
-                .minutes();
-    }
-
     static double pathNmSidClimbDryRun(
             FixPosition from,
             List<FlightPlanWaypoint> waypoints,

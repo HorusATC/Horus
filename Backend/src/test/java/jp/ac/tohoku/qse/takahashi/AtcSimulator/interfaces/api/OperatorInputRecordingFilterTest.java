@@ -2,8 +2,10 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +63,8 @@ class OperatorInputRecordingFilterTest {
     @Test
     void postSquawkIsRecordedWithPatternCallsignAndStatus() {
         loadOneAircraft("JAL123");
+        // Filter records after the response is committed; wait so startSession does not race it.
+        awaitEventCountAtLeast(1);
         sessionRecorder.startSession("squawk-ok");
 
         ResponseEntity<String> response = restTemplate.postForEntity(
@@ -69,6 +73,7 @@ class OperatorInputRecordingFilterTest {
                 String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
+        awaitEventCountAtLeast(1);
         List<SessionEvent> events = sessionRecorder.eventsSnapshot();
         assertThat(events).hasSize(1);
         OperatorInput input = (OperatorInput) events.get(0);
@@ -82,6 +87,7 @@ class OperatorInputRecordingFilterTest {
     @Test
     void fourXxRequestIsStillRecordedWithStatus() {
         loadOneAircraft("JAL124");
+        awaitEventCountAtLeast(1);
         sessionRecorder.startSession("squawk-bad");
 
         ResponseEntity<String> response = restTemplate.postForEntity(
@@ -90,6 +96,7 @@ class OperatorInputRecordingFilterTest {
                 String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
+        awaitEventCountAtLeast(1);
         OperatorInput input = (OperatorInput) sessionRecorder.eventsSnapshot().get(0);
         assertThat(input.status()).isEqualTo(400);
         assertThat(input.callsign()).contains("JAL124");
@@ -125,25 +132,26 @@ class OperatorInputRecordingFilterTest {
     void bodyOverSixtyFourKiBIsTruncatedInRecordingButControllerSeesFullBody() {
         sessionRecorder.startSession("big-body");
         String padding = "x".repeat(70_000);
-        Map<String, Object> body = Map.of(
-                "scenarioName", "big-body",
-                "description", padding,
-                "aircraft", List.of(Map.of(
-                        "flightPlan", Map.of(
-                                "callsign", "BIG001",
-                                "aircraftType", "B738",
-                                "departureAirport", "RJTT",
-                                "arrivalAirport", "RJAA",
-                                "cruiseAltitude", 10000,
-                                "cruiseSpeed", 300,
-                                "route", List.of()),
-                        "initialPosition", Map.of(
-                                "latitude", 35.5,
-                                "longitude", 139.5,
-                                "altitude", 10000,
-                                "heading", 90,
-                                "groundSpeed", 300,
-                                "verticalSpeed", 0))));
+        // Put scenarioName before the large description so the truncated slice still contains it.
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("scenarioName", "big-body");
+        body.put("description", padding);
+        body.put("aircraft", List.of(Map.of(
+                "flightPlan", Map.of(
+                        "callsign", "BIG001",
+                        "aircraftType", "B738",
+                        "departureAirport", "RJTT",
+                        "arrivalAirport", "RJAA",
+                        "cruiseAltitude", 10000,
+                        "cruiseSpeed", 300,
+                        "route", List.of()),
+                "initialPosition", Map.of(
+                        "latitude", 35.5,
+                        "longitude", 139.5,
+                        "altitude", 10000,
+                        "heading", 90,
+                        "groundSpeed", 300,
+                        "verticalSpeed", 0))));
 
         ResponseEntity<Map> response = restTemplate.postForEntity(
                 baseUrl() + "/api/scenario/load", body, Map.class);
@@ -152,6 +160,7 @@ class OperatorInputRecordingFilterTest {
         assertThat(response.getBody().get("scenarioName")).isEqualTo("big-body");
         assertThat(response.getBody().get("aircraftCount")).isEqualTo(1);
 
+        awaitEventCountAtLeast(1);
         List<SessionEvent> events = sessionRecorder.eventsSnapshot();
         assertThat(events).hasSize(1);
         OperatorInput input = (OperatorInput) events.get(0);
@@ -169,6 +178,7 @@ class OperatorInputRecordingFilterTest {
                 baseUrl() + "/api/scenario/load", body, Map.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
+        awaitEventCountAtLeast(1);
         List<SessionEvent> events = sessionRecorder.eventsSnapshot();
         assertThat(events).isNotEmpty();
         OperatorInput first = (OperatorInput) events.get(0);
@@ -188,6 +198,7 @@ class OperatorInputRecordingFilterTest {
                 new HttpEntity<>(Map.of("speedMultiplier", 1)),
                 Map.class);
 
+        awaitEventCountAtLeast(1);
         OperatorInput input = (OperatorInput) sessionRecorder.eventsSnapshot().get(0);
         assertThat(input.method()).isEqualTo(HttpVerb.PUT);
         assertThat(input.path()).isEqualTo("/simulation/speed");
@@ -198,6 +209,19 @@ class OperatorInputRecordingFilterTest {
                 baseUrl() + "/api/scenario/load",
                 scenarioBody(callsign, "preload"),
                 Map.class);
+    }
+
+    private void awaitEventCountAtLeast(int min) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadline) {
+            if (sessionRecorder.eventsSnapshot().size() >= min) {
+                return;
+            }
+            Thread.onSpinWait();
+        }
+        throw new AssertionError(
+                "timed out waiting for session events >= " + min + ", was "
+                        + sessionRecorder.eventsSnapshot().size());
     }
 
     private static Map<String, Object> scenarioBody(String callsign, String scenarioName) {

@@ -72,30 +72,6 @@ public final class MathUtils {
     }
 
     /**
-     * 2つの値の間の線形補間
-     *
-     * @param start 開始値
-     * @param end 終了値
-     * @param factor 補間係数（0.0-1.0）
-     * @return 補間された値
-     */
-    public static double lerp(double start, double end, double factor) {
-        return start + factor * (end - start);
-    }
-
-    /**
-     * 値を指定された範囲に制限
-     *
-     * @param value 値
-     * @param min 最小値
-     * @param max 最大値
-     * @return 制限された値
-     */
-    public static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    /**
      * 2つの値が指定された許容誤差内で等しいかを判定
      *
      * @param a 値1

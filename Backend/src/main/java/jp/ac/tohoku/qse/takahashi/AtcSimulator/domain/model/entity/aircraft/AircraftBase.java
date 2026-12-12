@@ -596,10 +596,6 @@ public abstract class AircraftBase implements Aircraft {
                 aircraftVector.heading.toDouble(), holdInboundCourseDeg, holdTurnDirection);
     }
 
-    private static boolean headingCapture(double currentHeading, double targetHeading) {
-        return KinematicStep.headingCaptured(currentHeading, targetHeading);
-    }
-
     private Altitude resolveTargetAltitude() {
         NavigationMode mode = lateral.projectedNavigationMode();
         if (mode == NavigationMode.DIRECT_TO
@@ -644,10 +640,6 @@ public abstract class AircraftBase implements Aircraft {
             return instructedGroundSpeedKnots;
         }
         return WindTriangle.trueAirspeedForGroundSpeed(headingDeg, instructedGroundSpeedKnots, ambientWind);
-    }
-
-    protected double resolveEffectiveTargetGroundSpeedKnots() {
-        return resolveEffectiveTargetTrueAirspeedKnots(aircraftVector.heading.toDouble());
     }
 
     public UniformWind getAmbientWind() {
@@ -968,10 +960,6 @@ public abstract class AircraftBase implements Aircraft {
         return this.characteristics;
     }
 
-    public FlightBehavior getFlightBehavior() {
-        return this.flightBehavior;
-    }
-
     // Setters
     public void setAircraftPosition(final AircraftPosition newAircraftPosition) {
         this.aircraftPosition = newAircraftPosition;
@@ -1031,10 +1019,6 @@ public abstract class AircraftBase implements Aircraft {
         this.sidDepartureMsawInhibit = false;
         this.sidDepartureMsawInhibitOriginLat = null;
         this.sidDepartureMsawInhibitOriginLon = null;
-    }
-
-    public void clearDeparturePhaseMsawInhibit() {
-        endSidDepartureMsawInhibit();
     }
 
     private void armSidDepartureMsawInhibit(double originLat, double originLon) {
@@ -1772,14 +1756,6 @@ public abstract class AircraftBase implements Aircraft {
         requireApproachControl();
         this.currentWaypointIndex = index;
         this.previousDistanceToWaypoint = Double.MAX_VALUE;
-    }
-
-    /**
-     * 航空機の詳細情報を取得（デバッグ用）
-     */
-    public String getDetailedInfo() {
-        return String.format("%s - %s (Category: %s, MaxSpeed: %.1f knots)",
-            callsign, aircraftType, characteristics.getCategory().getDescription(), characteristics.getMaxSpeed());
     }
 
     /**

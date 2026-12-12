@@ -48,9 +48,6 @@ public class AircraftCharacteristics {
     public double getMaxTurnRate() { return maxTurnRate; }
     public double getMaxClimbRate() { return maxClimbRate; }
     public double getMaxSpeed() { return maxSpeed; }
-    public double getMinSpeed() { return minSpeed; }
-    public double getMaxAltitude() { return maxAltitude; }
-    public double getMinAltitude() { return minAltitude; }
     public AircraftCategory getCategory() { return category; }
 
     /**

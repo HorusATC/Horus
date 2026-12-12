@@ -180,28 +180,6 @@ public final class GeodeticUtils {
     }
 
     /**
-     * 2つの航空機の相対速度ベクトルの大きさを計算
-     *
-     * @param vector1 航空機1の速度ベクトル
-     * @param vector2 航空機2の速度ベクトル
-     * @return 相対速度の大きさ（ノット）
-     */
-    public static double calculateRelativeSpeed(AircraftVector vector1, AircraftVector vector2) {
-        // ベクトル成分を一度に計算（最適化）
-        double[] v1Components = PositionUtils.decomposeVelocityVector(
-            vector1.groundSpeed.toDouble(), vector1.motionDirectionDeg());
-        double[] v2Components = PositionUtils.decomposeVelocityVector(
-            vector2.groundSpeed.toDouble(), vector2.motionDirectionDeg());
-
-        // 相対速度ベクトル
-        double relativeVx = v2Components[0] - v1Components[0];
-        double relativeVy = v2Components[1] - v1Components[1];
-
-        // 相対速度の大きさ
-        return Math.sqrt(relativeVx * relativeVx + relativeVy * relativeVy);
-    }
-
-    /**
      * 高速な距離近似計算（事前フィルタリング用）
      * 短距離では平面近似を使用してパフォーマンスを向上
      *
@@ -229,23 +207,6 @@ public final class GeodeticUtils {
                 fix.latitude.toDouble(), fix.longitude.toDouble()
         );
         return distanceKm / NAUTICAL_MILES_TO_KM;
-    }
-
-    /**
-     * 3次元距離を計算（水平距離と垂直距離の合成）
-     *
-     * @param pos1 航空機1の位置
-     * @param pos2 航空機2の位置
-     * @return 3次元距離（海里）
-     */
-    public static double calculate3DDistance(AircraftPosition pos1, AircraftPosition pos2) {
-        double horizontalDistanceNm = calculateHorizontalDistance(pos1, pos2);
-        double verticalDistanceFt = calculateVerticalDistance(pos1, pos2);
-
-        // 垂直距離を海里に変換（1海里 ≈ 6076フィート）
-        double verticalDistanceNm = verticalDistanceFt / 6076.0;
-
-        return Math.sqrt(horizontalDistanceNm * horizontalDistanceNm + verticalDistanceNm * verticalDistanceNm);
     }
 
     /**

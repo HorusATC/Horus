@@ -14,16 +14,6 @@ public class GroundSpeed {
         this.groundSpeed = groundSpeed;
     }
 
-    /**
-     * 地上速度を変更する
-     *
-     * @param groundSpeedDelta　変更する地上速度
-     * @return　変更後の地上速度
-     */
-    public GroundSpeed changeGroundSpeed(double groundSpeedDelta) {
-        return new GroundSpeed(this.groundSpeed + groundSpeedDelta);
-    }
-
     public double toDouble() {
         return this.groundSpeed;
     }

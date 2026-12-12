@@ -1,6 +1,5 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.factory;
 
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.characteristics.AircraftCharacteristics;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.helicopter.Helicopter;
@@ -134,29 +133,4 @@ public class AircraftFactory {
         );
     }
 
-    /**
-     * 航空機カテゴリに基づいて航空機を作成（デフォルト値使用）
-     */
-    public static Aircraft createAircraftByCategory(
-            AircraftCharacteristics.AircraftCategory category,
-            String callsign, String aircraftTypeStr, AircraftPosition position, AircraftVector vector) {
-
-        switch (category) {
-            case COMMERCIAL_PASSENGER:
-            case COMMERCIAL_CARGO:
-                return createCommercialAircraft(callsign, aircraftTypeStr, position, vector,
-                    "NRT", "RJAA", "HND", "RJTT", "2024-01-01T12:00:00Z");
-
-            case MILITARY_FIGHTER:
-                return createFighterJet(callsign, aircraftTypeStr, position, vector,
-                    "302SQ", "CAP", "Misawa AB");
-
-            case HELICOPTER:
-                return createHelicopter(callsign, aircraftTypeStr, position, vector,
-                    "Japan Coast Guard", "SAR", "Tokyo Heliport");
-
-            default:
-                throw new IllegalArgumentException("Unsupported aircraft category: " + category);
-        }
-    }
 }

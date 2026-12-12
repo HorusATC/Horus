@@ -57,5 +57,4 @@ public final class AtcSimulatorConstants {
     public static final double DISTANCE_EPSILON = 1e-3;
 
     public static final int POSITION_CACHE_SIZE = 1000;
-    public static final int VECTOR_POOL_SIZE = 500;
 }

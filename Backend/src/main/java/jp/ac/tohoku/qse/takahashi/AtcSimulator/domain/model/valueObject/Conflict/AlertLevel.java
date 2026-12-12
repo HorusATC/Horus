@@ -51,10 +51,6 @@ public enum AlertLevel {
         return description;
     }
 
-    public int getPriority() {
-        return priority;
-    }
-
     /**
      * このアラートレベルが指定されたレベルより高い危険度かどうかを判定
      *

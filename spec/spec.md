@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-13 | Backend の死コードとルートの残骸の削除、未参照クラス規則、405（[20261213-backend-dead-code](20261213-backend-dead-code/spec.md)） |
 | 2026-12-06 | セッション記録 v1（[20261206-session-recording](20261206-session-recording/spec.md)）。航跡 CSV・操作/警報 JSONL・summary をメモリから GET。シナリオ load でリセット。Frontend / BFF は範囲外。 |
 | 2026-12-06 | エージェント向け文書の整理と事実 lint（[20261206-doc-prune-and-fact-lint](20261206-doc-prune-and-fact-lint/spec.md)）。常時注入の削減、`check-doc-facts`、PR 本文の差分ゲート。製品コード不変。 |
 | 2026-12-06 | コード規約のうち機械検査できるものをテストと lint に移す（[20261206-code-rule-checks](20261206-code-rule-checks/spec.md)）。ArchitectureRules・README API 表・`type="number"` 禁止・STCA 見出しスクロール・WAKE 360°ラップ。製品挙動は不変。 |

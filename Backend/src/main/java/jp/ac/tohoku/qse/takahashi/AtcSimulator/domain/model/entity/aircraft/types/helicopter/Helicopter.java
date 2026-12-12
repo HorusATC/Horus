@@ -64,106 +64,12 @@ public class Helicopter extends AircraftBase {
         this.isHovering = false;
     }
 
-    // ヘリコプター特有のメソッド
-
-    /**
-     * ホバリングを開始
-     */
-    public void startHovering() {
-        isHovering = true;
-        // 地上速度を0に設定してホバリング状態にする
-        setAircraftVector(new AircraftVector(
-            aircraftVector.heading,
-            new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed(0.0),
-            aircraftVector.verticalSpeed
-        ));
-    }
-
-    /**
-     * ホバリングを終了
-     */
-    public void stopHovering() {
-        isHovering = false;
-    }
-
-    /**
-     * 垂直上昇を実行
-     */
-    public void performVerticalClimb(double targetAltitude) {
-        // 水平移動を停止して垂直上昇のみ
-        startHovering();
-
-        // 垂直速度を最大上昇率に設定
-        var verticalSpeed = new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed(
-            characteristics.getMaxClimbRate()
-        );
-
-        setAircraftVector(new AircraftVector(
-            aircraftVector.heading,
-            aircraftVector.groundSpeed,
-            verticalSpeed
-        ));
-
-        // 指示高度を更新
-        setInstructedVector(new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector(
-            instructedVector.instructedHeading,
-            new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(targetAltitude),
-            instructedVector.instructedGroundSpeed
-        ));
-    }
-
-    /**
-     * 垂直降下を実行
-     */
-    public void performVerticalDescend(double targetAltitude) {
-        // 水平移動を停止して垂直降下のみ
-        startHovering();
-
-        // 垂直速度を最大降下率に設定
-        var verticalSpeed = new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed(
-            -characteristics.getMaxClimbRate()
-        );
-
-        setAircraftVector(new AircraftVector(
-            aircraftVector.heading,
-            aircraftVector.groundSpeed,
-            verticalSpeed
-        ));
-
-        // 指示高度を更新
-        setInstructedVector(new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector(
-            instructedVector.instructedHeading,
-            new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude(targetAltitude),
-            instructedVector.instructedGroundSpeed
-        ));
-    }
-
-    /**
-     * その場回転を実行
-     */
-    public void performSpotTurn(double targetHeading) {
-        // ホバリング状態でヘディングのみ変更
-        startHovering();
-
-        setInstructedVector(new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector(
-            new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Heading(targetHeading),
-            instructedVector.instructedAltitude,
-            new jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed(0.0)
-        ));
-    }
-
     /**
      * 現在ホバリング中かどうかを判定
      */
     public boolean isCurrentlyHovering() {
         return isHovering && ((HelicopterFlightBehavior) flightBehavior).isHovering(aircraftVector);
     }
-
-    // Getters
-    public String getOperator() { return operator; }
-    public String getPurpose() { return purpose; }
-    public String getHomeBase() { return homeBase; }
-    public boolean isHovering() { return isHovering; }
 
     /**
      * フロントエンドのレーダー表示用フォーマットでヘリコプター情報を出力

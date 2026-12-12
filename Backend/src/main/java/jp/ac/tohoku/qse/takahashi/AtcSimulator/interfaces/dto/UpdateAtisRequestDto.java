@@ -58,11 +58,6 @@ public class UpdateAtisRequestDto {
         this.informationIdent = informationIdent;
     }
 
-    @JsonIgnore
-    public boolean isWindPresent() {
-        return windPresent;
-    }
-
     public WindDto getWind() {
         return wind;
     }
@@ -71,11 +66,6 @@ public class UpdateAtisRequestDto {
     public void setWind(WindDto wind) {
         this.windPresent = true;
         this.wind = wind;
-    }
-
-    @JsonIgnore
-    public boolean isQnhPresent() {
-        return qnhPresent;
     }
 
     public Integer getQnhHpa() {

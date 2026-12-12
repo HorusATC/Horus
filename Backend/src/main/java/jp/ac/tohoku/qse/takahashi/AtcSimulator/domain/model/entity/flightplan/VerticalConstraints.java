@@ -1,7 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureAltitude;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 
 /**
  * Maps catalog / flight-plan altitude rows onto {@link VerticalConstraint}.
@@ -49,26 +48,6 @@ public final class VerticalConstraints {
                 double max = windowMaxFt != null ? windowMaxFt : altitudeFt;
                 yield new VerticalConstraint.Window(altitudeFt, max);
             }
-        };
-    }
-
-    public static AltitudeConstraint toAltitudeConstraint(VerticalConstraint constraint) {
-        return switch (constraint) {
-            case VerticalConstraint.None n -> AltitudeConstraint.NONE;
-            case VerticalConstraint.At a -> AltitudeConstraint.AT;
-            case VerticalConstraint.AtOrAbove a -> AltitudeConstraint.AT_OR_ABOVE;
-            case VerticalConstraint.AtOrBelow a -> AltitudeConstraint.AT_OR_BELOW;
-            case VerticalConstraint.Window w -> AltitudeConstraint.BETWEEN;
-        };
-    }
-
-    public static Altitude primaryAltitude(VerticalConstraint constraint) {
-        return switch (constraint) {
-            case VerticalConstraint.None n -> null;
-            case VerticalConstraint.At a -> new Altitude(a.altitudeFt());
-            case VerticalConstraint.AtOrAbove a -> new Altitude(a.altitudeFt());
-            case VerticalConstraint.AtOrBelow a -> new Altitude(a.altitudeFt());
-            case VerticalConstraint.Window w -> new Altitude(w.minFt());
         };
     }
 }

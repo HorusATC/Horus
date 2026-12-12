@@ -11,16 +11,6 @@ public class VerticalSpeed {
         this.verticalSpeed = verticalSpeed;
     }
 
-    /**
-     * 垂直速度を変更する
-     *
-     * @param verticalSpeedDelta　変更する垂直速度
-     * @return　変更後の垂直速度
-     */
-    public VerticalSpeed changeVerticalSpeed(double verticalSpeedDelta) {
-        return new VerticalSpeed(this.verticalSpeed + verticalSpeedDelta);
-    }
-
     public double toDouble() {
         return this.verticalSpeed;
     }

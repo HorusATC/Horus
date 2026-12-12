@@ -14,8 +14,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -25,8 +34,15 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * and verifies they exist in Spring request mappings.
  * Prevents issues like PR #119 (wrong path/method).
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
 class ApiContractTest {
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private TestRestTemplate restTemplate;
 
     @Autowired
     private RequestMappingHandlerMapping requestMappingHandlerMapping;
@@ -140,6 +156,34 @@ class ApiContractTest {
                         + " unique Spring mapping keys (found " + normalizedUnique.size()
                         + ": " + normalizedUnique.keySet() + ")")
                 .hasSize(EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "PUT", "DELETE", "PATCH"})
+    void unsupportedMethodOnSessionSummaryReturns405WithAllowGet(String methodName) {
+        HttpMethod method = HttpMethod.valueOf(methodName);
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "http://localhost:" + port + "/api/session/summary",
+                method,
+                new HttpEntity<>(Map.of("probe", true)),
+                Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(response.getHeaders().getAllow()).contains(HttpMethod.GET);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("errorCode")).isEqualTo("METHOD_NOT_ALLOWED");
+        assertThat(response.getBody().get("title")).isEqualTo("Method Not Allowed");
+        assertThat(response.getBody().get("status")).isEqualTo(405);
+    }
+
+    @Test
+    void getSessionSummaryRemains200() {
+        ResponseEntity<Map> response = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/session/summary",
+                Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody()).containsKey("scenarioName");
     }
 
     private Map<String, List<String>> extractFrontendBffCallsByFile() throws IOException {
