@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.UnknownAirportException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atis.AtisTextComposer;
@@ -55,7 +56,7 @@ public class AtisService {
 
     public Map<String, Object> getAtis(AirportIcao icao) {
         if (!isAtisAirport(icao)) {
-            throw new IllegalArgumentException("Unknown airport: " + icao.value());
+            throw new UnknownAirportException(icao.value());
         }
         return toApiMap(icao, ensureDefault(icao));
     }
@@ -83,7 +84,7 @@ public class AtisService {
             WindUpdate windUpdate,
             QnhUpdate qnhUpdate) {
         if (!isAtisAirport(icao)) {
-            throw new IllegalArgumentException("Unknown airport: " + icao.value());
+            throw new UnknownAirportException(icao.value());
         }
         String runway = runwayInUse == null ? "" : runwayInUse.toUpperCase(Locale.ROOT).trim();
         if (runwaysOf(icao).stream().noneMatch(r -> r.designator().equals(runway))) {

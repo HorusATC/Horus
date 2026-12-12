@@ -21,7 +21,7 @@ public record AirportIcao(String value) implements Comparable<AirportIcao> {
         return new AirportIcao(value);
     }
 
-    /** HTTP boundary only: strip, require ASCII letters, then uppercase. */
+    /** Sole case-fold site for ICAO (HTTP/raw input). */
     public static Optional<AirportIcao> parse(String raw) {
         if (raw == null) {
             return Optional.empty();

@@ -38,7 +38,6 @@ public final class RunwayCatalog {
         return Collections.unmodifiableList(runways);
     }
 
-
     public Optional<RunwayDefinition> findRunway(AirportIcao airportIcao, String designator) {
         if (airportIcao == null || designator == null) {
             return Optional.empty();

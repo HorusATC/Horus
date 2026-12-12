@@ -35,10 +35,26 @@ class AirportCodesTest {
     }
 
     @Test
-    void iataOfAndParse() {
+    void iataOfAcceptsNormalized() {
         assertThat(AirportIata.of("HND").value()).isEqualTo("HND");
+    }
+
+    @Test
+    void iataParseNormalizesAndRejectsShort() {
         assertThat(AirportIata.parse(" hnd ")).contains(AirportIata.of("HND"));
         assertThat(AirportIata.parse("HN")).isEmpty();
         assertThatThrownBy(() -> AirportIata.of("hnd")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void iataOfRejectsFourLetterCode() {
+        assertThatThrownBy(() -> AirportIata.of("RJTT")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(AirportIata.parse("RJTT")).isEmpty();
+    }
+
+    @Test
+    void iataOfRejectsDigit() {
+        assertThatThrownBy(() -> AirportIata.of("H1D")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(AirportIata.parse("H1D")).isEmpty();
     }
 }

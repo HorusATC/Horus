@@ -182,9 +182,9 @@ class ArchitectureRulesTest {
             Pattern.compile("\\b\\w*(?i:icao|airport)\\w*\\b");
     private static final Pattern CASE_FOLD_CALL =
             Pattern.compile("\\.(?:toUpperCase|toLowerCase|equalsIgnoreCase)\\s*\\(");
+    // Fields, locals, parameters, and record components (not only line-start decls).
     private static final Pattern FORBIDDEN_STRING_DECL = Pattern.compile(
-            "(?m)^\\s*(?:public|protected|private|static|final|volatile|transient|\\s)*String\\s+"
-                    + "(\\w*(?:icao|airport|origin|destination|departure|arrival)\\w*)\\b",
+            "\\bString\\s+(\\w*(?:icao|airport|origin|destination|departure|arrival)\\w*)\\b",
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern CALL_RECEIVER = Pattern.compile("([\\w$]+)\\s*$");
@@ -193,9 +193,6 @@ class ArchitectureRulesTest {
     static List<String> airportCaseFoldFiles(Map<String, String> files) {
         List<String> out = new ArrayList<>();
         files.forEach((path, src) -> {
-            if (path.endsWith("/AirportIcao.java") || path.endsWith("/AirportIata.java")) {
-                return;
-            }
             String body = stripCommentsAndStringLiterals(src);
             Matcher caseFold = CASE_FOLD_CALL.matcher(body);
             while (caseFold.find()) {
@@ -441,9 +438,9 @@ class ArchitectureRulesTest {
         bad.put(BASE + "shared/OtherPlanar.java",
                 pkg + "class OtherPlanar { double correctedDeltaLon = d * Math.cos(lat); }\n");
         bad.put(BASE + "application/Fold.java",
-                pkg + "class Fold {\n  void f(String airportIcao) { airportIcao.toUpperCase(); }\n}\n");
+                pkg + "class Fold {\n  void f() { airportIcao.toUpperCase(); }\n}\n");
         bad.put(BASE + "application/RawString.java",
-                pkg + "class RawString {\n  String airportIcao;\n}\n");
+                pkg + "class RawString {\n  boolean known(String airportIcao) { return true; }\n}\n");
         bad.put(BASE + "domain/model/valueObject/Airport/AirportIcao.java",
                 pkg + "class AirportIcao {\n  String parse(String raw) { return raw.toUpperCase(); }\n}\n");
 
@@ -472,7 +469,9 @@ class ArchitectureRulesTest {
                 BASE + "shared/OtherPlanar.java",
                 BASE + "shared/utility/PositionUtils.java");
         assertThat(airportCaseFoldFiles(bad)).containsExactly(BASE + "application/Fold.java");
-        assertThat(rawAirportStringDeclarationFiles(bad)).containsExactly(BASE + "application/RawString.java");
+        assertThat(rawAirportStringDeclarationFiles(bad))
+                .as("parameter String airportIcao must be detected (spec mutant #10)")
+                .containsExactly(BASE + "application/RawString.java");
 
         assertThat(unreferencedTopLevelTypes(bad)).containsExactly(
                 BASE + "application/Dto.java",

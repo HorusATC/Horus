@@ -72,10 +72,15 @@ public final class AirportCatalog {
         }
 
         Set<AirportIcao> known = new HashSet<>();
+        List<AirportIcao> duplicateIcaos = new ArrayList<>();
         for (AirportRow row : rows) {
             if (!known.add(row.icao())) {
-                throw new IllegalStateException("Duplicate airport ICAO in airports.json: " + row.icao());
+                duplicateIcaos.add(row.icao());
             }
+        }
+        if (!duplicateIcaos.isEmpty()) {
+            throw new IllegalStateException(
+                    "Duplicate airport ICAO in airports.json: " + duplicateIcaos.stream().distinct().sorted().toList());
         }
 
         List<AirportIcao> unknownRunwayAirports = runwaysByIcao.keySet().stream()

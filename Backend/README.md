@@ -423,7 +423,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
   - 読み込み元: `fix/airports.json`（104 空港。ARP は AIP Japan AD 2.2 を小数 4 桁 HALF_UP。照合日 2026-12-13。写し: `https://nagodede.github.io/aip/japan/documents/<ICAO>_full.pdf`）。`RunwayCatalog` の滑走路と ICAO で結合して `Airport` を作る
   - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
   - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
-  - `GET /ats/airports` は `AtsRouteService` 経由で組み立てる。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
+  - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteService` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める

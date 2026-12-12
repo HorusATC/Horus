@@ -12,6 +12,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AircraftFactory;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AirportCodeParsing;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureFlightPlanMapper;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
@@ -22,6 +24,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
@@ -35,6 +38,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DepartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DirectToRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FinalApproachRequestDto;
@@ -377,11 +381,13 @@ public class FlightPlanController {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
         }
-        var runwayDef = AirportIcao.parse(request.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
+        var runwayDef = AirportIcao.parse(request.airportIcao())
+                .flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
         if (runwayDef.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
-                    "message", "Runway not found: " + request.airportIcao() + " " + request.runwayDesignator()));
+                    "message",
+                    "Runway not found: " + request.airportIcao() + " " + request.runwayDesignator()));
         }
         if (!runwayDef.get().usableForLanding()) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -424,7 +430,8 @@ public class FlightPlanController {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
         }
-        var runway = AirportIcao.parse(request.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
+        var runway = AirportIcao.parse(request.airportIcao())
+                .flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
         if (runway.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
@@ -459,7 +466,8 @@ public class FlightPlanController {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
         }
-        var runway = AirportIcao.parse(request.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
+        var runway = AirportIcao.parse(request.airportIcao())
+                .flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
         if (runway.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
@@ -507,7 +515,8 @@ public class FlightPlanController {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
         }
-        var runway = AirportIcao.parse(request.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
+        var runway = AirportIcao.parse(request.airportIcao())
+                .flatMap(code -> runwayCatalog.findRunway(code, request.runwayDesignator()));
         if (runway.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
@@ -590,16 +599,25 @@ public class FlightPlanController {
     }
 
     private CommercialAircraft createAircraftWithInitialPosition(FlightPlanDto fpDto, InitialPositionDto pos) {
-        AirportIcao dep = jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AirportCodeParsing
-                .requireIcaoOrEmpty(fpDto.departureAirport(), "departureAirport")
-                .orElse(DefaultAirports.DEPARTURE);
-        AirportIcao arr = jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AirportCodeParsing
-                .requireIcaoOrEmpty(fpDto.arrivalAirport(), "arrivalAirport")
-                .orElse(DefaultAirports.ARRIVAL);
-        String originIata = airportCatalog.find(dep).flatMap(a -> a.iata()).map(Object::toString).orElse(dep.value());
-        String destIata = airportCatalog.find(arr).flatMap(a -> a.iata()).map(Object::toString).orElse(arr.value());
-        return jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AircraftFactory.createCommercialAircraft(
-                new jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto(
+        // null defaults to RJTT/RJAA; blank/empty stay empty (main parity).
+        String depRaw = fpDto.departureAirport() != null
+                ? fpDto.departureAirport()
+                : DefaultAirports.DEPARTURE.value();
+        String arrRaw = fpDto.arrivalAirport() != null
+                ? fpDto.arrivalAirport()
+                : DefaultAirports.ARRIVAL.value();
+        var dep = AirportCodeParsing.requireIcaoOrEmpty(depRaw, "departureAirport");
+        var arr = AirportCodeParsing.requireIcaoOrEmpty(arrRaw, "arrivalAirport");
+        String originIata = dep.flatMap(airportCatalog::find)
+                .flatMap(Airport::iata)
+                .map(Object::toString)
+                .orElse("");
+        String destIata = arr.flatMap(airportCatalog::find)
+                .flatMap(Airport::iata)
+                .map(Object::toString)
+                .orElse("");
+        return AircraftFactory.createCommercialAircraft(
+                new CreateAircraftDto(
                         fpDto.callsign(),
                         pos.latitude(),
                         pos.longitude(),
@@ -609,11 +627,9 @@ public class FlightPlanController {
                         pos.heading(),
                         fpDto.aircraftType() != null ? fpDto.aircraftType() : "B738",
                         originIata,
-                        dep.value(),
+                        dep.map(AirportIcao::value).orElse(""),
                         destIata,
-                        arr.value(),
-                        DEFAULT_SIMULATION_ETA.toString()
-                )
-        );
+                        arr.map(AirportIcao::value).orElse(""),
+                        DEFAULT_SIMULATION_ETA.toString()));
     }
 }

@@ -37,23 +37,15 @@ public class RouteSuggestionService {
         this.graph = buildGraph();
     }
 
-    public static final String REASON_REJECT = "REJECT";
-    /** Wire reason token stays NO_AIRPORT; name avoids the String-airport declaration rule. */
-    public static final String REASON_NOT_IN_CATALOG = "NO_AIRPORT";
-    public static final String REASON_NO_NEAREST_FIX = "NO_NEAREST_FIX";
-    public static final String REASON_SAME_FIX = "SAME_FIX";
-    public static final String REASON_OK_ASTAR = "OK_ASTAR";
-    public static final String REASON_FALLBACK = "FALLBACK_NO_PATH";
-
     public SuggestResult suggestRouteWithReason(AirportIcao originIcao, AirportIcao destinationIcao) {
         if (originIcao == null || destinationIcao == null) {
-            return new SuggestResult(List.of(), REASON_REJECT);
+            return new SuggestResult(List.of(), RouteSuggestReason.REJECT);
         }
 
         Optional<Airport> origin = airportCatalog.find(originIcao);
         Optional<Airport> dest = airportCatalog.find(destinationIcao);
         if (origin.isEmpty() || dest.isEmpty()) {
-            return new SuggestResult(List.of(), REASON_NOT_IN_CATALOG);
+            return new SuggestResult(List.of(), RouteSuggestReason.NO_AIRPORT);
         }
 
         double[] o = new double[] {origin.get().arp().latitude(), origin.get().arp().longitude()};
@@ -61,32 +53,33 @@ public class RouteSuggestionService {
         Optional<String> startFix = findNearestFix(o[0], o[1]);
         Optional<String> goalFix = findNearestFix(d[0], d[1]);
         if (startFix.isEmpty() || goalFix.isEmpty()) {
-            return new SuggestResult(List.of(), REASON_NO_NEAREST_FIX);
+            return new SuggestResult(List.of(), RouteSuggestReason.NO_NEAREST_FIX);
         }
         if (startFix.get().equals(goalFix.get())) {
-            return new SuggestResult(List.of(startFix.get()), REASON_SAME_FIX);
+            return new SuggestResult(List.of(startFix.get()), RouteSuggestReason.SAME_FIX);
         }
 
         List<String> path = aStar(startFix.get(), goalFix.get());
         if (path != null && !path.isEmpty()) {
-            return new SuggestResult(path, REASON_OK_ASTAR);
+            return new SuggestResult(path, RouteSuggestReason.OK_ASTAR);
         }
-        return new SuggestResult(List.of(startFix.get(), goalFix.get()), REASON_FALLBACK);
+        return new SuggestResult(
+                List.of(startFix.get(), goalFix.get()), RouteSuggestReason.FALLBACK_NO_PATH);
     }
 
     public List<String> suggestRoute(AirportIcao originIcao, AirportIcao destinationIcao) {
         return suggestRouteWithReason(originIcao, destinationIcao).waypoints();
     }
 
-    public record SuggestResult(List<String> waypoints, String reason) {}
+    public record SuggestResult(List<String> waypoints, RouteSuggestReason reason) {}
 
     private Map<String, double[]> buildFixPositions() {
         Map<String, double[]> result = new HashMap<>();
         for (Waypoint w : repository.getWaypoints()) {
-            result.put(w.getName(), new double[] {w.getLatitude().toDouble(), w.getLongitude().toDouble()});
+            result.put(w.getName(), new double[] { w.getLatitude().toDouble(), w.getLongitude().toDouble() });
         }
         for (RadioNavigationAid r : repository.getRadioNavigationAids()) {
-            result.put(r.getName(), new double[] {r.getLatitude().toDouble(), r.getLongitude().toDouble()});
+            result.put(r.getName(), new double[] { r.getLatitude().toDouble(), r.getLongitude().toDouble() });
         }
         return result;
     }

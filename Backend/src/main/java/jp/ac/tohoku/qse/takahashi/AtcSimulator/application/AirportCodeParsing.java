@@ -11,7 +11,7 @@ public final class AirportCodeParsing {
     private AirportCodeParsing() {
     }
 
-    /** Blank → empty; four ASCII letters → typed; anything else → 400. */
+    /** Boundary: blank stays absent; malformed non-blank becomes 400. */
     public static Optional<AirportIcao> requireIcaoOrEmpty(String raw, String parameterName) {
         if (raw == null || raw.isBlank()) {
             return Optional.empty();
@@ -22,7 +22,7 @@ public final class AirportCodeParsing {
                 });
     }
 
-    /** Blank → empty; three ASCII letters → typed; anything else → 400. */
+    /** Boundary: blank stays absent; malformed non-blank becomes 400. */
     public static Optional<AirportIata> requireIataOrEmpty(String raw, String parameterName) {
         if (raw == null || raw.isBlank()) {
             return Optional.empty();

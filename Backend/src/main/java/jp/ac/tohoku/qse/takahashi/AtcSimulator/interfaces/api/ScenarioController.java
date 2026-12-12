@@ -28,6 +28,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
@@ -217,7 +218,8 @@ public class ScenarioController {
             if (depart == null) {
                 continue;
             }
-            var runway = AirportIcao.parse(depart.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator()));
+            var runway = AirportIcao.parse(depart.airportIcao())
+                    .flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator()));
             if (runway.isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of(
@@ -266,7 +268,9 @@ public class ScenarioController {
         if (depart == null) {
             return null;
         }
-        var runway = AirportIcao.parse(depart.airportIcao()).flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator())).orElseThrow();
+        var runway = AirportIcao.parse(depart.airportIcao())
+                .flatMap(code -> runwayCatalog.findRunway(code, depart.runwayDesignator()))
+                .orElseThrow();
         var dep = runwayCatalog.resolveDepartureEndpoints(runway).orElseThrow();
         try {
             aircraft.beginInitialClimb(
@@ -290,12 +294,23 @@ public class ScenarioController {
     }
 
     private CommercialAircraft createAircraftFromSpawn(FlightPlanDto fpDto, InitialPositionDto pos) {
-        AirportIcao dep = AirportCodeParsing.requireIcaoOrEmpty(fpDto.departureAirport(), "departureAirport")
-                .orElse(DefaultAirports.DEPARTURE);
-        AirportIcao arr = AirportCodeParsing.requireIcaoOrEmpty(fpDto.arrivalAirport(), "arrivalAirport")
-                .orElse(DefaultAirports.ARRIVAL);
-        String originIata = airportCatalog.find(dep).flatMap(a -> a.iata()).map(Object::toString).orElse(dep.value());
-        String destIata = airportCatalog.find(arr).flatMap(a -> a.iata()).map(Object::toString).orElse(arr.value());
+        // null defaults to RJTT/RJAA; blank/empty stay empty (main parity).
+        String depRaw = fpDto.departureAirport() != null
+                ? fpDto.departureAirport()
+                : DefaultAirports.DEPARTURE.value();
+        String arrRaw = fpDto.arrivalAirport() != null
+                ? fpDto.arrivalAirport()
+                : DefaultAirports.ARRIVAL.value();
+        var dep = AirportCodeParsing.requireIcaoOrEmpty(depRaw, "departureAirport");
+        var arr = AirportCodeParsing.requireIcaoOrEmpty(arrRaw, "arrivalAirport");
+        String originIata = dep.flatMap(airportCatalog::find)
+                .flatMap(Airport::iata)
+                .map(Object::toString)
+                .orElse("");
+        String destIata = arr.flatMap(airportCatalog::find)
+                .flatMap(Airport::iata)
+                .map(Object::toString)
+                .orElse("");
         return AircraftFactory.createCommercialAircraft(
                 new CreateAircraftDto(
                         fpDto.callsign(),
@@ -307,9 +322,9 @@ public class ScenarioController {
                         pos.heading(),
                         fpDto.aircraftType() != null ? fpDto.aircraftType() : "B738",
                         originIata,
-                        dep.value(),
+                        dep.map(AirportIcao::value).orElse(""),
                         destIata,
-                        arr.value(),
+                        arr.map(AirportIcao::value).orElse(""),
                         DEFAULT_SIMULATION_ETA.toString()));
     }
 }

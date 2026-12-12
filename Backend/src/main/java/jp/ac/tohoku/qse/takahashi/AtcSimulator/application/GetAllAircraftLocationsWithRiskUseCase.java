@@ -2,6 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFoundException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
@@ -13,6 +14,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ho
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
@@ -67,23 +70,24 @@ public class GetAllAircraftLocationsWithRiskUseCase {
 
         MsawAlert msawAlert = msawDetector.detectAlert(aircraft);
 
-        String leftIata = "";
-        String leftCode = "";
-        String rightIata = "";
-        String rightCode = "";
-        String eta = "";
-
+        final Optional<AirportIata> originIata;
+        final Optional<AirportIcao> originIcao;
+        final Optional<AirportIata> destinationIata;
+        final Optional<AirportIcao> destinationIcao;
+        final String eta;
         if (aircraft instanceof CommercialAircraft commercial) {
-            // IATA empty + ICAO present → wire IATA falls back to ICAO (legacy findIataByIcao).
-            leftIata = commercial.getOriginIata().map(Object::toString)
-                    .or(() -> commercial.getOriginIcao().map(Object::toString))
-                    .orElse("");
-            leftCode = commercial.getOriginIcao().map(Object::toString).orElse("");
-            rightIata = commercial.getDestinationIata().map(Object::toString)
-                    .or(() -> commercial.getDestinationIcao().map(Object::toString))
-                    .orElse("");
-            rightCode = commercial.getDestinationIcao().map(Object::toString).orElse("");
+            // Wire IATA falls back to ICAO only here (legacy findIataByIcao).
+            originIata = commercial.getOriginIata();
+            originIcao = commercial.getOriginIcao();
+            destinationIata = commercial.getDestinationIata();
+            destinationIcao = commercial.getDestinationIcao();
             eta = commercial.getEta();
+        } else {
+            originIata = Optional.empty();
+            originIcao = Optional.empty();
+            destinationIata = Optional.empty();
+            destinationIcao = Optional.empty();
+            eta = "";
         }
 
         return new AircraftLocationDto(
@@ -108,10 +112,12 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 toAtcClearanceDto(base),
                 base.getCharacteristics().getCategory().name(),
                 base.getAircraftType().toString(),
-                leftIata,
-                leftCode,
-                rightIata,
-                rightCode,
+                originIata.map(Object::toString).or(() -> originIcao.map(Object::toString)).orElse(""),
+                originIcao.map(Object::toString).orElse(""),
+                destinationIata.map(Object::toString)
+                        .or(() -> destinationIcao.map(Object::toString))
+                        .orElse(""),
+                destinationIcao.map(Object::toString).orElse(""),
                 eta,
                 base.getSquawk(),
                 base.getNavigationMode().name(),

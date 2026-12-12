@@ -37,9 +37,14 @@ class AirportCatalogTest {
     @Test
     void failsOnDuplicateIcao() {
         assertThatThrownBy(() -> new AirportCatalog(
-                        List.of(row("RJTT", 35.5533, 139.7811), row("RJTT", 35.6, 139.8)),
+                        List.of(
+                                row("RJTT", 35.5533, 139.7811),
+                                row("RJAA", 35.7653, 140.3856),
+                                row("RJTT", 35.6, 139.8),
+                                row("RJAA", 35.7, 140.4)),
                         List.of()))
                 .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("RJAA")
                 .hasMessageContaining("RJTT");
     }
 
@@ -65,6 +70,27 @@ class AirportCatalogTest {
                 .orElseThrow();
         assertThat(haneda.keySet().stream().toList())
                 .containsExactly("icaoCode", "latitude", "longitude", "name", "iataCode");
+    }
+
+    @Test
+    void apiMapsAreIcaoAscending() {
+        List<Map<String, Object>> api = new AirportCatalog(new RunwayCatalog()).toApiMaps();
+        List<String> icaos = api.stream().map(row -> (String) row.get("icaoCode")).toList();
+        assertThat(icaos).isSorted();
+        assertThat(icaos).hasSize(104);
+    }
+
+    @Test
+    void fullIataLessSetMatchesCatalog() {
+        AirportCatalog catalog = new AirportCatalog(new RunwayCatalog());
+        List<String> withoutIata = catalog.all().stream()
+                .filter(airport -> airport.iata().isEmpty())
+                .map(airport -> airport.icao().value())
+                .sorted()
+                .toList();
+        assertThat(withoutIata).containsExactly(
+                "RJAK", "RJAN", "RJAZ", "RJCA", "RJCJ", "RJDA",
+                "RJDK", "RJDM", "RJDO", "RJNG", "RJOE", "RJTF");
     }
 
     private static AirportCatalog.AirportRow row(String icao, double lat, double lon) {

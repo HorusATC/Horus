@@ -2,6 +2,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.typ
 
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.*;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
@@ -62,16 +63,23 @@ public class CommercialAircraft extends AircraftBase {
     /**
      * コンストラクタ
      */
-    public CommercialAircraft(Callsign callsign, AircraftType aircraftType, AircraftPosition aircraftPosition,
-                            AircraftVector aircraftVector, Optional<AirportIata> originIata, Optional<AirportIcao> originIcao,
-                            Optional<AirportIata> destinationIata, Optional<AirportIcao> destinationIcao, String eta) {
+    public CommercialAircraft(
+            Callsign callsign,
+            AircraftType aircraftType,
+            AircraftPosition aircraftPosition,
+            AircraftVector aircraftVector,
+            Optional<AirportIata> originIata,
+            Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata,
+            Optional<AirportIcao> destinationIcao,
+            String eta) {
         super(callsign, aircraftType, aircraftPosition, aircraftVector,
               new FixedWingFlightBehavior(), DEFAULT_COMMERCIAL_CHARACTERISTICS);
 
-        this.originIata = originIata != null ? originIata : Optional.empty();
-        this.originIcao = originIcao != null ? originIcao : Optional.empty();
-        this.destinationIata = destinationIata != null ? destinationIata : Optional.empty();
-        this.destinationIcao = destinationIcao != null ? destinationIcao : Optional.empty();
+        this.originIata = Objects.requireNonNull(originIata, "originIata");
+        this.originIcao = Objects.requireNonNull(originIcao, "originIcao");
+        this.destinationIata = Objects.requireNonNull(destinationIata, "destinationIata");
+        this.destinationIcao = Objects.requireNonNull(destinationIcao, "destinationIcao");
         this.eta = eta;
 
         // 最適化用初期化
@@ -85,17 +93,24 @@ public class CommercialAircraft extends AircraftBase {
     /**
      * カスタム特性を持つコンストラクタ
      */
-    public CommercialAircraft(Callsign callsign, AircraftType aircraftType, AircraftPosition aircraftPosition,
-                            AircraftVector aircraftVector, Optional<AirportIata> originIata, Optional<AirportIcao> originIcao,
-                            Optional<AirportIata> destinationIata, Optional<AirportIcao> destinationIcao, String eta,
-                            AircraftCharacteristics customCharacteristics) {
+    public CommercialAircraft(
+            Callsign callsign,
+            AircraftType aircraftType,
+            AircraftPosition aircraftPosition,
+            AircraftVector aircraftVector,
+            Optional<AirportIata> originIata,
+            Optional<AirportIcao> originIcao,
+            Optional<AirportIata> destinationIata,
+            Optional<AirportIcao> destinationIcao,
+            String eta,
+            AircraftCharacteristics customCharacteristics) {
         super(callsign, aircraftType, aircraftPosition, aircraftVector,
               new FixedWingFlightBehavior(), customCharacteristics);
 
-        this.originIata = originIata != null ? originIata : Optional.empty();
-        this.originIcao = originIcao != null ? originIcao : Optional.empty();
-        this.destinationIata = destinationIata != null ? destinationIata : Optional.empty();
-        this.destinationIcao = destinationIcao != null ? destinationIcao : Optional.empty();
+        this.originIata = Objects.requireNonNull(originIata, "originIata");
+        this.originIcao = Objects.requireNonNull(originIcao, "originIcao");
+        this.destinationIata = Objects.requireNonNull(destinationIata, "destinationIata");
+        this.destinationIcao = Objects.requireNonNull(destinationIcao, "destinationIcao");
         this.eta = eta;
 
         // 最適化用初期化
@@ -315,8 +330,11 @@ public class CommercialAircraft extends AircraftBase {
                 aircraftVector.heading.toDouble(), aircraftVector.groundSpeed.toDouble(), aircraftVector.verticalSpeed.toDouble(),
                 instructedVector.instructedHeading.toDouble(), instructedVector.instructedGroundSpeed.toDouble(), instructedVector.instructedAltitude.toDouble(),
                 getAircraftCategory(), aircraftType,
-                originIata.map(Object::toString).orElse(""), originIcao.map(Object::toString).orElse(""),
-                destinationIata.map(Object::toString).orElse(""), destinationIcao.map(Object::toString).orElse(""), eta);
+                originIata.map(Object::toString).orElse(""),
+                originIcao.map(Object::toString).orElse(""),
+                destinationIata.map(Object::toString).orElse(""),
+                destinationIcao.map(Object::toString).orElse(""),
+                eta);
 
         lastRadarStringUpdate = currentTime;
         return cachedRadarString;

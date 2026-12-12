@@ -21,7 +21,7 @@ public record AirportIata(String value) {
         return new AirportIata(value);
     }
 
-    /** HTTP boundary only: strip, require ASCII letters, then uppercase. */
+    /** Sole case-fold site for IATA (HTTP/raw input). */
     public static Optional<AirportIata> parse(String raw) {
         if (raw == null) {
             return Optional.empty();

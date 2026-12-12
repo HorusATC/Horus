@@ -15,7 +15,7 @@ public record Airport(
         GeoPoint arp,
         List<RunwayDefinition> runways) {
 
-    /** Bounding box of Japan's extreme points (GSI), padded slightly for ARP validation. */
+    /** Japan extreme points (GSI), padded slightly so coastal ARPs stay inside. */
     static final double MIN_LATITUDE = 20.0;
     static final double MAX_LATITUDE = 46.0;
     static final double MIN_LONGITUDE = 122.0;

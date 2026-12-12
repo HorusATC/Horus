@@ -1,8 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position;
 
-/**
- * Raw lat/lon without Longitude's wrap normalization so /ats/airports JSON digits stay stable.
- */
+/** Raw lat/lon so ARP JSON digits stay stable without Longitude wrap. */
 public record GeoPoint(double latitude, double longitude) {
 
     public GeoPoint {

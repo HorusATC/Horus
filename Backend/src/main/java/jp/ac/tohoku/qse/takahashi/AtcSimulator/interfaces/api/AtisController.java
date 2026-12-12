@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.UnknownAirportException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.UpdateAtisRequestDto;
 
@@ -43,7 +44,7 @@ public class AtisController {
             @Valid @RequestBody UpdateAtisRequestDto request) {
         try {
             AirportIcao icao = AirportIcao.parse(airportIcao)
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown airport: " + airportIcao));
+                    .orElseThrow(() -> new UnknownAirportException(airportIcao));
             if (request.isExpectedRevisionPresent()) {
                 Map<String, Object> current = atisService.getAtis(icao);
                 Object revisionValue = current.get("revision");
@@ -63,13 +64,13 @@ public class AtisController {
                     ident,
                     request.resolveWindUpdate(),
                     request.resolveQnhUpdate()));
-        } catch (IllegalArgumentException ex) {
-            String message = ex.getMessage();
-            if (message != null && message.startsWith("Unknown airport:")) {
-                message = "Unknown airport: " + airportIcao;
-            }
+        } catch (UnknownAirportException ex) {
+            // Path variable keeps client casing; typed catch replaces message-prefix sniffing.
             return ResponseEntity.badRequest()
-                    .body(Map.of("success", false, "message", message));
+                    .body(Map.of("success", false, "message", "Unknown airport: " + airportIcao));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", ex.getMessage()));
         }
     }
 }

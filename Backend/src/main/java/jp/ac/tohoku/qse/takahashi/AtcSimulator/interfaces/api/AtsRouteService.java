@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.RouteSuggestReason;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.RouteSuggestionService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
@@ -77,12 +78,12 @@ public class AtsRouteService {
         var originCode = AirportIcao.parse(origin);
         var destinationCode = AirportIcao.parse(destination);
         var result = originCode.isEmpty() || destinationCode.isEmpty()
-                ? new RouteSuggestionService.SuggestResult(List.of(), RouteSuggestionService.REASON_NOT_IN_CATALOG)
+                ? new RouteSuggestionService.SuggestResult(List.of(), RouteSuggestReason.NO_AIRPORT)
                 : routeSuggestionService.suggestRouteWithReason(originCode.get(), destinationCode.get());
         Map<String, Object> body = new HashMap<>();
         body.put("waypoints", result.waypoints());
         if (result.waypoints().isEmpty()) {
-            body.put("reason", result.reason());
+            body.put("reason", result.reason().name());
         }
         return ResponseEntity.ok(body);
     }

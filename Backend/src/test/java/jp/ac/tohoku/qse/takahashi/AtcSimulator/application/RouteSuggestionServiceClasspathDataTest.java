@@ -22,7 +22,7 @@ class RouteSuggestionServiceClasspathDataTest {
         RouteSuggestionService.SuggestResult result = service.suggestRouteWithReason(
                 AirportIcao.of(origin), AirportIcao.of(destination));
         assertThat(result.waypoints()).as("%s–%s waypoint count", origin, destination).hasSizeGreaterThan(2);
-        assertThat(result.reason()).as("%s–%s reason", origin, destination).isEqualTo(RouteSuggestionService.REASON_OK_ASTAR);
+        assertThat(result.reason()).as("%s–%s reason", origin, destination).isEqualTo(RouteSuggestReason.OK_ASTAR);
     }
 
     @Test
