@@ -218,6 +218,82 @@ class SessionRecordingControllerTest {
         assertThat(response.getBody().get("droppedEvents")).isEqualTo(0);
     }
 
+    @Test
+    void reportWithoutSessionReturnsZeroedPayload() throws Exception {
+        // SessionRecorder never clears sessionActive after the first load in this shared context.
+        var active = SessionRecorder.class.getDeclaredField("sessionActive");
+        active.setAccessible(true);
+        active.setBoolean(sessionRecorder, false);
+
+        ResponseEntity<Map> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<?, ?> body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.get("scenarioName")).isNull();
+        assertThat(body.get("startedAtUtc")).isNull();
+        assertThat(((Number) body.get("simTimeSeconds")).longValue()).isZero();
+        assertThat(((Number) body.get("distinctAircraftCount")).longValue()).isZero();
+        assertThat(((Number) body.get("trackSampleCount")).longValue()).isZero();
+        assertThat(((Number) body.get("eventCount")).longValue()).isZero();
+        assertThat(body.get("truncated")).isEqualTo(false);
+        assertThat(((Number) body.get("droppedTrackSamples")).longValue()).isZero();
+        assertThat(((Number) body.get("droppedEvents")).longValue()).isZero();
+        Map<?, ?> operatorInputs = (Map<?, ?>) body.get("operatorInputs");
+        assertThat(((Number) operatorInputs.get("total")).longValue()).isZero();
+        assertThat((List<?>) operatorInputs.get("byPathPattern")).isEmpty();
+        Map<?, ?> stca = (Map<?, ?>) body.get("stca");
+        assertThat(((Number) stca.get("episodeCount")).longValue()).isZero();
+        assertThat((List<?>) stca.get("pairs")).isEmpty();
+        Map<?, ?> msaw = (Map<?, ?>) body.get("msaw");
+        assertThat(((Number) msaw.get("episodeCount")).longValue()).isZero();
+        assertThat((List<?>) msaw.get("aircraft")).isEmpty();
+    }
+
+    @Test
+    void reportAfterLoadExposesScenarioAndZeroAlerts() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("REP1"), Map.class);
+        ResponseEntity<Map> response =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<?, ?> body = response.getBody();
+        assertThat(body.get("scenarioName")).isEqualTo("REP1");
+        assertThat(body.get("startedAtUtc")).isNotNull();
+        assertThat(((Number) body.get("simTimeSeconds")).longValue()).isZero();
+        assertThat(((Number) ((Map<?, ?>) body.get("stca")).get("episodeCount")).longValue()).isZero();
+    }
+
+    @Test
+    void consecutiveReportGetsDoNotIncrementEventCount() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("REP2"), Map.class);
+        ResponseEntity<Map> first =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        long eventCount = ((Number) first.getBody().get("eventCount")).longValue();
+        ResponseEntity<Map> second =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        assertThat(((Number) second.getBody().get("eventCount")).longValue()).isEqualTo(eventCount);
+        assertThat(sessionRecorder.summary().eventCount()).isEqualTo(eventCount);
+    }
+
+    @Test
+    void reportMetadataMatchesSummaryForSharedFields() {
+        restTemplate.postForEntity(baseUrl() + "/api/scenario/load", scenarioBody("PAR1"), Map.class);
+        sessionRecorder.recordTick();
+        ResponseEntity<Map> summary =
+                restTemplate.getForEntity(baseUrl() + "/api/session/summary", Map.class);
+        ResponseEntity<Map> report =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        Map<?, ?> s = summary.getBody();
+        Map<?, ?> r = report.getBody();
+        assertThat(r.get("scenarioName")).isEqualTo(s.get("scenarioName"));
+        assertThat(r.get("startedAtUtc")).isEqualTo(s.get("startedAtUtc"));
+        assertThat(r.get("simTimeSeconds")).isEqualTo(s.get("simTimeSeconds"));
+        assertThat(r.get("trackSampleCount")).isEqualTo(s.get("trackSampleCount"));
+        assertThat(r.get("eventCount")).isEqualTo(s.get("eventCount"));
+        assertThat(r.get("droppedTrackSamples")).isEqualTo(s.get("droppedTrackSamples"));
+        assertThat(r.get("droppedEvents")).isEqualTo(s.get("droppedEvents"));
+    }
+
     private static Map<String, Object> scenarioBody(String callsign) {
         return Map.of(
                 "scenarioName", callsign,

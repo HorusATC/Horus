@@ -15,9 +15,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReportCalculator;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionSummary;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.TrackSample;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SessionEventJson;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SessionReportDto;
 
 @RestController
 @RequestMapping("/api/session")
@@ -63,6 +65,11 @@ public class SessionRecordingController {
     @GetMapping(value = "/summary", produces = MediaType.APPLICATION_JSON_VALUE)
     public SessionSummary summary() {
         return sessionRecorder.summary();
+    }
+
+    @GetMapping(value = "/report", produces = MediaType.APPLICATION_JSON_VALUE)
+    public SessionReportDto report() {
+        return SessionReportDto.from(SessionReportCalculator.calculate(sessionRecorder.reportSnapshot()));
     }
 
     private String writeJson(SessionEventJson event) {

@@ -519,6 +519,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/session/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["report"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session/summary": {
     parameters: {
       query?: never;
@@ -950,6 +966,22 @@ export interface components {
       /** Format: int32 */
       indicatedAirspeed?: number | null;
     };
+    MsawAircraftDto: {
+      activeAtEnd: boolean;
+      callsign: string;
+      /** Format: int64 */
+      episodeCount: number;
+      /** Format: int64 */
+      firstSimTimeSeconds: number;
+      /** Format: int64 */
+      lastSimTimeSeconds: number;
+      /** Format: int64 */
+      lowSeconds: number;
+      /** Format: int64 */
+      msaSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
+    };
     MsawAlertDto: {
       /** Format: double */
       msaFt: number;
@@ -957,6 +989,35 @@ export interface components {
       trigger: "CURRENT" | "PREDICTED";
       /** @enum {string} */
       type: "MSA" | "LOW";
+    };
+    MsawDto: {
+      aircraft: components["schemas"]["MsawAircraftDto"][];
+      /** Format: int64 */
+      episodeCount: number;
+      /** Format: int64 */
+      lowSeconds: number;
+      /** Format: int64 */
+      msaSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
+    };
+    OperatorInputsDto: {
+      byPathPattern: components["schemas"]["PathPatternCountDto"][];
+      /** Format: int64 */
+      failed: number;
+      /** Format: int64 */
+      succeeded: number;
+      /** Format: int64 */
+      total: number;
+    };
+    PathPatternCountDto: {
+      /** Format: int64 */
+      count: number;
+      /** Format: int64 */
+      failed: number;
+      pathPattern: string;
+      /** Format: int64 */
+      succeeded: number;
     };
     PatternPointDto: {
       /** Format: double */
@@ -1029,6 +1090,27 @@ export interface components {
       /** Format: int32 */
       maxTrackSamples: number;
     };
+    SessionReportDto: {
+      /** Format: int64 */
+      distinctAircraftCount: number;
+      /** Format: int64 */
+      droppedEvents: number;
+      /** Format: int64 */
+      droppedTrackSamples: number;
+      /** Format: int64 */
+      eventCount: number;
+      msaw: components["schemas"]["MsawDto"];
+      operatorInputs: components["schemas"]["OperatorInputsDto"];
+      scenarioName?: string | null;
+      /** Format: int64 */
+      simTimeSeconds: number;
+      /** Format: date-time */
+      startedAtUtc?: string | null;
+      stca: components["schemas"]["StcaDto"];
+      /** Format: int64 */
+      trackSampleCount: number;
+      truncated: boolean;
+    };
     SessionSummary: {
       /** Format: int64 */
       droppedEvents: number;
@@ -1073,6 +1155,40 @@ export interface components {
     };
     SquawkAssignmentDto: {
       squawk: string;
+    };
+    StcaDto: {
+      /** Format: int64 */
+      episodeCount: number;
+      pairs: components["schemas"]["StcaPairDto"][];
+      /** Format: int64 */
+      redAlertSeconds: number;
+      /** Format: int64 */
+      separationViolationSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
+      /** Format: int64 */
+      whiteAlertSeconds: number;
+    };
+    StcaPairDto: {
+      activeAtEnd: boolean;
+      callsignA: string;
+      callsignB: string;
+      /** Format: int64 */
+      episodeCount: number;
+      /** Format: int64 */
+      firstSimTimeSeconds: number;
+      /** Format: int64 */
+      lastSimTimeSeconds: number;
+      /** @enum {string} */
+      maxAlertLevel: "WHITE_CONFLICT" | "RED_CONFLICT";
+      /** Format: int64 */
+      redAlertSeconds: number;
+      /** Format: int64 */
+      separationViolationSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
+      /** Format: int64 */
+      whiteAlertSeconds: number;
     };
     TowerHandoffRequestDto: {
       airportIcao: string;
@@ -1932,6 +2048,26 @@ export interface operations {
         };
         content: {
           "application/x-ndjson": string;
+        };
+      };
+    };
+  };
+  report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionReportDto"];
         };
       };
     };
