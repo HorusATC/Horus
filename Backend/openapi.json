@@ -1,0 +1,2175 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "paths" : {
+    "/aircraft/location" : {
+      "get" : {
+        "operationId" : "getAircraftLocation",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AircraftLocationDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "location-service" ]
+      }
+    },
+    "/aircraft/location/all" : {
+      "get" : {
+        "operationId" : "getAllAircraftLocation",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AircraftLocationDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "location-service" ]
+      }
+    },
+    "/api/aircraft/control/{callsign}" : {
+      "post" : {
+        "operationId" : "controlAircraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ControlAircraftDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "control-aircraft-service" ]
+      }
+    },
+    "/api/aircraft/control/{callsign}/direct/{fixName}" : {
+      "post" : {
+        "operationId" : "directAircraftToFix",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fixName",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "control-aircraft-service" ]
+      }
+    },
+    "/api/aircraft/create-haneda-samples" : {
+      "post" : {
+        "description" : "This API creates sample aircraft around T09 sector center (34.482, 138.614) for testing conflict detection system with various conflict scenarios.",
+        "operationId" : "createHanedaSampleAircraft",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : [ "Sample aircraft created: 28 aircraft around T09 sector" ]
+              }
+            },
+            "description" : "Sample aircraft created successfully"
+          }
+        },
+        "summary" : "Create sample aircraft for T09 sector conflict testing",
+        "tags" : [ "create-aircraft-service" ]
+      }
+    },
+    "/api/aircraft/create-multiple" : {
+      "post" : {
+        "description" : "This API creates multiple aircraft based on the provided DTO array. Aircraft that already exist are skipped.",
+        "operationId" : "createMultipleAircraft",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : [ {
+                "callsign" : "SKY514",
+                "latitude" : 34.99,
+                "longitude" : 139.613,
+                "altitude" : 27050,
+                "groundSpeed" : 400,
+                "verticalSpeed" : 0,
+                "heading" : 70,
+                "type" : "B738",
+                "originIata" : "OKA",
+                "originIcao" : "ROAH",
+                "destinationIata" : "HND",
+                "destinationIcao" : "RJTT",
+                "eta" : "2024-09-11T12:55:00Z"
+              }, {
+                "callsign" : "ANA123",
+                "latitude" : 34.86,
+                "longitude" : 139.764,
+                "altitude" : 30000,
+                "groundSpeed" : 450,
+                "verticalSpeed" : 0,
+                "heading" : 60,
+                "type" : "B777",
+                "originIata" : "ITM",
+                "originIcao" : "RJOO",
+                "destinationIata" : "NRT",
+                "destinationIcao" : "RJAA",
+                "eta" : "2024-09-11T14:10:00Z"
+              } ],
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/CreateAircraftDto"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "example" : [ "Aircraft created: SKY514", "Aircraft created: JAL512" ]
+              }
+            },
+            "description" : "Aircraft created successfully"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "example" : "All aircraft already exist."
+              }
+            },
+            "description" : "All aircraft already exist"
+          }
+        },
+        "summary" : "Create multiple new aircraft",
+        "tags" : [ "create-aircraft-service" ]
+      }
+    },
+    "/api/aircraft/spawn-with-flightplan" : {
+      "post" : {
+        "description" : "Creates a new aircraft with initial position and flight plan. Fix names in route must exist in waypoints.json. T09 sector: KOITO, UNAGI, BOKJO, AOIKU.",
+        "operationId" : "spawnWithFlightPlan",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "Minimal" : {
+                  "description" : "Minimal",
+                  "value" : {
+                    "flightPlan" : {
+                      "callsign" : "TEST01",
+                      "aircraftType" : "B738",
+                      "departureAirport" : "RJTT",
+                      "arrivalAirport" : "RJAA",
+                      "cruiseAltitude" : 10000,
+                      "cruiseSpeed" : 250,
+                      "route" : [ {
+                        "fix" : "KOITO",
+                        "action" : "CONTINUE"
+                      }, {
+                        "fix" : "UNAGI",
+                        "action" : "CONTINUE"
+                      } ]
+                    },
+                    "initialPosition" : {
+                      "latitude" : 34.405,
+                      "longitude" : 138.6,
+                      "altitude" : 5000,
+                      "heading" : 270,
+                      "groundSpeed" : 250,
+                      "verticalSpeed" : 0
+                    }
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SpawnWithFlightPlanDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Spawn aircraft with flight plan",
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/assign-procedure" : {
+      "post" : {
+        "description" : "Maps an assignable RJTT RNAV STAR or VAMOS FOUR SID (optional enroute transition) onto the aircraft flight plan. VISIP and published holds are not flown. Path-table KIAS is not applied as ground speed.",
+        "operationId" : "assignProcedure",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignProcedureRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Assign SID/STAR procedure",
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/atc-clearance" : {
+      "post" : {
+        "operationId" : "setAtcClearance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ControlAircraftDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atc-clearance-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/depart" : {
+      "post" : {
+        "operationId" : "depart",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DepartRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/direct-to" : {
+      "post" : {
+        "description" : "Instructs aircraft to fly direct to the specified fix. Set resumeFlightPlan=true to resume flight plan after reaching the fix.",
+        "operationId" : "directTo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "fixName" : "UNAGI",
+                "resumeFlightPlan" : true
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/DirectToRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Direct aircraft to fix",
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/final-approach" : {
+      "post" : {
+        "operationId" : "joinFinalApproach",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinalApproachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/flightplan" : {
+      "get" : {
+        "operationId" : "getFlightPlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      },
+      "post" : {
+        "operationId" : "assignFlightPlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlightPlanDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/go-around" : {
+      "post" : {
+        "operationId" : "goAround",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoAroundRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/hold" : {
+      "post" : {
+        "description" : "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), and turnDirection LEFT/RIGHT (default RIGHT). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound.",
+        "operationId" : "holdAtFix",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "CompatibleDefault" : {
+                  "description" : "CompatibleDefault",
+                  "value" : {
+                    "fixName" : "ABENO",
+                    "turnDirection" : "RIGHT"
+                  }
+                },
+                "DistanceLeg" : {
+                  "description" : "DistanceLeg",
+                  "value" : {
+                    "fixName" : "ABENO",
+                    "inboundCourseDeg" : 90,
+                    "legNm" : 7,
+                    "turnDirection" : "RIGHT"
+                  }
+                },
+                "LeftTimed" : {
+                  "description" : "LeftTimed",
+                  "value" : {
+                    "fixName" : "ABENO",
+                    "inboundCourseDeg" : 209,
+                    "legMinutes" : 1.5,
+                    "turnDirection" : "LEFT"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/HoldRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hold at fix",
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/resume-navigation" : {
+      "post" : {
+        "operationId" : "resumeNavigation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/squawk" : {
+      "post" : {
+        "operationId" : "setSquawk",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SquawkAssignmentDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atc-clearance-controller" ]
+      }
+    },
+    "/api/aircraft/{callsign}/tower-handoff" : {
+      "post" : {
+        "operationId" : "towerHandoff",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TowerHandoffRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
+    "/api/atis" : {
+      "get" : {
+        "operationId" : "getAllAtis",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "object",
+                    "additionalProperties" : { }
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atis-controller" ]
+      }
+    },
+    "/api/atis/{airportIcao}" : {
+      "put" : {
+        "operationId" : "updateAtis",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "airportIcao",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateAtisRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atis-controller" ]
+      }
+    },
+    "/api/conflict/aircraft/{callsign}" : {
+      "get" : {
+        "operationId" : "getAircraftConflicts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictAlertDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/all" : {
+      "get" : {
+        "operationId" : "getAllConflicts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictAlertDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/critical" : {
+      "get" : {
+        "operationId" : "getCriticalAlerts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictAlertDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/filtered" : {
+      "get" : {
+        "operationId" : "getFilteredConflicts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "level",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "WHITE_CONFLICT"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictAlertDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/health" : {
+      "get" : {
+        "operationId" : "getHealthStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/statistics" : {
+      "get" : {
+        "operationId" : "getConflictStatistics",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConflictStatisticsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/conflict/violations" : {
+      "get" : {
+        "operationId" : "getSeparationViolations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictAlertDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conflict-alert-controller" ]
+      }
+    },
+    "/api/procedures" : {
+      "get" : {
+        "operationId" : "listProcedures",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "airport",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "procedure-controller" ]
+      }
+    },
+    "/api/procedures/{id}" : {
+      "get" : {
+        "operationId" : "getProcedure",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "procedure-controller" ]
+      }
+    },
+    "/api/scenario/load" : {
+      "post" : {
+        "operationId" : "loadScenario",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScenarioLoadDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      }
+    },
+    "/api/session/events.jsonl" : {
+      "get" : {
+        "operationId" : "eventsJsonl",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/x-ndjson" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-recording-controller" ]
+      }
+    },
+    "/api/session/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-recording-controller" ]
+      }
+    },
+    "/api/session/tracks.csv" : {
+      "get" : {
+        "operationId" : "tracksCsv",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv;charset=UTF-8" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-recording-controller" ]
+      }
+    },
+    "/ats/airports" : {
+      "get" : {
+        "operationId" : "getAirports",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "object",
+                    "additionalProperties" : { }
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ats-route-service" ]
+      }
+    },
+    "/ats/route/all" : {
+      "get" : {
+        "operationId" : "getAtsRouteInfo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ats-route-service" ]
+      }
+    },
+    "/ats/route/suggest" : {
+      "get" : {
+        "operationId" : "suggestRoute",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "origin",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "destination",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ats-route-service" ]
+      }
+    },
+    "/ats/runways" : {
+      "get" : {
+        "operationId" : "getRunways",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "airport",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "object",
+                    "additionalProperties" : { }
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ats-route-service" ]
+      }
+    },
+    "/simulation/pause" : {
+      "post" : {
+        "operationId" : "pause",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "simulation-service" ]
+      }
+    },
+    "/simulation/speed" : {
+      "get" : {
+        "operationId" : "getSpeed",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SimulationSpeedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "simulation-service" ]
+      },
+      "put" : {
+        "operationId" : "putSpeed",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SimulationSpeedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "simulation-service" ]
+      }
+    },
+    "/simulation/start" : {
+      "post" : {
+        "operationId" : "start",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "simulation-service" ]
+      }
+    },
+    "/simulation/status" : {
+      "get" : {
+        "operationId" : "getStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SimulationStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "simulation-service" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AircraftLocationDto" : {
+        "type" : "object",
+        "properties" : {
+          "atcClearance" : {
+            "$ref" : "#/components/schemas/InstructedVectorDto"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "destinationIata" : {
+            "type" : "string"
+          },
+          "destinationIcao" : {
+            "type" : "string"
+          },
+          "eta" : {
+            "type" : "string"
+          },
+          "flightPlanRoute" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FlightPlanRoutePointDto"
+            }
+          },
+          "goAround" : {
+            "type" : "boolean"
+          },
+          "holding" : {
+            "$ref" : "#/components/schemas/HoldingDto"
+          },
+          "initialClimb" : {
+            "type" : "boolean"
+          },
+          "instructedVector" : {
+            "$ref" : "#/components/schemas/InstructedVectorDto"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "msawAlert" : {
+            "$ref" : "#/components/schemas/MsawAlertDto"
+          },
+          "navigationMode" : {
+            "type" : "string"
+          },
+          "originIata" : {
+            "type" : "string"
+          },
+          "originIcao" : {
+            "type" : "string"
+          },
+          "position" : {
+            "$ref" : "#/components/schemas/PositionDto"
+          },
+          "riskLevel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "squawk" : {
+            "type" : "string"
+          },
+          "towerHandoff" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "unreachableAltitudeConstraints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "vector" : {
+            "$ref" : "#/components/schemas/VectorDto"
+          }
+        },
+        "required" : [ "goAround", "initialClimb", "riskLevel", "towerHandoff" ]
+      },
+      "AssignProcedureRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "cruiseAltitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cruiseSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "procedureId" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "transitionId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "procedureId" ]
+      },
+      "ConflictAlertDto" : {
+        "type" : "object",
+        "properties" : {
+          "alertLevel" : {
+            "type" : "string"
+          },
+          "callsignA" : {
+            "type" : "string"
+          },
+          "callsignB" : {
+            "type" : "string"
+          },
+          "closestHorizontalDistance" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "closestVerticalDistance" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "conflictPredicted" : {
+            "type" : "boolean"
+          },
+          "currentHorizontalDistance" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "currentSeparationViolation" : {
+            "type" : "boolean"
+          },
+          "currentVerticalDistance" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horizontalMinimumKind" : {
+            "type" : "string",
+            "enum" : [ "TERMINAL", "ENROUTE", "WAKE" ]
+          },
+          "requiredHorizontalSeparationNm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "riskLevel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "timeToClosest" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "wakeFollowerCategory" : {
+            "type" : "string",
+            "enum" : [ "J", "H", "M", "L" ]
+          },
+          "wakeLeaderCategory" : {
+            "type" : "string",
+            "enum" : [ "J", "H", "M", "L" ]
+          }
+        },
+        "required" : [ "alertLevel", "callsignA", "callsignB", "closestHorizontalDistance", "closestVerticalDistance", "conflictPredicted", "currentHorizontalDistance", "currentSeparationViolation", "currentVerticalDistance", "horizontalMinimumKind", "requiredHorizontalSeparationNm", "riskLevel", "timeToClosest" ]
+      },
+      "ConflictStatisticsDto" : {
+        "type" : "object",
+        "properties" : {
+          "avgRiskLevel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "maxRiskLevel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "redConflictCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "safeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "separationViolationCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalConflicts" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "whiteConflictCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "avgRiskLevel", "maxRiskLevel", "redConflictCount", "safeCount", "separationViolationCount", "totalConflicts", "whiteConflictCount" ]
+      },
+      "ControlAircraftDto" : {
+        "type" : "object",
+        "properties" : {
+          "instructedAltitude" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "instructedGroundSpeed" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "instructedHeading" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 360,
+            "minimum" : 0
+          },
+          "instructedIndicatedAirspeed" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 600,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "instructedAltitude", "instructedGroundSpeed", "instructedHeading" ]
+      },
+      "CreateAircraftDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "destinationIata" : {
+            "type" : "string"
+          },
+          "destinationIcao" : {
+            "type" : "string"
+          },
+          "eta" : {
+            "type" : "string"
+          },
+          "groundSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "heading" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "originIata" : {
+            "type" : "string"
+          },
+          "originIcao" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "verticalSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "altitude", "callsign", "destinationIata", "destinationIcao", "eta", "groundSpeed", "heading", "latitude", "longitude", "originIata", "originIcao", "type", "verticalSpeed" ]
+      },
+      "DepartRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "climbAltitudeFt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 45000,
+            "minimum" : 1000
+          },
+          "initialHeadingDeg" : {
+            "type" : "number",
+            "format" : "double",
+            "exclusiveMaximum" : 360.0,
+            "minimum" : 0.0
+          },
+          "runwayDesignator" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "airportIcao", "climbAltitudeFt", "runwayDesignator" ]
+      },
+      "DirectToRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "fixName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "resumeFlightPlan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "fixName", "resumeFlightPlan" ]
+      },
+      "FinalApproachRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "runwayDesignator" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "airportIcao", "runwayDesignator" ]
+      },
+      "FlightPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "aircraftType" : {
+            "type" : "string"
+          },
+          "arrivalAirport" : {
+            "type" : "string"
+          },
+          "callsign" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "cruiseAltitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cruiseSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "departureAirport" : {
+            "type" : "string"
+          },
+          "route" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FlightPlanWaypointDto"
+            }
+          }
+        },
+        "required" : [ "callsign", "cruiseAltitude", "cruiseSpeed" ]
+      },
+      "FlightPlanRoutePointDto" : {
+        "type" : "object",
+        "properties" : {
+          "fix" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "latitude", "longitude" ]
+      },
+      "FlightPlanWaypointDto" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "altitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "constraint" : {
+            "type" : "string"
+          },
+          "fix" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "speed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "fix" ]
+      },
+      "GoAroundRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "climbAltitudeFt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 45000,
+            "minimum" : 1000
+          },
+          "runwayDesignator" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "airportIcao", "climbAltitudeFt", "runwayDesignator" ]
+      },
+      "HealthStatusDto" : {
+        "type" : "object",
+        "properties" : {
+          "criticalConflicts" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "timestamp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalConflicts" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "criticalConflicts", "timestamp", "totalConflicts" ]
+      },
+      "HoldRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "fixName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "inboundCourseDeg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "legMinutes" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "legNm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "turnDirection" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fixName" ]
+      },
+      "HoldingDto" : {
+        "type" : "object",
+        "properties" : {
+          "entryProcedure" : {
+            "type" : "string"
+          },
+          "fixLatitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "fixLongitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "fixName" : {
+            "type" : "string"
+          },
+          "inboundCourseDeg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "legMinutes" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "legNm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "outboundLegNm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pattern" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatternPointDto"
+            }
+          },
+          "turnDirection" : {
+            "type" : "string"
+          },
+          "turnRadiusNm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "turnRateDegPerSec" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "fixLatitude", "fixLongitude", "inboundCourseDeg", "outboundLegNm", "turnRadiusNm", "turnRateDegPerSec" ]
+      },
+      "InitialPositionDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groundSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "heading" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "verticalSpeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "altitude", "groundSpeed", "heading", "latitude", "longitude", "verticalSpeed" ]
+      },
+      "InstructedVectorDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "groundSpeed" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "heading" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "indicatedAirspeed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "altitude", "groundSpeed", "heading" ]
+      },
+      "MsawAlertDto" : {
+        "type" : "object",
+        "properties" : {
+          "msaFt" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "trigger" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "msaFt" ]
+      },
+      "PatternPointDto" : {
+        "type" : "object",
+        "properties" : {
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "latitude", "longitude" ]
+      },
+      "PositionDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "altitude", "latitude", "longitude" ]
+      },
+      "ScenarioAtisSeedDto" : {
+        "type" : "object",
+        "properties" : {
+          "icao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "runwayInUse" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "icao", "runwayInUse" ]
+      },
+      "ScenarioDepartDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "climbAltitudeFt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 45000,
+            "minimum" : 1000
+          },
+          "initialHeadingDeg" : {
+            "type" : "number",
+            "format" : "double",
+            "exclusiveMaximum" : 360.0,
+            "minimum" : 0.0
+          },
+          "runwayDesignator" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "airportIcao", "climbAltitudeFt", "runwayDesignator" ]
+      },
+      "ScenarioLoadDto" : {
+        "type" : "object",
+        "properties" : {
+          "aircraft" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpawnWithFlightPlanDto"
+            }
+          },
+          "atis" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScenarioAtisSeedDto"
+            }
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "scenarioName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "aircraft" ]
+      },
+      "SessionLimits" : {
+        "type" : "object",
+        "properties" : {
+          "maxBodyBytes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxEvents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxTrackSamples" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "maxBodyBytes", "maxEvents", "maxTrackSamples" ]
+      },
+      "SessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "droppedEvents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "droppedTrackSamples" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "eventCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "limits" : {
+            "$ref" : "#/components/schemas/SessionLimits"
+          },
+          "scenarioName" : {
+            "type" : "string"
+          },
+          "simTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAtUtc" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "trackSampleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "droppedEvents", "droppedTrackSamples", "eventCount", "simTimeSeconds", "trackSampleCount" ]
+      },
+      "SimulationSpeedRequest" : {
+        "type" : "object",
+        "properties" : {
+          "speedMultiplier" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "speedMultiplier" ]
+      },
+      "SimulationSpeedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "speedMultiplier" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tickIntervalWallMs" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "speedMultiplier", "tickIntervalWallMs" ]
+      },
+      "SimulationStatusDto" : {
+        "type" : "object",
+        "properties" : {
+          "isSimulationRunning" : {
+            "type" : "boolean"
+          },
+          "speedMultiplier" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tickIntervalWallMs" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "isSimulationRunning", "speedMultiplier", "tickIntervalWallMs" ]
+      },
+      "SpawnWithFlightPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "depart" : {
+            "$ref" : "#/components/schemas/ScenarioDepartDto"
+          },
+          "flightPlan" : {
+            "$ref" : "#/components/schemas/FlightPlanDto"
+          },
+          "initialPosition" : {
+            "$ref" : "#/components/schemas/InitialPositionDto"
+          },
+          "procedureId" : {
+            "type" : "string"
+          },
+          "spawnTime" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "transitionId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "flightPlan" ]
+      },
+      "SquawkAssignmentDto" : {
+        "type" : "object",
+        "properties" : {
+          "squawk" : {
+            "type" : "string",
+            "pattern" : "^[0-7]{4}$"
+          }
+        },
+        "required" : [ "squawk" ]
+      },
+      "TowerHandoffRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "runwayDesignator" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "airportIcao", "runwayDesignator" ]
+      },
+      "UpdateAtisRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "expectedRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "informationIdent" : {
+            "type" : "string",
+            "maxLength" : 1,
+            "minLength" : 1,
+            "pattern" : "[A-Za-z]"
+          },
+          "qnhHpa" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "runwayInUse" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "wind" : {
+            "$ref" : "#/components/schemas/WindDto"
+          }
+        },
+        "required" : [ "runwayInUse" ]
+      },
+      "VectorDto" : {
+        "type" : "object",
+        "properties" : {
+          "groundSpeed" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "heading" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "track" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "verticalSpeed" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "groundSpeed", "heading", "track", "verticalSpeed" ]
+      },
+      "WindDto" : {
+        "type" : "object",
+        "properties" : {
+          "directionDeg" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 360,
+            "minimum" : 1
+          },
+          "speedKt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 99,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "speedKt" ]
+      }
+    }
+  }
+}

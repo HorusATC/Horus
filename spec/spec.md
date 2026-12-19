@@ -35,9 +35,9 @@
 | Application | `.../application/ScenarioServiceImpl.java` | スポーン・Direct To・フライトプラン操作の中核 |
 | | `.../application/ConflictAlertService.java` | 検出結果 → DTO |
 | 定数 | `.../shared/constants/AtcSimulatorConstants.java` | `REFRESH_RATE`（現状 1Hz 相当）、`TICK_INTERVAL_MS` |
-| OpenAPI | `Backend/UranosAPI.yml` | 公開 API スキーマ |
+| OpenAPI | `Backend/openapi.json` | springdoc `/v3/api-docs` のスナップショット（`OpenApiSnapshotTest`） |
 
-フロントの BFF は `Frontend/app/api/**/route.ts`（例: `app/api/scenario/load/route.ts`）がバックエンドへのプロキシになる。
+フロントの `/api/*` は Next.js の `rewrites`（`Frontend/utility/api/backendRewrites.mjs`）が Java バックエンドへ転送する。Route Handler が残るのは `squawk` と `simulation/[action]` のみ。
 
 ### Frontend（Next.js）
 
@@ -70,7 +70,7 @@
 ## 実装方針（共通）
 
 1. **子 spec を正**: タスクの完了条件・調査結果は各 `spec/YYYYMMDD-*/spec.md` に書き、本ファイルはロードマップと優先度の索引に留める。コードが先行している項目は **子 spec の Status / 調査節を Done / 実装済みに更新**する。
-2. **API 契約を先に**: Backend の DTO / OpenAPI（`UranosAPI.yml`）と Frontend の型・BFF を同じ PR か直近で揃える。
+2. **API 契約を先に**: Backend の DTO / OpenAPI（`openapi.json`）と Frontend の生成型・`rewrites` を同じ PR か直近で揃える。
 3. **統合テストで入口を守る**: `FlightPlanApiIntegrationTest`（`scenario/load` 等）、`BackendRedesignIntegrationTest` 等で退行を検知する。
 4. **レーダー変更は描画と状態を分離**: Canvas パフォーマンス（T-9）は「データ取得・状態」と「描画ループ」を分けてから最適化すると効く。
 
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | API 契約を `openapi.json` 1 本にし Frontend 型を生成、素通し BFF を `rewrites` に置換（[20261220-api-contract-types](20261220-api-contract-types/spec.md)、G7）。`middleware` で Origin を落とす。 |
 | 2026-12-13 | verify-horus スキルと機能マップ（[20261213-verify-skill](20261213-verify-skill/spec.md)）。`verify.mjs run` で 22 チェック、`check-doc-facts` の FEATURE 節、常時読み込み文書の削減。Backend / `.github` は不変。 |
 | 2026-12-13 | 空港を型にする: AirportIcao / AirportIata / Airport / AirportCatalog、ARP の AIP 照合（[20261213-airport-type](20261213-airport-type/spec.md)） |
 | 2026-12-13 | Frontend のレイヤー境界（ESLint）と距離・方位の単一定義源、context 型の types 移設、resetButton 削除（[20261213-frontend-boundaries](20261213-frontend-boundaries/spec.md)） |

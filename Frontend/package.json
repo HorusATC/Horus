@@ -16,7 +16,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:mutation:changed": "node scripts/mutation-changed.mjs",
-    "knip": "knip"
+    "knip": "knip",
+    "api:generate": "node scripts/generate-api-types.mjs",
+    "api:check": "node scripts/generate-api-types.mjs --check"
   },
   "dependencies": {
     "next": "^14.2.35",
@@ -42,6 +44,7 @@
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
     "knip": "^5.88.1",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8",
     "postcss-load-config": "^4.0.2",
     "prettier": "^3.3.3",

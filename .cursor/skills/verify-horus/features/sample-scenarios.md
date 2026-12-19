@@ -3,7 +3,7 @@ code:
   - Frontend/app/page.tsx
   - Frontend/utility/scenario/sampleScenarios.ts
   - Frontend/data/quickstartArrivalSample.ts
-  - Frontend/app/api/scenario/load/route.ts
+  - Frontend/utility/api/backendRewrites.mjs
   - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/ScenarioController.java
 tests:
   - Frontend/app/homePage.test.tsx

@@ -108,7 +108,7 @@ BACKEND_SERVER_IP=localhost   # Java バックエンドのホスト（サーバ�
 BACKEND_SERVER_PORT=8080      # Java バックエンドのポート
 ```
 
-フロントエンドは同一オリジン（`/api/*`）経由で API を呼び出し、Next.js BFF が Java バックエンドへプロキシします。`NEXT_PUBLIC_SERVER_*` は廃止済みです。
+フロントエンドは同一オリジン（`/api/*`）経由で API を呼び出し、Next.js の `rewrites`（`utility/api/backendRewrites.mjs`、`next.config.mjs` から読み込み）が Java バックエンドへ転送します。転送先は **ビルド時**に決まる（Docker は `Frontend/Dockerfile` のビルド引数 `BACKEND_SERVER_IP` / `BACKEND_SERVER_PORT`、`npm run dev` は起動時の環境変数）。Route Handler が残るのは、入力検証と応答整形がある `app/api/aircraft/[callsign]/squawk` と、`app/api/simulation/[action]`（`start` / `pause` 以外は 400）だけ。`middleware.ts` は `/api/*` の Origin ヘッダを転送しない（Route Handler は転送していなかった。Backend の CORS は `localhost:3333` / `localhost:4507` 以外の Origin を 403 にする）。`NEXT_PUBLIC_SERVER_*` は廃止済みです。
 
 4. 開発サーバーの起動
 
@@ -145,7 +145,7 @@ npm test  # Jest によるテストを実行 (jsdom + node environments)
 ```
 Frontend/
 ├── app/                    # Next.jsのアプリケーションルート
-│   ├── api/               # BFF Route Handlers（Java バックエンドへのプロキシ）
+│   ├── api/               # Route Handler 2 本（squawk、simulation の action）。他の /api/* は rewrites
 │   ├── controller/        # コントローラー画面
 │   ├── operator/          # オペレーター画面
 │   ├── flight-plan-setup/ # フライトプラン一括設定画面
@@ -177,9 +177,9 @@ Frontend/
 └── public/             # 静的ファイル
 ```
 
-**STCA（コンフリクト）BFF**: `app/api/conflict/*` が Java `ConflictAlertController` の `/api/conflict/all`・`filtered`・`critical`・`violations`・`statistics`・`health`・`aircraft/{callsign}` へプロキシする。クライアント型・取得ヘルパーは `utility/api/conflict.ts`。
+**STCA（コンフリクト）BFF**: `rewrites` が Java `ConflictAlertController` の `/api/conflict/all`・`filtered`・`critical`・`violations`・`statistics`・`health`・`aircraft/{callsign}` へプロキシする。クライアント型・取得ヘルパーは `utility/api/conflict.ts`。
 
-**ATIS / 使用滑走路・風・QNH BFF**: `app/api/atis`（GET）と `app/api/atis/[airportIcao]`（PUT）が Backend `/api/atis` へプロキシする（409 も透過）。クライアントは `utility/api/atis.ts`。レーダー右上の `atisPanel.tsx` が Controller（滑走路切替・**風向真方位／風速 kt**・**空港ごとの QNH hPa** の入力、CALM／欠測へ戻す）と Operator（読取専用）に ATIS 本文と使用滑走路を表示する。Controller ではサーバ状態と風・QNH の未保存下書きを分離し、ポーリングはサーバ側だけを更新する（下書きは消えない。保存成功後に入力をサーバ値へ戻す）。GET/PUT 応答はパネル内の通し番号で順序付けし、遅れた GET は捨てる。更新 PUT には直前の `revision` を `expectedRevision` として付け、409 なら「ATIS changed by another controller」を出しサーバ表示を同期する（下書きは残す）。小数の風・QNH は切り捨てず既存の範囲メッセージで拒否する（[spec/20261123-atis-revision](../spec/20261123-atis-revision/spec.md)）。風はセッション一様、QNH は空港ごと。本文は両方欠測／風のみ／QNH のみ／両方ありの 4 通り（Backend 合成）。高度・IAS・警報の垂直判定は QNH を見ない（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)）。視程・雲は未実装。選択可能滑走路は Backend カタログの調査値末端（RJTT 8・RJAA 4）。既定は各空港 16R / A・風欠測・QNH 欠測。`JOIN FINAL`／復行／`DEPART`／タワー移管の送信契約は明示フィールドのまま。RJTT 05 は着陸不可のため `JOIN FINAL` は Backend が 400 を返す（`DEPART` は 05 可）。
+**ATIS / 使用滑走路・風・QNH BFF**: `rewrites` が `/api/atis`（GET）と `/api/atis/{airportIcao}`（PUT）を Backend `/api/atis` へ転送する（409 も透過）。クライアントは `utility/api/atis.ts`。レーダー右上の `atisPanel.tsx` が Controller（滑走路切替・**風向真方位／風速 kt**・**空港ごとの QNH hPa** の入力、CALM／欠測へ戻す）と Operator（読取専用）に ATIS 本文と使用滑走路を表示する。Controller ではサーバ状態と風・QNH の未保存下書きを分離し、ポーリングはサーバ側だけを更新する（下書きは消えない。保存成功後に入力をサーバ値へ戻す）。GET/PUT 応答はパネル内の通し番号で順序付けし、遅れた GET は捨てる。更新 PUT には直前の `revision` を `expectedRevision` として付け、409 なら「ATIS changed by another controller」を出しサーバ表示を同期する（下書きは残す）。小数の風・QNH は切り捨てず既存の範囲メッセージで拒否する（[spec/20261123-atis-revision](../spec/20261123-atis-revision/spec.md)）。風はセッション一様、QNH は空港ごと。本文は両方欠測／風のみ／QNH のみ／両方ありの 4 通り（Backend 合成）。高度・IAS・警報の垂直判定は QNH を見ない（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)）。視程・雲は未実装。選択可能滑走路は Backend カタログの調査値末端（RJTT 8・RJAA 4）。既定は各空港 16R / A・風欠測・QNH 欠測。`JOIN FINAL`／復行／`DEPART`／タワー移管の送信契約は明示フィールドのまま。RJTT 05 は着陸不可のため `JOIN FINAL` は Backend が 400 を返す（`DEPART` は 05 可）。
 
 **速度ベクトル（トラック）**: レーダーの速度ベクトル線・STCA／RBL の直線予測は、位置 API の `vector.track` があれば **トラック＋GS** を用い、無ければ従来どおり `vector.heading` を用いる（`drawAircraft.ts` / `radarCanvas.tsx`）。
 
@@ -355,7 +355,7 @@ React Context APIを使用して、以下の状態を管理しています：
 
 ## API通信
 
-クライアントは同一オリジン（`/api/*`）を呼び出し、Next.js BFF が Java バックエンドへプロキシします。主なエンドポイント：
+クライアントは同一オリジン（`/api/*`）を呼び出し、Next.js の `rewrites` が Java バックエンドへ転送します。主なエンドポイント：
 
 - `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗・例外・`LOCATION_FETCH_TIMEOUT_MS`（5 秒）超過の Abort では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。失敗中は Controller / Operator のレーダー左下に琥珀色の「POSITION DATA LOST / 位置データ途絶」状態表示を出し、キャンバスをやや薄くして最終受信のままであることを示す（公式 CST シンボルではない。次の成功ポーリングで消える。ハングしたバックエンドでもタイムアウト後に飛行中ガードを解放して表示する）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
 - `POST /api/aircraft/create-haneda-samples` - Haneda Samples（約28機）作成
@@ -458,6 +458,8 @@ npm run format       # Prettier で自動フォーマット
 npm run format:check # Prettier チェック (CI用)
 npm run typecheck    # TypeScript 型チェック (tsc --noEmit)
 npm run knip         # 未使用のファイル・export・依存の検出（CI 用）
+npm run api:generate # Backend/openapi.json から types/api.generated.ts を生成
+npm run api:check    # 生成物が最新か（CI 用。差があれば api:generate）
 npm run tailwind:check # Tailwind content カバレッジチェック
 ```
 
@@ -478,7 +480,7 @@ npm run test:mutation:changed -- --base origin/main  # 変更行の変異テス�
 すべてのチェックが pass することを確認してください：
 
 ```bash
-npm run typecheck && npm run lint && npm run format:check && npm run knip && npm run tailwind:check && npm test && npm run build
+npm run api:check && npm run typecheck && npm run lint && npm run format:check && npm run knip && npm run tailwind:check && npm test && npm run build
 npm run test:mutation:changed -- --base origin/main
 cd .. && node .cursor/skills/verify-horus/verify.mjs run   # 画面や API を変えたとき（Backend + Frontend を起動して確認）
 ```

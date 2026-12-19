@@ -1,8 +1,4 @@
-export function getBackendBaseUrl(): string {
-  const ip = process.env.BACKEND_SERVER_IP ?? "localhost";
-  const port = process.env.BACKEND_SERVER_PORT ?? "8080";
-  return `http://${ip}:${port}`;
-}
+import { getBackendBaseUrl } from "./backendBase.mjs";
 
 export async function proxyToBackend(
   path: string,

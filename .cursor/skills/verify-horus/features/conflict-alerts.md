@@ -4,8 +4,7 @@ code:
   - Frontend/components/selectedAircraftConflictsPanel.tsx
   - Frontend/components/separationViolationAlerts.tsx
   - Frontend/utility/api/conflict.ts
-  - Frontend/app/api/conflict/statistics/route.ts
-  - Frontend/app/api/conflict/aircraft/[callsign]/route.ts
+  - Frontend/utility/api/backendRewrites.mjs
   - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/ConflictAlertController.java
 tests:
   - Frontend/components/selectedAircraftConflictsPanel.test.tsx
