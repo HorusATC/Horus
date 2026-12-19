@@ -31,4 +31,44 @@ describe("Operator control panel layout (unchanged contract)", () => {
     expect(settingsArea).toBeGreaterThan(controlAircraft);
     expect(settings).toBeGreaterThan(settingsArea);
   });
+
+  it("places SessionRecordingPanel after SimulationControlButtons inside Settings Area", () => {
+    const settingsArea = source.indexOf("{/* Settings Area */}");
+    const simulation = source.indexOf(
+      "<SimulationControlButtons",
+      settingsArea
+    );
+    const session = source.indexOf("<SessionRecordingPanel", settingsArea);
+    const settingsClose = source.indexOf("</div>", session);
+    expect(simulation).toBeGreaterThan(settingsArea);
+    expect(session).toBeGreaterThan(simulation);
+    expect(settingsClose).toBeGreaterThan(session);
+  });
+
+  it("keeps SessionRecordingPanel root free of absolute/fixed/sticky/justify-between", () => {
+    const panelPath = path.join(
+      __dirname,
+      "../../components/sessionRecordingPanel.tsx"
+    );
+    const panelSource = fs.readFileSync(panelPath, "utf8");
+    const rootMatch = panelSource.match(
+      /data-testid="session-recording-panel"[\s\S]*?className="([^"]+)"/
+    );
+    expect(rootMatch).not.toBeNull();
+    const className = rootMatch?.[1] ?? "";
+    expect(className).not.toMatch(/\babsolute\b/);
+    expect(className).not.toMatch(/\bfixed\b/);
+    expect(className).not.toMatch(/\bsticky\b/);
+    expect(className).not.toMatch(/justify-between/);
+  });
+
+  it("does not import SessionRecordingPanel on the Controller side panel", () => {
+    const controllerPath = path.join(
+      __dirname,
+      "../../components/controllerSidePanel.tsx"
+    );
+    const controllerSource = fs.readFileSync(controllerPath, "utf8");
+    expect(controllerSource).not.toMatch(/SessionRecordingPanel/);
+    expect(controllerSource).not.toMatch(/sessionRecordingPanel/);
+  });
 });

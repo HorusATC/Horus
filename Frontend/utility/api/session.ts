@@ -1,0 +1,111 @@
+import { downloadBlob } from "@/utility/browser/downloadBlob";
+import {
+  isRewriteUnreachable,
+  parseSessionSummary,
+  sessionDownloadFilename,
+  SESSION_DOWNLOAD_TIMEOUT_MS,
+  SESSION_SUMMARY_TIMEOUT_MS,
+  type DownloadableSessionResource,
+  type ParsedSession,
+  type SessionDownloadFailure,
+  type SessionFetchFailure,
+} from "@/utility/session/sessionRecording";
+
+async function classifyHttpFailure(
+  response: Response
+): Promise<SessionFetchFailure> {
+  const body = await response.text();
+  if (isRewriteUnreachable(response.status, body)) {
+    return { reason: "unreachable" };
+  }
+  return { reason: "http-error", status: response.status };
+}
+
+export async function fetchSessionSummary(
+  externalSignal?: AbortSignal
+): Promise<
+  | { kind: "ok"; session: ParsedSession }
+  | { kind: "error"; failure: SessionFetchFailure }
+> {
+  const controller = new AbortController();
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (externalSignal !== undefined) {
+    if (externalSignal.aborted) {
+      return { kind: "error", failure: { reason: "unreachable" } };
+    }
+    externalSignal.addEventListener("abort", onExternalAbort);
+  }
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    SESSION_SUMMARY_TIMEOUT_MS
+  );
+  try {
+    const response = await fetch("/api/session/summary", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { kind: "error", failure: await classifyHttpFailure(response) };
+    }
+    let json: unknown;
+    try {
+      json = await response.json();
+    } catch {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    const session = parseSessionSummary(json);
+    if (session === null) {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    return { kind: "ok", session };
+  } catch {
+    return { kind: "error", failure: { reason: "unreachable" } };
+  } finally {
+    clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
+}
+
+export async function downloadSessionResource(
+  resource: DownloadableSessionResource
+): Promise<
+  { kind: "ok" } | { kind: "error"; failure: SessionDownloadFailure }
+> {
+  const summaryResult = await fetchSessionSummary();
+  if (summaryResult.kind === "error") {
+    return summaryResult;
+  }
+  if (summaryResult.session.kind === "no-session") {
+    return { kind: "error", failure: { reason: "no-session" } };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    SESSION_DOWNLOAD_TIMEOUT_MS
+  );
+  try {
+    const response = await fetch(`/api/session/${resource}`, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { kind: "error", failure: await classifyHttpFailure(response) };
+    }
+    const blob = await response.blob();
+    downloadBlob(
+      blob,
+      sessionDownloadFilename(summaryResult.session.summary, resource)
+    );
+    return { kind: "ok" };
+  } catch {
+    return { kind: "error", failure: { reason: "unreachable" } };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
