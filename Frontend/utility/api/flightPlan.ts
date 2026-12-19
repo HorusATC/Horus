@@ -28,9 +28,6 @@ export async function fetchFlightPlan(
     if (!response.ok) return null;
     return (await response.json()) as FlightPlanStatus;
   } catch (error) {
-    if (signal?.aborted) {
-      return null;
-    }
     console.error("Error fetching flight plan:", error);
     return null;
   }

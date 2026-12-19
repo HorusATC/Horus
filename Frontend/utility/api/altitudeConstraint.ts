@@ -11,6 +11,18 @@ export type AltitudeConstraintResult =
 
 const FALLBACK_MESSAGE = "Failed to update altitude constraint";
 
+function readErrorMessage(text: string): string {
+  try {
+    const parsed = JSON.parse(text) as {
+      message?: string;
+      detail?: string;
+    };
+    return parsed.message ?? parsed.detail ?? FALLBACK_MESSAGE;
+  } catch {
+    return FALLBACK_MESSAGE;
+  }
+}
+
 export async function postAltitudeConstraint(
   callsign: string,
   body: AltitudeConstraintRequestDto,
@@ -44,17 +56,10 @@ export async function postAltitudeConstraint(
     }
 
     const text = await response.text();
-    let parsed: { message?: string; detail?: string } | null = null;
-    try {
-      parsed = JSON.parse(text) as { message?: string; detail?: string };
-    } catch {
-      parsed = null;
-    }
-
     return {
       ok: false,
       status: response.status,
-      message: parsed?.message ?? parsed?.detail ?? FALLBACK_MESSAGE,
+      message: readErrorMessage(text),
     };
   } catch {
     return { ok: false, message: FALLBACK_MESSAGE };
