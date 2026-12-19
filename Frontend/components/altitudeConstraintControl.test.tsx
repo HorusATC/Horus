@@ -7,6 +7,7 @@ import {
   useSelectedAircraft,
 } from "@/context/selectedAircraftContext";
 import * as altitudeConstraintApi from "@/utility/api/altitudeConstraint";
+import type { AltitudeConstraintResult } from "@/utility/api/altitudeConstraint";
 import * as flightPlanApi from "@/utility/api/flightPlan";
 import {
   FLIGHT_PLAN_CHANGED_EVENT,
@@ -216,6 +217,9 @@ describe("AltitudeConstraintControl", () => {
     expect(
       await screen.findByTestId("altitude-constraint-feedback")
     ).toHaveTextContent("SET CHIPS AT_OR_BELOW 13000 ft");
+    await waitFor(() => {
+      expect(fetchFlightPlan).toHaveBeenCalledTimes(2);
+    });
     notifySpy.mockRestore();
   });
 
@@ -347,7 +351,7 @@ describe("AltitudeConstraintControl", () => {
 
   it("guards double submit while a request is in flight", async () => {
     const user = userEvent.setup();
-    let resolvePost: (value: unknown) => void = () => {};
+    let resolvePost: (value: AltitudeConstraintResult) => void = () => {};
     postAltitudeConstraint.mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -445,7 +449,7 @@ describe("AltitudeConstraintControl", () => {
 
   it("does not apply post error after callsign switch aborts in-flight request", async () => {
     const user = userEvent.setup();
-    let resolvePost: (value: unknown) => void = () => {};
+    let resolvePost: (value: AltitudeConstraintResult) => void = () => {};
     postAltitudeConstraint.mockImplementation(
       () =>
         new Promise((resolve) => {

@@ -249,7 +249,6 @@ const AltitudeConstraintControl: React.FC = () => {
     );
     setError(null);
     notifyFlightPlanChanged(data.callsign);
-    setRefreshNonce((n) => n + 1);
   };
 
   const handleSet = async () => {
