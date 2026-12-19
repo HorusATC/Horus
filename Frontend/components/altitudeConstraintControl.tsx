@@ -9,6 +9,7 @@ import {
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import {
   postAltitudeConstraint,
+  type AltitudeConstraintRequestDto,
   type AltitudeConstraintResponseDto,
 } from "@/utility/api/altitudeConstraint";
 import {
@@ -271,13 +272,14 @@ const AltitudeConstraintControl: React.FC = () => {
     const controller = new AbortController();
     postAbortRef.current = controller;
 
+    const body: AltitudeConstraintRequestDto = {
+      fix: selectedPoint.fix,
+      constraint,
+      altitudeFt: committedAltitude,
+    };
     const result = await postAltitudeConstraint(
       callsign,
-      {
-        fix: selectedPoint.fix,
-        constraint,
-        altitudeFt: committedAltitude,
-      },
+      body,
       controller.signal
     );
 
@@ -316,12 +318,13 @@ const AltitudeConstraintControl: React.FC = () => {
     const controller = new AbortController();
     postAbortRef.current = controller;
 
+    const body: AltitudeConstraintRequestDto = {
+      fix: selectedPoint.fix,
+      constraint: "NONE",
+    };
     const result = await postAltitudeConstraint(
       callsign,
-      {
-        fix: selectedPoint.fix,
-        constraint: "NONE",
-      },
+      body,
       controller.signal
     );
 
