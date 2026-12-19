@@ -7,6 +7,7 @@ interface CollapsiblePanelProps {
   children: React.ReactNode;
   id?: string;
   defaultExpanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 const CollapsiblePanel = ({
@@ -15,6 +16,7 @@ const CollapsiblePanel = ({
   children,
   id,
   defaultExpanded = false,
+  onExpandedChange,
 }: CollapsiblePanelProps) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const contentId = id ? `${id}-content` : undefined;
@@ -23,7 +25,11 @@ const CollapsiblePanel = ({
     <div className="bg-atc-surface border border-atc-border rounded-lg p-2 mb-2">
       <button
         type="button"
-        onClick={() => setExpanded((e) => !e)}
+        onClick={() => {
+          const next = !expanded;
+          setExpanded(next);
+          onExpandedChange?.(next);
+        }}
         aria-expanded={expanded}
         aria-controls={contentId}
         className="w-full flex items-center justify-between text-left gap-2"

@@ -9,6 +9,7 @@ import { InitialPositionEditor } from "@/components/flight-plan-setup/InitialPos
 import { AircraftRouteEditor } from "@/components/flight-plan-setup/AircraftRouteEditor";
 import { OdGroupSection } from "@/components/flight-plan-setup/OdGroupSection";
 import FlightPlanControl from "@/components/flightPlanControl";
+import AltitudeConstraintControl from "@/components/altitudeConstraintControl";
 import {
   SelectedAircraftProvider,
   useSelectedAircraft,
@@ -18,10 +19,15 @@ import { useEffect, useState } from "react";
 import * as finalApproachApi from "@/utility/api/finalApproach";
 import * as atisApi from "@/utility/api/atis";
 import * as flightPlanApi from "@/utility/api/flightPlan";
+import { parseNumericText } from "@/utility/input/parseNumericText";
+import { numericFieldRules } from "@/utility/input/numericFieldRules";
 
 jest.mock("@/utility/api/finalApproach");
 jest.mock("@/utility/api/atis");
 jest.mock("@/utility/api/flightPlan");
+jest.mock("@/utility/api/altitudeConstraint", () => ({
+  postAltitudeConstraint: jest.fn(),
+}));
 
 const aircraft: ScenarioAircraft = {
   flightPlan: {
@@ -515,5 +521,97 @@ describe("numericFieldSites", () => {
     expect(input()).toHaveAttribute("aria-invalid", "true");
     await typeAndBlur(user, input(), "");
     expect(input()).toHaveValue(String(last));
+  });
+
+  it("crossingAltitudeFt rule accepts 100–45000 on 100 ft steps", () => {
+    const rule = numericFieldRules.crossingAltitudeFt;
+    expect(rule).toEqual({
+      kind: "integer",
+      min: 100,
+      max: 45000,
+      step: 100,
+    });
+    expect(parseNumericText("100", rule)).toEqual({ ok: true, value: 100 });
+    expect(parseNumericText("45000", rule)).toEqual({
+      ok: true,
+      value: 45000,
+    });
+    expect(parseNumericText("15000", rule)).toEqual({
+      ok: true,
+      value: 15000,
+    });
+    expect(parseNumericText("99", rule)).toEqual({
+      ok: false,
+      reason: "below-min",
+    });
+    expect(parseNumericText("0", rule)).toEqual({
+      ok: false,
+      reason: "below-min",
+    });
+    expect(parseNumericText("45100", rule)).toEqual({
+      ok: false,
+      reason: "above-max",
+    });
+    expect(parseNumericText("3050", rule)).toEqual({
+      ok: false,
+      reason: "off-step",
+    });
+    expect(parseNumericText("150.5", rule)).toEqual({
+      ok: false,
+      reason: "not-integer",
+    });
+    expect(parseNumericText("1e3", rule)).toEqual({
+      ok: false,
+      reason: "syntax",
+    });
+  });
+
+  it("crossing altitude ft 100..45000 in AltitudeConstraintControl", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.fetchFlightPlan as jest.Mock).mockResolvedValue({
+      callsign: "JAL123",
+      navigationMode: "FLIGHT_PLAN",
+      hasFlightPlan: true,
+      remainingWaypoints: ["GODIN"],
+      route: [
+        {
+          fix: "GODIN",
+          latitude: 1,
+          longitude: 2,
+          constraint: "NONE",
+        },
+      ],
+    });
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter callsign="JAL123" />
+        <AltitudeConstraintControl />
+      </SelectedAircraftProvider>
+    );
+    await user.click(
+      screen.getByRole("button", { name: /CROSSING ALTITUDE/i })
+    );
+    await screen.findByTestId("altitude-constraint-form");
+    await user.selectOptions(
+      screen.getByTestId("altitude-constraint-fix"),
+      "0"
+    );
+    const input = () => screen.getByLabelText("Crossing altitude ft");
+    await typeAndBlur(user, input(), "100");
+    expect(input()).toHaveValue("100");
+    await typeAndBlur(user, input(), "99");
+    expect(input()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByTestId("altitude-constraint-set")).toBeDisabled();
+    await typeAndBlur(user, input(), "45000");
+    expect(input()).toHaveValue("45000");
+    await typeAndBlur(user, input(), "45100");
+    expect(input()).toHaveAttribute("aria-invalid", "true");
+    await typeAndBlur(user, input(), "3050");
+    expect(input()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByTestId("altitude-constraint-set")).toBeDisabled();
+    await typeAndBlur(user, input(), "1e5");
+    expect(input()).toHaveAttribute("aria-invalid", "true");
+    await typeAndBlur(user, input(), "");
+    expect(input()).toHaveValue("45000");
   });
 });
