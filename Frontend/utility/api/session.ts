@@ -21,6 +21,16 @@ async function classifyHttpFailure(
   return { reason: "http-error", status: response.status };
 }
 
+export function readJsonUnknown(
+  text: string
+): { kind: "ok"; value: unknown } | { kind: "error" } {
+  try {
+    return { kind: "ok", value: JSON.parse(text) };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 export async function fetchSessionSummary(
   externalSignal?: AbortSignal
 ): Promise<
@@ -51,14 +61,12 @@ export async function fetchSessionSummary(
     if (!response.ok) {
       return { kind: "error", failure: await classifyHttpFailure(response) };
     }
-    let json: unknown;
-    try {
-      json = await response.json();
-      // Stryker disable next-line BlockStatement: empty catch still yields invalid-response via undefined parse
-    } catch {
+    const bodyText = await response.text();
+    const parsed = readJsonUnknown(bodyText);
+    if (parsed.kind === "error") {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
-    const session = parseSessionSummary(json);
+    const session = parseSessionSummary(parsed.value);
     if (session === null) {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }

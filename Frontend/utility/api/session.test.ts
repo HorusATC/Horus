@@ -1,4 +1,8 @@
-import { downloadSessionResource, fetchSessionSummary } from "./session";
+import {
+  downloadSessionResource,
+  fetchSessionSummary,
+  readJsonUnknown,
+} from "./session";
 import { downloadBlob } from "@/utility/browser/downloadBlob";
 import {
   SESSION_DOWNLOAD_TIMEOUT_MS,
@@ -51,6 +55,19 @@ function jsonResponse(body: unknown, status = 200): Response {
 function textResponse(body: string, status: number): Response {
   return new Response(body, { status });
 }
+
+describe("readJsonUnknown", () => {
+  it("returns ok for JSON text", () => {
+    expect(readJsonUnknown('{"a":1}')).toEqual({
+      kind: "ok",
+      value: { a: 1 },
+    });
+  });
+
+  it("returns error for non-JSON text", () => {
+    expect(readJsonUnknown("not-json")).toEqual({ kind: "error" });
+  });
+});
 
 describe("fetchSessionSummary", () => {
   afterEach(() => {
