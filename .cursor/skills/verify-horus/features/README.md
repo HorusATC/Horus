@@ -4,7 +4,7 @@
 
 ## 前提
 
-- 起動は `node .cursor/skills/verify-horus/verify.mjs up`、確認は `doctor`、終了は `down`。`SKILL.md` 参照。
+- 起動は `node .cursor/skills/verify-horus/verify.mjs up`、確認は `doctor`、終了は `down`。一連は `verify.mjs run`。
 - 各 drive は自分の先頭でシナリオを読み込む。互いの状態に依存しない。
 - 画面操作は ARIA role と名前、または `data-testid` で指す。座標は使わない（レーダーの機選択のみ走査）。
 

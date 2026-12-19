@@ -380,7 +380,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `GET /api/ats/route/all` - ATS 経路・Fix・日本海岸線（japanOutline）取得
 - `GET /api/ats/route/suggest?origin=&destination=` - A\* による空港間経路提案
 
-**バックエンドのみでの検証**: `./gradlew bootRun` 後に Swagger（`http://localhost:8080/docs.html`）と [Backend の MANUAL_TEST.md](../Backend/docs/test-data/MANUAL_TEST.md)、サンプル JSON（[test-data/README.md](../Backend/docs/test-data/README.md)）で上記のうちフライトプラン関連を手動確認できる。統合テストは `FlightPlanApiIntegrationTest`（Backend）。
+**バックエンドのみでの検証**: `./gradlew bootRun` 後に Swagger（`http://localhost:8080/docs.html`）とサンプル JSON（`Backend/docs/test-data/`）で上記のうちフライトプラン関連を手動確認できる。統合テストは `FlightPlanApiIntegrationTest`（Backend）。
 
 ## 開発ガイドライン
 
@@ -485,7 +485,7 @@ npm run test:mutation:changed -- --base origin/main
 cd .. && node .cursor/skills/verify-horus/verify.mjs run   # 画面や API を変えたとき（Backend + Frontend を起動して確認）
 ```
 
-PR 本文の必須見出し（`反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル`）はリポジトリの PR テンプレートを参照。詳細は [AGENTS.md](../AGENTS.md) と [.cursor/rules/pr-quality-gates.mdc](../.cursor/rules/pr-quality-gates.mdc)。
+PR 本文の必須見出し（`反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル`）は `.github/scripts/check_pr_body.py`（CI: `pr-body.yml`）が検査する。エージェント向けの短い指針は [AGENTS.md](../AGENTS.md)。
 
 ## Tailwind Content カバレッジ
 

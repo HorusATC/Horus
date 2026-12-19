@@ -23,8 +23,6 @@ const DOC_FILES = tracked.filter(
     f === "AGENTS.md" ||
     /(^|\/)\.cursor\/rules\/[^/]+\.mdc$/.test(f) ||
     /^\.cursor\/skills\/[^/]+\/(SKILL\.md|features\/[^/]+\.md)$/.test(f) ||
-    f === "docs/DEVELOPMENT.md" ||
-    f === ".github/PULL_REQUEST_TEMPLATE.md" ||
     /^(Backend\/|Frontend\/)?README\.md$/.test(f)
 );
 

@@ -17,7 +17,6 @@ function fixture(extra = {}) {
     "Frontend/package-lock.json": JSON.stringify({ packages: { "node_modules/next": { version: "14.2.35" } } }),
     ".github/workflows/ci.yml": 'node-version: "20"\n',
     "README.md": "Java 21 と Node.js 18 以上。Next.js 14.2.35、Spring Boot 4.1.3、Gradle 8.14.8。Java 22 / 24 は使わない。\n",
-    "docs/DEVELOPMENT.md": "# dev\n",
     ".cursor/rules/ok.mdc": "---\ndescription: x\nglobs:\nalwaysApply: false\n---\nbody\n",
     ...extra,
   };
@@ -49,10 +48,10 @@ test("a rule without frontmatter is rejected", () => {
 });
 
 test("a relative link that does not resolve from the linking file is rejected (the real project_wide.mdc bug)", () => {
-  const bad = run(fixture({ ".cursor/rules/link.mdc": "---\nalwaysApply: true\n---\n[x](../docs/DEVELOPMENT.md)\n" }));
+  const bad = run(fixture({ ".cursor/rules/link.mdc": "---\nalwaysApply: true\n---\n[x](../README.md)\n" }));
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /\[REF\] missing path \.\.\/docs\/DEVELOPMENT\.md/);
-  const good = run(fixture({ ".cursor/rules/link.mdc": "---\nalwaysApply: true\n---\n[x](../../docs/DEVELOPMENT.md)\n" }));
+  assert.match(bad.stderr, /\[REF\] missing path \.\.\/README\.md/);
+  const good = run(fixture({ ".cursor/rules/link.mdc": "---\nalwaysApply: true\n---\n[x](../../README.md)\n" }));
   assert.equal(good.status, 0, good.stderr);
 });
 
