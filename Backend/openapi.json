@@ -1042,6 +1042,24 @@
         "tags" : [ "session-recording-controller" ]
       }
     },
+    "/api/session/report" : {
+      "get" : {
+        "operationId" : "report",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionReportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-recording-controller" ]
+      }
+    },
     "/api/session/summary" : {
       "get" : {
         "operationId" : "summary",
@@ -1973,6 +1991,42 @@
         },
         "required" : [ "altitude", "groundSpeed", "heading" ]
       },
+      "MsawAircraftDto" : {
+        "type" : "object",
+        "properties" : {
+          "activeAtEnd" : {
+            "type" : "boolean"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "firstSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lowSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "msaSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "activeAtEnd", "callsign", "episodeCount", "firstSimTimeSeconds", "lastSimTimeSeconds", "lowSeconds", "msaSeconds", "totalAlertSeconds" ]
+      },
       "MsawAlertDto" : {
         "type" : "object",
         "properties" : {
@@ -1990,6 +2044,79 @@
           }
         },
         "required" : [ "msaFt", "trigger", "type" ]
+      },
+      "MsawDto" : {
+        "type" : "object",
+        "properties" : {
+          "aircraft" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MsawAircraftDto"
+            }
+          },
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lowSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "msaSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "aircraft", "episodeCount", "lowSeconds", "msaSeconds", "totalAlertSeconds" ]
+      },
+      "OperatorInputsDto" : {
+        "type" : "object",
+        "properties" : {
+          "byPathPattern" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PathPatternCountDto"
+            }
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "succeeded" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "byPathPattern", "failed", "succeeded", "total" ]
+      },
+      "PathPatternCountDto" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pathPattern" : {
+            "type" : "string"
+          },
+          "succeeded" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count", "failed", "pathPattern", "succeeded" ]
       },
       "PatternPointDto" : {
         "type" : "object",
@@ -2195,6 +2322,55 @@
         },
         "required" : [ "maxBodyBytes", "maxEvents", "maxTrackSamples" ]
       },
+      "SessionReportDto" : {
+        "type" : "object",
+        "properties" : {
+          "distinctAircraftCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "droppedEvents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "droppedTrackSamples" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "eventCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "msaw" : {
+            "$ref" : "#/components/schemas/MsawDto"
+          },
+          "operatorInputs" : {
+            "$ref" : "#/components/schemas/OperatorInputsDto"
+          },
+          "scenarioName" : {
+            "type" : [ "string", "null" ]
+          },
+          "simTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAtUtc" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "stca" : {
+            "$ref" : "#/components/schemas/StcaDto"
+          },
+          "trackSampleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "distinctAircraftCount", "droppedEvents", "droppedTrackSamples", "eventCount", "msaw", "operatorInputs", "simTimeSeconds", "stca", "trackSampleCount", "truncated" ]
+      },
       "SessionSummary" : {
         "type" : "object",
         "properties" : {
@@ -2306,6 +2482,85 @@
           }
         },
         "required" : [ "squawk" ]
+      },
+      "StcaDto" : {
+        "type" : "object",
+        "properties" : {
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pairs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StcaPairDto"
+            }
+          },
+          "redAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "separationViolationSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "whiteAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "episodeCount", "pairs", "redAlertSeconds", "separationViolationSeconds", "totalAlertSeconds", "whiteAlertSeconds" ]
+      },
+      "StcaPairDto" : {
+        "type" : "object",
+        "properties" : {
+          "activeAtEnd" : {
+            "type" : "boolean"
+          },
+          "callsignA" : {
+            "type" : "string"
+          },
+          "callsignB" : {
+            "type" : "string"
+          },
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "firstSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxAlertLevel" : {
+            "type" : "string",
+            "enum" : [ "WHITE_CONFLICT", "RED_CONFLICT" ]
+          },
+          "redAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "separationViolationSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "whiteAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "activeAtEnd", "callsignA", "callsignB", "episodeCount", "firstSimTimeSeconds", "lastSimTimeSeconds", "maxAlertLevel", "redAlertSeconds", "separationViolationSeconds", "totalAlertSeconds", "whiteAlertSeconds" ]
       },
       "TowerHandoffRequestDto" : {
         "type" : "object",

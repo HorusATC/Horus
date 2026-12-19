@@ -255,8 +255,11 @@ npm run dev
 | GET | `/api/session/tracks.csv` | 現セッションの航跡サンプル（CSV）。シナリオ `POST /api/scenario/load` 成功でリセット。シミュ実行中の tick のみ追記。Frontend の `rewrites` が同じパスで転送し、Operator 画面の SESSION RECORDING から保存できる |
 | GET | `/api/session/events.jsonl` | 操作入力と STCA/MSAW の発生・解除（JSONL）。`GET` と `/api/session/**` は記録しない。失敗要求も status 付きで残る |
 | GET | `/api/session/summary` | シナリオ名、開始時刻、サンプル/イベント数、捨てた件数、上限。未 load 時は `scenarioName: null`。対応していないメソッドは 405 `METHOD_NOT_ALLOWED`（`Allow: GET`） |
+| GET | `/api/session/report` | セッション集計（操作回数・STCA/MSAW エピソードと継続秒）。未 load（`startedAtUtc == null`）はゼロ埋め 200。GET は記録しない。対応していないメソッドは 405 |
 
 セッション記録（v1）は Backend メモリのみ（再起動で消える）。上限は航跡 720,000 サンプル・イベント 100,000 件・要求本文 64 KiB（超過分は古いものから破棄し `dropped*` に計上、本文は切って `bodyTruncated`）。永続化は範囲外。
+
+`GET /api/session/report` は 5-2 の記録から事実の件数と継続秒だけを返す（採点の重みは含めない）。STCA/MSAW は変化イベントからエピソードを再構成し、レベル遷移（WHITE↔RED、LOW↔MSA）ではエピソードを切らない。操作は pathPattern 別の 2xx / 非 2xx 件数を辞書順配列で返す。セッション有無は summary と同じく `startedAtUtc` で表す。
 
 滑走路カタログ（`fix/runways.json`）は RJTT の A/B/C/D（16R/34L、16L/34R、04/22、05/23）と RJAA の A/B（16R/34L、16L/34R）の **12 末端**を調査値で保持する。`heading` は AD 2.12 の **真方位（TRUE BRG）** を `double` で保持（例: RJTT 16R = 149.88）。進入端座標は着陸進入端（変位がある 16R/16L/34R は変位後）。`GET /ats/runways` の既存キーは維持し、件数は 12。任意キーとして `usableForLanding` / `source` / `ldaM` 等を加算する。
 

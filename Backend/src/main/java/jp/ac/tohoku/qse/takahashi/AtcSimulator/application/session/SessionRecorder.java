@@ -142,6 +142,20 @@ public class SessionRecorder {
                 limits);
     }
 
+    public synchronized SessionReportSnapshot reportSnapshot() {
+        if (!sessionActive) {
+            return SessionReportSnapshot.empty();
+        }
+        return new SessionReportSnapshot(
+                scenarioName,
+                startedAtUtc,
+                simTimeSeconds,
+                List.copyOf(trackSamples),
+                List.copyOf(events),
+                droppedTrackSamples,
+                droppedEvents);
+    }
+
     private TrackSample toSample(
             SimTime simTime,
             Aircraft aircraft,

@@ -131,7 +131,7 @@
 |---|--------|--------|--------|-------|------------------|
 | 5-1 | シミュレーション速度変更 | 🔴 | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | 着手用子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。時間倍率、`TaskScheduler` による再スケジュール、ドメインの dt 供給の単一化。 |
 | 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)） |
-| 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/Futty93/Horus/issues/66) | 5-2 の集計。 |
+| 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API Done: [20261220-session-report-api](20261220-session-report-api/spec.md)（`GET /api/session/report`。事実の件数・継続秒のみ。UI・採点重みは後続）。 |
 | 5-4 | 難易度設定 | 🟢 | ★★☆ | [#67](https://github.com/Futty93/Horus/issues/67) | スポーンスケジューラ。 |
 | 5-5 | 緊急事態フラグ | 🟢 | ★★★ | [#68](https://github.com/Futty93/Horus/issues/68) | `Aircraft` 状態 + DTO + ラベル表示。 |
 
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | セッション集計レポート API（[20261220-session-report-api](20261220-session-report-api/spec.md)、5-3 v1）。`GET /api/session/report` が操作・STCA/MSAW の件数と継続秒を返す。採点 UI・重みは範囲外。 |
 | 2026-12-20 | API 契約を `openapi.json` 1 本にし Frontend 型を生成、素通し BFF を `rewrites` に置換（[20261220-api-contract-types](20261220-api-contract-types/spec.md)、G7）。`middleware` で Origin を落とす。 |
 | 2026-12-13 | verify-horus スキルと機能マップ（[20261213-verify-skill](20261213-verify-skill/spec.md)）。`verify.mjs run` で 22 チェック、`check-doc-facts` の FEATURE 節、常時読み込み文書の削減。Backend / `.github` は不変。 |
 | 2026-12-13 | 空港を型にする: AirportIcao / AirportIata / Airport / AirportCatalog、ARP の AIP 照合（[20261213-airport-type](20261213-airport-type/spec.md)） |
