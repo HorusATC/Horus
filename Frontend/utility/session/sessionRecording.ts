@@ -69,23 +69,11 @@ export const SESSION_DOWNLOAD_TIMEOUT_MS = 60000;
 const STARTED_AT_UTC_PREFIX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 
 function isNonNegativeSafeInteger(value: unknown): value is number {
-  if (typeof value !== "number") {
-    return false;
-  }
-  if (!Number.isSafeInteger(value)) {
-    return false;
-  }
-  return value >= 0;
+  return Number.isSafeInteger(value) && Number(value) >= 0;
 }
 
 function isPositiveSafeInteger(value: unknown): value is number {
-  if (typeof value !== "number") {
-    return false;
-  }
-  if (!Number.isSafeInteger(value)) {
-    return false;
-  }
-  return value > 0;
+  return Number.isSafeInteger(value) && Number(value) > 0;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -142,10 +130,10 @@ export function parseSessionSummary(value: unknown): ParsedSession | null {
     return { kind: "no-session" };
   }
 
-  if (typeof startedAtUtc !== "string") {
-    return null;
-  }
-  if (!STARTED_AT_UTC_PREFIX.test(startedAtUtc)) {
+  if (
+    typeof startedAtUtc !== "string" ||
+    !STARTED_AT_UTC_PREFIX.test(startedAtUtc)
+  ) {
     return null;
   }
 
@@ -214,12 +202,10 @@ function scenarioSlug(scenarioName: string | null): string {
   if (scenarioName === null) {
     return "scenario";
   }
-  const slug = scenarioName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    // Stryker disable next-line Regex: equivalent after [^a-z0-9]+ collapse — edge runs are single "-"
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+  const collapsed = scenarioName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  // Stryker disable next-line Regex: equivalent after [^a-z0-9]+ collapse — edge runs are single "-"
+  const trimmed = collapsed.replace(/^-+|-+$/g, "");
+  const slug = trimmed.slice(0, 40);
   return slug.length === 0 ? "scenario" : slug;
 }
 
