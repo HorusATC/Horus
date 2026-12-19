@@ -1,6 +1,7 @@
 import { getBackendBaseUrl } from "./backendBase.mjs";
 
 const AIRCRAFT_ACTIONS = [
+  "altitude-constraint",
   "assign-procedure",
   "atc-clearance",
   "depart",

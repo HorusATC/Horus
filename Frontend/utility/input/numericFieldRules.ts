@@ -27,4 +27,10 @@ export const numericFieldRules = {
     max: 45000,
     step: ATC_ALTITUDE_STEP_FT,
   },
+  crossingAltitudeFt: {
+    kind: "integer",
+    min: 100,
+    max: 45000,
+    step: ATC_ALTITUDE_STEP_FT,
+  },
 } as const satisfies Record<string, NumericRule>;

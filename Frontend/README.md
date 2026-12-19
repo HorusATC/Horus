@@ -6,11 +6,11 @@
 
 ### 想定ワークフロー（訓練シミュレーション）
 
-| 画面                  | 役割         | 操作                                                                                                                                                                                                                   |
-| --------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Controller**        | 管制官役     | レーダーを見ながら音声で指示を出す。発出した指示をメモとして入力・反映する。航空機の直接操作（API 送信）は行わない。                                                                                                   |
-| **Operator**          | パイロット役 | 管制官の音声指示を復唱しながら入力し、バックエンドへ送信。航空機の実際の操作（高度・速度・針路、Direct To、Hold、最終進入、進入復行、出発初期上昇（`DEPART`）、タワー移管、Resume、RJTT / RJAA SID/STAR 割当）を行う。 |
-| **Flight Plan Setup** | シナリオ準備 | 機体選択で経路編集（Suggest / ATS）、任意で O/D バルク同一化、JSON 入出力、シナリオ投入。                                                                                                                              |
+| 画面                  | 役割         | 操作                                                                                                                                                                                                                                             |
+| --------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Controller**        | 管制官役     | レーダーを見ながら音声で指示を出す。発出した指示をメモとして入力・反映する。航空機の直接操作（API 送信）は行わない。                                                                                                                             |
+| **Operator**          | パイロット役 | 管制官の音声指示を復唱しながら入力し、バックエンドへ送信。航空機の実際の操作（高度・速度・針路、Direct To、Hold、最終進入、進入復行、出発初期上昇（`DEPART`）、タワー移管、Resume、RJTT / RJAA SID/STAR 割当、通過高度制限の設定・解除）を行う。 |
+| **Flight Plan Setup** | シナリオ準備 | 機体選択で経路編集（Suggest / ATS）、任意で O/D バルク同一化、JSON 入出力、シナリオ投入。                                                                                                                                                        |
 
 **SID / STAR 割当**: Operator の `procedureAssignControl` から空港（RJTT / RJAA）を選んで割当。スライス 1 の RJTT RNAV STAR / VAMOS FOUR に加え、スライス 3 の RJTT RNAV SID と RJAA RNAV SID/STAR も選択可。VAMOS 各滑走路 SID には **TATEYAMA / DRAKY**、TETRA / ROVER / OLVAN 系には公示トランジションが選べる。割当経路は飛行計画パネル（割当直後に更新）とレーダー折れ線に出る。VA は公示高度到達まで真方位を保持してから DF/TF。割当機の垂直誘導は公示高度制約を機種上限の範囲で先読みする（後続 AT があるあいだはクルーズへ戻さず保持し、先の AT を越えて上昇せず、降下は just-in-time TOD。通過は初回 fly-by のみ）。到達不能は実際に飛ぶ経路（SID は VA＋旋回、STAR は fly-by カット）・開始→クルーズ速度プロファイル・通過許容帯で判定し、届かない制約だけを位置ポーリングの `unreachableAltitudeConstraints` とレーダーラベルの短い `UNABLE ALT` 印で示す（割当フラグの帯内クリア偽陽性は出さない。運航不可バナーは出さない。手続き外機は main と同一）。VISIP・公示ホールド自動・KIAS 自動適用は未実装。出典は README / データファイルのみ。Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.
 
@@ -158,6 +158,7 @@ Frontend/
 │   ├── separationViolationAlerts.tsx # 新規違反ペア / Sep 増のバナー（レーダー下）
 │   ├── selectedAircraftConflictsPanel.tsx # 選択機の STCA ペア数値（サイドパネル）
 │   ├── controlAircraft.tsx # 航空機制御パネル（Operator 専用）
+│   ├── altitudeConstraintControl.tsx # 通過高度制限の表示・SET / CLEAR（Operator 専用、折りたたみ）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
 │   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・JSON 保存）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
@@ -324,18 +325,23 @@ Operator 専用。Direct To（Fix 名入力）、Hold At Fix（入方向コー�
 
 フライトプラン設定・表示範囲・GO AROUND / DEPART 上昇高度など、多くの整数／小数欄は **`NumericTextInput`**（`components/NumericTextInput.tsx`）と **`utility/input/numericFieldRules.ts`** で共通実装する。確定は **Enter** と **blur** のみ。空欄 blur は送信しない。不正値はコミットせず、欄には不正な入力を残したままエラーを表示する（格納値は親の `value` のまま）。**矢印キー・ホイール刻みは無し**（Operator パネルの操縦目標・指示メモの ArrowUp/Down は別コンポーネントで再実装済み）。
 
-| ルール名                | 用途                        | 範囲                                                                 | 出典                                                                                                 |
-| ----------------------- | --------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `displayRangeKm`        | レーダー表示範囲            | 整数 10–4000 km                                                      | Frontend: 既存 `min`/`max`・ラベル。**整数は PdM 決定**                                              |
-| `startLatitudeDeg`      | 開始緯度                    | 小数 −90–90°                                                         | **PdM 決定**（緯度の定義域。Backend は `@NotNull Double` のみ）                                      |
-| `startLongitudeDeg`     | 開始経度                    | 小数 −180–180°                                                       | **PdM 決定**（経度の定義域。同上）                                                                   |
-| `startAltitudeFt`       | 開始高度                    | 整数 0–60000 ft                                                      | Backend: `minAltitude 0` / `FighterJet.maxAltitude 60000`。**最大の採用は PdM 決定**                 |
-| `startHeadingDeg`       | 開始針路                    | 整数 0–360°（**0 と 1–360 を受理**；確定時 **360→0**、送信は 0–359） | **PdM 決定**（ATC で北を 360 と言う。API は 0–359）                                                  |
-| `startGroundSpeedKt`    | 開始地速                    | 整数 0–1500 kt                                                       | Backend: `FighterJet.maxSpeed 1500`。**採用は PdM 決定**                                             |
-| `startVerticalSpeedFpm` | 開始垂直速度                | 整数 −15000–15000 fpm                                                | Backend: `maxClimbRate 15000`。**降下側対称は PdM 決定**                                             |
-| `cruiseAltitudeFt`      | 巡航高度（機別・グループ）  | 整数 100–45000 ft、**100 ft 刻み**                                   | 最小は機体側と揃える。刻み: `ATC_ALTITUDE_STEP_FT`。**最大 45000 は PdM 決定**                       |
-| `cruiseSpeedKt`         | 巡航速度（機別・グループ）  | 整数 1–600 kt                                                        | Backend: `instructedIndicatedAirspeed` `@Min(1) @Max(600)`。**巡航への流用は PdM 決定**              |
-| `climbAltitudeFt`       | GO AROUND / DEPART 上昇高度 | 整数 1000–45000 ft、**100 ft 刻み**                                  | Backend: `GoAroundRequestDto` / `DepartRequestDto` `@Min(1000) @Max(45000)` + `ATC_ALTITUDE_STEP_FT` |
+| ルール名                | 用途                        | 範囲                                                                 | 出典                                                                                                                                                                                     |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `displayRangeKm`        | レーダー表示範囲            | 整数 10–4000 km                                                      | Frontend: 既存 `min`/`max`・ラベル。**整数は PdM 決定**                                                                                                                                  |
+| `startLatitudeDeg`      | 開始緯度                    | 小数 −90–90°                                                         | **PdM 決定**（緯度の定義域。Backend は `@NotNull Double` のみ）                                                                                                                          |
+| `startLongitudeDeg`     | 開始経度                    | 小数 −180–180°                                                       | **PdM 決定**（経度の定義域。同上）                                                                                                                                                       |
+| `startAltitudeFt`       | 開始高度                    | 整数 0–60000 ft                                                      | Backend: `minAltitude 0` / `FighterJet.maxAltitude 60000`。**最大の採用は PdM 決定**                                                                                                     |
+| `startHeadingDeg`       | 開始針路                    | 整数 0–360°（**0 と 1–360 を受理**；確定時 **360→0**、送信は 0–359） | **PdM 決定**（ATC で北を 360 と言う。API は 0–359）                                                                                                                                      |
+| `startGroundSpeedKt`    | 開始地速                    | 整数 0–1500 kt                                                       | Backend: `FighterJet.maxSpeed 1500`。**採用は PdM 決定**                                                                                                                                 |
+| `startVerticalSpeedFpm` | 開始垂直速度                | 整数 −15000–15000 fpm                                                | Backend: `maxClimbRate 15000`。**降下側対称は PdM 決定**                                                                                                                                 |
+| `cruiseAltitudeFt`      | 巡航高度（機別・グループ）  | 整数 100–45000 ft、**100 ft 刻み**                                   | 最小は機体側と揃える。刻み: `ATC_ALTITUDE_STEP_FT`。**最大 45000 は PdM 決定**                                                                                                           |
+| `cruiseSpeedKt`         | 巡航速度（機別・グループ）  | 整数 1–600 kt                                                        | Backend: `instructedIndicatedAirspeed` `@Min(1) @Max(600)`。**巡航への流用は PdM 決定**                                                                                                  |
+| `climbAltitudeFt`       | GO AROUND / DEPART 上昇高度 | 整数 1000–45000 ft、**100 ft 刻み**                                  | Backend: `GoAroundRequestDto` / `DepartRequestDto` `@Min(1000) @Max(45000)` + `ATC_ALTITUDE_STEP_FT`                                                                                     |
+| `crossingAltitudeFt`    | 通過高度制限（Operator）    | 整数 100–45000 ft、**100 ft 刻み**                                   | Backend: `AltitudeConstraintRequestDto.altitudeFt` `@Min(1) @Max(45000)`。Frontend は 100 ft 格子（[spec/20261129-altitude-input-100ft](../spec/20261129-altitude-input-100ft/spec.md)） |
+
+### 9b. 通過高度制限 (AltitudeConstraintControl)
+
+Operator 専用（`/operator` 右パネル、飛行計画表示とフライトプラン操作の間）。折りたたみ **CROSSING ALTITUDE**（既定は閉じる）。開くと `GET /api/aircraft/{callsign}/flightplan` の残ウェイポイント（`route[]`）から fix を選び、`AT` / `AT_OR_ABOVE` / `AT_OR_BELOW` と高度を `NumericTextInput`（`crossingAltitudeFt`）で指定して `SET RESTRICTION`、または既存制約を `CLEAR RESTRICTION`（`constraint: "NONE"`、`altitudeFt` は送らない）する。成功時は `notifyFlightPlanChanged` で飛行計画表示を更新し、到達不能なら `UNABLE ALT`、`HEADING` / `DIRECT_TO` / `HOLDING` 中は Resume 後に効く旨を出す。
 
 ### 10. シミュレーション制御 (SimulationControlButtons)
 
@@ -371,6 +377,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
 - `GET /api/aircraft/{callsign}/flightplan` - フライトプラン取得
 - `POST /api/aircraft/{callsign}/flightplan` - フライトプラン割り当て
+- `POST /api/aircraft/{callsign}/altitude-constraint` - 残ウェイポイントへの通過高度制限の設定・更新・解除（`NONE`。Operator `AltitudeConstraintControl`）
 - `POST /api/aircraft/{callsign}/direct-to` - 直行指示
 - `POST /api/aircraft/{callsign}/hold` - ホールディング指示（任意: `inboundCourseDeg` / `legMinutes`|`legNm` / `turnDirection` LEFT|RIGHT。省略時は右旋回・4.0 NM・Fix名ハッシュ入方向）。Backend は到着針路の AIM 進入セクター（DIRECT／TEARDROP／PARALLEL）でフィックスへ合流し、標準率レーストラックで周回する。風ありでは直線レグに WCA + cross-track 収束（[spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md)）。位置 API の `holding.pattern` / `holding.entryProcedure` で指示形状（無風式）をレーダー表示する。Hold POST 契約は変更なし。残課題: 公示パターン・EAT／EFC・レグ時間の公式風補正
 - `POST /api/aircraft/{callsign}/final-approach` - 最終進入（`JOIN FINAL`）

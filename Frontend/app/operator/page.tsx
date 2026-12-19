@@ -19,6 +19,7 @@ import SelectedCallsignDisplay from "@/components/selectedCallsignDisplay";
 import FlightPlanControl from "@/components/flightPlanControl";
 import ProcedureAssignControl from "@/components/procedureAssignControl";
 import FlightPlanDisplay from "@/components/flightPlanDisplay";
+import AltitudeConstraintControl from "@/components/altitudeConstraintControl";
 import SimulationControlButtons from "@/components/simulationControlButtons";
 import SessionRecordingPanel from "@/components/sessionRecordingPanel";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
@@ -66,6 +67,7 @@ export default function OperatorPage() {
                               <SelectFixMode />
                               <ProcedureAssignControl />
                               <FlightPlanDisplay />
+                              <AltitudeConstraintControl />
                               <FlightPlanControl />
 
                               {/* Settings Area */}

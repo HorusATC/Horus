@@ -16,16 +16,21 @@ export interface HoldAtFixParams {
 }
 
 export async function fetchFlightPlan(
-  callsign: string
+  callsign: string,
+  signal?: AbortSignal
 ): Promise<FlightPlanStatus | null> {
   try {
     const response = await fetch(`/api/aircraft/${callsign}/flightplan`, {
       method: "GET",
       headers: { Accept: "application/json" },
+      signal,
     });
     if (!response.ok) return null;
     return (await response.json()) as FlightPlanStatus;
   } catch (error) {
+    if (signal?.aborted) {
+      return null;
+    }
     console.error("Error fetching flight plan:", error);
     return null;
   }
