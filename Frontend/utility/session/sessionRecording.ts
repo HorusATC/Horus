@@ -260,24 +260,29 @@ export type SessionReportPanelState =
   | { kind: "no-session" }
   | { kind: "ready"; report: ActiveSessionReport };
 
-const MAX_ALERT_LEVELS = new Set<StcaPairSchema["maxAlertLevel"]>([
-  "WHITE_CONFLICT",
-  "RED_CONFLICT",
-]);
-
 function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
 }
 
 function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
+  if (typeof value !== "string") {
+    return false;
+  }
+  return value.length > 0;
+}
+
+function isMaxAlertLevel(
+  value: unknown
+): value is StcaPairSchema["maxAlertLevel"] {
+  return value === "WHITE_CONFLICT" || value === "RED_CONFLICT";
 }
 
 function parsePathPatternCount(value: unknown): PathPatternCountSchema | null {
-  if (!isRecord(value)) {
+  if (value === null || typeof value !== "object") {
     return null;
   }
-  const { pathPattern, count, succeeded, failed } = value;
+  const record = value as Record<string, unknown>;
+  const { pathPattern, count, succeeded, failed } = record;
   if (
     typeof pathPattern !== "string" ||
     !isNonNegativeSafeInteger(count) ||
@@ -294,12 +299,16 @@ function parseOperatorInputs(value: unknown): OperatorInputsSchema | null {
     return null;
   }
   const { total, succeeded, failed, byPathPattern } = value;
-  if (
-    !isNonNegativeSafeInteger(total) ||
-    !isNonNegativeSafeInteger(succeeded) ||
-    !isNonNegativeSafeInteger(failed) ||
-    !Array.isArray(byPathPattern)
-  ) {
+  if (!isNonNegativeSafeInteger(total)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(succeeded)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(failed)) {
+    return null;
+  }
+  if (!Array.isArray(byPathPattern)) {
     return null;
   }
   const rows: PathPatternCountSchema[] = [];
@@ -314,9 +323,10 @@ function parseOperatorInputs(value: unknown): OperatorInputsSchema | null {
 }
 
 function parseStcaPair(value: unknown): StcaPairSchema | null {
-  if (!isRecord(value)) {
+  if (value === null || typeof value !== "object") {
     return null;
   }
+  const record = value as Record<string, unknown>;
   const {
     callsignA,
     callsignB,
@@ -329,7 +339,7 @@ function parseStcaPair(value: unknown): StcaPairSchema | null {
     firstSimTimeSeconds,
     lastSimTimeSeconds,
     activeAtEnd,
-  } = value;
+  } = record;
   if (
     !isNonEmptyString(callsignA) ||
     !isNonEmptyString(callsignB) ||
@@ -338,8 +348,7 @@ function parseStcaPair(value: unknown): StcaPairSchema | null {
     !isNonNegativeSafeInteger(whiteAlertSeconds) ||
     !isNonNegativeSafeInteger(redAlertSeconds) ||
     !isNonNegativeSafeInteger(separationViolationSeconds) ||
-    typeof maxAlertLevel !== "string" ||
-    !MAX_ALERT_LEVELS.has(maxAlertLevel as StcaPairSchema["maxAlertLevel"]) ||
+    !isMaxAlertLevel(maxAlertLevel) ||
     !isNonNegativeSafeInteger(firstSimTimeSeconds) ||
     !isNonNegativeSafeInteger(lastSimTimeSeconds) ||
     !isBoolean(activeAtEnd)
@@ -354,7 +363,7 @@ function parseStcaPair(value: unknown): StcaPairSchema | null {
     whiteAlertSeconds,
     redAlertSeconds,
     separationViolationSeconds,
-    maxAlertLevel: maxAlertLevel as StcaPairSchema["maxAlertLevel"],
+    maxAlertLevel,
     firstSimTimeSeconds,
     lastSimTimeSeconds,
     activeAtEnd,
@@ -373,14 +382,22 @@ function parseStca(value: unknown): StcaSchema | null {
     separationViolationSeconds,
     pairs,
   } = value;
-  if (
-    !isNonNegativeSafeInteger(episodeCount) ||
-    !isNonNegativeSafeInteger(totalAlertSeconds) ||
-    !isNonNegativeSafeInteger(whiteAlertSeconds) ||
-    !isNonNegativeSafeInteger(redAlertSeconds) ||
-    !isNonNegativeSafeInteger(separationViolationSeconds) ||
-    !Array.isArray(pairs)
-  ) {
+  if (!isNonNegativeSafeInteger(episodeCount)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(totalAlertSeconds)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(whiteAlertSeconds)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(redAlertSeconds)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(separationViolationSeconds)) {
+    return null;
+  }
+  if (!Array.isArray(pairs)) {
     return null;
   }
   const parsedPairs: StcaPairSchema[] = [];
@@ -402,9 +419,10 @@ function parseStca(value: unknown): StcaSchema | null {
 }
 
 function parseMsawAircraft(value: unknown): MsawAircraftSchema | null {
-  if (!isRecord(value)) {
+  if (value === null || typeof value !== "object") {
     return null;
   }
+  const record = value as Record<string, unknown>;
   const {
     callsign,
     episodeCount,
@@ -414,7 +432,7 @@ function parseMsawAircraft(value: unknown): MsawAircraftSchema | null {
     firstSimTimeSeconds,
     lastSimTimeSeconds,
     activeAtEnd,
-  } = value;
+  } = record;
   if (
     !isNonEmptyString(callsign) ||
     !isNonNegativeSafeInteger(episodeCount) ||
@@ -445,13 +463,19 @@ function parseMsaw(value: unknown): MsawSchema | null {
   }
   const { episodeCount, totalAlertSeconds, lowSeconds, msaSeconds, aircraft } =
     value;
-  if (
-    !isNonNegativeSafeInteger(episodeCount) ||
-    !isNonNegativeSafeInteger(totalAlertSeconds) ||
-    !isNonNegativeSafeInteger(lowSeconds) ||
-    !isNonNegativeSafeInteger(msaSeconds) ||
-    !Array.isArray(aircraft)
-  ) {
+  if (!isNonNegativeSafeInteger(episodeCount)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(totalAlertSeconds)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(lowSeconds)) {
+    return null;
+  }
+  if (!isNonNegativeSafeInteger(msaSeconds)) {
+    return null;
+  }
+  if (!Array.isArray(aircraft)) {
     return null;
   }
   const rows: MsawAircraftSchema[] = [];
@@ -470,7 +494,6 @@ function parseMsaw(value: unknown): MsawSchema | null {
     aircraft: rows,
   };
 }
-
 export function parseSessionReport(value: unknown): ParsedSessionReport | null {
   if (!isRecord(value)) {
     return null;

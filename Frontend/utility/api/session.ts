@@ -158,11 +158,13 @@ export async function fetchSessionReport(
       return { kind: "error", failure: await classifyHttpFailure(response) };
     }
     const bodyText = await response.text();
-    const parsed = readJsonUnknown(bodyText);
-    if (parsed.kind === "error") {
+    let value: unknown;
+    try {
+      value = JSON.parse(bodyText);
+    } catch {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
-    const session = parseSessionReport(parsed.value);
+    const session = parseSessionReport(value);
     if (session === null) {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
@@ -196,11 +198,13 @@ export async function downloadSessionReport(): Promise<
       return { kind: "error", failure: await classifyHttpFailure(response) };
     }
     const bodyText = await response.text();
-    const parsed = readJsonUnknown(bodyText);
-    if (parsed.kind === "error") {
+    let value: unknown;
+    try {
+      value = JSON.parse(bodyText);
+    } catch {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
-    const session = parseSessionReport(parsed.value);
+    const session = parseSessionReport(value);
     if (session === null) {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }

@@ -616,11 +616,33 @@ describe("parseSessionReport", () => {
       },
     ],
     [
+      "operatorInputs negative total",
+      {
+        ...activeReport,
+        operatorInputs: { ...emptyOperatorInputs, total: -1 },
+      },
+    ],
+    [
+      "operatorInputs negative succeeded",
+      {
+        ...activeReport,
+        operatorInputs: { ...emptyOperatorInputs, succeeded: -1 },
+      },
+    ],
+    [
       "operatorInputs negative failed",
       {
         ...activeReport,
         operatorInputs: { ...emptyOperatorInputs, failed: -1 },
       },
+    ],
+    [
+      "stca negative episodeCount",
+      { ...activeReport, stca: { ...emptyStca, episodeCount: -1 } },
+    ],
+    [
+      "stca negative totalAlertSeconds",
+      { ...activeReport, stca: { ...emptyStca, totalAlertSeconds: -1 } },
     ],
     [
       "stca negative whiteAlertSeconds",
@@ -638,12 +660,49 @@ describe("parseSessionReport", () => {
       },
     ],
     [
+      "msaw negative episodeCount",
+      { ...activeReport, msaw: { ...emptyMsaw, episodeCount: -1 } },
+    ],
+    [
+      "msaw negative totalAlertSeconds",
+      { ...activeReport, msaw: { ...emptyMsaw, totalAlertSeconds: -1 } },
+    ],
+    [
       "msaw negative lowSeconds",
       { ...activeReport, msaw: { ...emptyMsaw, lowSeconds: -1 } },
     ],
     [
       "msaw negative msaSeconds",
       { ...activeReport, msaw: { ...emptyMsaw, msaSeconds: -1 } },
+    ],
+    [
+      "stca pair callsignA object with length",
+      {
+        ...activeReport,
+        stca: {
+          ...emptyStca,
+          episodeCount: 1,
+          pairs: [{ ...activeReport.stca.pairs[0], callsignA: { length: 1 } }],
+        },
+      },
+    ],
+    [
+      "pathPattern row null",
+      {
+        ...activeReport,
+        operatorInputs: {
+          ...emptyOperatorInputs,
+          total: 1,
+          byPathPattern: [null],
+        },
+      },
+    ],
+    [
+      "msaw aircraft null entry",
+      {
+        ...activeReport,
+        msaw: { ...emptyMsaw, episodeCount: 1, aircraft: [null] },
+      },
     ],
     [
       "stca pair negative firstSimTimeSeconds",
