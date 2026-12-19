@@ -101,7 +101,7 @@ node .cursor/skills/verify-horus/verify.mjs run atis-runway  # 1 機能
 
 ## 開発方針
 
-新機能・リファクタリングを実施する際は **必ず spec を作成**してください。形式は `spec/YYYYMMDD-xxxxxx/spec.md`。テンプレートから作成するには `npm run spec:new <スラッグ>` を実行。詳細は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) を参照。
+新機能・リファクタリングを実施する際は **必ず spec を作成**してください。形式は `spec/YYYYMMDD-xxxxxx/spec.md`。テンプレートから作成するには `npm run spec:new <スラッグ>` を実行（雛形は `spec/_template/spec.md`）。
 
 実装計画・改善項目（フェーズ・技術的負債）の一覧は [spec/spec.md](spec/spec.md) を参照してください。
 
@@ -198,4 +198,4 @@ cd Backend && ./gradlew spotlessCheck && ./gradlew test
 node .cursor/skills/verify-horus/verify.mjs run
 ```
 
-変更行の変異テスト（`test:mutation:changed`）は `utility/**` の未検出変異で失敗し、`components` 等は報告のみ。PR 本文には `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` の見出しが必須（`.github/PULL_REQUEST_TEMPLATE.md`、チェックは `pr-body.yml`）。ルールは [.cursor/rules/pr-quality-gates.mdc](.cursor/rules/pr-quality-gates.mdc) と [AGENTS.md](AGENTS.md)。
+変更行の変異テスト（`test:mutation:changed`）は `utility/**` の未検出変異で失敗し、`components` 等は報告のみ。PR 本文には `反証テスト` / `確定経路` / `変異テスト（変更行）` / `既存テストの変更` / `触れないファイル` の見出しが必須（チェックは `pr-body.yml` / `.github/scripts/check_pr_body.py`）。エージェント向けの短い指針は [AGENTS.md](AGENTS.md)。

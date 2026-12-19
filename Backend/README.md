@@ -227,8 +227,7 @@ npm run dev
 
 ### フライトプラン機能のマニュアルテスト
 
-- **手順書**: [docs/test-data/MANUAL_TEST.md](docs/test-data/MANUAL_TEST.md)（開発者向け。Swagger で個別 API を試す場合）
-- **サンプル JSON 一覧**: [docs/test-data/README.md](docs/test-data/README.md)（`scenario-load-minimal.json`、`wake-heavy-medium-intrail.json`、`spawn-with-flightplan-*.json` 等）
+- **サンプル JSON**: `docs/test-data/`（`scenario-load-minimal.json`、`wake-heavy-medium-intrail.json`、`spawn-with-flightplan-*.json`、quickstart 系など。Swagger は `http://localhost:8080/docs.html`）
 - **実装計画・テスト網羅表**: リポジトリルートの [spec/20260509-t3-flight-plan-tests-docs/spec.md](../spec/20260509-t3-flight-plan-tests-docs/spec.md)（T-3）
 
 主な API（全件は `openapi.json`）:
