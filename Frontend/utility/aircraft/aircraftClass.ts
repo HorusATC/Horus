@@ -15,7 +15,7 @@ export type FlightPlanRoutePoint = {
 };
 
 /** Motion vector from location poll; `track` may be absent on older backends. */
-export type AircraftMotionVector = {
+type AircraftMotionVector = {
   heading: number;
   groundSpeed: number;
   verticalSpeed: number;

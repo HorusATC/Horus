@@ -1,26 +1,12 @@
+import type { components } from "@/types/api.generated";
+
 export const WIND_SPEED_KT_LIMITS = { min: 0, max: 99 } as const;
 export const WIND_DIRECTION_DEG_LIMITS = { min: 1, max: 360 } as const;
 export const QNH_HPA_LIMITS = { min: 850, max: 1100 } as const;
 
-export type AtisWindUpdate = {
-  directionDeg?: number;
-  speedKt: number;
-};
+export type AtisWindUpdate = components["schemas"]["WindDto"];
 
-export interface AtisState {
-  airportIcao: string;
-  airportName: string;
-  runwayInUse: string;
-  informationIdent: string;
-  text: string;
-  availableRunways: string[];
-  windAvailable: boolean;
-  windDirectionDeg?: number;
-  windSpeedKt?: number;
-  qnhAvailable: boolean;
-  qnhHpa?: number;
-  revision: number;
-}
+export type AtisState = components["schemas"]["AtisStateDto"];
 
 const ATIS_STATE_FIELD_KEYS = {
   airportIcao: true,
@@ -39,13 +25,11 @@ const ATIS_STATE_FIELD_KEYS = {
 // Value kept for satisfies exhaustiveness; knip/eslint need a value read.
 void ATIS_STATE_FIELD_KEYS;
 
-export interface UpdateAtisRequest {
-  runwayInUse: string;
-  informationIdent?: string;
-  wind?: AtisWindUpdate | null;
-  qnhHpa?: number | null;
-  expectedRevision?: number;
-}
+// openapi-typescript drops `null` next to a $ref, so `wind: null` (clear) is added here.
+export type UpdateAtisRequest = Omit<
+  components["schemas"]["UpdateAtisRequestDto"],
+  "wind"
+> & { wind?: AtisWindUpdate | null };
 
 type ParseStrictIntResult =
   | { ok: true; value: number }

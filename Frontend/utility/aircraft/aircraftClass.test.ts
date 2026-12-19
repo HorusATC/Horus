@@ -146,7 +146,7 @@ describe("Aircraft", () => {
       fixLatitude: 35.1,
       fixLongitude: 139.0,
       inboundCourseDeg: 90,
-      turnDirection: "RIGHT",
+      turnDirection: "RIGHT" as const,
       legMinutes: 1,
       outboundLegNm: 3,
       turnRateDegPerSec: 3,

@@ -33,6 +33,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// OpenApiSnapshotTest compares this committed file, so edits to it alone must rerun the tests.
+	inputs.file('openapi.json')
 }
 
 // Committed sources: slice-1 + slice-3 AIP JSON → classpath fix/

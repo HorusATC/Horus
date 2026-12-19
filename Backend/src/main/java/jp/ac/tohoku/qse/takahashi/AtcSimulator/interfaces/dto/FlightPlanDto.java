@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -11,10 +12,10 @@ import jakarta.validation.constraints.NotNull;
 public record FlightPlanDto(
         @NotBlank String callsign,
         String aircraftType,
-        String departureAirport,
-        String arrivalAirport,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String departureAirport,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String arrivalAirport,
         @NotNull Integer cruiseAltitude,
         @NotNull Integer cruiseSpeed,
-        List<FlightPlanWaypointDto> route
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<FlightPlanWaypointDto> route
 ) {
 }

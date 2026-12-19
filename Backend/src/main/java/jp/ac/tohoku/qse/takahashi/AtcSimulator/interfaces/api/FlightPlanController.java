@@ -38,11 +38,13 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DepartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DirectToRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FinalApproachRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanStatusDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.GoAroundRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.HoldRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.InitialPositionDto;
@@ -53,6 +55,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.DefaultAirports;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 
 @RestController
@@ -142,6 +146,7 @@ public class FlightPlanController {
                     + "Path-table KIAS is not applied as ground speed."
     )
     @PostMapping(path = "/{callsign}/assign-procedure", consumes = "application/json")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AssignProcedureResponseDto.class)))
     public ResponseEntity<Map<String, Object>> assignProcedure(
             @PathVariable String callsign,
             @Valid @RequestBody AssignProcedureRequestDto request) {
@@ -541,6 +546,7 @@ public class FlightPlanController {
     }
 
     @GetMapping(path = "/{callsign}/flightplan", produces = "application/json")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json", schema = @Schema(implementation = FlightPlanStatusDto.class)))
     public ResponseEntity<Map<String, Object>> getFlightPlan(@PathVariable String callsign) {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);

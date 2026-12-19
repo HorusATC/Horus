@@ -445,7 +445,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 
 ## API仕様
 
-RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springdoc の出力のスナップショット。`/v3/api-docs` と同じ）に記載されています。Controller や DTO を変えたら `UPDATE_OPENAPI=1 ./gradlew test --tests '*OpenApiSnapshotTest'` で更新し、Frontend は `npm run api:generate` で型を再生成します。
+RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springdoc の出力のスナップショット。`/v3/api-docs` と同じ）に記載されています。Controller や DTO を変えたら `UPDATE_OPENAPI=1 ./gradlew test --tests '*OpenApiSnapshotTest'` で更新し、Frontend は `npm run api:generate` で型を再生成します。ATIS・手順一覧・assign-procedure・フライトプラン状態など実行時は `Map` のまま返す応答は、OpenAPI 専用 record（`AtisStateDto` など）と `@ApiResponse` でスキーマだけ記述する（シリアライズには使わない）。
 
 主なエンドポイント:
 

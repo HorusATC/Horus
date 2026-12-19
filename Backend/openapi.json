@@ -297,10 +297,9 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : { }
+                  "$ref" : "#/components/schemas/AssignProcedureResponseDto"
                 }
               }
             },
@@ -480,8 +479,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : { }
+                  "$ref" : "#/components/schemas/FlightPlanStatusDto"
                 }
               }
             },
@@ -735,12 +733,11 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "type" : "object",
-                    "additionalProperties" : { }
+                    "$ref" : "#/components/schemas/AtisStateDto"
                   }
                 }
               }
@@ -775,9 +772,9 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/AtisStateDto"
                 }
               }
             },
@@ -961,8 +958,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : { }
+                  "$ref" : "#/components/schemas/ProcedureListResponseDto"
                 }
               }
             },
@@ -1312,6 +1308,7 @@
             "type" : "string"
           },
           "msawAlert" : {
+            "type" : [ "object", "null" ],
             "$ref" : "#/components/schemas/MsawAlertDto"
           },
           "navigationMode" : {
@@ -1331,7 +1328,7 @@
             "format" : "double"
           },
           "squawk" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "towerHandoff" : {
             "type" : "boolean"
@@ -1349,7 +1346,7 @@
             "$ref" : "#/components/schemas/VectorDto"
           }
         },
-        "required" : [ "goAround", "initialClimb", "riskLevel", "towerHandoff" ]
+        "required" : [ "callsign", "destinationIata", "destinationIcao", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "towerHandoff", "type", "vector" ]
       },
       "AssignProcedureRequestDto" : {
         "type" : "object",
@@ -1371,6 +1368,93 @@
           }
         },
         "required" : [ "procedureId" ]
+      },
+      "AssignProcedureResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "callsign" : {
+            "type" : "string"
+          },
+          "navigationMode" : {
+            "type" : "string"
+          },
+          "procedureId" : {
+            "type" : "string"
+          },
+          "procedureVaActive" : {
+            "type" : "boolean"
+          },
+          "procedureVaAltitudeFt" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "procedureVaCourseTrueDeg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "transitionId" : {
+            "type" : "string"
+          },
+          "waypoints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "callsign", "navigationMode", "procedureId", "procedureVaActive", "success", "waypoints" ]
+      },
+      "AtisStateDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string"
+          },
+          "airportName" : {
+            "type" : "string"
+          },
+          "availableRunways" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "informationIdent" : {
+            "type" : "string"
+          },
+          "qnhAvailable" : {
+            "type" : "boolean"
+          },
+          "qnhHpa" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "runwayInUse" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "windAvailable" : {
+            "type" : "boolean"
+          },
+          "windDirectionDeg" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "windSpeedKt" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "airportIcao", "airportName", "availableRunways", "informationIdent", "qnhAvailable", "revision", "runwayInUse", "text", "windAvailable" ]
       },
       "ConflictAlertDto" : {
         "type" : "object",
@@ -1630,7 +1714,7 @@
             }
           }
         },
-        "required" : [ "callsign", "cruiseAltitude", "cruiseSpeed" ]
+        "required" : [ "arrivalAirport", "callsign", "cruiseAltitude", "cruiseSpeed", "departureAirport", "route" ]
       },
       "FlightPlanRoutePointDto" : {
         "type" : "object",
@@ -1647,7 +1731,50 @@
             "format" : "double"
           }
         },
-        "required" : [ "latitude", "longitude" ]
+        "required" : [ "fix", "latitude", "longitude" ]
+      },
+      "FlightPlanStatusDto" : {
+        "type" : "object",
+        "properties" : {
+          "arrivalAirport" : {
+            "type" : "string"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "currentWaypoint" : {
+            "type" : [ "string", "null" ]
+          },
+          "currentWaypointIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "departureAirport" : {
+            "type" : "string"
+          },
+          "hasFlightPlan" : {
+            "type" : "boolean"
+          },
+          "navigationMode" : {
+            "type" : "string"
+          },
+          "procedureVaActive" : {
+            "type" : "boolean"
+          },
+          "remainingWaypoints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "route" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoutePointDto"
+            }
+          }
+        },
+        "required" : [ "callsign", "hasFlightPlan", "navigationMode" ]
       },
       "FlightPlanWaypointDto" : {
         "type" : "object",
@@ -1743,7 +1870,8 @@
         "type" : "object",
         "properties" : {
           "entryProcedure" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "DIRECT", "TEARDROP", "PARALLEL" ]
           },
           "fixLatitude" : {
             "type" : "number",
@@ -1779,7 +1907,8 @@
             }
           },
           "turnDirection" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "LEFT", "RIGHT" ]
           },
           "turnRadiusNm" : {
             "type" : "number",
@@ -1790,7 +1919,7 @@
             "format" : "double"
           }
         },
-        "required" : [ "fixLatitude", "fixLongitude", "inboundCourseDeg", "outboundLegNm", "turnRadiusNm", "turnRateDegPerSec" ]
+        "required" : [ "fixLatitude", "fixLongitude", "fixName", "inboundCourseDeg", "outboundLegNm", "pattern", "turnDirection", "turnRadiusNm", "turnRateDegPerSec" ]
       },
       "InitialPositionDto" : {
         "type" : "object",
@@ -1838,7 +1967,7 @@
             "format" : "double"
           },
           "indicatedAirspeed" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         },
@@ -1852,13 +1981,15 @@
             "format" : "double"
           },
           "trigger" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "CURRENT", "PREDICTED" ]
           },
           "type" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "MSA", "LOW" ]
           }
         },
-        "required" : [ "msaFt" ]
+        "required" : [ "msaFt", "trigger", "type" ]
       },
       "PatternPointDto" : {
         "type" : "object",
@@ -1891,6 +2022,93 @@
           }
         },
         "required" : [ "altitude", "latitude", "longitude" ]
+      },
+      "ProcedureListResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "procedures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProcedureSummaryDto"
+            }
+          },
+          "sourceNotice" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "procedures", "sourceNotice" ]
+      },
+      "ProcedureSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "airportIcao" : {
+            "type" : "string"
+          },
+          "applicableRunways" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "assignable" : {
+            "type" : "boolean"
+          },
+          "enrouteTransitions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "family" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "legCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rnav" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "SID", "STAR", "SID_TRANSITION" ]
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "airportIcao", "applicableRunways", "assignable", "enrouteTransitions", "family", "id", "legCount", "name", "rnav", "type", "variant" ]
+      },
+      "RoutePointDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitude" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "constraint" : {
+            "type" : "string",
+            "enum" : [ "AT", "AT_OR_ABOVE", "AT_OR_BELOW", "BETWEEN", "NONE" ]
+          },
+          "fix" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "fix", "latitude", "longitude" ]
       },
       "ScenarioAtisSeedDto" : {
         "type" : "object",
@@ -2077,7 +2295,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "flightPlan" ]
+        "required" : [ "flightPlan", "initialPosition" ]
       },
       "SquawkAssignmentDto" : {
         "type" : "object",
@@ -2117,7 +2335,7 @@
             "pattern" : "[A-Za-z]"
           },
           "qnhHpa" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "runwayInUse" : {
@@ -2125,6 +2343,7 @@
             "minLength" : 1
           },
           "wind" : {
+            "type" : [ "object", "null" ],
             "$ref" : "#/components/schemas/WindDto"
           }
         },
