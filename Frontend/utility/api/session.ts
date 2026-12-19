@@ -54,8 +54,8 @@ export async function fetchSessionSummary(
     let json: unknown;
     try {
       json = await response.json();
+      // Stryker disable next-line BlockStatement: empty catch still yields invalid-response via undefined parse
     } catch {
-      // Stryker disable BlockStatement: empty catch still yields invalid-response via undefined parse
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
     const session = parseSessionSummary(json);
