@@ -242,7 +242,7 @@ describe("fetchSessionSummary", () => {
         timeoutCallbacks.push(handler as () => void);
       }
       return 0 as unknown as ReturnType<typeof setTimeout>;
-    }) as typeof setTimeout);
+    }) as unknown as typeof setTimeout);
     jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
 
     const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
@@ -407,7 +407,7 @@ describe("downloadSessionResource", () => {
         timeoutCallbacks.push(handler as () => void);
       }
       return 0 as unknown as ReturnType<typeof setTimeout>;
-    }) as typeof setTimeout);
+    }) as unknown as typeof setTimeout);
     jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
 
     const fetchMock: jest.MockedFunction<typeof fetch> = jest
