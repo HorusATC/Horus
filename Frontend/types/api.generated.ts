@@ -685,28 +685,28 @@ export interface components {
   schemas: {
     AircraftLocationDto: {
       atcClearance?: components["schemas"]["InstructedVectorDto"];
-      callsign?: string;
-      destinationIata?: string;
-      destinationIcao?: string;
-      eta?: string;
+      callsign: string;
+      destinationIata: string;
+      destinationIcao: string;
+      eta: string;
       flightPlanRoute?: components["schemas"]["FlightPlanRoutePointDto"][];
       goAround: boolean;
       holding?: components["schemas"]["HoldingDto"];
       initialClimb: boolean;
-      instructedVector?: components["schemas"]["InstructedVectorDto"];
-      model?: string;
+      instructedVector: components["schemas"]["InstructedVectorDto"];
+      model: string;
       msawAlert?: components["schemas"]["MsawAlertDto"];
-      navigationMode?: string;
-      originIata?: string;
-      originIcao?: string;
-      position?: components["schemas"]["PositionDto"];
+      navigationMode: string;
+      originIata: string;
+      originIcao: string;
+      position: components["schemas"]["PositionDto"];
       /** Format: double */
       riskLevel: number;
-      squawk?: string;
+      squawk?: string | null;
       towerHandoff: boolean;
-      type?: string;
+      type: string;
       unreachableAltitudeConstraints?: string[];
-      vector?: components["schemas"]["VectorDto"];
+      vector: components["schemas"]["VectorDto"];
     };
     AssignProcedureRequestDto: {
       /** Format: int32 */
@@ -715,6 +715,37 @@ export interface components {
       cruiseSpeed?: number;
       procedureId: string;
       transitionId?: string;
+    };
+    AssignProcedureResponseDto: {
+      callsign: string;
+      navigationMode: string;
+      procedureId: string;
+      procedureVaActive: boolean;
+      /** Format: double */
+      procedureVaAltitudeFt?: number;
+      /** Format: double */
+      procedureVaCourseTrueDeg?: number;
+      success: boolean;
+      transitionId?: string;
+      waypoints: string[];
+    };
+    AtisStateDto: {
+      airportIcao: string;
+      airportName: string;
+      availableRunways: string[];
+      informationIdent: string;
+      qnhAvailable: boolean;
+      /** Format: int32 */
+      qnhHpa?: number;
+      /** Format: int32 */
+      revision: number;
+      runwayInUse: string;
+      text: string;
+      windAvailable: boolean;
+      /** Format: int32 */
+      windDirectionDeg?: number;
+      /** Format: int32 */
+      windSpeedKt?: number;
     };
     ConflictAlertDto: {
       alertLevel: string;
@@ -808,21 +839,34 @@ export interface components {
     };
     FlightPlanDto: {
       aircraftType?: string;
-      arrivalAirport?: string;
+      arrivalAirport: string;
       callsign: string;
       /** Format: int32 */
       cruiseAltitude: number;
       /** Format: int32 */
       cruiseSpeed: number;
-      departureAirport?: string;
-      route?: components["schemas"]["FlightPlanWaypointDto"][];
+      departureAirport: string;
+      route: components["schemas"]["FlightPlanWaypointDto"][];
     };
     FlightPlanRoutePointDto: {
-      fix?: string;
+      fix: string;
       /** Format: double */
       latitude: number;
       /** Format: double */
       longitude: number;
+    };
+    FlightPlanStatusDto: {
+      arrivalAirport?: string;
+      callsign: string;
+      currentWaypoint?: string | null;
+      /** Format: int32 */
+      currentWaypointIndex?: number;
+      departureAirport?: string;
+      hasFlightPlan: boolean;
+      navigationMode: string;
+      procedureVaActive?: boolean;
+      remainingWaypoints?: string[];
+      route?: components["schemas"]["RoutePointDto"][];
     };
     FlightPlanWaypointDto: {
       action?: string;
@@ -859,12 +903,13 @@ export interface components {
       turnDirection?: string;
     };
     HoldingDto: {
-      entryProcedure?: string;
+      /** @enum {string} */
+      entryProcedure?: "DIRECT" | "TEARDROP" | "PARALLEL";
       /** Format: double */
       fixLatitude: number;
       /** Format: double */
       fixLongitude: number;
-      fixName?: string;
+      fixName: string;
       /** Format: double */
       inboundCourseDeg: number;
       /** Format: double */
@@ -873,8 +918,9 @@ export interface components {
       legNm?: number;
       /** Format: double */
       outboundLegNm: number;
-      pattern?: components["schemas"]["PatternPointDto"][];
-      turnDirection?: string;
+      pattern: components["schemas"]["PatternPointDto"][];
+      /** @enum {string} */
+      turnDirection: "LEFT" | "RIGHT";
       /** Format: double */
       turnRadiusNm: number;
       /** Format: double */
@@ -902,13 +948,15 @@ export interface components {
       /** Format: double */
       heading: number;
       /** Format: int32 */
-      indicatedAirspeed?: number;
+      indicatedAirspeed?: number | null;
     };
     MsawAlertDto: {
       /** Format: double */
       msaFt: number;
-      trigger?: string;
-      type?: string;
+      /** @enum {string} */
+      trigger: "CURRENT" | "PREDICTED";
+      /** @enum {string} */
+      type: "MSA" | "LOW";
     };
     PatternPointDto: {
       /** Format: double */
@@ -919,6 +967,36 @@ export interface components {
     PositionDto: {
       /** Format: double */
       altitude: number;
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+    };
+    ProcedureListResponseDto: {
+      procedures: components["schemas"]["ProcedureSummaryDto"][];
+      sourceNotice: string;
+    };
+    ProcedureSummaryDto: {
+      airportIcao: string;
+      applicableRunways: string[];
+      assignable: boolean;
+      enrouteTransitions: string[];
+      family: string;
+      id: string;
+      /** Format: int32 */
+      legCount: number;
+      name: string;
+      rnav: boolean;
+      /** @enum {string} */
+      type: "SID" | "STAR" | "SID_TRANSITION";
+      variant: string;
+    };
+    RoutePointDto: {
+      /** Format: int32 */
+      altitude?: number;
+      /** @enum {string} */
+      constraint?: "AT" | "AT_OR_ABOVE" | "AT_OR_BELOW" | "BETWEEN" | "NONE";
+      fix: string;
       /** Format: double */
       latitude: number;
       /** Format: double */
@@ -987,7 +1065,7 @@ export interface components {
     SpawnWithFlightPlanDto: {
       depart?: components["schemas"]["ScenarioDepartDto"];
       flightPlan: components["schemas"]["FlightPlanDto"];
-      initialPosition?: components["schemas"]["InitialPositionDto"];
+      initialPosition: components["schemas"]["InitialPositionDto"];
       procedureId?: string;
       /** Format: int32 */
       spawnTime?: number;
@@ -1005,7 +1083,7 @@ export interface components {
       expectedRevision?: number;
       informationIdent?: string;
       /** Format: int32 */
-      qnhHpa?: number;
+      qnhHpa?: number | null;
       runwayInUse: string;
       wind?: components["schemas"]["WindDto"];
     };
@@ -1271,9 +1349,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AssignProcedureResponseDto"];
         };
       };
     };
@@ -1411,9 +1487,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["FlightPlanStatusDto"];
         };
       };
     };
@@ -1595,9 +1669,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": {
-            [key: string]: unknown;
-          }[];
+          "application/json": components["schemas"]["AtisStateDto"][];
         };
       };
     };
@@ -1623,7 +1695,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": Record<string, never>;
+          "application/json": components["schemas"]["AtisStateDto"];
         };
       };
     };
@@ -1789,9 +1861,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["ProcedureListResponseDto"];
         };
       };
     };

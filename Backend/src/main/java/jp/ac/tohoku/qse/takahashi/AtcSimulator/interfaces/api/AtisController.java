@@ -17,8 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.UnknownAirportException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AtisStateDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.UpdateAtisRequestDto;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 
 @RestController
@@ -34,11 +39,13 @@ public class AtisController {
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AtisStateDto.class))))
     public ResponseEntity<List<Map<String, Object>>> getAllAtis() {
         return ResponseEntity.ok(atisService.getAllAtis());
     }
 
     @PutMapping("/{airportIcao}")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AtisStateDto.class)))
     public ResponseEntity<?> updateAtis(
             @PathVariable String airportIcao,
             @Valid @RequestBody UpdateAtisRequestDto request) {

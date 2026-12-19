@@ -1,11 +1,7 @@
-export type MsawAlertType = "MSA" | "LOW";
-export type MsawTrigger = "CURRENT" | "PREDICTED";
+import type { components } from "@/types/api.generated";
 
-export type MsawAlertDto = {
-  type: MsawAlertType;
-  msaFt: number;
-  trigger: MsawTrigger;
-};
+export type MsawAlertDto = components["schemas"]["MsawAlertDto"];
+export type MsawAlertType = MsawAlertDto["type"];
 
 export const MSAW_ALERTS = {
   MSA: {

@@ -1,15 +1,15 @@
+import type { components } from "@/types/api.generated";
 import type { Coordinate } from "@/types/coordinate";
 import {
   Aircraft,
   type AircraftIdentityKey,
-  type AircraftMotionVector,
   type FlightPlanRoutePoint,
   type PolledAircraftServerFields,
 } from "../aircraft/aircraftClass";
 import CoordinateManager from "../coordinateManager/CoordinateManager";
 import type { DisplayRange } from "@/types/displayRange";
 import { type HoldingPatternDto } from "../aircraft/holdingPattern";
-import { parseMsawAlert, type MsawAlertDto } from "../aircraft/msawAlert";
+import { parseMsawAlert } from "../aircraft/msawAlert";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import {
@@ -19,56 +19,7 @@ import {
 } from "../aircraft/labelPlacement";
 import type { FetchResult } from "./fetchResult";
 
-export type { HoldingPatternDto };
-
-export interface AircraftLocationDto {
-  callsign: string;
-  position: { latitude: number; longitude: number; altitude: number };
-  vector: AircraftMotionVector;
-  /** Pilot target from backend; distinct from ATC clearance memo (see spec 20260326-instruction-memo-radar-label). */
-  instructedVector: {
-    heading: number;
-    groundSpeed: number;
-    altitude: number;
-    indicatedAirspeed?: number | null;
-  };
-  /** Controller clearance memo; omitted or null if not recorded. */
-  atcClearance?: {
-    heading: number;
-    groundSpeed: number;
-    altitude: number;
-  } | null;
-  type: string;
-  model: string;
-  originIata: string;
-  originIcao: string;
-  destinationIata: string;
-  destinationIcao: string;
-  /** ISO 8601 instant (e.g. …Z). Data block shows UTC HH:mm. */
-  eta: string;
-  squawk?: string | null;
-  navigationMode: string;
-  goAround?: boolean;
-  initialClimb?: boolean;
-  towerHandoff?: boolean;
-  riskLevel: number;
-  /** Absent or null means no MSAW alert (tolerant of older backends). */
-  msawAlert?: MsawAlertDto | null;
-  /**
-   * Instructed holding racetrack from Backend geometry.
-   * Present only while navigationMode is HOLDING; omitted otherwise.
-   * Polled (not client-only): Controller never issues Hold, so the overlay
-   * must arrive on the location stream from the same vertices that drive flight.
-   */
-  holding?: HoldingPatternDto | null;
-  /**
-   * Procedure altitude constraints that cannot be met at max climb/descent rate.
-   * Omitted when empty; additive (older backends omit the field).
-   */
-  unreachableAltitudeConstraints?: string[] | null;
-  /** Remaining flight-plan fixes for radar polylines; omitted when none. */
-  flightPlanRoute?: FlightPlanRoutePoint[] | null;
-}
+export type AircraftLocationDto = components["schemas"]["AircraftLocationDto"];
 
 /**
  * DTO-side ownership relative to {@link Aircraft}.

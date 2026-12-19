@@ -1,43 +1,14 @@
-export type ProcedureType = "SID" | "STAR" | "SID_TRANSITION";
+import type { components } from "@/types/api.generated";
 
-export interface ProcedureSummary {
-  id: string;
-  type: ProcedureType;
-  name: string;
-  family: string;
-  variant: string;
-  airportIcao: string;
-  rnav: boolean;
-  assignable: boolean;
-  applicableRunways: string[];
-  enrouteTransitions: string[];
-  legCount: number;
-}
+export type ProcedureSummary = components["schemas"]["ProcedureSummaryDto"];
 
-interface ProcedureListResponse {
-  sourceNotice: string;
-  procedures: ProcedureSummary[];
-}
+type ProcedureListResponse = components["schemas"]["ProcedureListResponseDto"];
 
-interface AssignProcedureRequest {
-  procedureId: string;
-  transitionId?: string;
-  cruiseAltitude?: number;
-  cruiseSpeed?: number;
-}
+type AssignProcedureRequest =
+  components["schemas"]["AssignProcedureRequestDto"];
 
-interface AssignProcedureResponse {
-  success: boolean;
-  callsign: string;
-  procedureId: string;
-  transitionId?: string;
-  waypoints: string[];
-  navigationMode: string;
-  procedureVaActive: boolean;
-  procedureVaCourseTrueDeg?: number;
-  procedureVaAltitudeFt?: number;
-  message?: string;
-}
+type AssignProcedureResponse =
+  components["schemas"]["AssignProcedureResponseDto"];
 
 export async function fetchProcedures(
   airportIcao: string = "RJTT"

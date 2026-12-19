@@ -17,6 +17,11 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.Pro
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ProcedureListResponseDto;
+
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/api/procedures")
@@ -29,6 +34,7 @@ public class ProcedureController {
     }
 
     @GetMapping(produces = "application/json")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProcedureListResponseDto.class)))
     public ResponseEntity<Map<String, Object>> listProcedures(
             @RequestParam(value = "airport", required = false) String airport) {
         List<InstrumentProcedure> procedures = airport == null || airport.isBlank()

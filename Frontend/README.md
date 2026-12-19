@@ -135,10 +135,10 @@ http://localhost:3333
 6. テストの実行
 
 ```bash
-npm test  # Jest によるテストを実行 (jsdom + node environments)
+npm test  # Jest によるテストを実行 (jsdom environment)
 ```
 
-テストは Jest で実行されます。通常のコンポーネントテストは jsdom 環境で、App Router の route handler tests (`route.test.ts`) は node 環境で実行されます。
+テストは Jest で実行されます。コンポーネントテストと App Router の route handler tests (`route.test.ts`) は既定の jsdom 環境で実行され、ESLint 設定を検証する `test-utils/eslint*.test.ts` のみ `@jest-environment node` を指定します。
 
 ## プロジェクト構造
 
@@ -168,7 +168,7 @@ Frontend/
 │   ├── NumericTextInput.tsx # 共有数値テキスト入力（Enter/blur 確定）
 │   ├── velocityVectorLookaheadSetting.tsx # 速度ベクトル予測時間（スライダー、0.5～10 分）
 │   └── ...
-├── types/                # 共有する型（Context の値の型を含む。他のレイヤーを import しない）
+├── types/                # 共有する型（Context の値の型を含む。他のレイヤーを import しない）。API DTO は api.generated.ts（openapi.json から生成）を元にする
 ├── data/                 # 同梱サンプルのカタログ（types のみ import）
 ├── context/              # React Context定義（utility / types を import できる）
 ├── utility/             # ユーティリティ関数（context / components / app を import しない）
@@ -458,7 +458,7 @@ npm run format       # Prettier で自動フォーマット
 npm run format:check # Prettier チェック (CI用)
 npm run typecheck    # TypeScript 型チェック (tsc --noEmit)
 npm run knip         # 未使用のファイル・export・依存の検出（CI 用）
-npm run api:generate # Backend/openapi.json から types/api.generated.ts を生成
+npm run api:generate # Backend/openapi.json から types/api.generated.ts を生成（scenario / ATIS / procedures / location / holding / MSAW / flightPlan のクライアント型もここから導く）
 npm run api:check    # 生成物が最新か（CI 用。差があれば api:generate）
 npm run tailwind:check # Tailwind content カバレッジチェック
 ```

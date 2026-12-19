@@ -8,6 +8,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.QnhUpdate;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.WindUpdate;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -27,11 +28,13 @@ public class UpdateAtisRequestDto {
     private boolean windPresent;
 
     @Valid
+    @Schema(types = { "object", "null" })
     private WindDto wind;
 
     /** {@code true} when the JSON body included a {@code qnhHpa} key (value may be null). */
     private boolean qnhPresent;
 
+    @Schema(types = { "integer", "null" })
     private Integer qnhHpa;
 
     /**

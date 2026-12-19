@@ -4,31 +4,33 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * JSON response DTO for aircraft location API.
  * Matches the structure expected by the frontend radar display.
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AircraftLocationDto(
-    String callsign,
-    PositionDto position,
-    VectorDto vector,
-    InstructedVectorDto instructedVector,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String callsign,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PositionDto position,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) VectorDto vector,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) InstructedVectorDto instructedVector,
     InstructedVectorDto atcClearance,
-    String type,
-    String model,
-    String originIata,
-    String originIcao,
-    String destinationIata,
-    String destinationIcao,
-    String eta,
-    @JsonInclude(JsonInclude.Include.ALWAYS) String squawk,
-    String navigationMode,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String type,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String model,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String originIata,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String originIcao,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String destinationIata,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String destinationIcao,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String eta,
+    @JsonInclude(JsonInclude.Include.ALWAYS) @Schema(types = { "string", "null" }) String squawk,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String navigationMode,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean goAround,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean initialClimb,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean towerHandoff,
     double riskLevel,
-    @JsonInclude(JsonInclude.Include.ALWAYS) MsawAlertDto msawAlert,
+    @JsonInclude(JsonInclude.Include.ALWAYS) @Schema(types = { "object", "null" }) MsawAlertDto msawAlert,
     /** Present only while {@code navigationMode} is HOLDING; omitted otherwise. */
     HoldingDto holding,
     /**
@@ -48,8 +50,11 @@ public record AircraftLocationDto(
             double heading,
             double groundSpeed,
             double altitude,
-            Integer indicatedAirspeed) {}
-    public record MsawAlertDto(String type, double msaFt, String trigger) {}
+            @Schema(types = { "integer", "null" }) Integer indicatedAirspeed) {}
+    public record MsawAlertDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "MSA", "LOW" }) String type,
+            double msaFt,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "CURRENT", "PREDICTED" }) String trigger) {}
 
     /**
      * Instructed holding racetrack from the single backend geometry definition.
@@ -58,21 +63,21 @@ public record AircraftLocationDto(
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record HoldingDto(
-            String fixName,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String fixName,
             double fixLatitude,
             double fixLongitude,
             double inboundCourseDeg,
-            String turnDirection,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "LEFT", "RIGHT" }) String turnDirection,
             Double legMinutes,
             Double legNm,
             double outboundLegNm,
             double turnRateDegPerSec,
             double turnRadiusNm,
-            List<PatternPointDto> pattern,
-            String entryProcedure
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PatternPointDto> pattern,
+            @Schema(allowableValues = { "DIRECT", "TEARDROP", "PARALLEL" }) String entryProcedure
     ) {}
 
     public record PatternPointDto(double latitude, double longitude) {}
 
-    public record FlightPlanRoutePointDto(String fix, double latitude, double longitude) {}
+    public record FlightPlanRoutePointDto(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String fix, double latitude, double longitude) {}
 }

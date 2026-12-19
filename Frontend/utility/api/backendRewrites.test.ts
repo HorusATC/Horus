@@ -52,6 +52,14 @@ describe("backendRewrites", () => {
     );
   });
 
+  it("declares the full set of forwarded browser paths", () => {
+    const sources = backendRewrites().map((r) => r.source);
+
+    // Counts, not a copy of the list, so adding a rewrite needs only a number change.
+    expect(sources).toHaveLength(32);
+    expect(new Set(sources).size).toBe(31);
+  });
+
   it("falls back to WHITE_CONFLICT only when level is absent", () => {
     const filtered = backendRewrites().filter(
       (r) => r.source === "/api/conflict/filtered"

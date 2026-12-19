@@ -1,29 +1,13 @@
-export type HoldingPatternPointDto = {
-  latitude: number;
-  longitude: number;
-};
-
-export type HoldEntryProcedure = "DIRECT" | "TEARDROP" | "PARALLEL";
+import type { components } from "@/types/api.generated";
 
 /**
  * Instructed holding racetrack from Backend location DTO.
  * Vertices are authoritative; the radar must not recompute the geometry.
+ * AIM entry sector (`entryProcedure`) is predicted before the fix and frozen after.
  */
-export type HoldingPatternDto = {
-  fixName: string;
-  fixLatitude: number;
-  fixLongitude: number;
-  inboundCourseDeg: number;
-  turnDirection: string;
-  legMinutes?: number | null;
-  legNm?: number | null;
-  outboundLegNm: number;
-  turnRateDegPerSec: number;
-  turnRadiusNm: number;
-  pattern: HoldingPatternPointDto[];
-  /** AIM entry sector; predicted before fix, frozen after. */
-  entryProcedure?: HoldEntryProcedure | null;
-};
+export type HoldingPatternDto = components["schemas"]["HoldingDto"];
+
+type HoldEntryProcedure = NonNullable<HoldingPatternDto["entryProcedure"]>;
 
 /** Closed ownership kinds for every HoldingPatternDto field. */
 type HoldingPatternDtoFieldKind = "required" | "optional";

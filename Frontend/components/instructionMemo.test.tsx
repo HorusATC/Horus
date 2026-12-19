@@ -47,6 +47,7 @@ function locationDto(overrides: {
       heading: overrides.heading ?? 90.4,
       groundSpeed: overrides.groundSpeed ?? 450.6,
       verticalSpeed: 0,
+      track: overrides.heading ?? 90.4,
     },
     instructedVector: {
       heading: 90,
@@ -61,6 +62,9 @@ function locationDto(overrides: {
     destinationIcao: "RJAA",
     eta: "2026-11-29T12:00:00Z",
     navigationMode: "HEADING",
+    goAround: false,
+    initialClimb: false,
+    towerHandoff: false,
     riskLevel: 0,
   };
 }

@@ -1,23 +1,6 @@
-export interface FlightPlanRouteStatusPoint {
-  fix: string;
-  latitude: number;
-  longitude: number;
-  altitude?: number;
-  constraint?: string;
-}
+import type { components } from "@/types/api.generated";
 
-export interface FlightPlanStatus {
-  callsign: string;
-  navigationMode: string;
-  currentWaypointIndex?: number;
-  currentWaypoint?: string | null;
-  remainingWaypoints?: string[];
-  route?: FlightPlanRouteStatusPoint[];
-  departureAirport?: string;
-  arrivalAirport?: string;
-  hasFlightPlan?: boolean;
-  procedureVaActive?: boolean;
-}
+export type FlightPlanStatus = components["schemas"]["FlightPlanStatusDto"];
 
 export type HoldTurnDirection = "LEFT" | "RIGHT";
 
