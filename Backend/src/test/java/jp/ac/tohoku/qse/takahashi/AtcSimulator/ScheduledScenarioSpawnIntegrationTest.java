@@ -138,6 +138,35 @@ class ScheduledScenarioSpawnIntegrationTest {
     }
 
     @Test
+    @DisplayName("spawnTime = 1 is accepted as scheduled; spawnTime = 86400 is accepted as scheduled")
+    void load_acceptsBoundarySpawnTimes() {
+        ResponseEntity<Map> minBound = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                Map.of(
+                        "scenarioName", "bound-min",
+                        "aircraft", List.of(aircraft("BOUND1", 1, 35.0, 139.0))),
+                Map.class);
+        assertThat(minBound.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(minBound.getBody()).containsEntry("spawnedCount", 0);
+        assertThat(minBound.getBody()).containsEntry("scheduledCount", 1);
+        assertThat(aircraftRepository.isAircraftExist(new Callsign("BOUND1"))).isFalse();
+        assertThat(scenarioSpawnScheduler.snapshot().get(0).spawnTime()).isEqualTo(1);
+
+        ResponseEntity<Map> maxBound = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                Map.of(
+                        "scenarioName", "bound-max",
+                        "aircraft", List.of(aircraft("BOUNDMAX", 86400, 35.1, 139.1))),
+                Map.class);
+        assertThat(maxBound.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(maxBound.getBody()).containsEntry("spawnedCount", 0);
+        assertThat(maxBound.getBody()).containsEntry("scheduledCount", 1);
+        assertThat(aircraftRepository.isAircraftExist(new Callsign("BOUNDMAX"))).isFalse();
+        assertThat(scenarioSpawnScheduler.snapshot().get(0).spawnTime()).isEqualTo(86400);
+        assertThat(aircraftRepository.isAircraftExist(new Callsign("BOUND1"))).isFalse();
+    }
+
+    @Test
     @DisplayName("spawnTime < 0 returns 400 and leaves airspace + pending untouched")
     void load_rejectsNegativeSpawnTimeWithoutMutation() {
         restTemplate.postForEntity(

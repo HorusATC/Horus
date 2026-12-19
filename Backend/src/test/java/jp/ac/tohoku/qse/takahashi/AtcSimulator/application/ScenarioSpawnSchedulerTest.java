@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +34,56 @@ class ScenarioSpawnSchedulerTest {
         scheduler.clearAndSchedule(List.of());
         assertThat(scheduler.scheduledCount()).isZero();
         assertThat(scheduler.snapshot()).isEmpty();
+    }
+
+    @Test
+    void replacePendingDuringResetPreventsReleaseFromLeakingOldSpawn() throws Exception {
+        AtomicInteger oldSpawned = new AtomicInteger();
+        AtomicBoolean airspaceCleared = new AtomicBoolean(false);
+        AtomicReference<String> leakedAfterClear = new AtomicReference<>();
+
+        scheduler.clearAndSchedule(List.of(pending("OLD", 0, 0, () -> {
+            oldSpawned.incrementAndGet();
+            if (airspaceCleared.get()) {
+                leakedAfterClear.set("OLD");
+            }
+        })));
+
+        CountDownLatch inReset = new CountDownLatch(1);
+        CountDownLatch holdReset = new CountDownLatch(1);
+        CountDownLatch releaseFinished = new CountDownLatch(1);
+
+        Thread resetter = new Thread(() -> {
+            scheduler.replacePendingDuringReset(List.of(pending("NEW", 10, 0, () -> {})), () -> {
+                inReset.countDown();
+                await(holdReset);
+                airspaceCleared.set(true);
+            });
+        }, "resetter");
+        Thread releaser = new Thread(() -> {
+            await(inReset);
+            scheduler.releaseDueSpawns(0);
+            releaseFinished.countDown();
+        }, "releaser");
+
+        resetter.start();
+        assertThat(inReset.await(2, TimeUnit.SECONDS)).isTrue();
+        releaser.start();
+        Thread.sleep(100);
+        assertThat(oldSpawned.get()).isZero();
+
+        holdReset.countDown();
+        resetter.join(TimeUnit.SECONDS.toMillis(2));
+        assertThat(releaseFinished.await(2, TimeUnit.SECONDS)).isTrue();
+        releaser.join(TimeUnit.SECONDS.toMillis(2));
+        assertThat(resetter.isAlive()).isFalse();
+        assertThat(releaser.isAlive()).isFalse();
+
+        assertThat(oldSpawned.get()).isZero();
+        assertThat(leakedAfterClear.get()).isNull();
+        assertThat(scheduler.snapshot())
+                .extracting(PendingSpawn::callsign)
+                .containsExactly("NEW");
     }
 
     @Test
@@ -107,5 +161,16 @@ class ScenarioSpawnSchedulerTest {
 
     private static PendingSpawn pending(String callsign, int spawnTime, int order, Runnable action) {
         return new PendingSpawn(spawnTime, order, callsign, null, "B738", "RJTT", "RJAA", action::run);
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(2, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("latch timed out");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(ex);
+        }
     }
 }

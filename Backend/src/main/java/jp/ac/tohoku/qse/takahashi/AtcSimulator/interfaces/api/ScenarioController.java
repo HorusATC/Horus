@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -160,13 +162,9 @@ public class ScenarioController {
         }
 
         GlobalVariables.isSimulationRunning = false;
-        aircraftRepository.clear();
-        atisService.resetToDefaults();
-        applyAtisSeeds(dto.atis());
-        // Drop any prior pending queue before installing the new one (including empty).
-        scenarioSpawnScheduler.clearAndSchedule(List.of());
 
-        int spawnedCount = 0;
+        record ImmediateSpawn(SpawnWithFlightPlanDto aircraft, ProcedureSpawnSupport.ResolveResult result) {}
+        List<ImmediateSpawn> immediates = new ArrayList<>();
         List<PendingSpawn> scheduled = new ArrayList<>();
         for (int i = 0; i < dto.aircraft().size(); i++) {
             SpawnWithFlightPlanDto ac = dto.aircraft().get(i);
@@ -176,31 +174,52 @@ public class ScenarioController {
             }
             ProcedureSpawnSupport.ResolveResult result = resolved[i];
             if (isImmediate(ac.spawnTime())) {
-                ResponseEntity<Map<String, Object>> spawnError = spawnAircraftNow(ac, result);
-                if (spawnError != null) {
-                    return spawnError;
-                }
-                spawnedCount++;
+                immediates.add(new ImmediateSpawn(ac, result));
             } else {
                 scheduled.add(toPendingSpawn(ac, result, i));
             }
         }
 
-        scenarioSpawnScheduler.clearAndSchedule(scheduled);
+        // Hold the scheduler lock across clearing the old queue, resetting airspace/ATIS,
+        // spawning immediates, starting the session, and installing the new queue so an
+        // in-flight tick cannot leak an old-scenario aircraft into the cleared airspace.
+        AtomicInteger spawnedCount = new AtomicInteger();
+        AtomicReference<ResponseEntity<Map<String, Object>>> spawnError = new AtomicReference<>();
+        try {
+            scenarioSpawnScheduler.replacePendingDuringReset(scheduled, () -> {
+                aircraftRepository.clear();
+                atisService.resetToDefaults();
+                applyAtisSeeds(dto.atis());
+                for (ImmediateSpawn immediate : immediates) {
+                    ResponseEntity<Map<String, Object>> error =
+                            spawnAircraftNow(immediate.aircraft(), immediate.result());
+                    if (error != null) {
+                        spawnError.set(error);
+                        throw new IllegalStateException("immediate spawn rejected");
+                    }
+                    spawnedCount.incrementAndGet();
+                }
+                sessionRecorder.startSession(dto.scenarioName());
+            });
+        } catch (IllegalStateException ex) {
+            if (spawnError.get() != null) {
+                return spawnError.get();
+            }
+            throw ex;
+        }
 
-        sessionRecorder.startSession(dto.scenarioName());
-        int aircraftCount = spawnedCount + scheduled.size();
+        int aircraftCount = spawnedCount.get() + scheduled.size();
         logger.info(
                 "Scenario loaded: {} aircraft ({} immediate, {} scheduled), scenarioName={}",
                 aircraftCount,
-                spawnedCount,
+                spawnedCount.get(),
                 scheduled.size(),
                 dto.scenarioName());
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("scenarioName", dto.scenarioName());
         body.put("aircraftCount", aircraftCount);
-        body.put("spawnedCount", spawnedCount);
+        body.put("spawnedCount", spawnedCount.get());
         body.put("scheduledCount", scheduled.size());
         body.put("message", "Scenario loaded successfully");
         return ResponseEntity.ok(body);

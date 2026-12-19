@@ -12,8 +12,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftConflict
 
 /**
  * Thread-safe queue of scenario aircraft scheduled for {@code spawnTime > 0}.
- * {@link #clearAndSchedule} and {@link #releaseDueSpawns} share one lock so a reload
- * cannot race an in-flight tick and leave stale pending entries.
+ * {@link #replacePendingDuringReset}, {@link #clearAndSchedule}, and {@link #releaseDueSpawns}
+ * share one lock so a reload cannot race an in-flight tick and leak stale spawns into a
+ * freshly cleared airspace.
  */
 @Component
 public class ScenarioSpawnScheduler {
@@ -43,9 +44,22 @@ public class ScenarioSpawnScheduler {
     private List<PendingSpawn> pending = List.of();
 
     public void clearAndSchedule(List<PendingSpawn> entries) {
-        List<PendingSpawn> sorted = new ArrayList<>(entries);
-        sorted.sort(SPAWN_ORDER);
+        List<PendingSpawn> sorted = sortedCopy(entries);
         synchronized (lock) {
+            pending = List.copyOf(sorted);
+        }
+    }
+
+    /**
+     * Drops the old queue, runs {@code airspaceReset} (e.g. repository clear + ATIS), then
+     * installs {@code entries}. Holds the same lock as {@link #releaseDueSpawns} for the whole
+     * sequence so a tick cannot spawn an old-scenario aircraft into a cleared airspace.
+     */
+    public void replacePendingDuringReset(List<PendingSpawn> entries, Runnable airspaceReset) {
+        List<PendingSpawn> sorted = sortedCopy(entries);
+        synchronized (lock) {
+            pending = List.of();
+            airspaceReset.run();
             pending = List.copyOf(sorted);
         }
     }
@@ -97,5 +111,11 @@ public class ScenarioSpawnScheduler {
         synchronized (lock) {
             return pending;
         }
+    }
+
+    private static List<PendingSpawn> sortedCopy(List<PendingSpawn> entries) {
+        List<PendingSpawn> sorted = new ArrayList<>(entries);
+        sorted.sort(SPAWN_ORDER);
+        return sorted;
     }
 }
