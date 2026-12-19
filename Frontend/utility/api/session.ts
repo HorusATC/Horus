@@ -63,6 +63,7 @@ export async function fetchSessionSummary(
     }
     const bodyText = await response.text();
     const parsed = readJsonUnknown(bodyText);
+    // Stryker disable next-line ConditionalExpression,StringLiteral,BlockStatement: error kind still becomes invalid-response via undefined parse
     if (parsed.kind === "error") {
       return { kind: "error", failure: { reason: "invalid-response" } };
     }
