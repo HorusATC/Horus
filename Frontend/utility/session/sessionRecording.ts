@@ -131,6 +131,7 @@ export function parseSessionSummary(value: unknown): ParsedSession | null {
   }
 
   if (
+    // Stryker disable next-line ConditionalExpression: non-strings still fail PREFIX via ToString; "soon" still rejected
     typeof startedAtUtc !== "string" ||
     !STARTED_AT_UTC_PREFIX.test(startedAtUtc)
   ) {

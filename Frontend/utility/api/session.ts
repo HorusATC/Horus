@@ -55,7 +55,8 @@ export async function fetchSessionSummary(
     try {
       json = await response.json();
     } catch {
-      return { kind: "error", failure: { reason: "invalid-response" } }; // Stryker disable BlockStatement: empty catch still yields invalid-response via undefined parse
+      // Stryker disable BlockStatement: empty catch still yields invalid-response via undefined parse
+      return { kind: "error", failure: { reason: "invalid-response" } };
     }
     const session = parseSessionSummary(json);
     if (session === null) {
@@ -63,7 +64,8 @@ export async function fetchSessionSummary(
     }
     return { kind: "ok", session };
   } catch {
-    return { kind: "error", failure: { reason: "unreachable" } }; // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
+    // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
+    return { kind: "error", failure: { reason: "unreachable" } };
   } finally {
     clearTimeout(timeoutId);
     if (externalSignal !== undefined) {
@@ -106,7 +108,8 @@ export async function downloadSessionResource(
     );
     return { kind: "ok" };
   } catch {
-    return { kind: "error", failure: { reason: "unreachable" } }; // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
+    // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
+    return { kind: "error", failure: { reason: "unreachable" } };
   } finally {
     clearTimeout(timeoutId);
   }

@@ -272,6 +272,7 @@ describe("downloadSessionResource", () => {
   });
 
   it("fetches summary then resource and saves with the derived filename", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
     const fetchMock: jest.MockedFunction<typeof fetch> = jest
       .fn()
       .mockResolvedValueOnce(jsonResponse(activeSummary))
@@ -301,6 +302,7 @@ describe("downloadSessionResource", () => {
     expect(downloadBlobMock.mock.calls[0]?.[1]).toBe(
       "horus-session-quickstart-rjtt-rnav-star-sample-20261206T102152Z-tracks.csv"
     );
+    expect(clearSpy).toHaveBeenCalled();
   });
 
   it("propagates summary fetch failure", async () => {
