@@ -205,5 +205,64 @@ class FlightPlanDomainModelTest {
             assertFalse(plan.hasWaypoints());
             assertTrue(plan.getNextWaypoint(0).isEmpty());
         }
+
+        @Test
+        void withWaypointReplacedPreservesOtherWaypointsAndMetadata() {
+            var plan = createSamplePlan();
+            var replacement = new FlightPlanWaypoint(
+                    "WP2",
+                    fixAt(35.5, 139.5),
+                    new Altitude(9000),
+                    new GroundSpeed(450),
+                    AltitudeConstraint.AT_OR_BELOW,
+                    WaypointAction.CONTINUE);
+            FlightPlan updated = plan.withWaypointReplaced(1, replacement);
+
+            assertEquals(3, updated.getWaypoints().size());
+            assertEquals(AltitudeConstraint.AT_OR_ABOVE, updated.getWaypoints().get(0).getAltitudeConstraint());
+            assertEquals(AltitudeConstraint.AT_OR_BELOW, updated.getWaypoints().get(1).getAltitudeConstraint());
+            assertEquals(9000, updated.getWaypoints().get(1).getTargetAltitude().toDouble());
+            assertEquals("WP3", updated.getWaypoints().get(2).getFixName());
+            assertEquals(plan.getCallsign(), updated.getCallsign());
+            assertEquals(plan.getCruiseAltitude(), updated.getCruiseAltitude());
+            assertEquals(plan.getCruiseSpeed(), updated.getCruiseSpeed());
+            assertNotSame(plan, updated);
+            assertEquals(AltitudeConstraint.AT, plan.getWaypoints().get(1).getAltitudeConstraint());
+        }
+
+        @Test
+        void withAltitudeConstraintPreservesTargetSpeedAndAction() {
+            var original = new FlightPlanWaypoint(
+                    "WP2",
+                    fixAt(35.5, 139.5),
+                    new Altitude(35000),
+                    new GroundSpeed(280),
+                    AltitudeConstraint.AT,
+                    WaypointAction.HANDOFF);
+            var plan = new FlightPlan(
+                    new Callsign("JAL512"),
+                    Optional.of(AirportIcao.of("RJTT")),
+                    Optional.of(AirportIcao.of("RJOO")),
+                    List.of(original),
+                    new Altitude(35000),
+                    new GroundSpeed(450));
+            FlightPlanWaypoint replacement =
+                    original.withAltitudeConstraint(AltitudeConstraint.AT_OR_BELOW, new Altitude(9000));
+            FlightPlan updated = plan.withWaypointReplaced(0, replacement);
+
+            FlightPlanWaypoint wp = updated.getWaypoints().get(0);
+            assertEquals(AltitudeConstraint.AT_OR_BELOW, wp.getAltitudeConstraint());
+            assertEquals(9000, wp.getTargetAltitude().toDouble());
+            assertEquals(280, wp.getTargetSpeed().toDouble());
+            assertEquals(WaypointAction.HANDOFF, wp.getAction());
+        }
+
+        @Test
+        void withWaypointReplacedRejectsOutOfRangeIndex() {
+            var plan = createSamplePlan();
+            var replacement = plan.getWaypoints().get(0);
+            assertThrows(IndexOutOfBoundsException.class, () -> plan.withWaypointReplaced(-1, replacement));
+            assertThrows(IndexOutOfBoundsException.class, () -> plan.withWaypointReplaced(3, replacement));
+        }
     }
 }

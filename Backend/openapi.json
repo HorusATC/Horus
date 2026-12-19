@@ -272,6 +272,44 @@
         "tags" : [ "flight-plan-controller" ]
       }
     },
+    "/api/aircraft/{callsign}/altitude-constraint" : {
+      "post" : {
+        "description" : "Assigns, updates, or clears (constraint=NONE) an altitude restriction on the first remaining flight-plan waypoint matching fix (case-insensitive). Does not reset navigation mode or waypoint index.",
+        "operationId" : "setAltitudeConstraint",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AltitudeConstraintRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AltitudeConstraintResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set or clear a crossing altitude restriction",
+        "tags" : [ "flight-plan-controller" ]
+      }
+    },
     "/api/aircraft/{callsign}/assign-procedure" : {
       "post" : {
         "description" : "Maps an assignable RJTT RNAV STAR or VAMOS FOUR SID (optional enroute transition) onto the aircraft flight plan. VISIP and published holds are not flown. Path-table KIAS is not applied as ground speed.",
@@ -1365,6 +1403,70 @@
           }
         },
         "required" : [ "callsign", "destinationIata", "destinationIcao", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "towerHandoff", "type", "vector" ]
+      },
+      "AltitudeConstraintRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 45000,
+            "minimum" : 1
+          },
+          "constraint" : {
+            "type" : "string",
+            "enum" : [ "AT", "AT_OR_ABOVE", "AT_OR_BELOW", "NONE" ],
+            "minLength" : 1
+          },
+          "fix" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "constraint", "fix" ]
+      },
+      "AltitudeConstraintResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "constraint" : {
+            "type" : "string",
+            "enum" : [ "AT", "AT_OR_ABOVE", "AT_OR_BELOW", "NONE" ]
+          },
+          "fix" : {
+            "type" : "string"
+          },
+          "navigationMode" : {
+            "type" : "string"
+          },
+          "previousAltitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "previousConstraint" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "unreachableAltitudeConstraints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "waypointIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "callsign", "constraint", "fix", "navigationMode", "previousConstraint", "success", "unreachableAltitudeConstraints", "waypointIndex" ]
       },
       "AssignProcedureRequestDto" : {
         "type" : "object",

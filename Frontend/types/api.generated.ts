@@ -123,6 +123,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/aircraft/{callsign}/altitude-constraint": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set or clear a crossing altitude restriction
+     * @description Assigns, updates, or clears (constraint=NONE) an altitude restriction on the first remaining flight-plan waypoint matching fix (case-insensitive). Does not reset navigation mode or waypoint index.
+     */
+    post: operations["setAltitudeConstraint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/aircraft/{callsign}/assign-procedure": {
     parameters: {
       query?: never;
@@ -723,6 +743,29 @@ export interface components {
       type: string;
       unreachableAltitudeConstraints?: string[];
       vector: components["schemas"]["VectorDto"];
+    };
+    AltitudeConstraintRequestDto: {
+      /** Format: int32 */
+      altitudeFt?: number | null;
+      /** @enum {string} */
+      constraint: "AT" | "AT_OR_ABOVE" | "AT_OR_BELOW" | "NONE";
+      fix: string;
+    };
+    AltitudeConstraintResponseDto: {
+      /** Format: int32 */
+      altitudeFt?: number | null;
+      callsign: string;
+      /** @enum {string} */
+      constraint: "AT" | "AT_OR_ABOVE" | "AT_OR_BELOW" | "NONE";
+      fix: string;
+      navigationMode: string;
+      /** Format: int32 */
+      previousAltitudeFt?: number | null;
+      previousConstraint: string;
+      success: boolean;
+      unreachableAltitudeConstraints: string[];
+      /** Format: int32 */
+      waypointIndex: number;
     };
     AssignProcedureRequestDto: {
       /** Format: int32 */
@@ -1440,6 +1483,32 @@ export interface operations {
           "*/*": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  setAltitudeConstraint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AltitudeConstraintRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["AltitudeConstraintResponseDto"];
         };
       };
     };

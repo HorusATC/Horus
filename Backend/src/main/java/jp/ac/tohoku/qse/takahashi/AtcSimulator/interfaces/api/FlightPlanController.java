@@ -20,11 +20,14 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftConflictException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFoundException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameterException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
@@ -37,6 +40,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AltitudeConstraintRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AltitudeConstraintResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
@@ -292,6 +297,68 @@ public class FlightPlanController {
             body.put("nextWaypoint", nextWaypoint);
         }
         return ResponseEntity.ok(body);
+    }
+
+    @Operation(
+            summary = "Set or clear a crossing altitude restriction",
+            description = "Assigns, updates, or clears (constraint=NONE) an altitude restriction on the first remaining flight-plan waypoint matching fix (case-insensitive). Does not reset navigation mode or waypoint index.")
+    @ApiResponse(
+            responseCode = "200",
+            content = @Content(schema = @Schema(implementation = AltitudeConstraintResponseDto.class)))
+    @PostMapping(path = "/{callsign}/altitude-constraint", consumes = "application/json")
+    public ResponseEntity<AltitudeConstraintResponseDto> setAltitudeConstraint(
+            @PathVariable String callsign,
+            @Valid @RequestBody AltitudeConstraintRequestDto request) {
+        if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
+            throw new AircraftNotFoundException(callsign);
+        }
+        AltitudeConstraint constraint = parseSupportedAltitudeConstraint(request.constraint());
+        validateAltitudeFtForConstraint(constraint, request.altitudeFt());
+
+        AltitudeConstraintUpdateResult result = scenarioService.updateAltitudeConstraint(
+                new Callsign(callsign),
+                request.fix().trim(),
+                constraint,
+                request.altitudeFt());
+
+        logger.info(
+                "Altitude constraint {} at {} for {} (altitudeFt={})",
+                constraint,
+                result.fix(),
+                callsign,
+                result.altitudeFt());
+        return ResponseEntity.ok(AltitudeConstraintResponseDto.from(result));
+    }
+
+    private static AltitudeConstraint parseSupportedAltitudeConstraint(String raw) {
+        String normalized = raw == null ? "" : raw.trim().toUpperCase().replace('-', '_');
+        final AltitudeConstraint parsed;
+        try {
+            parsed = AltitudeConstraint.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidParameterException(
+                    "constraint", raw, "must be AT, AT_OR_ABOVE, AT_OR_BELOW, or NONE");
+        }
+        if (parsed == AltitudeConstraint.BETWEEN) {
+            throw new InvalidParameterException(
+                    "constraint", raw, "BETWEEN is not supported");
+        }
+        return parsed;
+    }
+
+    private static void validateAltitudeFtForConstraint(
+            AltitudeConstraint constraint, Integer altitudeFt) {
+        if (constraint == AltitudeConstraint.NONE) {
+            if (altitudeFt != null) {
+                throw new InvalidParameterException(
+                        "altitudeFt", altitudeFt, "must be omitted when constraint is NONE");
+            }
+            return;
+        }
+        if (altitudeFt == null) {
+            throw new InvalidParameterException(
+                    "altitudeFt", null, "required when constraint is " + constraint.name());
+        }
     }
 
     @Operation(

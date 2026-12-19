@@ -57,6 +57,11 @@ public final class FlightPlanWaypoint {
         return action;
     }
 
+    public FlightPlanWaypoint withAltitudeConstraint(AltitudeConstraint constraint, Altitude targetAltitude) {
+        return new FlightPlanWaypoint(
+                fixName, position, targetAltitude, targetSpeed, constraint, action);
+    }
+
     public boolean hasAltitudeConstraint() {
         return altitudeConstraint != AltitudeConstraint.NONE && targetAltitude != null;
     }

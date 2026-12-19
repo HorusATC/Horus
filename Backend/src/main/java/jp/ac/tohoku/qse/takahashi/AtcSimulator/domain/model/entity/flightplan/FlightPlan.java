@@ -1,5 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -91,6 +92,20 @@ public final class FlightPlan {
 
     public boolean hasWaypoints() {
         return !waypoints.isEmpty();
+    }
+
+    /**
+     * Returns a copy with one waypoint replaced; route metadata and other waypoints stay the same.
+     */
+    public FlightPlan withWaypointReplaced(int index, FlightPlanWaypoint replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        if (index < 0 || index >= waypoints.size()) {
+            throw new IndexOutOfBoundsException("waypoint index out of range: " + index);
+        }
+        List<FlightPlanWaypoint> copy = new ArrayList<>(waypoints);
+        copy.set(index, replacement);
+        return new FlightPlan(
+                callsign, departureAirport, arrivalAirport, copy, cruiseAltitude, cruiseSpeed);
     }
 
     @Override

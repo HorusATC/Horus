@@ -1,6 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector;
@@ -39,4 +41,7 @@ public interface ScenarioService {
     void holdAtFix(Callsign callsign, HoldInstruction instruction);
 
     void resumeNavigation(Callsign callsign);
+
+    AltitudeConstraintUpdateResult updateAltitudeConstraint(
+            Callsign callsign, String fix, AltitudeConstraint constraint, Integer altitudeFt);
 }
