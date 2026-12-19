@@ -3,8 +3,7 @@ code:
   - Frontend/components/atisPanel.tsx
   - Frontend/app/controller/page.tsx
   - Frontend/utility/api/atis.ts
-  - Frontend/app/api/atis/route.ts
-  - Frontend/app/api/atis/[airportIcao]/route.ts
+  - Frontend/utility/api/backendRewrites.mjs
   - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/AtisController.java
 tests:
   - Frontend/components/atisPanel.test.tsx

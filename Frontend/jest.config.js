@@ -8,6 +8,10 @@ const createJestConfig = nextJest({
 const config = {
   coverageProvider: "v8",
   testEnvironment: "jsdom",
+  setupFiles: [
+    "<rootDir>/test-utils/nodeTextCodecs.ts",
+    "<rootDir>/test-utils/nodeWebGlobals.ts",
+  ],
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   testPathIgnorePatterns: ["<rootDir>/node_modules/", "<rootDir>/.next/"],
   modulePathIgnorePatterns: ["<rootDir>/.stryker-tmp/"],

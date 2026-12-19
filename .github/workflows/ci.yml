@@ -31,6 +31,7 @@ jobs:
               - 'aip/**'
             frontend:
               - 'Frontend/**'
+              - 'Backend/openapi.json'
             docker:
               - 'docker-compose.yml'
               - 'Backend/Dockerfile'
@@ -131,6 +132,9 @@ jobs:
       - name: Verify quickstart README contract
         working-directory: .
         run: bash scripts/verify-quickstart.sh --readme-only
+
+      - name: API types are generated from Backend/openapi.json
+        run: npm run api:check
 
       - name: Prettier check
         run: npm run format:check

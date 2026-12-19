@@ -1,8 +1,4 @@
 /**
- * @jest-environment node
- */
-
-/**
  * Squawk route handler test
  *
  * This test validates that the route handler correctly processes backend text/plain responses

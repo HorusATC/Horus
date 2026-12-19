@@ -1,4 +1,5 @@
-import { getBackendBaseUrl, proxyToBackend } from "@/utility/api/backendProxy";
+import { getBackendBaseUrl } from "@/utility/api/backendBase.mjs";
+import { proxyToBackend } from "@/utility/api/backendProxy";
 
 const originalFetch = global.fetch;
 const originalEnv = process.env;

@@ -217,7 +217,7 @@ npm run dev
 ```
 
 - ブラウザ: http://localhost:3333
-- フロントエンドは Next.js BFF 経由で API を呼び出す。BFF が `BACKEND_SERVER_IP` / `BACKEND_SERVER_PORT` で本バックエンドに接続する（`.env.local` で変更可）
+- フロントエンドは同一オリジン `/api/*` を呼び、Next.js の `rewrites` が `BACKEND_SERVER_IP` / `BACKEND_SERVER_PORT` の本バックエンドへ転送する（転送先はビルド時決定。`npm run dev` は起動時の環境変数。`.env.local` で変更可）
 
 ### 連携確認の手順
 
@@ -231,7 +231,7 @@ npm run dev
 - **サンプル JSON 一覧**: [docs/test-data/README.md](docs/test-data/README.md)（`scenario-load-minimal.json`、`wake-heavy-medium-intrail.json`、`spawn-with-flightplan-*.json` 等）
 - **実装計画・テスト網羅表**: リポジトリルートの [spec/20260509-t3-flight-plan-tests-docs/spec.md](../spec/20260509-t3-flight-plan-tests-docs/spec.md)（T-3）
 
-主な API（詳細は `UranosAPI.yml`）:
+主な API（全件は `openapi.json`）:
 
 | メソッド | パス | 説明 |
 |----------|------|------|
@@ -445,7 +445,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 
 ## API仕様
 
-RESTful APIを提供しており、詳細なAPI仕様は`UranosAPI.yml`ファイルに記載されています。
+RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springdoc の出力のスナップショット。`/v3/api-docs` と同じ）に記載されています。Controller や DTO を変えたら `UPDATE_OPENAPI=1 ./gradlew test --tests '*OpenApiSnapshotTest'` で更新し、Frontend は `npm run api:generate` で型を再生成します。
 
 主なエンドポイント:
 

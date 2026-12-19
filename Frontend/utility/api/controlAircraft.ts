@@ -1,11 +1,10 @@
+import type { components } from "@/types/api.generated";
 import type { InstructedVector } from "@/types/instructedVector";
 
-export interface ControlAircraftDto {
-  instructedAltitude: number;
-  instructedGroundSpeed: number;
-  instructedHeading: number;
-  instructedIndicatedAirspeed?: number | null;
-}
+export type ControlAircraftDto = Omit<
+  components["schemas"]["ControlAircraftDto"],
+  "instructedIndicatedAirspeed"
+> & { instructedIndicatedAirspeed?: number | null };
 
 function toDto(
   vector: InstructedVector,

@@ -47,8 +47,6 @@ class ApiContractTest {
     @Autowired
     private RequestMappingHandlerMapping requestMappingHandlerMapping;
 
-    private static final Path FRONTEND_API_DIR =
-            Paths.get("../Frontend/app/api").toAbsolutePath().normalize();
     private static final Path BACKEND_TEST_DIR =
             Paths.get("src/test/java").toAbsolutePath().normalize();
 
@@ -57,65 +55,6 @@ class ApiContractTest {
 
     /** Expected unique keys after normalizing callsigns/airport ICAO to Spring path variables. */
     private static final int EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS = 25;
-
-    @Test
-    void allFrontendBffCallsShouldMatchActualSpringMappings() throws IOException {
-        Map<String, RequestMappingInfo> actualMappings = getActualSpringMappings();
-        Map<String, List<String>> callsByFile = extractFrontendBffCallsByFile();
-
-        int totalRouteFiles = callsByFile.size();
-        int totalExportedHandlers = countExportedHandlers();
-
-        assertThat(totalRouteFiles)
-                .as("Frontend BFF extraction should find ≥25 route.ts files (found " + totalRouteFiles + ")")
-                .isGreaterThanOrEqualTo(25);
-
-        Map<String, String> frontendCalls = new LinkedHashMap<>();
-        List<String> filesWithZeroCalls = new ArrayList<>();
-
-        for (Map.Entry<String, List<String>> entry : callsByFile.entrySet()) {
-            String file = entry.getKey();
-            List<String> calls = entry.getValue();
-
-            if (calls.isEmpty()) {
-                filesWithZeroCalls.add(file);
-            }
-
-            for (String call : calls) {
-                frontendCalls.put(call, file);
-            }
-        }
-
-        if (!filesWithZeroCalls.isEmpty()) {
-            fail("Frontend BFF route.ts files with 0 extracted backend calls:\n"
-                    + String.join("\n", filesWithZeroCalls)
-                    + "\n\nEvery route.ts must call proxyToBackend with a string/template literal at the call site.");
-        }
-
-        assertThat(frontendCalls)
-                .as("Frontend BFF extraction should find ≥25 endpoints (found " + frontendCalls.size() + ")")
-                .hasSizeGreaterThanOrEqualTo(25);
-
-        assertThat(frontendCalls.size())
-                .as("Number of extracted backend calls (" + frontendCalls.size()
-                        + ") should match exported handlers (" + totalExportedHandlers + ")")
-                .isEqualTo(totalExportedHandlers);
-
-        List<String> missingEndpoints = new ArrayList<>();
-        for (Map.Entry<String, String> entry : frontendCalls.entrySet()) {
-            String endpoint = entry.getKey();
-            String sourceFile = entry.getValue();
-
-            if (!matchesAnyMapping(endpoint, actualMappings)) {
-                missingEndpoints.add(String.format("%s (from %s)", endpoint, sourceFile));
-            }
-        }
-
-        if (!missingEndpoints.isEmpty()) {
-            fail("Frontend BFF routes call non-existent backend endpoints:\n"
-                    + String.join("\n", missingEndpoints));
-        }
-    }
 
     @Test
     void allBackendTestCallsShouldMatchActualSpringMappings() throws IOException {
@@ -184,98 +123,6 @@ class ApiContractTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody()).containsKey("scenarioName");
-    }
-
-    private Map<String, List<String>> extractFrontendBffCallsByFile() throws IOException {
-        Map<String, List<String>> callsByFile = new LinkedHashMap<>();
-
-        if (!Files.exists(FRONTEND_API_DIR)) {
-            return callsByFile;
-        }
-
-        try (Stream<Path> paths = Files.walk(FRONTEND_API_DIR)) {
-            List<Path> routeFiles =
-                    paths.filter(p -> p.getFileName().toString().equals("route.ts"))
-                            .collect(Collectors.toList());
-
-            for (Path routeFile : routeFiles) {
-                String content = Files.readString(routeFile);
-                String relPath = FRONTEND_API_DIR.relativize(routeFile).toString();
-                List<String> fileCalls = new ArrayList<>();
-
-                Pattern functionPattern = Pattern.compile(
-                        "export\\s+async\\s+function\\s+(GET|POST|PUT|DELETE|PATCH)\\s*\\(",
-                        Pattern.MULTILINE);
-                Matcher functionMatcher = functionPattern.matcher(content);
-
-                while (functionMatcher.find()) {
-                    String method = functionMatcher.group(1);
-                    int start = functionMatcher.start();
-                    int end = Math.min(start + 1000, content.length());
-                    String functionBody = content.substring(start, end);
-
-                    Pattern proxyPattern = Pattern.compile(
-                            "proxyToBackend\\s*\\(\\s*([`\"])([^`\"]+?)\\1");
-                    Matcher proxyMatcher = proxyPattern.matcher(functionBody);
-
-                    while (proxyMatcher.find()) {
-                        String path = proxyMatcher.group(2);
-                        path = normalizeFrontendPath(path);
-                        fileCalls.add(method + " " + path);
-                    }
-
-                    Pattern fetchPattern = Pattern.compile(
-                            "fetch\\s*\\(\\s*`([^`]+)`");
-                    Matcher fetchMatcher = fetchPattern.matcher(functionBody);
-
-                    while (fetchMatcher.find()) {
-                        String path = fetchMatcher.group(1);
-                        path = normalizeFrontendPath(path);
-                        fileCalls.add(method + " " + path);
-                    }
-                }
-
-                callsByFile.put(relPath, fileCalls);
-            }
-        }
-
-        return callsByFile;
-    }
-
-    private int countExportedHandlers() throws IOException {
-        if (!Files.exists(FRONTEND_API_DIR)) {
-            return 0;
-        }
-
-        int count = 0;
-        try (Stream<Path> paths = Files.walk(FRONTEND_API_DIR)) {
-            List<Path> routeFiles =
-                    paths.filter(p -> p.getFileName().toString().equals("route.ts"))
-                            .collect(Collectors.toList());
-
-            Pattern functionPattern = Pattern.compile(
-                    "export\\s+async\\s+function\\s+(GET|POST|PUT|DELETE|PATCH)\\s*\\(",
-                    Pattern.MULTILINE);
-
-            for (Path routeFile : routeFiles) {
-                String content = Files.readString(routeFile);
-                Matcher matcher = functionPattern.matcher(content);
-                while (matcher.find()) {
-                    count++;
-                }
-            }
-        }
-
-        return count;
-    }
-
-    private String normalizeFrontendPath(String path) {
-        path = path.replaceAll("\\?.*$", "");
-        path = path.replaceAll("\\$\\{encodeURIComponent\\([^)]+\\)\\}", "{callsign}");
-        path = path.replaceAll("\\$\\{callsign\\}", "{callsign}");
-        path = path.replaceAll("\\$\\{action\\}", "{action}");
-        path = path.replaceAll("\\$\\{[^}]+\\}", "{param}");
-        return path;
     }
 
     /**
@@ -367,10 +214,6 @@ class ApiContractTest {
         }
 
         return null;
-    }
-
-    private boolean matchesAnyMapping(String endpoint, Map<String, RequestMappingInfo> mappings) {
-        return normalizeToSpringMappingKey(endpoint, mappings) != null;
     }
 
     private boolean pathsMatch(String requestPath, String mappingPath) {

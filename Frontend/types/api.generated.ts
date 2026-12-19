@@ -1,0 +1,2098 @@
+export interface paths {
+  "/aircraft/location": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAircraftLocation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/aircraft/location/all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAllAircraftLocation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/control/{callsign}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["controlAircraft"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/control/{callsign}/direct/{fixName}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["directAircraftToFix"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/create-haneda-samples": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create sample aircraft for T09 sector conflict testing
+     * @description This API creates sample aircraft around T09 sector center (34.482, 138.614) for testing conflict detection system with various conflict scenarios.
+     */
+    post: operations["createHanedaSampleAircraft"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/create-multiple": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create multiple new aircraft
+     * @description This API creates multiple aircraft based on the provided DTO array. Aircraft that already exist are skipped.
+     */
+    post: operations["createMultipleAircraft"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/spawn-with-flightplan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Spawn aircraft with flight plan
+     * @description Creates a new aircraft with initial position and flight plan. Fix names in route must exist in waypoints.json. T09 sector: KOITO, UNAGI, BOKJO, AOIKU.
+     */
+    post: operations["spawnWithFlightPlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/assign-procedure": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Assign SID/STAR procedure
+     * @description Maps an assignable RJTT RNAV STAR or VAMOS FOUR SID (optional enroute transition) onto the aircraft flight plan. VISIP and published holds are not flown. Path-table KIAS is not applied as ground speed.
+     */
+    post: operations["assignProcedure"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/atc-clearance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["setAtcClearance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/depart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["depart"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/direct-to": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Direct aircraft to fix
+     * @description Instructs aircraft to fly direct to the specified fix. Set resumeFlightPlan=true to resume flight plan after reaching the fix.
+     */
+    post: operations["directTo"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/final-approach": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["joinFinalApproach"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/flightplan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getFlightPlan"];
+    put?: never;
+    post: operations["assignFlightPlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/go-around": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["goAround"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/hold": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hold at fix
+     * @description Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), and turnDirection LEFT/RIGHT (default RIGHT). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound.
+     */
+    post: operations["holdAtFix"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/resume-navigation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["resumeNavigation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/squawk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["setSquawk"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/aircraft/{callsign}/tower-handoff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["towerHandoff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/atis": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAllAtis"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/atis/{airportIcao}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateAtis"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/aircraft/{callsign}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAircraftConflicts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAllConflicts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/critical": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getCriticalAlerts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/filtered": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getFilteredConflicts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getHealthStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/statistics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getConflictStatistics"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/conflict/violations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getSeparationViolations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/procedures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listProcedures"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/procedures/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getProcedure"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scenario/load": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["loadScenario"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/session/events.jsonl": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["eventsJsonl"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/session/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["summary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/session/tracks.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["tracksCsv"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ats/airports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAirports"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ats/route/all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAtsRouteInfo"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ats/route/suggest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["suggestRoute"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ats/runways": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getRunways"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/simulation/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["pause"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/simulation/speed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getSpeed"];
+    put: operations["putSpeed"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/simulation/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/simulation/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+  schemas: {
+    AircraftLocationDto: {
+      atcClearance?: components["schemas"]["InstructedVectorDto"];
+      callsign?: string;
+      destinationIata?: string;
+      destinationIcao?: string;
+      eta?: string;
+      flightPlanRoute?: components["schemas"]["FlightPlanRoutePointDto"][];
+      goAround: boolean;
+      holding?: components["schemas"]["HoldingDto"];
+      initialClimb: boolean;
+      instructedVector?: components["schemas"]["InstructedVectorDto"];
+      model?: string;
+      msawAlert?: components["schemas"]["MsawAlertDto"];
+      navigationMode?: string;
+      originIata?: string;
+      originIcao?: string;
+      position?: components["schemas"]["PositionDto"];
+      /** Format: double */
+      riskLevel: number;
+      squawk?: string;
+      towerHandoff: boolean;
+      type?: string;
+      unreachableAltitudeConstraints?: string[];
+      vector?: components["schemas"]["VectorDto"];
+    };
+    AssignProcedureRequestDto: {
+      /** Format: int32 */
+      cruiseAltitude?: number;
+      /** Format: int32 */
+      cruiseSpeed?: number;
+      procedureId: string;
+      transitionId?: string;
+    };
+    ConflictAlertDto: {
+      alertLevel: string;
+      callsignA: string;
+      callsignB: string;
+      /** Format: double */
+      closestHorizontalDistance: number;
+      /** Format: double */
+      closestVerticalDistance: number;
+      conflictPredicted: boolean;
+      /** Format: double */
+      currentHorizontalDistance: number;
+      currentSeparationViolation: boolean;
+      /** Format: double */
+      currentVerticalDistance: number;
+      /** @enum {string} */
+      horizontalMinimumKind: "TERMINAL" | "ENROUTE" | "WAKE";
+      /** Format: double */
+      requiredHorizontalSeparationNm: number;
+      /** Format: double */
+      riskLevel: number;
+      /** Format: double */
+      timeToClosest: number;
+      /** @enum {string} */
+      wakeFollowerCategory?: "J" | "H" | "M" | "L";
+      /** @enum {string} */
+      wakeLeaderCategory?: "J" | "H" | "M" | "L";
+    };
+    ConflictStatisticsDto: {
+      /** Format: double */
+      avgRiskLevel: number;
+      /** Format: double */
+      maxRiskLevel: number;
+      /** Format: int64 */
+      redConflictCount: number;
+      /** Format: int64 */
+      safeCount: number;
+      /** Format: int64 */
+      separationViolationCount: number;
+      /** Format: int64 */
+      totalConflicts: number;
+      /** Format: int64 */
+      whiteConflictCount: number;
+    };
+    ControlAircraftDto: {
+      /** Format: int32 */
+      instructedAltitude: number;
+      /** Format: int32 */
+      instructedGroundSpeed: number;
+      /** Format: int32 */
+      instructedHeading: number;
+      /** Format: int32 */
+      instructedIndicatedAirspeed?: number;
+    };
+    CreateAircraftDto: {
+      /** Format: int32 */
+      altitude: number;
+      callsign: string;
+      destinationIata: string;
+      destinationIcao: string;
+      eta: string;
+      /** Format: int32 */
+      groundSpeed: number;
+      /** Format: int32 */
+      heading: number;
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+      originIata: string;
+      originIcao: string;
+      type: string;
+      /** Format: int32 */
+      verticalSpeed: number;
+    };
+    DepartRequestDto: {
+      airportIcao: string;
+      /** Format: int32 */
+      climbAltitudeFt: number;
+      /** Format: double */
+      initialHeadingDeg?: number;
+      runwayDesignator: string;
+    };
+    DirectToRequestDto: {
+      fixName: string;
+      resumeFlightPlan: boolean;
+    };
+    FinalApproachRequestDto: {
+      airportIcao: string;
+      runwayDesignator: string;
+    };
+    FlightPlanDto: {
+      aircraftType?: string;
+      arrivalAirport?: string;
+      callsign: string;
+      /** Format: int32 */
+      cruiseAltitude: number;
+      /** Format: int32 */
+      cruiseSpeed: number;
+      departureAirport?: string;
+      route?: components["schemas"]["FlightPlanWaypointDto"][];
+    };
+    FlightPlanRoutePointDto: {
+      fix?: string;
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+    };
+    FlightPlanWaypointDto: {
+      action?: string;
+      /** Format: int32 */
+      altitude?: number;
+      constraint?: string;
+      fix: string;
+      /** Format: int32 */
+      speed?: number;
+    };
+    GoAroundRequestDto: {
+      airportIcao: string;
+      /** Format: int32 */
+      climbAltitudeFt: number;
+      runwayDesignator: string;
+    };
+    HealthStatusDto: {
+      /** Format: int64 */
+      criticalConflicts: number;
+      status?: string;
+      /** Format: int64 */
+      timestamp: number;
+      /** Format: int64 */
+      totalConflicts: number;
+    };
+    HoldRequestDto: {
+      fixName: string;
+      /** Format: double */
+      inboundCourseDeg?: number;
+      /** Format: double */
+      legMinutes?: number;
+      /** Format: double */
+      legNm?: number;
+      turnDirection?: string;
+    };
+    HoldingDto: {
+      entryProcedure?: string;
+      /** Format: double */
+      fixLatitude: number;
+      /** Format: double */
+      fixLongitude: number;
+      fixName?: string;
+      /** Format: double */
+      inboundCourseDeg: number;
+      /** Format: double */
+      legMinutes?: number;
+      /** Format: double */
+      legNm?: number;
+      /** Format: double */
+      outboundLegNm: number;
+      pattern?: components["schemas"]["PatternPointDto"][];
+      turnDirection?: string;
+      /** Format: double */
+      turnRadiusNm: number;
+      /** Format: double */
+      turnRateDegPerSec: number;
+    };
+    InitialPositionDto: {
+      /** Format: int32 */
+      altitude: number;
+      /** Format: int32 */
+      groundSpeed: number;
+      /** Format: int32 */
+      heading: number;
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+      /** Format: int32 */
+      verticalSpeed: number;
+    };
+    InstructedVectorDto: {
+      /** Format: double */
+      altitude: number;
+      /** Format: double */
+      groundSpeed: number;
+      /** Format: double */
+      heading: number;
+      /** Format: int32 */
+      indicatedAirspeed?: number;
+    };
+    MsawAlertDto: {
+      /** Format: double */
+      msaFt: number;
+      trigger?: string;
+      type?: string;
+    };
+    PatternPointDto: {
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+    };
+    PositionDto: {
+      /** Format: double */
+      altitude: number;
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+    };
+    ScenarioAtisSeedDto: {
+      icao: string;
+      runwayInUse: string;
+    };
+    ScenarioDepartDto: {
+      airportIcao: string;
+      /** Format: int32 */
+      climbAltitudeFt: number;
+      /** Format: double */
+      initialHeadingDeg?: number;
+      runwayDesignator: string;
+    };
+    ScenarioLoadDto: {
+      aircraft: components["schemas"]["SpawnWithFlightPlanDto"][];
+      atis?: components["schemas"]["ScenarioAtisSeedDto"][];
+      createdAt?: string;
+      description?: string;
+      scenarioName?: string;
+    };
+    SessionLimits: {
+      /** Format: int32 */
+      maxBodyBytes: number;
+      /** Format: int32 */
+      maxEvents: number;
+      /** Format: int32 */
+      maxTrackSamples: number;
+    };
+    SessionSummary: {
+      /** Format: int64 */
+      droppedEvents: number;
+      /** Format: int64 */
+      droppedTrackSamples: number;
+      /** Format: int64 */
+      eventCount: number;
+      limits?: components["schemas"]["SessionLimits"];
+      scenarioName?: string;
+      /** Format: int64 */
+      simTimeSeconds: number;
+      /** Format: date-time */
+      startedAtUtc?: string;
+      /** Format: int64 */
+      trackSampleCount: number;
+    };
+    SimulationSpeedRequest: {
+      /** Format: double */
+      speedMultiplier: number;
+    };
+    SimulationSpeedResponse: {
+      /** Format: double */
+      speedMultiplier: number;
+      /** Format: int32 */
+      tickIntervalWallMs: number;
+    };
+    SimulationStatusDto: {
+      isSimulationRunning: boolean;
+      /** Format: double */
+      speedMultiplier: number;
+      /** Format: int32 */
+      tickIntervalWallMs: number;
+    };
+    SpawnWithFlightPlanDto: {
+      depart?: components["schemas"]["ScenarioDepartDto"];
+      flightPlan: components["schemas"]["FlightPlanDto"];
+      initialPosition?: components["schemas"]["InitialPositionDto"];
+      procedureId?: string;
+      /** Format: int32 */
+      spawnTime?: number;
+      transitionId?: string;
+    };
+    SquawkAssignmentDto: {
+      squawk: string;
+    };
+    TowerHandoffRequestDto: {
+      airportIcao: string;
+      runwayDesignator: string;
+    };
+    UpdateAtisRequestDto: {
+      /** Format: int32 */
+      expectedRevision?: number;
+      informationIdent?: string;
+      /** Format: int32 */
+      qnhHpa?: number;
+      runwayInUse: string;
+      wind?: components["schemas"]["WindDto"];
+    };
+    VectorDto: {
+      /** Format: double */
+      groundSpeed: number;
+      /** Format: double */
+      heading: number;
+      /** Format: double */
+      track: number;
+      /** Format: double */
+      verticalSpeed: number;
+    };
+    WindDto: {
+      /** Format: int32 */
+      directionDeg?: number;
+      /** Format: int32 */
+      speedKt: number;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+  getAircraftLocation: {
+    parameters: {
+      query: {
+        callsign: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AircraftLocationDto"];
+        };
+      };
+    };
+  };
+  getAllAircraftLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AircraftLocationDto"][];
+        };
+      };
+    };
+  };
+  controlAircraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ControlAircraftDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
+  directAircraftToFix: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+        fixName: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
+  createHanedaSampleAircraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sample aircraft created successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example [
+           *       "Sample aircraft created: 28 aircraft around T09 sector"
+           *     ]
+           */
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  createMultipleAircraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example [
+         *       {
+         *         "callsign": "SKY514",
+         *         "latitude": 34.99,
+         *         "longitude": 139.613,
+         *         "altitude": 27050,
+         *         "groundSpeed": 400,
+         *         "verticalSpeed": 0,
+         *         "heading": 70,
+         *         "type": "B738",
+         *         "originIata": "OKA",
+         *         "originIcao": "ROAH",
+         *         "destinationIata": "HND",
+         *         "destinationIcao": "RJTT",
+         *         "eta": "2024-09-11T12:55:00Z"
+         *       },
+         *       {
+         *         "callsign": "ANA123",
+         *         "latitude": 34.86,
+         *         "longitude": 139.764,
+         *         "altitude": 30000,
+         *         "groundSpeed": 450,
+         *         "verticalSpeed": 0,
+         *         "heading": 60,
+         *         "type": "B777",
+         *         "originIata": "ITM",
+         *         "originIcao": "RJOO",
+         *         "destinationIata": "NRT",
+         *         "destinationIcao": "RJAA",
+         *         "eta": "2024-09-11T14:10:00Z"
+         *       }
+         *     ]
+         */
+        "application/json": components["schemas"]["CreateAircraftDto"][];
+      };
+    };
+    responses: {
+      /** @description Aircraft created successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example [
+           *       "Aircraft created: SKY514",
+           *       "Aircraft created: JAL512"
+           *     ]
+           */
+          "application/json": unknown;
+        };
+      };
+      /** @description All aircraft already exist */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /** @example All aircraft already exist. */
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  spawnWithFlightPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SpawnWithFlightPlanDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  assignProcedure: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignProcedureRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  setAtcClearance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ControlAircraftDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
+  depart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DepartRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  directTo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "fixName": "UNAGI",
+         *       "resumeFlightPlan": true
+         *     }
+         */
+        "application/json": components["schemas"]["DirectToRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  joinFinalApproach: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FinalApproachRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  getFlightPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  assignFlightPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FlightPlanDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  goAround: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GoAroundRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  holdAtFix: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HoldRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  resumeNavigation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  setSquawk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SquawkAssignmentDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
+  towerHandoff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TowerHandoffRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  getAllAtis: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+    };
+  };
+  updateAtis: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        airportIcao: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateAtisRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": Record<string, never>;
+        };
+      };
+    };
+  };
+  getAircraftConflicts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictAlertDto"][];
+        };
+      };
+    };
+  };
+  getAllConflicts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictAlertDto"][];
+        };
+      };
+    };
+  };
+  getCriticalAlerts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictAlertDto"][];
+        };
+      };
+    };
+  };
+  getFilteredConflicts: {
+    parameters: {
+      query?: {
+        level?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictAlertDto"][];
+        };
+      };
+    };
+  };
+  getHealthStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["HealthStatusDto"];
+        };
+      };
+    };
+  };
+  getConflictStatistics: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictStatisticsDto"];
+        };
+      };
+    };
+  };
+  getSeparationViolations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConflictAlertDto"][];
+        };
+      };
+    };
+  };
+  listProcedures: {
+    parameters: {
+      query?: {
+        airport?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  getProcedure: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  loadScenario: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScenarioLoadDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+  };
+  eventsJsonl: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/x-ndjson": string;
+        };
+      };
+    };
+  };
+  summary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionSummary"];
+        };
+      };
+    };
+  };
+  tracksCsv: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv;charset=UTF-8": string;
+        };
+      };
+    };
+  };
+  getAirports: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+    };
+  };
+  getAtsRouteInfo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
+  suggestRoute: {
+    parameters: {
+      query: {
+        origin: string;
+        destination: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": Record<string, never>;
+        };
+      };
+    };
+  };
+  getRunways: {
+    parameters: {
+      query?: {
+        airport?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          }[];
+        };
+      };
+    };
+  };
+  pause: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getSpeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SimulationSpeedResponse"];
+        };
+      };
+    };
+  };
+  putSpeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SimulationSpeedRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": Record<string, never>;
+        };
+      };
+    };
+  };
+  start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SimulationStatusDto"];
+        };
+      };
+    };
+  };
+}

@@ -3,7 +3,7 @@ code:
   - Frontend/components/simulationControlButtons.tsx
   - Frontend/utility/api/simulation.ts
   - Frontend/app/api/simulation/[action]/route.ts
-  - Frontend/app/api/simulation/speed/route.ts
+  - Frontend/utility/api/backendRewrites.mjs
   - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/SimulationService.java
 tests:
   - Frontend/components/simulationControlButtons.test.tsx

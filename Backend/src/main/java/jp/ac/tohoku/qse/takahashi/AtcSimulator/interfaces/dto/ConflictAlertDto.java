@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.HorizontalMinimumKind;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * DTO for conflict alert API response.
  * Flattened from RiskAssessment to avoid domain leakage at API boundary.
@@ -11,10 +13,10 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ConflictAlertDto(
-    String callsignA,
-    String callsignB,
+    @NotNull String callsignA,
+    @NotNull String callsignB,
     double riskLevel,
-    String alertLevel,
+    @NotNull String alertLevel,
     double timeToClosest,
     double closestHorizontalDistance,
     double closestVerticalDistance,
@@ -23,7 +25,7 @@ public record ConflictAlertDto(
     double currentHorizontalDistance,
     double currentVerticalDistance,
     double requiredHorizontalSeparationNm,
-    HorizontalMinimumKind horizontalMinimumKind,
+    @NotNull HorizontalMinimumKind horizontalMinimumKind,
     WakeCategoryCode wakeLeaderCategory,
     WakeCategoryCode wakeFollowerCategory
 ) {}

@@ -1,9 +1,7 @@
+import type { components } from "@/types/api.generated";
 export const SIMULATION_SPEED_PRESETS = [0.25, 0.5, 1, 2, 4, 10] as const;
 
-export interface SimulationSpeed {
-  speedMultiplier: number;
-  tickIntervalWallMs: number;
-}
+export type SimulationSpeed = components["schemas"]["SimulationSpeedResponse"];
 
 export async function fetchSimulationSpeed(): Promise<SimulationSpeed | null> {
   try {
