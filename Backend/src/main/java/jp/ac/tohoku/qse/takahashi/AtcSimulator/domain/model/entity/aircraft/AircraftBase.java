@@ -2,15 +2,20 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.ApproachControlReleasedException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.FlightPlanConflictException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameterException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.behavior.FlightBehavior;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.characteristics.AircraftCharacteristics;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.guidance.Guidance;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.guidance.KinematicStep;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.guidance.TurnConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.navigation.LateralNavigation;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldEntryProcedure;
@@ -1418,6 +1423,102 @@ public abstract class AircraftBase implements Aircraft {
         this.lateral = flightPlan != null
                 ? new LateralNavigation.FlightPlanNav()
                 : new LateralNavigation.PlainHeading();
+    }
+
+    /**
+     * Replaces one remaining waypoint's altitude constraint without resetting index, lateral
+     * mode, holding, or procedure vertical guidance.
+     */
+    public AltitudeConstraintUpdateResult updateWaypointAltitudeConstraint(
+            String fixName, AltitudeConstraint constraint, Integer altitudeFt) {
+        requireApproachControl();
+        if (flightPlan == null || !flightPlan.hasWaypoints()) {
+            throw new FlightPlanConflictException("Aircraft has no flight plan");
+        }
+        String trimmedFix = Objects.requireNonNull(fixName, "fixName").trim();
+        if (trimmedFix.isEmpty()) {
+            throw new InvalidParameterException("fix", fixName, "fix must not be blank");
+        }
+        Objects.requireNonNull(constraint, "constraint");
+        if (constraint == AltitudeConstraint.BETWEEN) {
+            throw new InvalidParameterException(
+                    "constraint", constraint.name(), "BETWEEN is not supported");
+        }
+
+        int index = findRemainingWaypointIndex(trimmedFix);
+        if (index < 0) {
+            if (fixExistsBeforeCurrentIndex(trimmedFix)) {
+                throw new FlightPlanConflictException(
+                        "Waypoint already passed: " + trimmedFix);
+            }
+            throw new FlightPlanConflictException(
+                    "Waypoint not found in flight plan: " + trimmedFix);
+        }
+
+        FlightPlanWaypoint current = flightPlan.getWaypoints().get(index);
+        AltitudeConstraint previousConstraint = current.getAltitudeConstraint();
+        Integer previousAltitudeFt = current.getTargetAltitude() != null
+                ? (int) current.getTargetAltitude().toDouble()
+                : null;
+
+        Altitude newAltitude = constraint == AltitudeConstraint.NONE || altitudeFt == null
+                ? null
+                : new Altitude(altitudeFt);
+        FlightPlanWaypoint replacement = current.withAltitudeConstraint(constraint, newAltitude);
+        this.flightPlan = flightPlan.withWaypointReplaced(index, replacement);
+
+        if (procedureVerticalGuidance) {
+            unreachableAltitudeConstraintFixes.clear();
+            unreachableAltitudeConstraintFixes.addAll(ProcedureVerticalGuidance.findUnreachableFixes(
+                    flightPlan.getWaypoints(),
+                    aircraftPosition,
+                    characteristics.getMaxClimbRate(),
+                    aircraftVector.groundSpeed.toDouble(),
+                    flightPlan.getCruiseSpeed().toDouble(),
+                    characteristics.getMaxAcceleration(),
+                    currentProcedureVaConstraint()));
+            resolveTargetAltitude();
+        }
+
+        Integer responseAltitudeFt = constraint == AltitudeConstraint.NONE ? null : altitudeFt;
+        return new AltitudeConstraintUpdateResult(
+                callsign.toString(),
+                current.getFixName(),
+                index,
+                constraint,
+                responseAltitudeFt,
+                previousConstraint,
+                previousAltitudeFt,
+                getNavigationMode(),
+                getUnreachableAltitudeConstraintFixes());
+    }
+
+    private int findRemainingWaypointIndex(String fixName) {
+        List<FlightPlanWaypoint> wps = flightPlan.getWaypoints();
+        for (int i = Math.max(0, currentWaypointIndex); i < wps.size(); i++) {
+            if (wps.get(i).getFixName().equalsIgnoreCase(fixName)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private boolean fixExistsBeforeCurrentIndex(String fixName) {
+        List<FlightPlanWaypoint> wps = flightPlan.getWaypoints();
+        int end = Math.min(currentWaypointIndex, wps.size());
+        for (int i = 0; i < end; i++) {
+            if (wps.get(i).getFixName().equalsIgnoreCase(fixName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ProcedureVaConstraint currentProcedureVaConstraint() {
+        if (lateral instanceof LateralNavigation.ProcedureVa va) {
+            return new ProcedureVaConstraint(va.courseTrueDeg(), va.atOrAboveAltitudeFt());
+        }
+        return pendingSidVaAfterInitialClimb;
     }
 
     public List<String> getUnreachableAltitudeConstraintFixes() {

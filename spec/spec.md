@@ -108,7 +108,7 @@
 | 3-1 | スクオーク割当・表示 | 🔴 | ★☆☆ | [#55](https://github.com/Futty93/Horus/issues/55) | 着手用子 spec [20260509-phase3-squawk-assignment-display](20260509-phase3-squawk-assignment-display/spec.md)。Backend: 航空機状態 + API。Frontend: `AircraftLocationDto` / `drawAircraft` の実値化（現プレースホルダ）。 |
 | 3-1b | 特定 Squawk 強調表示 | 🟡 | ★☆☆ | - | 着手用子 spec [20260509-phase3-squawk-highlight-filter](20260509-phase3-squawk-highlight-filter/spec.md)。完全一致フィルタとレーダー強調（STCA優先）。 |
 | 3-2 | ホールディング（`HOLD`） | 🔄 | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。**残り**: 公示パターン（AS PUBLISHED）、EAT/EFC、風修正。 |
-| 3-3 | 高度制限の指示 | 🟡 | ★★☆ | [#57](https://github.com/Futty93/Horus/issues/57) | `AltitudeConstraint` と `ControlAircraftService` / DTO の拡張。 |
+| 3-3 | 高度制限の指示 | 🔄 | ★★☆ | [#57](https://github.com/HorusATC/Horus/issues/57) | Backend API Done: [20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)（`POST .../altitude-constraint`）。**残り**: Operator UI / BFF rewrite（spec-53）。 |
 | 3-4 | ハンドオフ（`HANDOFF`） | 🟡 | ★★★ | [#58](https://github.com/Futty93/Horus/issues/58) | 表示から入るなら UI 状態のみでも可。 |
 | 3-5 | Mach 数指示 | 🟢 | ★☆☆ | [#59](https://github.com/Futty93/Horus/issues/59) | 指示 DTO と速度変換。 |
 
@@ -227,6 +227,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-06 | 短い画面でも Instruction memo の入力欄と RECORD がスクロールなしで見えるようにする（[20261206-controller-memo-visible](20261206-controller-memo-visible/spec.md)）。#160 の非重なり契約は維持。 |
 | 2026-12-06 | 設定・フライトプランの数値欄を `NumericTextInput` に統一（[20261206-numeric-text-input](20261206-numeric-text-input/spec.md)）。`type="number"` 廃止、Enter/blur 確定、範囲は `numericFieldRules`。矢印・ホイール刻みなし。 |
 | 2026-11-30 | 指示入力の拒否ドラフト保持と props 同期をテストで固定（[20261130-instruction-draft-sync-tests](20261130-instruction-draft-sync-tests/spec.md)）。API・整数規則は不変。プレースホルダ `"0"` 削除。機体切替で Current state を消し、切替前の 3 秒間隔 fetch 結果も捨てる。 |
+| 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-11-29 | レビュー品質ゲート（[20261129-review-quality-gates](20261129-review-quality-gates/spec.md)、**Done**）。変更行の変異テスト・PR 自己点検ルール・本文必須見出し・`toFixed(0)` 禁止・未編集 blur helper。API・シミュレーション不変。 |
 | 2026-11-29 | 指示入力（メモ / ControlAircraft / InputAircraftInfo）は十進整数のみ（[20261129-instruction-input-integers](20261129-instruction-input-integers/spec.md)）。`1e3`・小数は拒否。針路 361 はクランプしない。API 不変。 |
 | 2026-11-29 | 拒否した巡航高度を速度・経路保存後も保持（[20261129-rejected-altitude-preserved](20261129-rejected-altitude-preserved/spec.md)）。機ごと・O/D グループ。API 不変。 |

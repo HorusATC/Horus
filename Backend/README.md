@@ -239,6 +239,7 @@ npm run dev
 | POST | `/api/aircraft/{callsign}/flightplan` | 既存機にフライトプランを付与・差し替え |
 | GET | `/api/aircraft/{callsign}/flightplan` | ナビモード・残ウェイポイント等 |
 | POST | `/api/aircraft/{callsign}/direct-to` | Direct To |
+| POST | `/api/aircraft/{callsign}/altitude-constraint` | 残ウェイポイントへの通過高度制限の設定・更新・解除。ボディ: `fix`（残ルートの先頭一致・大文字小文字無視）、`constraint`（`AT` / `AT_OR_ABOVE` / `AT_OR_BELOW` / `NONE`）、`altitudeFt`（非 `NONE` で 1–45000 必須、`NONE` では省略）。`BETWEEN` は 400。航法モード・現在 WP index・手続き垂直誘導はリセットしない。手続き機は `unreachableAltitudeConstraints` を即時再計算。解除も同一パス（セッション `byPathPattern` 一本化）。詳細は [spec/20261220-crossing-altitude-restriction-api](../spec/20261220-crossing-altitude-restriction-api/spec.md) |
 | POST | `/api/aircraft/{callsign}/hold` | Hold At Fix。任意の `inboundCourseDeg`（0以上360未満）、`legMinutes` または `legNm`（同時指定不可。省略時 4.0 NM）、`turnDirection` `LEFT`/`RIGHT`（省略時 RIGHT）。省略時の入方向は Fix 名ハッシュ（運用コースではない）。フィックス到着時の針路で AIM 進入セクター（DIRECT／TEARDROP／PARALLEL）を選び、合流後に標準率（min(3°/s, バンク30°)）のレーストラック。風欠測時は無風と同一。風ありではレーストラックのインバウンド／アウトバウンド直線レグで `TrackCourse`（WCA + cross-track 収束）を使い、旋回は `FlyHeading`。インバウンド通過はフィックスアビームの along-track 交差（\|xtk\|≤1 NM）。指示オーバーレイ形状は無風式のまま。時間レグはアビーム／ロールアウト後に計時。契約フィールドは #129 のまま（本エンドポイントは変更なし）。詳細は [spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md) |
 | POST | `/api/aircraft/{callsign}/final-approach` | 最終進入延長線上の会合点へ向かい、到達後に進入コース針路へ移る。横風時は会合後の `HEADING` で WCA を掛け、地上トラックを進入コースに沿わせる（`JOIN FINAL` 要求形は不変） |
 | POST | `/api/aircraft/{callsign}/go-around` | 進入復行。滑走路方位のまま上昇（上昇高度は現在高度より 500 ft 以上、末端から 120NM 以内） |

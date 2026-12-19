@@ -6,6 +6,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.FixNotFoundExcep
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
@@ -167,5 +169,13 @@ public class ScenarioServiceImpl implements ScenarioService {
     public void resumeNavigation(Callsign callsign) {
         Aircraft aircraft = airspaceManagement.findAircraftByCallsign(callsign);
         ((AircraftBase) aircraft).setResumeNavigation();
+    }
+
+    @Override
+    public AltitudeConstraintUpdateResult updateAltitudeConstraint(
+            Callsign callsign, String fix, AltitudeConstraint constraint, Integer altitudeFt) {
+        Aircraft aircraft = airspaceManagement.findAircraftByCallsign(callsign);
+        return ((AircraftBase) aircraft)
+                .updateWaypointAltitudeConstraint(fix, constraint, altitudeFt);
     }
 }

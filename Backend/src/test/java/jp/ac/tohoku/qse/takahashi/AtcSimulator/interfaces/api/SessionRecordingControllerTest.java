@@ -294,6 +294,62 @@ class SessionRecordingControllerTest {
         assertThat(r.get("droppedEvents")).isEqualTo(s.get("droppedEvents"));
     }
 
+    @Test
+    void altitudeConstraintIsRecordedInJsonlAndReportByPathPattern() throws Exception {
+        restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                Map.of(
+                        "scenarioName", "ALTREC",
+                        "aircraft",
+                        List.of(Map.of(
+                                "flightPlan",
+                                Map.of(
+                                        "callsign", "ALTREC",
+                                        "aircraftType", "B738",
+                                        "departureAirport", "RJTT",
+                                        "arrivalAirport", "RJOO",
+                                        "cruiseAltitude", 35000,
+                                        "cruiseSpeed", 450,
+                                        "route",
+                                        List.of(Map.of("fix", "ABENO", "action", "CONTINUE"))),
+                                "initialPosition",
+                                Map.of(
+                                        "latitude", 35.0,
+                                        "longitude", 139.0,
+                                        "altitude", 5000,
+                                        "heading", 90,
+                                        "groundSpeed", 250,
+                                        "verticalSpeed", 0)))),
+                Map.class);
+
+        ResponseEntity<Map> constraint = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/ALTREC/altitude-constraint",
+                Map.of("fix", "ABENO", "constraint", "AT", "altitudeFt", 9000),
+                Map.class);
+        assertThat(constraint.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<String> events =
+                restTemplate.getForEntity(baseUrl() + "/api/session/events.jsonl", String.class);
+        assertThat(events.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(events.getBody())
+                .contains("\"pathPattern\":\"/api/aircraft/{callsign}/altitude-constraint\"");
+
+        ResponseEntity<Map> report =
+                restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
+        assertThat(report.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> byPath =
+                (List<Map<String, Object>>)
+                        ((Map<?, ?>) report.getBody().get("operatorInputs")).get("byPathPattern");
+        assertThat(byPath)
+                .anySatisfy(row -> {
+                    assertThat(row.get("pathPattern"))
+                            .isEqualTo("/api/aircraft/{callsign}/altitude-constraint");
+                    assertThat(((Number) row.get("count")).longValue()).isGreaterThanOrEqualTo(1L);
+                    assertThat(((Number) row.get("succeeded")).longValue()).isGreaterThanOrEqualTo(1L);
+                });
+    }
+
     private static Map<String, Object> scenarioBody(String callsign) {
         return Map.of(
                 "scenarioName", callsign,
