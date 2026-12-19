@@ -1,5 +1,9 @@
 import { downloadSessionResource, fetchSessionSummary } from "./session";
 import { downloadBlob } from "@/utility/browser/downloadBlob";
+import {
+  SESSION_DOWNLOAD_TIMEOUT_MS,
+  SESSION_SUMMARY_TIMEOUT_MS,
+} from "@/utility/session/sessionRecording";
 
 jest.mock("@/utility/browser/downloadBlob", () => ({
   downloadBlob: jest.fn(),
@@ -50,6 +54,7 @@ function textResponse(body: string, status: number): Response {
 
 describe("fetchSessionSummary", () => {
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -141,8 +146,97 @@ describe("fetchSessionSummary", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/session/summary",
-      expect.objectContaining({ method: "GET" })
+      expect.objectContaining({
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      })
     );
+  });
+
+  it("returns unreachable when the external signal is already aborted", async () => {
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn();
+    global.fetch = fetchMock;
+    const signal = AbortSignal.abort();
+    await expect(fetchSessionSummary(signal)).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns unreachable when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionSummary(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("returns unreachable when the summary request times out", async () => {
+    const timeoutCallbacks: Array<() => void> = [];
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((
+      handler: TimerHandler
+    ) => {
+      if (typeof handler === "function") {
+        timeoutCallbacks.push(handler as () => void);
+      }
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as typeof setTimeout);
+    jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
+
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionSummary();
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      SESSION_SUMMARY_TIMEOUT_MS
+    );
+    timeoutCallbacks[0]?.();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
   });
 });
 
@@ -152,6 +246,7 @@ describe("downloadSessionResource", () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -256,7 +351,65 @@ describe("downloadSessionResource", () => {
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       "/api/session/events.jsonl",
-      expect.objectContaining({ method: "GET" })
+      expect.objectContaining({
+        method: "GET",
+        cache: "no-store",
+      })
     );
+  });
+
+  it("returns unreachable when the file request times out", async () => {
+    const timeoutCallbacks: Array<() => void> = [];
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((
+      handler: TimerHandler
+    ) => {
+      if (typeof handler === "function") {
+        timeoutCallbacks.push(handler as () => void);
+      }
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as typeof setTimeout);
+    jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
+
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(activeSummary))
+      .mockImplementationOnce(
+        (_url, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            const signal = init?.signal;
+            if (signal == null) {
+              return;
+            }
+            const onAbort = () => {
+              reject(
+                new DOMException("The operation was aborted.", "AbortError")
+              );
+            };
+            if (signal.aborted) {
+              onAbort();
+              return;
+            }
+            signal.addEventListener("abort", onAbort);
+          })
+      );
+    global.fetch = fetchMock;
+    const pending = downloadSessionResource("tracks.csv");
+    let downloadTimeout: (() => void) | undefined;
+    for (let i = 0; i < 20 && downloadTimeout === undefined; i += 1) {
+      await Promise.resolve();
+      const call = setSpy.mock.calls.find(
+        (entry) => entry[1] === SESSION_DOWNLOAD_TIMEOUT_MS
+      );
+      if (typeof call?.[0] === "function") {
+        downloadTimeout = call[0] as () => void;
+      }
+    }
+    expect(downloadTimeout).toBeDefined();
+    downloadTimeout?.();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
   });
 });

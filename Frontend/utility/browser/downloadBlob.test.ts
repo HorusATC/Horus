@@ -18,19 +18,22 @@ describe("downloadBlob", () => {
     const removeChild = jest
       .spyOn(document.body, "removeChild")
       .mockImplementation((node) => node);
-    jest.spyOn(document, "createElement").mockImplementation(() => {
-      const anchor = {
-        href: "",
-        download: "",
-        click,
-      } as unknown as HTMLAnchorElement;
-      return anchor;
-    });
+    const createElement = jest
+      .spyOn(document, "createElement")
+      .mockImplementation(() => {
+        const anchor = {
+          href: "",
+          download: "",
+          click,
+        } as unknown as HTMLAnchorElement;
+        return anchor;
+      });
     URL.createObjectURL = jest.fn(() => "blob:mock");
     URL.revokeObjectURL = jest.fn();
 
     downloadBlob(new Blob(["x"]), "file.csv");
 
+    expect(createElement).toHaveBeenCalledWith("a");
     const appended = appendChild.mock.calls[0]?.[0] as HTMLAnchorElement;
     expect(appended.download).toBe("file.csv");
     expect(appended.href).toBe("blob:mock");

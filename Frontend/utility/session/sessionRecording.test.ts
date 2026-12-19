@@ -109,6 +109,12 @@ describe("parseSessionSummary", () => {
     ["fractional trackSampleCount", { ...afterRun, trackSampleCount: 1.5 }],
     ["string trackSampleCount", { ...afterRun, trackSampleCount: "1" }],
     ["missing trackSampleCount", { ...afterRun, trackSampleCount: undefined }],
+    ["NaN eventCount", { ...afterRun, eventCount: Number.NaN }],
+    [
+      "Infinity simTimeSeconds",
+      { ...afterRun, simTimeSeconds: Number.POSITIVE_INFINITY },
+    ],
+    ["boolean droppedEvents", { ...afterRun, droppedEvents: false }],
     [
       "startedAtUtc null with scenarioName string",
       { ...emptySummary, scenarioName: "x" },
@@ -117,13 +123,42 @@ describe("parseSessionSummary", () => {
       "startedAtUtc neither null nor date",
       { ...afterRun, startedAtUtc: "soon" },
     ],
+    ["startedAtUtc number", { ...afterRun, startedAtUtc: 20261206 }],
     ["numeric scenarioName", { ...afterRun, scenarioName: 1 }],
     ["missing limits", { ...afterRun, limits: undefined }],
+    [
+      "limits maxTrackSamples zero",
+      { ...afterRun, limits: { ...LIMITS, maxTrackSamples: 0 } },
+    ],
+    [
+      "limits maxEvents negative",
+      { ...afterRun, limits: { ...LIMITS, maxEvents: -1 } },
+    ],
+    [
+      "limits maxBodyBytes fractional",
+      { ...afterRun, limits: { ...LIMITS, maxBodyBytes: 1.5 } },
+    ],
+    [
+      "limits maxBodyBytes missing only",
+      {
+        ...afterRun,
+        limits: { maxTrackSamples: 1, maxEvents: 1 },
+      },
+    ],
     ["array body", []],
     ["null body", null],
     ["string body", "nope"],
   ])("rejects %s", (_label, value) => {
     expect(parseSessionSummary(value)).toBeNull();
+  });
+
+  it("rejects startedAtUtc that lacks the ISO date-time prefix", () => {
+    expect(
+      parseSessionSummary({
+        ...afterRun,
+        startedAtUtc: "2026/12/06 10:21:52Z",
+      })
+    ).toBeNull();
   });
 });
 
@@ -204,6 +239,10 @@ describe("formatStartedAtUtc", () => {
   it("handles timestamps without fractional seconds", () => {
     expect(formatStartedAtUtc("2026-12-06T10:21:52Z")).toBe("10:21:52Z");
   });
+
+  it("returns an em dash when the time fragment is absent", () => {
+    expect(formatStartedAtUtc("not-a-timestamp")).toBe("—");
+  });
 });
 
 describe("sessionDownloadFilename", () => {
@@ -219,6 +258,11 @@ describe("sessionDownloadFilename", () => {
     [
       "---leading-and-trailing---",
       "horus-session-leading-and-trailing-20261206T102152Z-tracks.csv",
+    ],
+    ["-only-edges-", "horus-session-only-edges-20261206T102152Z-tracks.csv"],
+    [
+      "keep-mid--dash",
+      "horus-session-keep-mid-dash-20261206T102152Z-tracks.csv",
     ],
   ])("slug for %j", (scenarioName, expected) => {
     expect(
@@ -240,6 +284,17 @@ describe("sessionDownloadFilename", () => {
   it("uses events.jsonl suffix", () => {
     expect(sessionDownloadFilename(activeSummary, "events.jsonl")).toBe(
       "horus-session-quickstart-rjtt-rnav-star-sample-20261206T102152Z-events.jsonl"
+    );
+  });
+
+  it("falls back when startedAtUtc lacks a date-time stamp", () => {
+    expect(
+      sessionDownloadFilename(
+        { ...activeSummary, startedAtUtc: "not-iso" },
+        "tracks.csv"
+      )
+    ).toBe(
+      "horus-session-quickstart-rjtt-rnav-star-sample-00000000T000000Z-tracks.csv"
     );
   });
 });
