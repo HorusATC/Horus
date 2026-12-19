@@ -1,5 +1,7 @@
 import {
+  downloadSessionReport,
   downloadSessionResource,
+  fetchSessionReport,
   fetchSessionSummary,
   readJsonUnknown,
 } from "./session";
@@ -446,6 +448,408 @@ describe("downloadSessionResource", () => {
     }
     expect(downloadTimeout).toBeDefined();
     downloadTimeout?.();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+});
+
+const emptyReport = {
+  scenarioName: null,
+  startedAtUtc: null,
+  simTimeSeconds: 0,
+  distinctAircraftCount: 0,
+  trackSampleCount: 0,
+  eventCount: 0,
+  truncated: false,
+  droppedTrackSamples: 0,
+  droppedEvents: 0,
+  operatorInputs: {
+    total: 0,
+    succeeded: 0,
+    failed: 0,
+    byPathPattern: [],
+  },
+  stca: {
+    episodeCount: 0,
+    totalAlertSeconds: 0,
+    whiteAlertSeconds: 0,
+    redAlertSeconds: 0,
+    separationViolationSeconds: 0,
+    pairs: [],
+  },
+  msaw: {
+    episodeCount: 0,
+    totalAlertSeconds: 0,
+    lowSeconds: 0,
+    msaSeconds: 0,
+    aircraft: [],
+  },
+};
+
+const activeReport = {
+  ...emptyReport,
+  scenarioName: "Quickstart RJTT RNAV STAR Sample",
+  startedAtUtc: "2026-12-06T10:21:52.474516544Z",
+  simTimeSeconds: 4,
+  distinctAircraftCount: 1,
+  trackSampleCount: 4,
+  eventCount: 1,
+};
+
+describe("fetchSessionReport", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("returns no-session for the empty fixture", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(emptyReport));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "ok",
+      session: { kind: "no-session" },
+    });
+  });
+
+  it("returns active for a populated report", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(activeReport));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "ok",
+      session: { kind: "active", report: activeReport },
+    });
+  });
+
+  it("returns active for unnamed scenario", async () => {
+    const unnamed = { ...activeReport, scenarioName: null };
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(unnamed));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "ok",
+      session: { kind: "active", report: unnamed },
+    });
+  });
+
+  it("maps 500 Internal Server Error to unreachable", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse("Internal Server Error", 500));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("maps 500 JSON body to http-error", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse('{"error":"UNEXPECTED_ERROR"}', 500));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "http-error", status: 500 },
+    });
+  });
+
+  it("maps 404 to http-error", async () => {
+    global.fetch = jest.fn().mockResolvedValue(textResponse("missing", 404));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "http-error", status: 404 },
+    });
+  });
+
+  it("maps fetch exceptions to unreachable", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("network"));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("maps non-JSON body to invalid-response", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response("not-json", { status: 200 }));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "invalid-response" },
+    });
+  });
+
+  it("maps structurally invalid JSON to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ bad: true }));
+    await expect(fetchSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "invalid-response" },
+    });
+  });
+
+  it("issues only GET to /api/session/report", async () => {
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(emptyReport));
+    global.fetch = fetchMock;
+    await fetchSessionReport();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/session/report",
+      expect.objectContaining({
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      })
+    );
+  });
+
+  it("returns unreachable when the external signal is already aborted", async () => {
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn();
+    global.fetch = fetchMock;
+    await expect(fetchSessionReport(AbortSignal.abort())).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fetches successfully when a live external signal is provided", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(activeReport));
+    global.fetch = fetchMock;
+    await expect(fetchSessionReport(controller.signal)).resolves.toEqual({
+      kind: "ok",
+      session: { kind: "active", report: activeReport },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
+  });
+
+  it("returns unreachable when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionReport(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("returns unreachable when the report request times out", async () => {
+    const timeoutCallbacks: Array<() => void> = [];
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((
+      handler: TimerHandler
+    ) => {
+      if (typeof handler === "function") {
+        timeoutCallbacks.push(handler as () => void);
+      }
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as unknown as typeof setTimeout);
+    jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
+
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionReport();
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      SESSION_SUMMARY_TIMEOUT_MS
+    );
+    timeoutCallbacks[0]?.();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+});
+
+describe("downloadSessionReport", () => {
+  beforeEach(() => {
+    downloadBlobMock.mockReset();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("re-fetches report, validates, and saves the exact response body", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    const bodyText = JSON.stringify(activeReport);
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(
+        new Response(bodyText, {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+    global.fetch = fetchMock;
+
+    await expect(downloadSessionReport()).resolves.toEqual({ kind: "ok" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/session/report",
+      expect.objectContaining({
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      })
+    );
+    expect(downloadBlobMock).toHaveBeenCalledTimes(1);
+    const [blob, filename] = downloadBlobMock.mock.calls[0] ?? [];
+    expect(filename).toBe(
+      "horus-session-quickstart-rjtt-rnav-star-sample-20261206T102152Z-report.json"
+    );
+    expect(blob).toBeInstanceOf(Blob);
+    expect((blob as Blob).type).toBe("application/json");
+    expect((blob as Blob).size).toBe(new TextEncoder().encode(bodyText).length);
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("returns no-session without downloading", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(emptyReport));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "no-session" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("maps 500 Internal Server Error to unreachable", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse("Internal Server Error", 500));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("maps 500 JSON to http-error", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse('{"error":"UNEXPECTED_ERROR"}', 500));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "http-error", status: 500 },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("maps fetch exceptions to unreachable", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("boom"));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("maps non-JSON body to invalid-response", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response("not-json", { status: 200 }));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "invalid-response" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("maps structurally invalid JSON to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ bad: true }));
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "invalid-response" },
+    });
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("returns unreachable when the report download times out", async () => {
+    const timeoutCallbacks: Array<() => void> = [];
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((
+      handler: TimerHandler
+    ) => {
+      if (typeof handler === "function") {
+        timeoutCallbacks.push(handler as () => void);
+      }
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as unknown as typeof setTimeout);
+    jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
+
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = downloadSessionReport();
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      SESSION_DOWNLOAD_TIMEOUT_MS
+    );
+    timeoutCallbacks[0]?.();
     await expect(pending).resolves.toEqual({
       kind: "error",
       failure: { reason: "unreachable" },

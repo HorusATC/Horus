@@ -1,11 +1,15 @@
 import {
   canDownload,
+  canDownloadReport,
   describeSessionFailure,
   formatSimTime,
   formatStartedAtUtc,
   isRewriteUnreachable,
+  parseSessionReport,
   parseSessionSummary,
   sessionDownloadFilename,
+  sessionReportFilename,
+  type ActiveSessionReport,
   type ActiveSessionSummary,
   type SessionPanelState,
 } from "./sessionRecording";
@@ -295,6 +299,432 @@ describe("sessionDownloadFilename", () => {
       )
     ).toBe(
       "horus-session-quickstart-rjtt-rnav-star-sample-00000000T000000Z-tracks.csv"
+    );
+  });
+});
+
+const emptyOperatorInputs = {
+  total: 0,
+  succeeded: 0,
+  failed: 0,
+  byPathPattern: [] as Array<{
+    pathPattern: string;
+    count: number;
+    succeeded: number;
+    failed: number;
+  }>,
+};
+
+const emptyStca = {
+  episodeCount: 0,
+  totalAlertSeconds: 0,
+  whiteAlertSeconds: 0,
+  redAlertSeconds: 0,
+  separationViolationSeconds: 0,
+  pairs: [] as Array<{
+    callsignA: string;
+    callsignB: string;
+    episodeCount: number;
+    totalAlertSeconds: number;
+    whiteAlertSeconds: number;
+    redAlertSeconds: number;
+    separationViolationSeconds: number;
+    maxAlertLevel: "WHITE_CONFLICT" | "RED_CONFLICT";
+    firstSimTimeSeconds: number;
+    lastSimTimeSeconds: number;
+    activeAtEnd: boolean;
+  }>,
+};
+
+const emptyMsaw = {
+  episodeCount: 0,
+  totalAlertSeconds: 0,
+  lowSeconds: 0,
+  msaSeconds: 0,
+  aircraft: [] as Array<{
+    callsign: string;
+    episodeCount: number;
+    totalAlertSeconds: number;
+    lowSeconds: number;
+    msaSeconds: number;
+    firstSimTimeSeconds: number;
+    lastSimTimeSeconds: number;
+    activeAtEnd: boolean;
+  }>,
+};
+
+const emptyReport = {
+  scenarioName: null,
+  startedAtUtc: null,
+  simTimeSeconds: 0,
+  distinctAircraftCount: 0,
+  trackSampleCount: 0,
+  eventCount: 0,
+  truncated: false,
+  droppedTrackSamples: 0,
+  droppedEvents: 0,
+  operatorInputs: emptyOperatorInputs,
+  stca: emptyStca,
+  msaw: emptyMsaw,
+};
+
+const activeReport: ActiveSessionReport = {
+  scenarioName: "Quickstart RJTT RNAV STAR Sample",
+  startedAtUtc: "2026-12-06T10:21:52.474516544Z",
+  simTimeSeconds: 12,
+  distinctAircraftCount: 2,
+  trackSampleCount: 24,
+  eventCount: 5,
+  truncated: false,
+  droppedTrackSamples: 0,
+  droppedEvents: 0,
+  operatorInputs: {
+    total: 3,
+    succeeded: 2,
+    failed: 1,
+    byPathPattern: [
+      {
+        pathPattern: "/api/aircraft/control/{callsign}",
+        count: 2,
+        succeeded: 2,
+        failed: 0,
+      },
+      {
+        pathPattern: "/api/scenario/load",
+        count: 1,
+        succeeded: 0,
+        failed: 1,
+      },
+    ],
+  },
+  stca: {
+    episodeCount: 1,
+    totalAlertSeconds: 4,
+    whiteAlertSeconds: 3,
+    redAlertSeconds: 1,
+    separationViolationSeconds: 0,
+    pairs: [
+      {
+        callsignA: "ANA123",
+        callsignB: "JAL456",
+        episodeCount: 1,
+        totalAlertSeconds: 4,
+        whiteAlertSeconds: 3,
+        redAlertSeconds: 1,
+        separationViolationSeconds: 0,
+        maxAlertLevel: "RED_CONFLICT",
+        firstSimTimeSeconds: 2,
+        lastSimTimeSeconds: 5,
+        activeAtEnd: true,
+      },
+    ],
+  },
+  msaw: {
+    episodeCount: 1,
+    totalAlertSeconds: 2,
+    lowSeconds: 1,
+    msaSeconds: 1,
+    aircraft: [
+      {
+        callsign: "ANA123",
+        episodeCount: 1,
+        totalAlertSeconds: 2,
+        lowSeconds: 1,
+        msaSeconds: 1,
+        firstSimTimeSeconds: 8,
+        lastSimTimeSeconds: 9,
+        activeAtEnd: false,
+      },
+    ],
+  },
+};
+
+describe("parseSessionReport", () => {
+  it("accepts the empty (no load) fixture as no-session", () => {
+    expect(parseSessionReport(emptyReport)).toEqual({ kind: "no-session" });
+  });
+
+  it("accepts a populated active report", () => {
+    expect(parseSessionReport(activeReport)).toEqual({
+      kind: "active",
+      report: activeReport,
+    });
+  });
+
+  it("accepts scenarioName null with startedAtUtc string as active", () => {
+    const unnamed = { ...activeReport, scenarioName: null };
+    expect(parseSessionReport(unnamed)).toEqual({
+      kind: "active",
+      report: unnamed,
+    });
+  });
+
+  it("accepts unknown extra keys", () => {
+    expect(parseSessionReport({ ...activeReport, futureField: "ok" })).toEqual({
+      kind: "active",
+      report: activeReport,
+    });
+  });
+
+  it("accepts WHITE_CONFLICT maxAlertLevel", () => {
+    const white = {
+      ...activeReport,
+      stca: {
+        ...activeReport.stca,
+        pairs: [
+          {
+            ...activeReport.stca.pairs[0],
+            maxAlertLevel: "WHITE_CONFLICT" as const,
+            activeAtEnd: false,
+          },
+        ],
+      },
+    };
+    expect(parseSessionReport(white)).toEqual({
+      kind: "active",
+      report: white,
+    });
+  });
+
+  it.each([
+    ["array body", []],
+    ["null body", null],
+    ["string body", "nope"],
+    [
+      "negative distinctAircraftCount",
+      { ...activeReport, distinctAircraftCount: -1 },
+    ],
+    ["fractional eventCount", { ...activeReport, eventCount: 1.5 }],
+    ["string trackSampleCount", { ...activeReport, trackSampleCount: "1" }],
+    ["missing truncated", { ...activeReport, truncated: undefined }],
+    ["string truncated", { ...activeReport, truncated: "false" }],
+    ["numeric scenarioName", { ...activeReport, scenarioName: 1 }],
+    [
+      "startedAtUtc null with scenarioName string",
+      { ...emptyReport, scenarioName: "x" },
+    ],
+    ["startedAtUtc soon", { ...activeReport, startedAtUtc: "soon" }],
+    ["startedAtUtc number", { ...activeReport, startedAtUtc: 20261206 }],
+    [
+      "startedAtUtc object that stringifies to ISO",
+      {
+        ...activeReport,
+        startedAtUtc: {
+          toString: () => "2026-12-06T10:21:52Z",
+        },
+      },
+    ],
+    [
+      "startedAtUtc lacking ISO prefix",
+      { ...activeReport, startedAtUtc: "2026/12/06 10:21:52Z" },
+    ],
+    ["operatorInputs null", { ...activeReport, operatorInputs: null }],
+    [
+      "operatorInputs byPathPattern not array",
+      {
+        ...activeReport,
+        operatorInputs: { ...emptyOperatorInputs, byPathPattern: {} },
+      },
+    ],
+    [
+      "pathPattern row missing count",
+      {
+        ...activeReport,
+        operatorInputs: {
+          ...emptyOperatorInputs,
+          total: 1,
+          byPathPattern: [{ pathPattern: "/x", succeeded: 1, failed: 0 }],
+        },
+      },
+    ],
+    [
+      "pathPattern non-string",
+      {
+        ...activeReport,
+        operatorInputs: {
+          ...emptyOperatorInputs,
+          total: 1,
+          byPathPattern: [
+            { pathPattern: 1, count: 1, succeeded: 1, failed: 0 },
+          ],
+        },
+      },
+    ],
+    ["stca null", { ...activeReport, stca: null }],
+    [
+      "stca pairs not array",
+      { ...activeReport, stca: { ...emptyStca, pairs: {} } },
+    ],
+    [
+      "stca pair empty callsignA",
+      {
+        ...activeReport,
+        stca: {
+          ...emptyStca,
+          episodeCount: 1,
+          pairs: [{ ...activeReport.stca.pairs[0], callsignA: "" }],
+        },
+      },
+    ],
+    [
+      "stca pair invalid maxAlertLevel",
+      {
+        ...activeReport,
+        stca: {
+          ...emptyStca,
+          episodeCount: 1,
+          pairs: [{ ...activeReport.stca.pairs[0], maxAlertLevel: "SAFE" }],
+        },
+      },
+    ],
+    [
+      "stca pair non-boolean activeAtEnd",
+      {
+        ...activeReport,
+        stca: {
+          ...emptyStca,
+          episodeCount: 1,
+          pairs: [{ ...activeReport.stca.pairs[0], activeAtEnd: 1 }],
+        },
+      },
+    ],
+    ["msaw null", { ...activeReport, msaw: null }],
+    [
+      "msaw aircraft not array",
+      { ...activeReport, msaw: { ...emptyMsaw, aircraft: {} } },
+    ],
+    [
+      "msaw aircraft empty callsign",
+      {
+        ...activeReport,
+        msaw: {
+          ...emptyMsaw,
+          episodeCount: 1,
+          aircraft: [{ ...activeReport.msaw.aircraft[0], callsign: "" }],
+        },
+      },
+    ],
+    [
+      "msaw aircraft non-boolean activeAtEnd",
+      {
+        ...activeReport,
+        msaw: {
+          ...emptyMsaw,
+          episodeCount: 1,
+          aircraft: [{ ...activeReport.msaw.aircraft[0], activeAtEnd: "yes" }],
+        },
+      },
+    ],
+    [
+      "operatorInputs negative failed",
+      {
+        ...activeReport,
+        operatorInputs: { ...emptyOperatorInputs, failed: -1 },
+      },
+    ],
+    [
+      "stca negative whiteAlertSeconds",
+      { ...activeReport, stca: { ...emptyStca, whiteAlertSeconds: -1 } },
+    ],
+    [
+      "stca negative redAlertSeconds",
+      { ...activeReport, stca: { ...emptyStca, redAlertSeconds: -1 } },
+    ],
+    [
+      "stca negative separationViolationSeconds",
+      {
+        ...activeReport,
+        stca: { ...emptyStca, separationViolationSeconds: -1 },
+      },
+    ],
+    [
+      "msaw negative lowSeconds",
+      { ...activeReport, msaw: { ...emptyMsaw, lowSeconds: -1 } },
+    ],
+    [
+      "msaw negative msaSeconds",
+      { ...activeReport, msaw: { ...emptyMsaw, msaSeconds: -1 } },
+    ],
+    [
+      "stca pair negative firstSimTimeSeconds",
+      {
+        ...activeReport,
+        stca: {
+          ...emptyStca,
+          episodeCount: 1,
+          pairs: [{ ...activeReport.stca.pairs[0], firstSimTimeSeconds: -1 }],
+        },
+      },
+    ],
+    [
+      "msaw aircraft negative lastSimTimeSeconds",
+      {
+        ...activeReport,
+        msaw: {
+          ...emptyMsaw,
+          episodeCount: 1,
+          aircraft: [
+            { ...activeReport.msaw.aircraft[0], lastSimTimeSeconds: -1 },
+          ],
+        },
+      },
+    ],
+    [
+      "pathPattern row not object",
+      {
+        ...activeReport,
+        operatorInputs: {
+          ...emptyOperatorInputs,
+          total: 1,
+          byPathPattern: ["nope"],
+        },
+      },
+    ],
+    [
+      "stca pair not object",
+      {
+        ...activeReport,
+        stca: { ...emptyStca, episodeCount: 1, pairs: [null] },
+      },
+    ],
+    [
+      "msaw aircraft not object",
+      {
+        ...activeReport,
+        msaw: { ...emptyMsaw, episodeCount: 1, aircraft: [1] },
+      },
+    ],
+  ])("rejects %s", (_label, value) => {
+    expect(parseSessionReport(value)).toBeNull();
+  });
+});
+
+describe("canDownloadReport", () => {
+  it("is true only while recording", () => {
+    expect(
+      canDownloadReport({ kind: "recording", summary: activeSummary })
+    ).toBe(true);
+    expect(canDownloadReport({ kind: "loading" })).toBe(false);
+    expect(canDownloadReport({ kind: "no-session" })).toBe(false);
+    expect(
+      canDownloadReport({
+        kind: "unavailable",
+        failure: { reason: "unreachable" },
+      })
+    ).toBe(false);
+  });
+});
+
+describe("sessionReportFilename", () => {
+  it("uses report.json suffix and scenario slug", () => {
+    expect(sessionReportFilename(activeReport)).toBe(
+      "horus-session-quickstart-rjtt-rnav-star-sample-20261206T102152Z-report.json"
+    );
+  });
+
+  it("uses scenario slug when scenarioName is null", () => {
+    expect(sessionReportFilename({ ...activeReport, scenarioName: null })).toBe(
+      "horus-session-scenario-20261206T102152Z-report.json"
     );
   });
 });

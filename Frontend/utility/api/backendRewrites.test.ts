@@ -56,11 +56,11 @@ describe("backendRewrites", () => {
     const sources = backendRewrites().map((r) => r.source);
 
     // Counts, not a copy of the list, so adding a rewrite needs only a number change.
-    expect(sources).toHaveLength(35);
-    expect(new Set(sources).size).toBe(34);
+    expect(sources).toHaveLength(36);
+    expect(new Set(sources).size).toBe(35);
   });
 
-  it("forwards the three session recording paths to matching Backend URLs", () => {
+  it("forwards the four session recording paths to matching Backend URLs", () => {
     const bySource = new Map(
       backendRewrites().map((r) => [r.source, r.destination])
     );
@@ -73,6 +73,9 @@ describe("backendRewrites", () => {
     );
     expect(bySource.get("/api/session/events.jsonl")).toMatch(
       /:8080\/api\/session\/events\.jsonl$/
+    );
+    expect(bySource.get("/api/session/report")).toMatch(
+      /:8080\/api\/session\/report$/
     );
   });
 

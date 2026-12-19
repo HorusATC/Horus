@@ -1,12 +1,15 @@
 import { downloadBlob } from "@/utility/browser/downloadBlob";
 import {
   isRewriteUnreachable,
+  parseSessionReport,
   parseSessionSummary,
   sessionDownloadFilename,
+  sessionReportFilename,
   SESSION_DOWNLOAD_TIMEOUT_MS,
   SESSION_SUMMARY_TIMEOUT_MS,
   type DownloadableSessionResource,
   type ParsedSession,
+  type ParsedSessionReport,
   type SessionDownloadFailure,
   type SessionFetchFailure,
 } from "@/utility/session/sessionRecording";
@@ -118,6 +121,98 @@ export async function downloadSessionResource(
     return { kind: "ok" };
   } catch {
     // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
+    return { kind: "error", failure: { reason: "unreachable" } };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function fetchSessionReport(
+  externalSignal?: AbortSignal
+): Promise<
+  | { kind: "ok"; session: ParsedSessionReport }
+  | { kind: "error"; failure: SessionFetchFailure }
+> {
+  const controller = new AbortController();
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (externalSignal !== undefined) {
+    if (externalSignal.aborted) {
+      return { kind: "error", failure: { reason: "unreachable" } };
+    }
+    externalSignal.addEventListener("abort", onExternalAbort);
+  }
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    SESSION_SUMMARY_TIMEOUT_MS
+  );
+  try {
+    const response = await fetch("/api/session/report", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { kind: "error", failure: await classifyHttpFailure(response) };
+    }
+    const bodyText = await response.text();
+    const parsed = readJsonUnknown(bodyText);
+    if (parsed.kind === "error") {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    const session = parseSessionReport(parsed.value);
+    if (session === null) {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    return { kind: "ok", session };
+  } catch {
+    return { kind: "error", failure: { reason: "unreachable" } };
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal !== undefined) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+export async function downloadSessionReport(): Promise<
+  { kind: "ok" } | { kind: "error"; failure: SessionDownloadFailure }
+> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    SESSION_DOWNLOAD_TIMEOUT_MS
+  );
+  try {
+    const response = await fetch("/api/session/report", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { kind: "error", failure: await classifyHttpFailure(response) };
+    }
+    const bodyText = await response.text();
+    const parsed = readJsonUnknown(bodyText);
+    if (parsed.kind === "error") {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    const session = parseSessionReport(parsed.value);
+    if (session === null) {
+      return { kind: "error", failure: { reason: "invalid-response" } };
+    }
+    if (session.kind === "no-session") {
+      return { kind: "error", failure: { reason: "no-session" } };
+    }
+    downloadBlob(
+      new Blob([bodyText], { type: "application/json" }),
+      sessionReportFilename(session.report)
+    );
+    return { kind: "ok" };
+  } catch {
     return { kind: "error", failure: { reason: "unreachable" } };
   } finally {
     clearTimeout(timeoutId);

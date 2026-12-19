@@ -226,3 +226,334 @@ export function sessionDownloadFilename(
   const { fileSuffix } = SESSION_DOWNLOAD_RESOURCE_META[resource];
   return `horus-session-${scenarioSlug(summary.scenarioName)}-${startedAtFilenameStamp(summary.startedAtUtc)}-${fileSuffix}`;
 }
+
+type SessionReportSchema = components["schemas"]["SessionReportDto"];
+type OperatorInputsSchema = components["schemas"]["OperatorInputsDto"];
+type PathPatternCountSchema = components["schemas"]["PathPatternCountDto"];
+type StcaSchema = components["schemas"]["StcaDto"];
+type StcaPairSchema = components["schemas"]["StcaPairDto"];
+type MsawSchema = components["schemas"]["MsawDto"];
+type MsawAircraftSchema = components["schemas"]["MsawAircraftDto"];
+
+export type SessionReportDto = Omit<
+  SessionReportSchema,
+  "scenarioName" | "startedAtUtc"
+> & {
+  scenarioName: string | null;
+  startedAtUtc: string | null;
+};
+
+export type ActiveSessionReport = Omit<SessionReportDto, "startedAtUtc"> & {
+  startedAtUtc: string;
+};
+
+export type ParsedSessionReport =
+  | { kind: "no-session" }
+  | { kind: "active"; report: ActiveSessionReport };
+
+export type SessionDownloadTarget = DownloadableSessionResource | "report.json";
+
+export type SessionReportPanelState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "unavailable"; failure: SessionFetchFailure }
+  | { kind: "no-session" }
+  | { kind: "ready"; report: ActiveSessionReport };
+
+const MAX_ALERT_LEVELS = new Set<StcaPairSchema["maxAlertLevel"]>([
+  "WHITE_CONFLICT",
+  "RED_CONFLICT",
+]);
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function parsePathPatternCount(value: unknown): PathPatternCountSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { pathPattern, count, succeeded, failed } = value;
+  if (
+    typeof pathPattern !== "string" ||
+    !isNonNegativeSafeInteger(count) ||
+    !isNonNegativeSafeInteger(succeeded) ||
+    !isNonNegativeSafeInteger(failed)
+  ) {
+    return null;
+  }
+  return { pathPattern, count, succeeded, failed };
+}
+
+function parseOperatorInputs(value: unknown): OperatorInputsSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { total, succeeded, failed, byPathPattern } = value;
+  if (
+    !isNonNegativeSafeInteger(total) ||
+    !isNonNegativeSafeInteger(succeeded) ||
+    !isNonNegativeSafeInteger(failed) ||
+    !Array.isArray(byPathPattern)
+  ) {
+    return null;
+  }
+  const rows: PathPatternCountSchema[] = [];
+  for (const entry of byPathPattern) {
+    const parsed = parsePathPatternCount(entry);
+    if (parsed === null) {
+      return null;
+    }
+    rows.push(parsed);
+  }
+  return { total, succeeded, failed, byPathPattern: rows };
+}
+
+function parseStcaPair(value: unknown): StcaPairSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    callsignA,
+    callsignB,
+    episodeCount,
+    totalAlertSeconds,
+    whiteAlertSeconds,
+    redAlertSeconds,
+    separationViolationSeconds,
+    maxAlertLevel,
+    firstSimTimeSeconds,
+    lastSimTimeSeconds,
+    activeAtEnd,
+  } = value;
+  if (
+    !isNonEmptyString(callsignA) ||
+    !isNonEmptyString(callsignB) ||
+    !isNonNegativeSafeInteger(episodeCount) ||
+    !isNonNegativeSafeInteger(totalAlertSeconds) ||
+    !isNonNegativeSafeInteger(whiteAlertSeconds) ||
+    !isNonNegativeSafeInteger(redAlertSeconds) ||
+    !isNonNegativeSafeInteger(separationViolationSeconds) ||
+    typeof maxAlertLevel !== "string" ||
+    !MAX_ALERT_LEVELS.has(maxAlertLevel as StcaPairSchema["maxAlertLevel"]) ||
+    !isNonNegativeSafeInteger(firstSimTimeSeconds) ||
+    !isNonNegativeSafeInteger(lastSimTimeSeconds) ||
+    !isBoolean(activeAtEnd)
+  ) {
+    return null;
+  }
+  return {
+    callsignA,
+    callsignB,
+    episodeCount,
+    totalAlertSeconds,
+    whiteAlertSeconds,
+    redAlertSeconds,
+    separationViolationSeconds,
+    maxAlertLevel: maxAlertLevel as StcaPairSchema["maxAlertLevel"],
+    firstSimTimeSeconds,
+    lastSimTimeSeconds,
+    activeAtEnd,
+  };
+}
+
+function parseStca(value: unknown): StcaSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    episodeCount,
+    totalAlertSeconds,
+    whiteAlertSeconds,
+    redAlertSeconds,
+    separationViolationSeconds,
+    pairs,
+  } = value;
+  if (
+    !isNonNegativeSafeInteger(episodeCount) ||
+    !isNonNegativeSafeInteger(totalAlertSeconds) ||
+    !isNonNegativeSafeInteger(whiteAlertSeconds) ||
+    !isNonNegativeSafeInteger(redAlertSeconds) ||
+    !isNonNegativeSafeInteger(separationViolationSeconds) ||
+    !Array.isArray(pairs)
+  ) {
+    return null;
+  }
+  const parsedPairs: StcaPairSchema[] = [];
+  for (const entry of pairs) {
+    const parsed = parseStcaPair(entry);
+    if (parsed === null) {
+      return null;
+    }
+    parsedPairs.push(parsed);
+  }
+  return {
+    episodeCount,
+    totalAlertSeconds,
+    whiteAlertSeconds,
+    redAlertSeconds,
+    separationViolationSeconds,
+    pairs: parsedPairs,
+  };
+}
+
+function parseMsawAircraft(value: unknown): MsawAircraftSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    callsign,
+    episodeCount,
+    totalAlertSeconds,
+    lowSeconds,
+    msaSeconds,
+    firstSimTimeSeconds,
+    lastSimTimeSeconds,
+    activeAtEnd,
+  } = value;
+  if (
+    !isNonEmptyString(callsign) ||
+    !isNonNegativeSafeInteger(episodeCount) ||
+    !isNonNegativeSafeInteger(totalAlertSeconds) ||
+    !isNonNegativeSafeInteger(lowSeconds) ||
+    !isNonNegativeSafeInteger(msaSeconds) ||
+    !isNonNegativeSafeInteger(firstSimTimeSeconds) ||
+    !isNonNegativeSafeInteger(lastSimTimeSeconds) ||
+    !isBoolean(activeAtEnd)
+  ) {
+    return null;
+  }
+  return {
+    callsign,
+    episodeCount,
+    totalAlertSeconds,
+    lowSeconds,
+    msaSeconds,
+    firstSimTimeSeconds,
+    lastSimTimeSeconds,
+    activeAtEnd,
+  };
+}
+
+function parseMsaw(value: unknown): MsawSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { episodeCount, totalAlertSeconds, lowSeconds, msaSeconds, aircraft } =
+    value;
+  if (
+    !isNonNegativeSafeInteger(episodeCount) ||
+    !isNonNegativeSafeInteger(totalAlertSeconds) ||
+    !isNonNegativeSafeInteger(lowSeconds) ||
+    !isNonNegativeSafeInteger(msaSeconds) ||
+    !Array.isArray(aircraft)
+  ) {
+    return null;
+  }
+  const rows: MsawAircraftSchema[] = [];
+  for (const entry of aircraft) {
+    const parsed = parseMsawAircraft(entry);
+    if (parsed === null) {
+      return null;
+    }
+    rows.push(parsed);
+  }
+  return {
+    episodeCount,
+    totalAlertSeconds,
+    lowSeconds,
+    msaSeconds,
+    aircraft: rows,
+  };
+}
+
+export function parseSessionReport(value: unknown): ParsedSessionReport | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    scenarioName,
+    startedAtUtc,
+    simTimeSeconds,
+    distinctAircraftCount,
+    trackSampleCount,
+    eventCount,
+    truncated,
+    droppedTrackSamples,
+    droppedEvents,
+    operatorInputs,
+    stca,
+    msaw,
+  } = value;
+
+  if (
+    !isNonNegativeSafeInteger(simTimeSeconds) ||
+    !isNonNegativeSafeInteger(distinctAircraftCount) ||
+    !isNonNegativeSafeInteger(trackSampleCount) ||
+    !isNonNegativeSafeInteger(eventCount) ||
+    !isBoolean(truncated) ||
+    !isNonNegativeSafeInteger(droppedTrackSamples) ||
+    !isNonNegativeSafeInteger(droppedEvents)
+  ) {
+    return null;
+  }
+
+  if (scenarioName !== null && typeof scenarioName !== "string") {
+    return null;
+  }
+
+  const parsedOperatorInputs = parseOperatorInputs(operatorInputs);
+  const parsedStca = parseStca(stca);
+  const parsedMsaw = parseMsaw(msaw);
+  if (
+    parsedOperatorInputs === null ||
+    parsedStca === null ||
+    parsedMsaw === null
+  ) {
+    return null;
+  }
+
+  if (startedAtUtc === null) {
+    if (scenarioName !== null) {
+      return null;
+    }
+    return { kind: "no-session" };
+  }
+
+  if (
+    typeof startedAtUtc !== "string" ||
+    !STARTED_AT_UTC_PREFIX.test(startedAtUtc)
+  ) {
+    return null;
+  }
+
+  return {
+    kind: "active",
+    report: {
+      scenarioName,
+      startedAtUtc,
+      simTimeSeconds,
+      distinctAircraftCount,
+      trackSampleCount,
+      eventCount,
+      truncated,
+      droppedTrackSamples,
+      droppedEvents,
+      operatorInputs: parsedOperatorInputs,
+      stca: parsedStca,
+      msaw: parsedMsaw,
+    },
+  };
+}
+
+export function canDownloadReport(state: SessionPanelState): boolean {
+  return state.kind === "recording";
+}
+
+export function sessionReportFilename(report: ActiveSessionReport): string {
+  return `horus-session-${scenarioSlug(report.scenarioName)}-${startedAtFilenameStamp(report.startedAtUtc)}-report.json`;
+}
