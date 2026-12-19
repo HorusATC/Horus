@@ -165,6 +165,27 @@ describe("fetchSessionSummary", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("fetches successfully when a live external signal is provided", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(jsonResponse(activeSummary));
+    global.fetch = fetchMock;
+    await expect(fetchSessionSummary(controller.signal)).resolves.toEqual({
+      kind: "ok",
+      session: { kind: "active", summary: activeSummary },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
+  });
+
   it("returns unreachable when the external signal aborts in flight", async () => {
     const controller = new AbortController();
     const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
