@@ -1062,6 +1062,24 @@
         "tags" : [ "scenario-controller" ]
       }
     },
+    "/api/scenario/scheduled" : {
+      "get" : {
+        "operationId" : "scheduledSpawns",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduledSpawnsResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      }
+    },
     "/api/session/events.jsonl" : {
       "get" : {
         "operationId" : "eventsJsonl",
@@ -2406,6 +2424,55 @@
         },
         "required" : [ "aircraft" ]
       },
+      "ScheduledSpawnItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "aircraftType" : {
+            "type" : [ "string", "null" ]
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "destination" : {
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "type" : [ "string", "null" ]
+          },
+          "procedureId" : {
+            "type" : [ "string", "null" ]
+          },
+          "remainingSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spawnTime" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "callsign", "remainingSeconds", "spawnTime" ]
+      },
+      "ScheduledSpawnsResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "scheduled" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScheduledSpawnItemDto"
+            }
+          },
+          "scheduledCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "simTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "scheduled", "scheduledCount", "simTimeSeconds" ]
+      },
       "SessionLimits" : {
         "type" : "object",
         "properties" : {
@@ -2566,8 +2633,11 @@
             "type" : "string"
           },
           "spawnTime" : {
-            "type" : "integer",
-            "format" : "int32"
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Simulation seconds from session start. null or 0 = immediate; 1..86400 = scheduled (scenario load only; ignored by spawn-with-flightplan)",
+            "maximum" : 86400,
+            "minimum" : 0
           },
           "transitionId" : {
             "type" : "string"
