@@ -278,11 +278,13 @@ function isMaxAlertLevel(
 }
 
 function parsePathPatternCount(value: unknown): PathPatternCountSchema | null {
-  if (value === null || typeof value !== "object") {
+  if (typeof value !== "object" || value === null) {
     return null;
   }
-  const record = value as Record<string, unknown>;
-  const { pathPattern, count, succeeded, failed } = record;
+  const { pathPattern, count, succeeded, failed } = value as Record<
+    string,
+    unknown
+  >;
   if (
     typeof pathPattern !== "string" ||
     !isNonNegativeSafeInteger(count) ||
@@ -323,10 +325,9 @@ function parseOperatorInputs(value: unknown): OperatorInputsSchema | null {
 }
 
 function parseStcaPair(value: unknown): StcaPairSchema | null {
-  if (value === null || typeof value !== "object") {
+  if (typeof value !== "object" || value === null) {
     return null;
   }
-  const record = value as Record<string, unknown>;
   const {
     callsignA,
     callsignB,
@@ -339,7 +340,7 @@ function parseStcaPair(value: unknown): StcaPairSchema | null {
     firstSimTimeSeconds,
     lastSimTimeSeconds,
     activeAtEnd,
-  } = record;
+  } = value as Record<string, unknown>;
   if (
     !isNonEmptyString(callsignA) ||
     !isNonEmptyString(callsignB) ||
@@ -419,10 +420,9 @@ function parseStca(value: unknown): StcaSchema | null {
 }
 
 function parseMsawAircraft(value: unknown): MsawAircraftSchema | null {
-  if (value === null || typeof value !== "object") {
+  if (typeof value !== "object" || value === null) {
     return null;
   }
-  const record = value as Record<string, unknown>;
   const {
     callsign,
     episodeCount,
@@ -432,7 +432,7 @@ function parseMsawAircraft(value: unknown): MsawAircraftSchema | null {
     firstSimTimeSeconds,
     lastSimTimeSeconds,
     activeAtEnd,
-  } = record;
+  } = value as Record<string, unknown>;
   if (
     !isNonEmptyString(callsign) ||
     !isNonNegativeSafeInteger(episodeCount) ||

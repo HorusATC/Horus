@@ -158,17 +158,19 @@ export async function fetchSessionReport(
       return { kind: "error", failure: await classifyHttpFailure(response) };
     }
     const bodyText = await response.text();
-    let value: unknown;
     try {
-      value = JSON.parse(bodyText);
-    } catch {
-      return { kind: "error", failure: { reason: "invalid-response" } };
+      const value: unknown = JSON.parse(bodyText);
+      const session = parseSessionReport(value);
+      if (session === null) {
+        return { kind: "error", failure: { reason: "invalid-response" } };
+      }
+      return { kind: "ok", session };
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return { kind: "error", failure: { reason: "invalid-response" } };
+      }
+      throw error;
     }
-    const session = parseSessionReport(value);
-    if (session === null) {
-      return { kind: "error", failure: { reason: "invalid-response" } };
-    }
-    return { kind: "ok", session };
   } catch {
     return { kind: "error", failure: { reason: "unreachable" } };
   } finally {
@@ -198,24 +200,26 @@ export async function downloadSessionReport(): Promise<
       return { kind: "error", failure: await classifyHttpFailure(response) };
     }
     const bodyText = await response.text();
-    let value: unknown;
     try {
-      value = JSON.parse(bodyText);
-    } catch {
-      return { kind: "error", failure: { reason: "invalid-response" } };
+      const value: unknown = JSON.parse(bodyText);
+      const session = parseSessionReport(value);
+      if (session === null) {
+        return { kind: "error", failure: { reason: "invalid-response" } };
+      }
+      if (session.kind === "no-session") {
+        return { kind: "error", failure: { reason: "no-session" } };
+      }
+      downloadBlob(
+        new Blob([bodyText], { type: "application/json" }),
+        sessionReportFilename(session.report)
+      );
+      return { kind: "ok" };
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return { kind: "error", failure: { reason: "invalid-response" } };
+      }
+      throw error;
     }
-    const session = parseSessionReport(value);
-    if (session === null) {
-      return { kind: "error", failure: { reason: "invalid-response" } };
-    }
-    if (session.kind === "no-session") {
-      return { kind: "error", failure: { reason: "no-session" } };
-    }
-    downloadBlob(
-      new Blob([bodyText], { type: "application/json" }),
-      sessionReportFilename(session.report)
-    );
-    return { kind: "ok" };
   } catch {
     return { kind: "error", failure: { reason: "unreachable" } };
   } finally {

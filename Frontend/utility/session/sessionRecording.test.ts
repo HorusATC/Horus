@@ -698,10 +698,35 @@ describe("parseSessionReport", () => {
       },
     ],
     [
+      "pathPattern row undefined",
+      {
+        ...activeReport,
+        operatorInputs: {
+          ...emptyOperatorInputs,
+          total: 1,
+          byPathPattern: [undefined],
+        },
+      },
+    ],
+    [
+      "stca pair undefined entry",
+      {
+        ...activeReport,
+        stca: { ...emptyStca, episodeCount: 1, pairs: [undefined] },
+      },
+    ],
+    [
       "msaw aircraft null entry",
       {
         ...activeReport,
         msaw: { ...emptyMsaw, episodeCount: 1, aircraft: [null] },
+      },
+    ],
+    [
+      "msaw aircraft undefined entry",
+      {
+        ...activeReport,
+        msaw: { ...emptyMsaw, episodeCount: 1, aircraft: [undefined] },
       },
     ],
     [
