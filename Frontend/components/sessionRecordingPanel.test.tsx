@@ -10,7 +10,9 @@ import {
 
 jest.mock("@/utility/api/session", () => ({
   fetchSessionSummary: jest.fn(),
+  fetchSessionReport: jest.fn(),
   downloadSessionResource: jest.fn(),
+  downloadSessionReport: jest.fn(),
 }));
 
 const LIMITS = {
@@ -31,7 +33,48 @@ const recordingSummary: ActiveSessionSummary = {
 };
 
 const fetchSessionSummary = sessionApi.fetchSessionSummary as jest.Mock;
+const fetchSessionReport = sessionApi.fetchSessionReport as jest.Mock;
 const downloadSessionResource = sessionApi.downloadSessionResource as jest.Mock;
+const downloadSessionReport = sessionApi.downloadSessionReport as jest.Mock;
+
+const emptyReportPayload = {
+  kind: "ok" as const,
+  session: {
+    kind: "active" as const,
+    report: {
+      scenarioName: "Quickstart RJTT RNAV STAR Sample",
+      startedAtUtc: "2026-12-06T10:21:52.474516544Z",
+      simTimeSeconds: 4,
+      distinctAircraftCount: 1,
+      trackSampleCount: 20,
+      eventCount: 3,
+      truncated: false,
+      droppedTrackSamples: 0,
+      droppedEvents: 0,
+      operatorInputs: {
+        total: 0,
+        succeeded: 0,
+        failed: 0,
+        byPathPattern: [],
+      },
+      stca: {
+        episodeCount: 0,
+        totalAlertSeconds: 0,
+        whiteAlertSeconds: 0,
+        redAlertSeconds: 0,
+        separationViolationSeconds: 0,
+        pairs: [],
+      },
+      msaw: {
+        episodeCount: 0,
+        totalAlertSeconds: 0,
+        lowSeconds: 0,
+        msaSeconds: 0,
+        aircraft: [],
+      },
+    },
+  },
+};
 
 describe("SessionRecordingPanel", () => {
   let view: ReturnType<typeof render> | null = null;
@@ -39,7 +82,10 @@ describe("SessionRecordingPanel", () => {
   beforeEach(() => {
     jest.useRealTimers();
     fetchSessionSummary.mockReset();
+    fetchSessionReport.mockReset();
     downloadSessionResource.mockReset();
+    downloadSessionReport.mockReset();
+    fetchSessionReport.mockResolvedValue(emptyReportPayload);
     view = null;
   });
 
@@ -426,6 +472,139 @@ describe("SessionRecordingPanel", () => {
     mountPanel();
     await waitFor(() => {
       expect(screen.getByText("—")).toBeInTheDocument();
+    });
+  });
+
+  it("renders a collapsed REPORT section at the bottom", async () => {
+    fetchSessionSummary.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", summary: recordingSummary },
+    });
+    mountPanel();
+    await waitFor(() => {
+      expect(screen.getByTestId("session-report-section")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /^REPORT/ })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(
+      screen.queryByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("shares the download guard across CSV and REPORT JSON", async () => {
+    fetchSessionSummary.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", summary: recordingSummary },
+    });
+    let resolveDownload: (value: unknown) => void = () => undefined;
+    downloadSessionResource.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDownload = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    mountPanel();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /DOWNLOAD TRACKS \(CSV\)/i })
+      ).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    await screen.findByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i });
+    await user.click(
+      screen.getByRole("button", { name: /DOWNLOAD TRACKS \(CSV\)/i })
+    );
+    expect(
+      screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /DOWNLOAD EVENTS \(JSONL\)/i })
+    ).toBeDisabled();
+    await act(async () => {
+      resolveDownload({ kind: "ok" });
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+      ).toBeEnabled();
+    });
+  });
+
+  it("downloads the report JSON and shows DOWNLOADING while in flight", async () => {
+    fetchSessionSummary.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", summary: recordingSummary },
+    });
+    let resolveDownload: (value: unknown) => void = () => undefined;
+    downloadSessionReport.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDownload = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    mountPanel();
+    await user.click(await screen.findByRole("button", { name: /^REPORT/ }));
+    await user.click(
+      screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+    );
+    expect(
+      screen.getByRole("button", { name: /DOWNLOADING…/i })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /DOWNLOAD TRACKS \(CSV\)/i })
+    ).toBeDisabled();
+    await act(async () => {
+      resolveDownload({ kind: "ok" });
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+      ).toBeEnabled();
+    });
+    expect(downloadSessionReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables REPORT download when there is no session", async () => {
+    fetchSessionSummary.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "no-session" },
+    });
+    const user = userEvent.setup();
+    mountPanel();
+    await user.click(await screen.findByRole("button", { name: /^REPORT/ }));
+    expect(
+      screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+    ).toBeDisabled();
+  });
+
+  it("shows DOWNLOAD FAILED when report download errors", async () => {
+    fetchSessionSummary.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", summary: recordingSummary },
+    });
+    downloadSessionReport.mockResolvedValue({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    const user = userEvent.setup();
+    mountPanel();
+    await user.click(await screen.findByRole("button", { name: /^REPORT/ }));
+    await user.click(
+      await screen.findByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "DOWNLOAD FAILED: BACKEND UNREACHABLE"
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
+      ).toBeEnabled();
     });
   });
 });

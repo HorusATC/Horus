@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import SessionReportSection from "@/components/sessionReportSection";
 import {
+  downloadSessionReport,
   downloadSessionResource,
   fetchSessionSummary,
 } from "@/utility/api/session";
@@ -14,13 +16,15 @@ import {
   SESSION_SUMMARY_POLL_INTERVAL_MS,
   type DownloadableSessionResource,
   type SessionDownloadFailure,
+  type SessionDownloadTarget,
   type SessionPanelState,
 } from "@/utility/session/sessionRecording";
 
 const SessionRecordingPanel: React.FC = () => {
   const [state, setState] = useState<SessionPanelState>({ kind: "loading" });
-  const [downloading, setDownloading] =
-    useState<DownloadableSessionResource | null>(null);
+  const [downloading, setDownloading] = useState<SessionDownloadTarget | null>(
+    null
+  );
   const [downloadFailure, setDownloadFailure] =
     useState<SessionDownloadFailure | null>(null);
   const aliveRef = useRef(true);
@@ -77,9 +81,27 @@ const SessionRecordingPanel: React.FC = () => {
     setDownloading(null);
   };
 
+  const onDownloadReport = async () => {
+    if (downloading !== null) {
+      return;
+    }
+    setDownloading("report.json");
+    setDownloadFailure(null);
+    const result = await downloadSessionReport();
+    if (!aliveRef.current) {
+      return;
+    }
+    if (result.kind === "error") {
+      setDownloadFailure(result.failure);
+    }
+    setDownloading(null);
+  };
+
   const csvEnabled = downloading === null && canDownload(state, "tracks.csv");
   const jsonlEnabled =
     downloading === null && canDownload(state, "events.jsonl");
+  const startedAtUtc =
+    state.kind === "recording" ? state.summary.startedAtUtc : null;
 
   return (
     <div
@@ -197,6 +219,15 @@ const SessionRecordingPanel: React.FC = () => {
             {`DOWNLOAD FAILED: ${describeSessionFailure(downloadFailure)}`}
           </div>
         ) : null}
+
+        <SessionReportSection
+          startedAtUtc={startedAtUtc}
+          downloadBusy={downloading !== null}
+          reportDownloading={downloading === "report.json"}
+          onDownloadReport={() => {
+            void onDownloadReport();
+          }}
+        />
       </div>
     </div>
   );

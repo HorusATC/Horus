@@ -38,6 +38,7 @@ const PASS_THROUGH = [
   ["/api/session/summary"],
   ["/api/session/tracks.csv"],
   ["/api/session/events.jsonl"],
+  ["/api/session/report"],
   ["/api/simulation/speed", "/simulation/speed"],
 ];
 
