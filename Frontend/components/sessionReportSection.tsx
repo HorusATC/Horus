@@ -42,6 +42,8 @@ const SessionReportSection: React.FC<SessionReportSectionProps> = ({
       return;
     }
     if (startedAtUtc === null) {
+      // Invalidate in-flight report fetches so an abort → unreachable cannot overwrite NO SESSION.
+      requestIdRef.current += 1;
       setReportState({ kind: "no-session" });
       return;
     }
@@ -53,7 +55,11 @@ const SessionReportSection: React.FC<SessionReportSectionProps> = ({
 
     void (async () => {
       const result = await fetchSessionReport(controller.signal);
-      if (!aliveRef.current || requestIdRef.current !== requestId) {
+      if (
+        !aliveRef.current ||
+        requestIdRef.current !== requestId ||
+        controller.signal.aborted
+      ) {
         return;
       }
       if (result.kind === "error") {
@@ -68,12 +74,12 @@ const SessionReportSection: React.FC<SessionReportSectionProps> = ({
     })();
 
     return () => {
+      requestIdRef.current += 1;
       controller.abort();
     };
   }, [expanded, startedAtUtc, refreshNonce]);
 
-  const reportEnabled =
-    startedAtUtc !== null && !downloadBusy && !reportDownloading;
+  const reportEnabled = startedAtUtc !== null && !downloadBusy;
   const refreshEnabled =
     expanded &&
     startedAtUtc !== null &&

@@ -328,7 +328,7 @@ describe("SessionReportSection", () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
-  it("disables download while downloadBusy or reportDownloading", async () => {
+  it("disables download while downloadBusy and shows DOWNLOADING label", async () => {
     fetchSessionReport.mockResolvedValue({
       kind: "ok",
       session: { kind: "active", report: activeReport },
@@ -343,7 +343,7 @@ describe("SessionReportSection", () => {
     rerender(
       <SessionReportSection
         startedAtUtc="2026-12-06T10:21:52.474516544Z"
-        downloadBusy={false}
+        downloadBusy={true}
         reportDownloading={true}
         onDownloadReport={onDownloadReport}
       />
@@ -351,6 +351,47 @@ describe("SessionReportSection", () => {
     expect(
       screen.getByRole("button", { name: /DOWNLOADING…/i })
     ).toBeDisabled();
+  });
+
+  it("keeps NO SESSION when an in-flight fetch aborts after the session ends", async () => {
+    let resolveFetch: (value: unknown) => void = () => undefined;
+    let capturedSignal: AbortSignal | undefined;
+    fetchSessionReport.mockImplementation((signal?: AbortSignal) => {
+      capturedSignal = signal;
+      return new Promise((resolve) => {
+        resolveFetch = resolve;
+      });
+    });
+    const user = userEvent.setup();
+    const { rerender } = mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    await waitFor(() => {
+      expect(fetchSessionReport).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByText("LOADING REPORT…")).toBeInTheDocument();
+
+    rerender(
+      <SessionReportSection
+        startedAtUtc={null}
+        downloadBusy={false}
+        reportDownloading={false}
+        onDownloadReport={onDownloadReport}
+      />
+    );
+    expect(await screen.findByText("NO SESSION")).toBeInTheDocument();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    await act(async () => {
+      resolveFetch({
+        kind: "error",
+        failure: { reason: "unreachable" },
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("NO SESSION")).toBeInTheDocument();
+    expect(screen.queryByText("BACKEND UNREACHABLE")).not.toBeInTheDocument();
+    expect(screen.queryByText(/AS OF SIM/)).not.toBeInTheDocument();
   });
 
   it("invokes onDownloadReport when the download button is clicked", async () => {
