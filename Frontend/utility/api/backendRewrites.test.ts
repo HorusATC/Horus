@@ -56,8 +56,24 @@ describe("backendRewrites", () => {
     const sources = backendRewrites().map((r) => r.source);
 
     // Counts, not a copy of the list, so adding a rewrite needs only a number change.
-    expect(sources).toHaveLength(32);
-    expect(new Set(sources).size).toBe(31);
+    expect(sources).toHaveLength(35);
+    expect(new Set(sources).size).toBe(34);
+  });
+
+  it("forwards the three session recording paths to matching Backend URLs", () => {
+    const bySource = new Map(
+      backendRewrites().map((r) => [r.source, r.destination])
+    );
+
+    expect(bySource.get("/api/session/summary")).toMatch(
+      /:8080\/api\/session\/summary$/
+    );
+    expect(bySource.get("/api/session/tracks.csv")).toMatch(
+      /:8080\/api\/session\/tracks\.csv$/
+    );
+    expect(bySource.get("/api/session/events.jsonl")).toMatch(
+      /:8080\/api\/session\/events\.jsonl$/
+    );
   });
 
   it("falls back to WHITE_CONFLICT only when level is absent", () => {

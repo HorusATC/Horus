@@ -158,6 +158,7 @@ Frontend/
 │   ├── separationViolationAlerts.tsx # 新規違反ペア / Sep 増のバナー（レーダー下）
 │   ├── selectedAircraftConflictsPanel.tsx # 選択機の STCA ペア数値（サイドパネル）
 │   ├── controlAircraft.tsx # 航空機制御パネル（Operator 専用）
+│   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL ダウンロード（Operator 専用）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
 │   ├── instructionMemo.tsx # 指示メモ（Controller 専用）
 │   ├── selectFixMode.tsx  # Fix選択モード
@@ -339,6 +340,10 @@ Operator 専用。Direct To（Fix 名入力）、Hold At Fix（入方向コー�
 
 Operator 専用（`/operator` 右パネル）。START / PAUSE に加え（Backend に reset API は無いので RESET ボタンは置かない。状態を空にするのはシナリオ load）、**時間倍率**をプリセット（`0.25` / `0.5` / `1` / `2` / `4` / `10`）から選択。`utility/api/simulation.ts` 経由で `GET` / `PUT /api/simulation/speed` を呼び出し、現在倍率と壁時計あたりのティック間隔（ms）を表示する。
 
+### 11. セッション記録 (SessionRecordingPanel)
+
+Operator 専用（`/operator` 右パネルの SIMULATION CONTROL 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
+
 ## 状態管理
 
 React Context APIを使用して、以下の状態を管理しています：
@@ -377,6 +382,9 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/simulation/start` - シミュレーション開始
 - `POST /api/simulation/pause` - シミュレーション一時停止
 - `GET /api/simulation/speed` / `PUT /api/simulation/speed` - 時間倍率（プリセット `0.25` / `0.5` / `1` / `2` / `4` / `10` のみ）と実時間ティック間隔
+- `GET /api/session/summary` - セッション記録の要約（シナリオ名・開始時刻・件数・上限）
+- `GET /api/session/tracks.csv` - 航跡サンプル（CSV）
+- `GET /api/session/events.jsonl` - 操作・警報イベント（JSONL）
 - `GET /api/ats/route/all` - ATS 経路・Fix・日本海岸線（japanOutline）取得
 - `GET /api/ats/route/suggest?origin=&destination=` - A\* による空港間経路提案
 
