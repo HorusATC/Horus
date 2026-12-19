@@ -345,7 +345,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   │   ├── CreateAircraftService.java
 │   │   ├── LocationService.java
 │   │   ├── ScenarioController.java      # シナリオ一括ロード API ✅
-│   │   ├── FlightPlanController.java   # spawn-with-flightplan, flightplan CRUD, direct-to, resume-navigation
+│   │   ├── FlightPlanController.java   # spawn-with-flightplan, flightplan CRUD, direct-to, altitude-constraint, resume-navigation
 │   │   └── SimulationService.java
 │   └── dto/
 │       ├── AircraftLocationDto.java  # 位置情報 JSON レスポンス用
