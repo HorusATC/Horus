@@ -792,6 +792,17 @@ describe("downloadSessionReport", () => {
     expect(downloadBlobMock).not.toHaveBeenCalled();
   });
 
+  it("maps downloadBlob exceptions to unreachable", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(activeReport));
+    downloadBlobMock.mockImplementation(() => {
+      throw new Error("save-failed");
+    });
+    await expect(downloadSessionReport()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
   it("maps non-JSON body to invalid-response", async () => {
     global.fetch = jest
       .fn()
