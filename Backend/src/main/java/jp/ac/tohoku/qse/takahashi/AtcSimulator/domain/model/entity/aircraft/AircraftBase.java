@@ -1477,7 +1477,6 @@ public abstract class AircraftBase implements Aircraft {
                     flightPlan.getCruiseSpeed().toDouble(),
                     characteristics.getMaxAcceleration(),
                     currentProcedureVaConstraint()));
-            resolveTargetAltitude();
         }
 
         Integer responseAltitudeFt = constraint == AltitudeConstraint.NONE ? null : altitudeFt;

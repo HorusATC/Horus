@@ -96,6 +96,34 @@ class AltitudeConstraintMutationTest {
     }
 
     @Test
+    void preservesTargetSpeedAndActionWhenUpdatingConstraint() {
+        AircraftBase aircraft = createAircraft(35.0, 139.0, 5000);
+        var wp = new FlightPlanWaypoint(
+                "ABENO",
+                fixAt(35.1, 139.0),
+                null,
+                new GroundSpeed(260),
+                AltitudeConstraint.NONE,
+                WaypointAction.HANDOFF);
+        var plan = new FlightPlan(
+                new Callsign("ALT01"),
+                Optional.of(AirportIcao.of("RJTT")),
+                Optional.of(AirportIcao.of("RJOO")),
+                List.of(wp),
+                new Altitude(35000),
+                new GroundSpeed(450));
+        aircraft.setFlightPlan(plan);
+
+        aircraft.updateWaypointAltitudeConstraint("ABENO", AltitudeConstraint.AT_OR_ABOVE, 10000);
+
+        FlightPlanWaypoint updated = aircraft.getFlightPlan().getWaypoints().get(0);
+        assertEquals(AltitudeConstraint.AT_OR_ABOVE, updated.getAltitudeConstraint());
+        assertEquals(10000, updated.getTargetAltitude().toDouble());
+        assertEquals(260, updated.getTargetSpeed().toDouble());
+        assertEquals(WaypointAction.HANDOFF, updated.getAction());
+    }
+
+    @Test
     void preservesHoldingState() {
         AircraftBase aircraft = createAircraft(35.0, 139.0, 5000);
         aircraft.setFlightPlan(twoFixPlan());

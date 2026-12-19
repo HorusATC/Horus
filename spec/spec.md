@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-12-20 | セッション集計レポート UI（[20261220-session-report-ui](20261220-session-report-ui/spec.md)、5-3 v1 Frontend）。SESSION RECORDING 内 REPORT 節でオンデマンド集計表示と JSON ダウンロード。 |
 | 2026-12-20 | セッション集計レポート API（[20261220-session-report-api](20261220-session-report-api/spec.md)、5-3 v1）。`GET /api/session/report` が操作・STCA/MSAW の件数と継続秒を返す。採点 UI・重みは範囲外。 |
 | 2026-12-20 | API 契約を `openapi.json` 1 本にし Frontend 型を生成、素通し BFF を `rewrites` に置換（[20261220-api-contract-types](20261220-api-contract-types/spec.md)、G7）。`middleware` で Origin を落とす。 |
@@ -227,7 +228,6 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-06 | 短い画面でも Instruction memo の入力欄と RECORD がスクロールなしで見えるようにする（[20261206-controller-memo-visible](20261206-controller-memo-visible/spec.md)）。#160 の非重なり契約は維持。 |
 | 2026-12-06 | 設定・フライトプランの数値欄を `NumericTextInput` に統一（[20261206-numeric-text-input](20261206-numeric-text-input/spec.md)）。`type="number"` 廃止、Enter/blur 確定、範囲は `numericFieldRules`。矢印・ホイール刻みなし。 |
 | 2026-11-30 | 指示入力の拒否ドラフト保持と props 同期をテストで固定（[20261130-instruction-draft-sync-tests](20261130-instruction-draft-sync-tests/spec.md)）。API・整数規則は不変。プレースホルダ `"0"` 削除。機体切替で Current state を消し、切替前の 3 秒間隔 fetch 結果も捨てる。 |
-| 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-11-29 | レビュー品質ゲート（[20261129-review-quality-gates](20261129-review-quality-gates/spec.md)、**Done**）。変更行の変異テスト・PR 自己点検ルール・本文必須見出し・`toFixed(0)` 禁止・未編集 blur helper。API・シミュレーション不変。 |
 | 2026-11-29 | 指示入力（メモ / ControlAircraft / InputAircraftInfo）は十進整数のみ（[20261129-instruction-input-integers](20261129-instruction-input-integers/spec.md)）。`1e3`・小数は拒否。針路 361 はクランプしない。API 不変。 |
 | 2026-11-29 | 拒否した巡航高度を速度・経路保存後も保持（[20261129-rejected-altitude-preserved](20261129-rejected-altitude-preserved/spec.md)）。機ごと・O/D グループ。API 不変。 |
