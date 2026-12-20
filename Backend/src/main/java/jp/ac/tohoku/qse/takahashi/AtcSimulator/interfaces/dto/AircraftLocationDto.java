@@ -25,6 +25,7 @@ public record AircraftLocationDto(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String destinationIcao,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String eta,
     @JsonInclude(JsonInclude.Include.ALWAYS) @Schema(types = { "string", "null" }) String squawk,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"NONE", "MAYDAY", "PAN_PAN"}) String emergency,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String navigationMode,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean goAround,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean initialClimb,

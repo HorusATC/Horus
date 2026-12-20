@@ -25,14 +25,18 @@ export type AircraftLocationDto = components["schemas"]["AircraftLocationDto"];
  * DTO-side ownership relative to {@link Aircraft}.
  * - `identity`: set at Aircraft construction; not overwritten by polling
  * - `polledMapped`: feeds {@link PolledAircraftServerFields} (directly or derived)
+ * - `polledDeferred`: on the wire DTO for contract alignment; not yet mapped into Aircraft
  */
-type AircraftLocationDtoFieldKind = "identity" | "polledMapped";
+type AircraftLocationDtoFieldKind =
+  | "identity"
+  | "polledMapped"
+  | "polledDeferred";
 
 /**
  * Exhaustive partition of every {@link AircraftLocationDto} key.
  * Adding a DTO field without an entry (or an entry without a DTO field) is a tsc error.
  */
-const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
+export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   callsign: "identity",
   type: "identity",
   model: "identity",
@@ -46,6 +50,7 @@ const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   atcClearance: "polledMapped",
   eta: "polledMapped",
   squawk: "polledMapped",
+  emergency: "polledDeferred",
   navigationMode: "polledMapped",
   goAround: "polledMapped",
   initialClimb: "polledMapped",

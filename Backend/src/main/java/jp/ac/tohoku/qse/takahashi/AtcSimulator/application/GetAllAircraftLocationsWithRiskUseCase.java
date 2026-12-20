@@ -8,6 +8,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFound
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.EmergencyStatus;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldLeg;
@@ -121,6 +122,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 destinationIcao.map(Object::toString).orElse(""),
                 eta,
                 base.getSquawk(),
+                base.getEmergencyStatus().name(),
                 base.getNavigationMode().name(),
                 base.isGoAroundActive(),
                 base.isInitialClimbActive(),
@@ -142,7 +144,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 null,
                 "UNKNOWN",
                 "UNKNOWN",
-                "", "", "", "", "", null, "UNKNOWN",
+                "", "", "", "", "", null, EmergencyStatus.NONE.name(), "UNKNOWN",
                 false,
                 false,
                 false,

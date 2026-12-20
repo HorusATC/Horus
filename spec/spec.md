@@ -133,7 +133,7 @@
 | 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)） |
 | 5-3 | 採点・レポート | ✅ | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API: [20261220-session-report-api](20261220-session-report-api/spec.md)。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（`scoring` 加算・整数採点）。v2 UI: [20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)（Operator REPORT に SCORING / DEDUCTIONS）。 |
 | 5-4 | 難易度設定（段階スポーン） | ✅ | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | Backend Done: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md)。Operator キュー UI Done: [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md)。Flight Plan Setup `spawnTime` 編集 Done: [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)（`SpawnTimeEditor`・表バッジ・要約・round-trip）。 |
-| 5-5 | 緊急事態フラグ | 🟢 | ★★★ | [#68](https://github.com/Futty93/Horus/issues/68) | `Aircraft` 状態 + DTO + ラベル表示。 |
+| 5-5 | 緊急事態フラグ | 🔄 | ★★★ | [#68](https://github.com/HorusATC/Horus/issues/68) | Backend API Done: [20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md)（`EmergencyStatus`・`POST .../emergency`・位置 DTO `emergency`。スコーク表示 #119 とは独立）。**次**: Frontend UI（spec-62）。 |
 
 ---
 
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | 緊急事態フラグ API（[20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md)、5-5 Backend / spec-61）。`POST /api/aircraft/{callsign}/emergency` と位置 DTO `emergency`。スコーク表示とは独立。Frontend UI（spec-62）は後続。 |
 | 2026-12-20 | セッション採点 UI（[20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)、5-3 v2 Frontend / spec-60）。Operator REPORT に SCORING / DEDUCTIONS を表示。5-3 完了。 |
 | 2026-12-20 | セッション採点 API（[20261220-session-scoring-api](20261220-session-scoring-api/spec.md)、5-3 v2 Backend / spec-59）。`GET /api/session/report` に `scoring` を加算。Frontend 採点 UI（spec-60）は後続。 |
 | 2026-12-20 | 通過高度制限 UI（[20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)、3-3 Frontend / spec-53）。Operator `CROSSING ALTITUDE` パネルと BFF rewrite。 |

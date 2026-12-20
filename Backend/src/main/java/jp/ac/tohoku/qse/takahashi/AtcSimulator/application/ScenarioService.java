@@ -1,6 +1,7 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.EmergencyStatus;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
@@ -39,6 +40,8 @@ public interface ScenarioService {
     void setAtcClearance(Callsign callsign, InstructedVector clearance);
 
     void setSquawk(Callsign callsign, String squawk);
+
+    void setEmergencyStatus(Callsign callsign, EmergencyStatus status);
 
     void directFixAircraft(Callsign callsign, String fixName);
 

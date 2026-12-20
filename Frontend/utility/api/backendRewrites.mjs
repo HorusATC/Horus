@@ -6,6 +6,7 @@ const AIRCRAFT_ACTIONS = [
   "atc-clearance",
   "depart",
   "direct-to",
+  "emergency",
   "final-approach",
   "go-around",
   "hold",

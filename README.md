@@ -80,6 +80,7 @@ docker compose up --build
 - **双方向インターフェース**: 管制官役（Controller）とパイロット役（Operator）の役割分担。音声による指示出しと復唱のシミュレーションを想定
 - **セッション記録**: シナリオ load 以降の航跡・操作・STCA/MSAW 変化を Backend メモリに記録し、`http://localhost:8080/api/session/tracks.csv` / `events.jsonl` / `summary` / `report` で取り出せる。Operator 画面の SESSION RECORDING パネルから CSV / JSONL / REPORT JSON を保存でき、折りたたみ REPORT で集計 KPI と整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）を表示する（永続化なし。対応していないメソッドは 405）。`report` は操作回数と STCA/MSAW エピソード継続秒の集計に加え、v2 の整数採点（`scoring`）を同梱する
 - **段階スポーン**: シナリオ JSON の `spawnTime`（秒、`null`/`0` = 即時、`1..86400` = 遅延）で航空機を時間差投入できる。Flight Plan Setup（`/flight-plan-setup`）で機体ごとの秒数を編集でき、表に `IMMEDIATE` / `T+MM:SS` バッジと即時・予約の要約が出る。保留中は `GET /api/scenario/scheduled` と Operator の SCHEDULED SPAWNS パネルで確認する。デモは `Frontend/public/samples/tokyo-staggered-arrival.json`（Home カタログ外）
+- **緊急事態フラグ（Backend）**: `POST /api/aircraft/{callsign}/emergency` で `NONE` / `MAYDAY` / `PAN_PAN` を設定でき、位置 API の `emergency` に載る。SSR スコーク（7500/7600/7700 の HIJK/RDOF/EMRG 表示）とは独立。レーダー UI は後続（spec-62）
 
 ## 開発環境のセットアップ
 
