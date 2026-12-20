@@ -230,7 +230,7 @@ Frontend/
 - マウスインタラクション
 - ズーム/パン機能
 
-**データブロック（ラベル）の ETA**: バックエンドの `eta` は ISO 8601（UTC インスタント）。ラベル上では **UTC（Zulu）の `HH:mm`** で表示し、ブラウザのローカルタイムゾーンには依存しない（詳細は [spec/20260318-data-block-display-items/spec.md](../spec/20260318-data-block-display-items/spec.md)）。**UTC / JST の切替**はデータブロック表示設定への項目追加で対応予定（[Issue #91](https://github.com/HorusATC/Horus/issues/91)、`good first issue`）。
+**データブロック（ラベル）の ETA**: バックエンドの `eta` は ISO 8601（UTC インスタント）。ラベル上ではデータブロック設定の **`etaTimeZone`（既定 UTC）** に従い **UTC または JST（固定 UTC+9）の `HH:mm`** で表示し、ブラウザのローカルタイムゾーンには依存しない（`formatEtaHhMm`。[spec/20260318-data-block-display-items/spec.md](../spec/20260318-data-block-display-items/spec.md)、[spec/20261220-eta-timezone-toggle/spec.md](../spec/20261220-eta-timezone-toggle/spec.md)、[Issue #91](https://github.com/HorusATC/Horus/issues/91)）。
 
 ### 2. 航空機制御パネル (ControlAircraft)
 
@@ -400,7 +400,7 @@ React Context APIを使用して、以下の状態を管理しています：
 1. **中心座標** (CenterCoordinateContext)
 2. **表示範囲** (DisplayRangeContext)
 3. **経路情報表示設定** (RouteInfoDisplaySettingContext)
-4. **データブロック表示設定** (DataBlockDisplaySettingContext) — スクオーク・機種・ETA・**管制クリアランスメモ行**の表示 ON/OFF（**管制メモ行のトグルは Controller 画面のみ**。Operator では該当チェックボックスを出さない）
+4. **データブロック表示設定** (DataBlockDisplaySettingContext) — スクオーク・機種・ETA・**管制クリアランスメモ行**の表示 ON/OFF、および ETA の **UTC / JST**（`etaTimeZone`、メモリのみ・既定 UTC。**管制メモ行のトグルは Controller 画面のみ**。Operator では該当チェックボックスを出さない。タイムゾーン切替は両画面）
 5. **SQUAWK 強調フィルタ**（RadarCanvas）— 4桁の完全一致入力で対象機を強調（未割当 `---` は対象外、STCA 強調がある場合は STCA を優先）
 6. **Fix選択モード** (SelectFixModeContext)
 7. **速度ベクトル予測時間** (VelocityVectorLookaheadContext) — レーダー上の速度ベクトル線の長さに対応する時間（分）。Controller / Operator 共通、`localStorage` 永続化

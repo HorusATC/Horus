@@ -13,7 +13,7 @@ import {
   formatAtcClearanceMemoLine,
   isAltitudeClearanceRecorded,
 } from "./atcClearanceMemoLine";
-import { formatEtaToUtcHhMm } from "./formatEtaUtc";
+import { formatEtaHhMm } from "./formatEtaUtc";
 import { formatAltitudeTargetVsActualLabel } from "./altitudeDataBlockLabel";
 import {
   isTrackHistoryFreshForDraw,
@@ -330,7 +330,11 @@ class DrawAircraft {
     if (setting.aircraftType && aircraft.model) {
       lines += 1;
     }
-    if (setting.eta && aircraft.eta && formatEtaToUtcHhMm(aircraft.eta)) {
+    if (
+      setting.eta &&
+      aircraft.eta &&
+      formatEtaHhMm(aircraft.eta, setting.etaTimeZone)
+    ) {
       lines += 1;
     }
     if (emergencyFlagDisplay(aircraft.emergency) !== null) {
@@ -630,7 +634,7 @@ class DrawAircraft {
     }
 
     if (setting.eta && aircraft.eta) {
-      const etaFormatted = formatEtaToUtcHhMm(aircraft.eta);
+      const etaFormatted = formatEtaHhMm(aircraft.eta, setting.etaTimeZone);
       if (etaFormatted) {
         ctx.fillStyle = "white";
         ctx.fillText(etaFormatted, labelX, lineY);
