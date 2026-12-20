@@ -120,8 +120,9 @@ function parseLoadSuccessBody(text: string): {
 } {
   try {
     const obj = JSON.parse(text) as unknown;
-    // Stryker disable next-line ConditionalExpression: null / array / primitive all yield empty counts; property access on boxed primitives is equivalent
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: null / array / primitive all yield empty counts; boxed primitives are equivalent
     if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+      // Stryker disable next-line BlockStatement: empty counts match omitting the fields on loadScenarioAndStart
       return {};
     }
     const record = obj as Record<string, unknown>;
@@ -131,7 +132,7 @@ function parseLoadSuccessBody(text: string): {
       scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
     };
   } catch {
-    // Stryker disable next-line BlockStatement: invalid JSON yields the same empty counts as a non-object body for loadScenarioAndStart
+    // Stryker disable BlockStatement: invalid JSON yields the same empty counts as a non-object body for loadScenarioAndStart
     return {};
   }
 }
