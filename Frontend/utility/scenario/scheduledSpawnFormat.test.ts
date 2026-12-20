@@ -61,6 +61,8 @@ describe("formatRouteLabel", () => {
     expect(formatRouteLabel(undefined, undefined)).toBe("");
     expect(formatRouteLabel("", "")).toBe("");
     expect(formatRouteLabel("  ", "  ")).toBe("");
+    expect(formatRouteLabel(null, "")).toBe("");
+    expect(formatRouteLabel("", null)).toBe("");
   });
 
   it("trims whitespace on both sides", () => {

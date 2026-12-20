@@ -41,6 +41,50 @@ describe("parseScheduledSpawnsResponse", () => {
     expect(parseScheduledSpawnsResponse(validBody)).toEqual(validBody);
   });
 
+  it("accepts an empty scheduled queue at t=0", () => {
+    expect(
+      parseScheduledSpawnsResponse({
+        simTimeSeconds: 0,
+        scheduledCount: 0,
+        scheduled: [],
+      })
+    ).toEqual({ simTimeSeconds: 0, scheduledCount: 0, scheduled: [] });
+  });
+
+  it("accepts spawnTime 0 and remainingSeconds 0", () => {
+    expect(
+      parseScheduledSpawnsResponse({
+        simTimeSeconds: 0,
+        scheduledCount: 1,
+        scheduled: [
+          {
+            callsign: "NOW",
+            spawnTime: 0,
+            remainingSeconds: 0,
+            procedureId: null,
+            aircraftType: null,
+            origin: null,
+            destination: null,
+          },
+        ],
+      })
+    ).toEqual({
+      simTimeSeconds: 0,
+      scheduledCount: 1,
+      scheduled: [
+        {
+          callsign: "NOW",
+          spawnTime: 0,
+          remainingSeconds: 0,
+          procedureId: null,
+          aircraftType: null,
+          origin: null,
+          destination: null,
+        },
+      ],
+    });
+  });
+
   it("normalizes omitted optional nullable fields to null", () => {
     expect(
       parseScheduledSpawnsResponse({
@@ -146,6 +190,7 @@ describe("fetchScheduledSpawns", () => {
       expect.objectContaining({
         method: "GET",
         cache: "no-store",
+        headers: { Accept: "application/json" },
       })
     );
   });
@@ -191,7 +236,7 @@ describe("fetchScheduledSpawns", () => {
     await expect(fetchScheduledSpawns()).resolves.toEqual({
       ok: false,
       kind: "network",
-      message: "Network error",
+      message: "Request timed out or failed",
     });
   });
 

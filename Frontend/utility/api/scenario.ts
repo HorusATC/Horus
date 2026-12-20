@@ -15,12 +15,12 @@ function assertSpawnTime(value: unknown): void {
   if (value === undefined || value === null) {
     return;
   }
-  if (
-    typeof value !== "number" ||
-    !Number.isInteger(value) ||
-    value < 0 ||
-    value > MAX_SPAWN_TIME_SECONDS
-  ) {
+  if (typeof value !== "number") {
+    throw new Error(
+      `Invalid spawnTime: must be undefined, null, or an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
+    );
+  }
+  if (!Number.isInteger(value) || value < 0 || value > MAX_SPAWN_TIME_SECONDS) {
     throw new Error(
       `Invalid spawnTime: must be undefined, null, or an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
     );
@@ -103,9 +103,6 @@ type LoadScenarioResult = {
 };
 
 function parseOptionalNonNegativeInt(value: unknown): number | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
   if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
     return value;
   }
@@ -117,23 +114,24 @@ function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  if (!text.trim()) {
+  if (text.length === 0) {
     return {};
   }
+  let obj: unknown;
   try {
-    const obj = JSON.parse(text) as unknown;
-    if (obj === null || typeof obj !== "object") {
-      return {};
-    }
-    const record = obj as Record<string, unknown>;
-    return {
-      aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
-      spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
-      scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
-    };
+    obj = JSON.parse(text) as unknown;
   } catch {
     return {};
   }
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+    return {};
+  }
+  const record = obj as Record<string, unknown>;
+  return {
+    aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
+    spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
+    scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
+  };
 }
 
 export async function loadScenarioAndStart(

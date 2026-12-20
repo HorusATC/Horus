@@ -153,14 +153,24 @@ describe("scenarioFromUnknown", () => {
     ["-1", -1],
     ["86401", MAX_SPAWN_TIME_SECONDS + 1],
     ["1.5", 1.5],
-    ['"5"', "5"],
     ["NaN", Number.NaN],
     ["Infinity", Number.POSITIVE_INFINITY],
     ["-Infinity", Number.NEGATIVE_INFINITY],
-  ] as const)("rejects spawnTime %s", (_label, spawnTime) => {
+  ] as const)(
+    "rejects non-integer or out-of-range spawnTime %s",
+    (_label, spawnTime) => {
+      expect(() =>
+        scenarioFromUnknown({
+          aircraft: [{ ...validAircraft, spawnTime }],
+        })
+      ).toThrow(/Invalid spawnTime/);
+    }
+  );
+
+  it("rejects string spawnTime with the same Invalid spawnTime message", () => {
     expect(() =>
       scenarioFromUnknown({
-        aircraft: [{ ...validAircraft, spawnTime }],
+        aircraft: [{ ...validAircraft, spawnTime: "5" as unknown as number }],
       })
     ).toThrow(/Invalid spawnTime/);
   });
@@ -358,6 +368,28 @@ describe("loadScenarioAndStart", () => {
     });
   });
 
+  it("keeps zero counts from the load success body", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            aircraftCount: 0,
+            spawnedCount: 0,
+            scheduledCount: 0,
+          })
+        ),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [] });
+    expect(result).toEqual({
+      ok: true,
+      message: "Scenario loaded",
+      aircraftCount: 0,
+      spawnedCount: 0,
+      scheduledCount: 0,
+    });
+  });
+
   it("ignores non-integer count fields in the load success body", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -373,6 +405,18 @@ describe("loadScenarioAndStart", () => {
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: true, message: "Scenario loaded" });
   });
+
+  it.each(["null", '"x"', "0", "[]", "{"])(
+    "ignores non-object load success body %s without failing the load",
+    async (body) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        text: () => Promise.resolve(body),
+      });
+      const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+      expect(result).toEqual({ ok: true, message: "Scenario loaded" });
+    }
+  );
 
   it("extracts message from JSON body on 400", async () => {
     global.fetch = jest.fn().mockResolvedValue({

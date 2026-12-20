@@ -33,9 +33,6 @@ export function formatRouteLabel(
 ): string {
   const from = typeof origin === "string" ? origin.trim() : "";
   const to = typeof destination === "string" ? destination.trim() : "";
-  if (from.length === 0 && to.length === 0) {
-    return "";
-  }
   if (from.length === 0) {
     return to;
   }
