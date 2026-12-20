@@ -22,6 +22,7 @@ import {
   EMERGENCY_SQUAWKS,
   type EmergencySquawkCode,
 } from "./emergencySquawk";
+import { emergencyFlagDisplay } from "./emergencyFlag";
 import { MSAW_ALERTS, type MsawAlertDto } from "./msawAlert";
 import {
   findThresholdDistance,
@@ -326,6 +327,9 @@ class DrawAircraft {
     if (setting.eta && aircraft.eta && formatEtaToUtcHhMm(aircraft.eta)) {
       lines += 1;
     }
+    if (emergencyFlagDisplay(aircraft.emergency) !== null) {
+      lines += 1;
+    }
     const emergencySquawk = this.getEmergencySquawk(aircraft.squawk);
     if (emergencySquawk !== null) {
       lines += 1;
@@ -620,6 +624,13 @@ class DrawAircraft {
         ctx.fillText(etaFormatted, labelX, lineY);
         lineY += lineHeight;
       }
+    }
+
+    const emergencyFlag = emergencyFlagDisplay(aircraft.emergency);
+    if (emergencyFlag !== null) {
+      ctx.fillStyle = emergencyFlag.color;
+      ctx.fillText(emergencyFlag.label, labelX, lineY);
+      lineY += lineHeight;
     }
 
     if (emergencySquawk !== null) {

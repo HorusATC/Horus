@@ -265,6 +265,23 @@ Operator 専用。選択中の航空機にトランスポンダコード（ス�
 
 詳細は [spec/20261121-emergency-squawk/spec.md](../spec/20261121-emergency-squawk/spec.md) を参照。
 
+### 2-1b. 緊急事態フラグ (EmergencyControl)
+
+Operator 専用。選択中の航空機に訓練用の緊急事態フラグ（`NONE` / `MAYDAY` / `PAN_PAN`）を付ける。`POST /api/aircraft/{callsign}/emergency` を呼び出し、Backend の `emergency` を更新する。SSR スコーク（7500/7600/7700）とは完全に独立し、相互に導出・書換しない。
+
+**主な機能**:
+
+- **MAYDAY** / **PAN PAN** / **CLEAR**（`NONE`）の 3 ボタン（数値入力なし）
+- 未選択時は `"Select aircraft to set emergency flag"`
+- `409`（タワー移管後）・`404`（機体なし）・通信エラーを `role="alert"` で表示。レーダーは楽観更新せず、位置ポーリングの `AircraftLocationDto.emergency` を反映
+
+**レーダー表示**（Operator / Controller 共通）:
+
+- データブロックに **MAYDAY**（マゼンタ `#ec4899`）または **PAN PAN**（紫 `#c084fc`）を、緊急スコーク行（HIJK/RDOF/EMRG）の直前に表示
+- `NONE` のときは行を出さない。シンボルリング優先度は変更しない（STCA / 緊急スコーク / MSAW / スコークフィルタのまま）
+
+詳細は [spec/20261220-emergency-flag-ui/spec.md](../spec/20261220-emergency-flag-ui/spec.md) を参照。
+
 ### 2-2. MSAW（最低安全高度警報・簡易版）
 
 Backend の `msawAlert` をデータブロックに表示する。定義源は `utility/aircraft/msawAlert.ts`（ラベル `MSA` / `LOW`、琥珀 `#f59e0b`、通報用語）。EMRG の赤や STCA の黄／赤点滅とは色で区別する。

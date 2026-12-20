@@ -554,4 +554,98 @@ describe("Aircraft", () => {
     aircraft.applyPolledFields(polled);
     expect(aircraft.instructedMach).toBe(0.78);
   });
+
+  it("defaults emergency to NONE and copies it via applyPolledFields", () => {
+    const aircraft = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "7700",
+      "12:00",
+      50,
+      50,
+      0
+    );
+    expect(aircraft.emergency).toBe("NONE");
+    expect(aircraft.squawk).toBe("7700");
+
+    const withMayday = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "7700",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "MAYDAY"
+    );
+    aircraft.applyPolledFields(withMayday);
+    expect(aircraft.emergency).toBe("MAYDAY");
+    expect(aircraft.squawk).toBe("7700");
+
+    const withPan = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "PAN_PAN"
+    );
+    aircraft.applyPolledFields(withPan);
+    expect(aircraft.emergency).toBe("PAN_PAN");
+    expect(aircraft.squawk).toBe("1200");
+  });
 });

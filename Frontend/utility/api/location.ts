@@ -10,6 +10,7 @@ import CoordinateManager from "../coordinateManager/CoordinateManager";
 import type { DisplayRange } from "@/types/displayRange";
 import { type HoldingPatternDto } from "../aircraft/holdingPattern";
 import { parseMsawAlert } from "../aircraft/msawAlert";
+import { parseEmergencyStatus } from "../aircraft/emergencyFlag";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import {
@@ -25,12 +26,8 @@ export type AircraftLocationDto = components["schemas"]["AircraftLocationDto"];
  * DTO-side ownership relative to {@link Aircraft}.
  * - `identity`: set at Aircraft construction; not overwritten by polling
  * - `polledMapped`: feeds {@link PolledAircraftServerFields} (directly or derived)
- * - `polledDeferred`: on the wire DTO for contract alignment; not yet mapped into Aircraft
  */
-type AircraftLocationDtoFieldKind =
-  | "identity"
-  | "polledMapped"
-  | "polledDeferred";
+type AircraftLocationDtoFieldKind = "identity" | "polledMapped";
 
 /**
  * Exhaustive partition of every {@link AircraftLocationDto} key.
@@ -50,7 +47,7 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   atcClearance: "polledMapped",
   eta: "polledMapped",
   squawk: "polledMapped",
-  emergency: "polledDeferred",
+  emergency: "polledMapped",
   navigationMode: "polledMapped",
   goAround: "polledMapped",
   initialClimb: "polledMapped",
@@ -120,6 +117,7 @@ const POLLED_AIRCRAFT_DTO_SOURCE = {
   instructedMach: "instructedVector",
   atcClearance: "atcClearance",
   squawk: "squawk",
+  emergency: "emergency",
   eta: "eta",
   navigationMode: "navigationMode",
   riskLevel: "riskLevel",
@@ -263,7 +261,8 @@ function mapDtoToAircraft(
     parseFlightPlanRoute(dto.flightPlanRoute),
     parseUnreachableAltitudeConstraints(dto.unreachableAltitudeConstraints),
     false,
-    dto.instructedVector.mach ?? null
+    dto.instructedVector.mach ?? null,
+    parseEmergencyStatus(dto.emergency)
   );
 }
 
@@ -359,7 +358,8 @@ function updateControllingAircrafts(
       newAircraft.flightPlanRoute,
       newAircraft.unreachableAltitudeConstraints,
       newAircraft.labelPinned,
-      newAircraft.instructedMach
+      newAircraft.instructedMach,
+      newAircraft.emergency
     );
     controllingAircrafts.push(newAirplane);
   });
