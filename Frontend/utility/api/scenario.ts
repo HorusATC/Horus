@@ -125,12 +125,17 @@ export function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  let obj: unknown;
-  try {
-    obj = JSON.parse(text) as unknown;
-  } catch {
+  const parsed: { ok: true; value: unknown } | { ok: false } = (() => {
+    try {
+      return { ok: true as const, value: JSON.parse(text) as unknown };
+    } catch {
+      return { ok: false as const };
+    }
+  })();
+  if (parsed.ok === false) {
     return EMPTY_LOAD_COUNTS;
   }
+  const obj = parsed.value;
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     return EMPTY_LOAD_COUNTS;
   }
