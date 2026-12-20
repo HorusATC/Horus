@@ -56,7 +56,7 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   goAround: "polledMapped",
   initialClimb: "polledMapped",
   towerHandoff: "polledMapped",
-  sectorHandoff: "polledDeferred",
+  sectorHandoff: "polledMapped",
   riskLevel: "polledMapped",
   msawAlert: "polledMapped",
   holding: "polledMapped",
@@ -129,6 +129,7 @@ const POLLED_AIRCRAFT_DTO_SOURCE = {
   goAround: "goAround",
   initialClimb: "initialClimb",
   towerHandoff: "towerHandoff",
+  sectorHandoff: "sectorHandoff",
   msawAlert: "msawAlert",
   holding: "holding",
   unreachableAltitudeConstraints: "unreachableAltitudeConstraints",
@@ -267,7 +268,8 @@ function mapDtoToAircraft(
     parseUnreachableAltitudeConstraints(dto.unreachableAltitudeConstraints),
     false,
     dto.instructedVector.mach ?? null,
-    parseEmergencyStatus(dto.emergency)
+    parseEmergencyStatus(dto.emergency),
+    Boolean(dto.sectorHandoff)
   );
 }
 
@@ -364,7 +366,8 @@ function updateControllingAircrafts(
       newAircraft.unreachableAltitudeConstraints,
       newAircraft.labelPinned,
       newAircraft.instructedMach,
-      newAircraft.emergency
+      newAircraft.emergency,
+      newAircraft.sectorHandoff
     );
     controllingAircrafts.push(newAirplane);
   });

@@ -13,6 +13,7 @@ import DataBlockDisplaySetting from "@/components/dataBlockDisplaySetting";
 import ControlAircraft from "@/components/controlAircraft";
 import SquawkControl from "@/components/squawkControl";
 import EmergencyControl from "@/components/emergencyControl";
+import SectorHandoffControl from "@/components/sectorHandoffControl";
 import { SelectFixModeProvider } from "@/context/selectFixModeContext";
 import { SelectedAircraftProvider } from "@/context/selectedAircraftContext";
 import SelectFixMode from "@/components/selectFixMode";
@@ -67,6 +68,7 @@ export default function OperatorPage() {
                               <ControlAircraft />
                               <SquawkControl />
                               <EmergencyControl />
+                              <SectorHandoffControl />
                               <SelectFixMode />
                               <ProcedureAssignControl />
                               <FlightPlanDisplay />

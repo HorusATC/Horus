@@ -282,6 +282,25 @@ Operator 専用。選択中の航空機に訓練用の緊急事態フラグ（`N
 
 詳細は [spec/20261220-emergency-flag-ui/spec.md](../spec/20261220-emergency-flag-ui/spec.md) を参照。
 
+### 2-1c. セクターハンドオフ (SectorHandoffControl)
+
+Operator 専用。選択中の航空機にセクター間移管の表示用フラグ（`sectorHandoff`）を付ける。`POST /api/aircraft/{callsign}/sector-handoff` を呼び出し、Backend の `sectorHandoff` を更新する。`towerHandoff`（進入端への移管・削除）および `emergency` とは完全に独立する。
+
+**主な機能**:
+
+- 現状バッジ: **HANDED OFF**（`sectorHandoff === true`）/ **IN SECTOR**（それ以外）
+- **HAND OFF TO SECTOR**（`handedOff: true`）/ **CLEAR HANDOFF**（`handedOff: false`）の 2 ボタン（数値入力なし）
+- 既に目標状態のときは該当ボタンを無効化。`towerHandoff === true` のときは両ボタン無効＋説明ヒント（Backend は 409）
+- 未選択時は `"Select aircraft to set sector handoff"`
+- `409`（タワー移管後）・`404`（機体なし）・通信エラーを `role="alert"` で表示。レーダーは楽観更新せず、位置ポーリングの `AircraftLocationDto.sectorHandoff` を反映
+
+**レーダー表示**（Operator / Controller 共通）:
+
+- データブロックに **H/O**（スカイシアン `#38bdf8`）を `TWR` 行の直後に表示（`sectorHandoff === true` のときのみ）
+- シンボルリング優先度は変更しない（STCA / 緊急スコーク / MSAW / スコークフィルタのまま）
+
+詳細は [spec/20261220-sector-handoff-ui/spec.md](../spec/20261220-sector-handoff-ui/spec.md) を参照。
+
 ### 2-2. MSAW（最低安全高度警報・簡易版）
 
 Backend の `msawAlert` をデータブロックに表示する。定義源は `utility/aircraft/msawAlert.ts`（ラベル `MSA` / `LOW`、琥珀 `#f59e0b`、通報用語）。EMRG の赤や STCA の黄／赤点滅とは色で区別する。

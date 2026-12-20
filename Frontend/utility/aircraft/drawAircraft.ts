@@ -321,6 +321,9 @@ class DrawAircraft {
     if (aircraft.towerHandoff) {
       lines += 1;
     }
+    if (aircraft.sectorHandoff) {
+      lines += 1;
+    }
     if (setting.aircraftType && aircraft.model) {
       lines += 1;
     }
@@ -606,6 +609,12 @@ class DrawAircraft {
     if (aircraft.towerHandoff) {
       ctx.fillStyle = "#38bdf8";
       ctx.fillText("TWR", labelX, lineY);
+      lineY += lineHeight;
+    }
+
+    if (aircraft.sectorHandoff) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("H/O", labelX, lineY);
       lineY += lineHeight;
     }
 
