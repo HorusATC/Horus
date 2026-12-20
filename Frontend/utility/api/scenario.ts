@@ -103,10 +103,14 @@ type LoadScenarioResult = {
 };
 
 function parseOptionalNonNegativeInt(value: unknown): number | undefined {
-  if (Number.isInteger(value) && (value as number) >= 0) {
-    return value as number;
+  if (!Number.isInteger(value)) {
+    return undefined;
   }
-  return undefined;
+  const n = value as number;
+  if (n < 0) {
+    return undefined;
+  }
+  return n;
 }
 
 function parseLoadSuccessBody(text: string): {

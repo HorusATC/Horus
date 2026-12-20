@@ -28,13 +28,21 @@ export function parseScheduledSpawnsResponse(
     return null;
   }
   const root = value as Record<string, unknown>;
+  if (!Number.isInteger(root.simTimeSeconds)) {
+    return null;
+  }
+  const simTimeSeconds = root.simTimeSeconds as number;
+  if (simTimeSeconds < 0) {
+    return null;
+  }
   if (
-    !Number.isInteger(root.simTimeSeconds) ||
-    (root.simTimeSeconds as number) < 0 ||
     !Number.isInteger(root.scheduledCount) ||
-    !Array.isArray(root.scheduled) ||
-    root.scheduled.length !== root.scheduledCount
+    !Array.isArray(root.scheduled)
   ) {
+    return null;
+  }
+  const scheduledCount = root.scheduledCount as number;
+  if (root.scheduled.length !== scheduledCount) {
     return null;
   }
 
@@ -48,13 +56,18 @@ export function parseScheduledSpawnsResponse(
     if (typeof item.callsign !== "string" || item.callsign.length === 0) {
       return null;
     }
-    if (!Number.isInteger(item.spawnTime) || (item.spawnTime as number) < 0) {
+    if (!Number.isInteger(item.spawnTime)) {
       return null;
     }
-    if (
-      !Number.isInteger(item.remainingSeconds) ||
-      (item.remainingSeconds as number) < 0
-    ) {
+    const spawnTime = item.spawnTime as number;
+    if (spawnTime < 0) {
+      return null;
+    }
+    if (!Number.isInteger(item.remainingSeconds)) {
+      return null;
+    }
+    const remainingSeconds = item.remainingSeconds as number;
+    if (remainingSeconds < 0) {
       return null;
     }
     if (
