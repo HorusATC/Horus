@@ -10,6 +10,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.MsawReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.OperatorInputsReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.PathPatternCount;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.ScoringDeduction;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.ScoringReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaPairReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaReport;
 
@@ -29,7 +31,8 @@ public record SessionReportDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long droppedEvents,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OperatorInputsDto operatorInputs,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) StcaDto stca,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) MsawDto msaw) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) MsawDto msaw,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ScoringDto scoring) {
 
     public static SessionReportDto from(SessionReport report) {
         return new SessionReportDto(
@@ -44,7 +47,58 @@ public record SessionReportDto(
                 report.droppedEvents(),
                 OperatorInputsDto.from(report.operatorInputs()),
                 StcaDto.from(report.stca()),
-                MsawDto.from(report.msaw()));
+                MsawDto.from(report.msaw()),
+                ScoringDto.from(report.scoring()));
+    }
+
+    public record ScoringDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String rulesVersion,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long baseScore,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long score,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            allowableValues = {"A", "B", "C", "D", "F"})
+                    String grade,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalDeduction,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean truncated,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ScoringDeductionDto> deductions) {
+        static ScoringDto from(ScoringReport report) {
+            return new ScoringDto(
+                    report.rulesVersion(),
+                    report.baseScore(),
+                    report.score(),
+                    report.grade(),
+                    report.totalDeduction(),
+                    report.truncated(),
+                    report.deductions().stream().map(ScoringDeductionDto::from).toList());
+        }
+    }
+
+    public record ScoringDeductionDto(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            allowableValues = {
+                                "STCA_WHITE_ALERT",
+                                "STCA_RED_ALERT",
+                                "STCA_SEPARATION_VIOLATION",
+                                "MSAW_MSA",
+                                "MSAW_LOW"
+                            })
+                    String category,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long count,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long seconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long pointsPerOccurrence,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long pointsPerSecond,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long points) {
+        static ScoringDeductionDto from(ScoringDeduction row) {
+            return new ScoringDeductionDto(
+                    row.category(),
+                    row.count(),
+                    row.seconds(),
+                    row.pointsPerOccurrence(),
+                    row.pointsPerSecond(),
+                    row.points());
+        }
     }
 
     public record OperatorInputsDto(

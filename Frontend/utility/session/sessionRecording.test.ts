@@ -336,6 +336,57 @@ const emptyStca = {
   }>,
 };
 
+const emptyScoring = {
+  rulesVersion: "v1",
+  baseScore: 100,
+  score: 100,
+  grade: "A" as const,
+  totalDeduction: 0,
+  truncated: false,
+  deductions: [
+    {
+      category: "STCA_WHITE_ALERT" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 2,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "STCA_RED_ALERT" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 5,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "STCA_SEPARATION_VIOLATION" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 0,
+      pointsPerSecond: 1,
+      points: 0,
+    },
+    {
+      category: "MSAW_MSA" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 3,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "MSAW_LOW" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 6,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+  ],
+};
+
 const emptyMsaw = {
   episodeCount: 0,
   totalAlertSeconds: 0,
@@ -366,6 +417,7 @@ const emptyReport = {
   operatorInputs: emptyOperatorInputs,
   stca: emptyStca,
   msaw: emptyMsaw,
+  scoring: emptyScoring,
 };
 
 const activeReport: ActiveSessionReport = {
@@ -437,6 +489,7 @@ const activeReport: ActiveSessionReport = {
       },
     ],
   },
+  scoring: emptyScoring,
 };
 
 describe("parseSessionReport", () => {
@@ -483,6 +536,39 @@ describe("parseSessionReport", () => {
     expect(parseSessionReport(white)).toEqual({
       kind: "active",
       report: white,
+    });
+  });
+
+  it.each(["A", "B", "C", "D", "F"] as const)(
+    "accepts scoring grade %s",
+    (grade) => {
+      const graded = {
+        ...activeReport,
+        scoring: { ...emptyScoring, grade },
+      };
+      expect(parseSessionReport(graded)).toEqual({
+        kind: "active",
+        report: graded,
+      });
+    }
+  );
+
+  it("accepts a non-zero scoring deduction row", () => {
+    const deductions = emptyScoring.deductions.map((row, index) =>
+      index === 0 ? { ...row, count: 2, points: 4 } : row
+    );
+    const scored = {
+      ...activeReport,
+      scoring: {
+        ...emptyScoring,
+        score: 96,
+        totalDeduction: 4,
+        deductions,
+      },
+    };
+    expect(parseSessionReport(scored)).toEqual({
+      kind: "active",
+      report: scored,
     });
   });
 
@@ -589,6 +675,467 @@ describe("parseSessionReport", () => {
       },
     ],
     ["msaw null", { ...activeReport, msaw: null }],
+    ["scoring null", { ...activeReport, scoring: null }],
+    ["scoring undefined", { ...activeReport, scoring: undefined }],
+    ["scoring string", { ...activeReport, scoring: "v1" }],
+    ["scoring array", { ...activeReport, scoring: [] }],
+    [
+      "scoring missing rulesVersion",
+      {
+        ...activeReport,
+        scoring: { ...emptyScoring, rulesVersion: undefined },
+      },
+    ],
+    [
+      "scoring numeric rulesVersion",
+      { ...activeReport, scoring: { ...emptyScoring, rulesVersion: 1 } },
+    ],
+    [
+      "scoring missing baseScore",
+      { ...activeReport, scoring: { ...emptyScoring, baseScore: undefined } },
+    ],
+    [
+      "scoring negative baseScore",
+      { ...activeReport, scoring: { ...emptyScoring, baseScore: -1 } },
+    ],
+    [
+      "scoring fractional baseScore",
+      { ...activeReport, scoring: { ...emptyScoring, baseScore: 100.5 } },
+    ],
+    [
+      "scoring string baseScore",
+      { ...activeReport, scoring: { ...emptyScoring, baseScore: "100" } },
+    ],
+    [
+      "scoring missing score",
+      { ...activeReport, scoring: { ...emptyScoring, score: undefined } },
+    ],
+    [
+      "scoring negative score",
+      { ...activeReport, scoring: { ...emptyScoring, score: -1 } },
+    ],
+    [
+      "scoring fractional score",
+      { ...activeReport, scoring: { ...emptyScoring, score: 99.5 } },
+    ],
+    [
+      "scoring string score",
+      { ...activeReport, scoring: { ...emptyScoring, score: "100" } },
+    ],
+    [
+      "scoring missing grade",
+      { ...activeReport, scoring: { ...emptyScoring, grade: undefined } },
+    ],
+    [
+      "scoring invalid grade",
+      { ...activeReport, scoring: { ...emptyScoring, grade: "E" } },
+    ],
+    [
+      "scoring lowercase grade",
+      { ...activeReport, scoring: { ...emptyScoring, grade: "a" } },
+    ],
+    [
+      "scoring numeric grade",
+      { ...activeReport, scoring: { ...emptyScoring, grade: 1 } },
+    ],
+    [
+      "scoring missing totalDeduction",
+      {
+        ...activeReport,
+        scoring: { ...emptyScoring, totalDeduction: undefined },
+      },
+    ],
+    [
+      "scoring negative totalDeduction",
+      { ...activeReport, scoring: { ...emptyScoring, totalDeduction: -1 } },
+    ],
+    [
+      "scoring fractional totalDeduction",
+      { ...activeReport, scoring: { ...emptyScoring, totalDeduction: 1.5 } },
+    ],
+    [
+      "scoring string totalDeduction",
+      { ...activeReport, scoring: { ...emptyScoring, totalDeduction: "0" } },
+    ],
+    [
+      "scoring missing truncated",
+      { ...activeReport, scoring: { ...emptyScoring, truncated: undefined } },
+    ],
+    [
+      "scoring string truncated",
+      { ...activeReport, scoring: { ...emptyScoring, truncated: "false" } },
+    ],
+    [
+      "scoring numeric truncated",
+      { ...activeReport, scoring: { ...emptyScoring, truncated: 0 } },
+    ],
+    [
+      "scoring missing deductions",
+      { ...activeReport, scoring: { ...emptyScoring, deductions: undefined } },
+    ],
+    [
+      "scoring deductions not array",
+      { ...activeReport, scoring: { ...emptyScoring, deductions: {} } },
+    ],
+    [
+      "scoring deductions length 4",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: emptyScoring.deductions.slice(0, 4),
+        },
+      },
+    ],
+    [
+      "scoring deductions length 6",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [...emptyScoring.deductions, emptyScoring.deductions[0]],
+        },
+      },
+    ],
+    [
+      "scoring deductions wrong order",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [...emptyScoring.deductions].reverse(),
+        },
+      },
+    ],
+    [
+      "scoring deduction null row",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [null, ...emptyScoring.deductions.slice(1)],
+        },
+      },
+    ],
+    [
+      "scoring deduction undefined row",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [undefined, ...emptyScoring.deductions.slice(1)],
+        },
+      },
+    ],
+    [
+      "scoring deduction not object",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: ["STCA_WHITE_ALERT", ...emptyScoring.deductions.slice(1)],
+        },
+      },
+    ],
+    [
+      "scoring deduction invalid category",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], category: "UNKNOWN" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction numeric category",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], category: 1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction missing count",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], count: undefined },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction negative count",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], count: -1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction fractional count",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], count: 1.5 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction string count",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], count: "0" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction negative seconds",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], seconds: -1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction fractional seconds",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], seconds: 0.5 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction string seconds",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], seconds: "0" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction missing seconds",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], seconds: undefined },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction negative pointsPerOccurrence",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerOccurrence: -1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction string pointsPerOccurrence",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerOccurrence: "2" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction missing pointsPerOccurrence",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerOccurrence: undefined },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction fractional pointsPerOccurrence",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerOccurrence: 2.5 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction negative pointsPerSecond",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerSecond: -1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction string pointsPerSecond",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerSecond: "0" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction missing pointsPerSecond",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerSecond: undefined },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction fractional pointsPerSecond",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], pointsPerSecond: 0.5 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction negative points",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], points: -1 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction string points",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], points: "0" },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction missing points",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], points: undefined },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction fractional points",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], points: 0.5 },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
+    [
+      "scoring deduction NaN count",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [
+            { ...emptyScoring.deductions[0], count: Number.NaN },
+            ...emptyScoring.deductions.slice(1),
+          ],
+        },
+      },
+    ],
     [
       "msaw aircraft not array",
       { ...activeReport, msaw: { ...emptyMsaw, aircraft: {} } },

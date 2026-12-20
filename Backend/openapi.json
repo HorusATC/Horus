@@ -2484,6 +2484,70 @@
         },
         "required" : [ "scheduled", "scheduledCount", "simTimeSeconds" ]
       },
+      "ScoringDeductionDto" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "enum" : [ "STCA_WHITE_ALERT", "STCA_RED_ALERT", "STCA_SEPARATION_VIOLATION", "MSAW_MSA", "MSAW_LOW" ]
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "points" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pointsPerOccurrence" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pointsPerSecond" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "category", "count", "points", "pointsPerOccurrence", "pointsPerSecond", "seconds" ]
+      },
+      "ScoringDto" : {
+        "type" : "object",
+        "properties" : {
+          "baseScore" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deductions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScoringDeductionDto"
+            }
+          },
+          "grade" : {
+            "type" : "string",
+            "enum" : [ "A", "B", "C", "D", "F" ]
+          },
+          "rulesVersion" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalDeduction" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "baseScore", "deductions", "grade", "rulesVersion", "score", "totalDeduction", "truncated" ]
+      },
       "SessionLimits" : {
         "type" : "object",
         "properties" : {
@@ -2530,6 +2594,9 @@
           "scenarioName" : {
             "type" : [ "string", "null" ]
           },
+          "scoring" : {
+            "$ref" : "#/components/schemas/ScoringDto"
+          },
           "simTimeSeconds" : {
             "type" : "integer",
             "format" : "int64"
@@ -2549,7 +2616,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "distinctAircraftCount", "droppedEvents", "droppedTrackSamples", "eventCount", "msaw", "operatorInputs", "simTimeSeconds", "stca", "trackSampleCount", "truncated" ]
+        "required" : [ "distinctAircraftCount", "droppedEvents", "droppedTrackSamples", "eventCount", "msaw", "operatorInputs", "scoring", "simTimeSeconds", "stca", "trackSampleCount", "truncated" ]
       },
       "SessionSummary" : {
         "type" : "object",

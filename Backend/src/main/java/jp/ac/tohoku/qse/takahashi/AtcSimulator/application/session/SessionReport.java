@@ -17,11 +17,12 @@ public record SessionReport(
         long droppedEvents,
         OperatorInputsReport operatorInputs,
         StcaReport stca,
-        MsawReport msaw) {
+        MsawReport msaw,
+        ScoringReport scoring) {
 
     public SessionReport {
-        if (operatorInputs == null || stca == null || msaw == null) {
-            throw new IllegalArgumentException("operatorInputs, stca and msaw are required");
+        if (operatorInputs == null || stca == null || msaw == null || scoring == null) {
+            throw new IllegalArgumentException("operatorInputs, stca, msaw and scoring are required");
         }
     }
 
@@ -38,7 +39,38 @@ public record SessionReport(
                 0,
                 OperatorInputsReport.empty(),
                 StcaReport.empty(),
-                MsawReport.empty());
+                MsawReport.empty(),
+                SessionScoringCalculator.empty());
+    }
+
+    public record ScoringReport(
+            String rulesVersion,
+            long baseScore,
+            long score,
+            String grade,
+            long totalDeduction,
+            boolean truncated,
+            List<ScoringDeduction> deductions) {
+        public ScoringReport {
+            if (rulesVersion == null || grade == null || deductions == null) {
+                throw new IllegalArgumentException("rulesVersion, grade and deductions are required");
+            }
+            deductions = List.copyOf(deductions);
+        }
+    }
+
+    public record ScoringDeduction(
+            String category,
+            long count,
+            long seconds,
+            long pointsPerOccurrence,
+            long pointsPerSecond,
+            long points) {
+        public ScoringDeduction {
+            if (category == null) {
+                throw new IllegalArgumentException("category is required");
+            }
+        }
     }
 
     public record OperatorInputsReport(

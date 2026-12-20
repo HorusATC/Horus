@@ -1166,6 +1166,38 @@ export interface components {
       /** Format: int64 */
       simTimeSeconds: number;
     };
+    ScoringDeductionDto: {
+      /** @enum {string} */
+      category:
+        | "STCA_WHITE_ALERT"
+        | "STCA_RED_ALERT"
+        | "STCA_SEPARATION_VIOLATION"
+        | "MSAW_MSA"
+        | "MSAW_LOW";
+      /** Format: int64 */
+      count: number;
+      /** Format: int64 */
+      points: number;
+      /** Format: int64 */
+      pointsPerOccurrence: number;
+      /** Format: int64 */
+      pointsPerSecond: number;
+      /** Format: int64 */
+      seconds: number;
+    };
+    ScoringDto: {
+      /** Format: int64 */
+      baseScore: number;
+      deductions: components["schemas"]["ScoringDeductionDto"][];
+      /** @enum {string} */
+      grade: "A" | "B" | "C" | "D" | "F";
+      rulesVersion: string;
+      /** Format: int64 */
+      score: number;
+      /** Format: int64 */
+      totalDeduction: number;
+      truncated: boolean;
+    };
     SessionLimits: {
       /** Format: int32 */
       maxBodyBytes: number;
@@ -1186,6 +1218,7 @@ export interface components {
       msaw: components["schemas"]["MsawDto"];
       operatorInputs: components["schemas"]["OperatorInputsDto"];
       scenarioName?: string | null;
+      scoring: components["schemas"]["ScoringDto"];
       /** Format: int64 */
       simTimeSeconds: number;
       /** Format: date-time */

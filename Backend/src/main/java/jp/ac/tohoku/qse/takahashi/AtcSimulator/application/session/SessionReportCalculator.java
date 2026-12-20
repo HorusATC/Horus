@@ -31,8 +31,16 @@ public final class SessionReportCalculator {
                 .distinct()
                 .count();
         OperatorInputsReport operatorInputs = operatorInputs(snapshot.events());
-        StcaReport stca = stca(snapshot.events(), snapshot.simTimeSeconds());
-        MsawReport msaw = msaw(snapshot.events(), snapshot.simTimeSeconds());
+        StcaAccumulation stcaAcc = stca(snapshot.events(), snapshot.simTimeSeconds());
+        MsawAccumulation msawAcc = msaw(snapshot.events(), snapshot.simTimeSeconds());
+        SessionReport.ScoringReport scoring = SessionScoringCalculator.score(
+                new SessionScoringCalculator.EpisodeAttribution(
+                        stcaAcc.whiteEpisodeCount(),
+                        stcaAcc.redEpisodeCount(),
+                        stcaAcc.report().separationViolationSeconds(),
+                        msawAcc.msaEpisodeCount(),
+                        msawAcc.lowEpisodeCount()),
+                truncated);
         return new SessionReport(
                 snapshot.scenarioName(),
                 snapshot.startedAtUtc(),
@@ -44,8 +52,9 @@ public final class SessionReportCalculator {
                 snapshot.droppedTrackSamples(),
                 snapshot.droppedEvents(),
                 operatorInputs,
-                stca,
-                msaw);
+                stcaAcc.report(),
+                msawAcc.report(),
+                scoring);
     }
 
     private static OperatorInputsReport operatorInputs(List<SessionEvent> events) {
@@ -80,7 +89,7 @@ public final class SessionReportCalculator {
         return new OperatorInputsReport(total, succeeded, failed, rows);
     }
 
-    private static StcaReport stca(List<SessionEvent> events, long simTimeSeconds) {
+    private static StcaAccumulation stca(List<SessionEvent> events, long simTimeSeconds) {
         Map<PairKey, List<ConflictAlertChange>> byPair = new HashMap<>();
         for (SessionEvent event : events) {
             if (event instanceof ConflictAlertChange change) {
@@ -94,6 +103,8 @@ public final class SessionReportCalculator {
         long whiteAlertSeconds = 0;
         long redAlertSeconds = 0;
         long separationViolationSeconds = 0;
+        long whiteEpisodeCount = 0;
+        long redEpisodeCount = 0;
         List<PairKey> keys = new ArrayList<>(byPair.keySet());
         keys.sort(Comparator.comparing(PairKey::a).thenComparing(PairKey::b));
         for (PairKey key : keys) {
@@ -118,14 +129,19 @@ public final class SessionReportCalculator {
             whiteAlertSeconds += acc.whiteAlertSeconds;
             redAlertSeconds += acc.redAlertSeconds;
             separationViolationSeconds += acc.separationViolationSeconds;
+            whiteEpisodeCount += acc.whiteEpisodeCount;
+            redEpisodeCount += acc.redEpisodeCount;
         }
-        return new StcaReport(
-                episodeCount,
-                totalAlertSeconds,
-                whiteAlertSeconds,
-                redAlertSeconds,
-                separationViolationSeconds,
-                pairs);
+        return new StcaAccumulation(
+                new StcaReport(
+                        episodeCount,
+                        totalAlertSeconds,
+                        whiteAlertSeconds,
+                        redAlertSeconds,
+                        separationViolationSeconds,
+                        pairs),
+                whiteEpisodeCount,
+                redEpisodeCount);
     }
 
     private static StcaPairAccumulator accumulateStca(List<ConflictAlertChange> changes, long simTimeSeconds) {
@@ -187,7 +203,7 @@ public final class SessionReportCalculator {
         return acc;
     }
 
-    private static MsawReport msaw(List<SessionEvent> events, long simTimeSeconds) {
+    private static MsawAccumulation msaw(List<SessionEvent> events, long simTimeSeconds) {
         Map<String, List<MsawAlertChange>> byCallsign = new HashMap<>();
         for (SessionEvent event : events) {
             if (event instanceof MsawAlertChange change) {
@@ -199,6 +215,8 @@ public final class SessionReportCalculator {
         long totalAlertSeconds = 0;
         long lowSeconds = 0;
         long msaSeconds = 0;
+        long msaEpisodeCount = 0;
+        long lowEpisodeCount = 0;
         List<String> keys = new ArrayList<>(byCallsign.keySet());
         keys.sort(String::compareTo);
         for (String callsign : keys) {
@@ -219,8 +237,13 @@ public final class SessionReportCalculator {
             totalAlertSeconds += acc.totalAlertSeconds;
             lowSeconds += acc.lowSeconds;
             msaSeconds += acc.msaSeconds;
+            msaEpisodeCount += acc.msaEpisodeCount;
+            lowEpisodeCount += acc.lowEpisodeCount;
         }
-        return new MsawReport(episodeCount, totalAlertSeconds, lowSeconds, msaSeconds, aircraft);
+        return new MsawAccumulation(
+                new MsawReport(episodeCount, totalAlertSeconds, lowSeconds, msaSeconds, aircraft),
+                msaEpisodeCount,
+                lowEpisodeCount);
     }
 
     private static MsawAircraftAccumulator accumulateMsaw(List<MsawAlertChange> changes, long simTimeSeconds) {
@@ -240,7 +263,7 @@ public final class SessionReportCalculator {
                     openType = change.to();
                     openStart = t;
                     episodeOpen = true;
-                    acc.noteStart(t);
+                    acc.noteStart(t, openType.orElseThrow());
                     continue;
                 }
                 if (change.to().isEmpty()) {
@@ -249,7 +272,7 @@ public final class SessionReportCalculator {
                 openType = change.to();
                 openStart = t;
                 episodeOpen = true;
-                acc.noteStart(t);
+                acc.noteStart(t, openType.orElseThrow());
                 continue;
             }
 
@@ -262,6 +285,7 @@ public final class SessionReportCalculator {
             } else {
                 openType = change.to();
                 openStart = t;
+                acc.noteType(openType.orElseThrow());
             }
         }
 
@@ -277,13 +301,20 @@ public final class SessionReportCalculator {
 
     private record PairKey(String a, String b) {}
 
+    private record StcaAccumulation(StcaReport report, long whiteEpisodeCount, long redEpisodeCount) {}
+
+    private record MsawAccumulation(MsawReport report, long msaEpisodeCount, long lowEpisodeCount) {}
+
     private static final class StcaPairAccumulator {
         long episodeCount;
+        long whiteEpisodeCount;
+        long redEpisodeCount;
         long totalAlertSeconds;
         long whiteAlertSeconds;
         long redAlertSeconds;
         long separationViolationSeconds;
         AlertLevel maxAlertLevel;
+        AlertLevel episodePeak;
         long firstSimTimeSeconds = -1;
         long lastSimTimeSeconds = -1;
         boolean activeAtEnd;
@@ -301,6 +332,9 @@ public final class SessionReportCalculator {
             }
             if (maxAlertLevel == null || level.isHigherThan(maxAlertLevel)) {
                 maxAlertLevel = level;
+            }
+            if (episodePeak == null || level.isHigherThan(episodePeak)) {
+                episodePeak = level;
             }
         }
 
@@ -321,12 +355,14 @@ public final class SessionReportCalculator {
         }
 
         void closeEpisode(long clearSimTime) {
+            attributeEpisodePeak();
             episodeCount++;
             lastSimTimeSeconds = Math.max(firstSimTimeSeconds, clearSimTime - 1);
             activeAtEnd = false;
         }
 
         void closeOpenAtEnd(long last) {
+            attributeEpisodePeak();
             episodeCount++;
             lastSimTimeSeconds = last;
             if (firstSimTimeSeconds < 0) {
@@ -334,20 +370,42 @@ public final class SessionReportCalculator {
             }
             activeAtEnd = true;
         }
+
+        private void attributeEpisodePeak() {
+            if (episodePeak == AlertLevel.RED_CONFLICT) {
+                redEpisodeCount++;
+            } else if (episodePeak == AlertLevel.WHITE_CONFLICT) {
+                whiteEpisodeCount++;
+            }
+            episodePeak = null;
+        }
     }
 
     private static final class MsawAircraftAccumulator {
         long episodeCount;
+        long msaEpisodeCount;
+        long lowEpisodeCount;
         long totalAlertSeconds;
         long lowSeconds;
         long msaSeconds;
+        MsawAlertType episodePeak;
         long firstSimTimeSeconds = -1;
         long lastSimTimeSeconds = -1;
         boolean activeAtEnd;
 
-        void noteStart(long t) {
+        void noteStart(long t, MsawAlertType type) {
             if (firstSimTimeSeconds < 0) {
                 firstSimTimeSeconds = t;
+            }
+            noteType(type);
+        }
+
+        void noteType(MsawAlertType type) {
+            if (type == null) {
+                return;
+            }
+            if (episodePeak == null || isHigherMsaw(type, episodePeak)) {
+                episodePeak = type;
             }
         }
 
@@ -365,18 +423,33 @@ public final class SessionReportCalculator {
         }
 
         void closeEpisode(long clearSimTime) {
+            attributeEpisodePeak();
             episodeCount++;
             lastSimTimeSeconds = Math.max(firstSimTimeSeconds, clearSimTime - 1);
             activeAtEnd = false;
         }
 
         void closeOpenAtEnd(long last) {
+            attributeEpisodePeak();
             episodeCount++;
             lastSimTimeSeconds = last;
             if (firstSimTimeSeconds < 0) {
                 firstSimTimeSeconds = last;
             }
             activeAtEnd = true;
+        }
+
+        private void attributeEpisodePeak() {
+            if (episodePeak == MsawAlertType.LOW) {
+                lowEpisodeCount++;
+            } else if (episodePeak == MsawAlertType.MSA) {
+                msaEpisodeCount++;
+            }
+            episodePeak = null;
+        }
+
+        private static boolean isHigherMsaw(MsawAlertType candidate, MsawAlertType current) {
+            return candidate == MsawAlertType.LOW && current == MsawAlertType.MSA;
         }
     }
 }

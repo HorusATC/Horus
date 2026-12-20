@@ -487,6 +487,56 @@ const emptyReport = {
     msaSeconds: 0,
     aircraft: [],
   },
+  scoring: {
+    rulesVersion: "v1",
+    baseScore: 100,
+    score: 100,
+    grade: "A",
+    totalDeduction: 0,
+    truncated: false,
+    deductions: [
+      {
+        category: "STCA_WHITE_ALERT",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 2,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+      {
+        category: "STCA_RED_ALERT",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 5,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+      {
+        category: "STCA_SEPARATION_VIOLATION",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 0,
+        pointsPerSecond: 1,
+        points: 0,
+      },
+      {
+        category: "MSAW_MSA",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 3,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+      {
+        category: "MSAW_LOW",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 6,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+    ],
+  },
 };
 
 const activeReport = {
