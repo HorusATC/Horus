@@ -32,10 +32,10 @@ const ACTION_BUTTONS: ReadonlyArray<{
 
 function statusMessage(status: number | undefined, message: string): string {
   if (status === 409) {
-    return message || "Aircraft released from approach control";
+    return "Aircraft released from approach control";
   }
   if (status === 404) {
-    return message || "Aircraft not found";
+    return "Aircraft not found";
   }
   return message;
 }

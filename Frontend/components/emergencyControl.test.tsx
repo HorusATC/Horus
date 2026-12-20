@@ -110,7 +110,7 @@ describe("EmergencyControl", () => {
     postEmergency.mockResolvedValue({
       ok: false,
       status: 409,
-      message: "Aircraft released from approach control",
+      message: "ignored body",
     });
     view = mount("JAL505");
 
@@ -119,6 +119,21 @@ describe("EmergencyControl", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Aircraft released from approach control");
     expect(alert).toHaveClass("text-red-400");
+  });
+
+  it("shows a 404 alert when the aircraft is missing", async () => {
+    const user = userEvent.setup();
+    postEmergency.mockResolvedValue({
+      ok: false,
+      status: 404,
+      message: "ignored body",
+    });
+    view = mount("JAL505");
+
+    await user.click(screen.getByRole("button", { name: "MAYDAY" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Aircraft not found");
   });
 
   it("resets feedback when the selected callsign changes", async () => {

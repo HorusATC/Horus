@@ -4,7 +4,7 @@ import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import type { MsawAlertDto } from "./msawAlert";
 
-type CapturedFillText = { text: string; fillStyle: string };
+type CapturedFillText = { text: string; fillStyle: string; y: number };
 
 function createMockContext(): {
   ctx: CanvasRenderingContext2D;
@@ -19,8 +19,17 @@ function createMockContext(): {
     lineTo: jest.fn(),
     stroke: jest.fn(),
     fill: jest.fn(),
-    fillText: jest.fn(function (this: { fillStyle: string }, text: string) {
-      fillTextCalls.push({ text: String(text), fillStyle: this.fillStyle });
+    fillText: jest.fn(function (
+      this: { fillStyle: string },
+      text: string,
+      _x: number,
+      y: number
+    ) {
+      fillTextCalls.push({
+        text: String(text),
+        fillStyle: this.fillStyle,
+        y: Number(y),
+      });
     }),
     fillRect: jest.fn(),
     arc: jest.fn(),
@@ -105,10 +114,14 @@ describe("drawAircraft emergency flag data block", () => {
       dataBlock
     );
 
-    expect(fillTextCalls).toContainEqual({
-      text: "MAYDAY",
-      fillStyle: "#ec4899",
-    });
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "MAYDAY",
+          fillStyle: "#ec4899",
+        }),
+      ])
+    );
   });
 
   it("draws PAN PAN in violet", () => {
@@ -121,10 +134,14 @@ describe("drawAircraft emergency flag data block", () => {
       dataBlock
     );
 
-    expect(fillTextCalls).toContainEqual({
-      text: "PAN PAN",
-      fillStyle: "#c084fc",
-    });
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "PAN PAN",
+          fillStyle: "#c084fc",
+        }),
+      ])
+    );
   });
 
   it("omits emergency flag text when NONE", () => {
@@ -172,16 +189,15 @@ describe("drawAircraft emergency flag data block", () => {
       dataBlock
     );
 
-    const texts = fillTextCalls.map((call) => call.text);
-    const maydayIndex = texts.indexOf("MAYDAY");
-    const emrgIndex = texts.indexOf("EMRG");
-    const msaIndex = texts.indexOf("MSA");
-    expect(maydayIndex).toBeGreaterThanOrEqual(0);
-    expect(emrgIndex).toBeGreaterThan(maydayIndex);
-    expect(msaIndex).toBeGreaterThan(emrgIndex);
-    expect(fillTextCalls[maydayIndex]?.fillStyle).toBe("#ec4899");
-    expect(fillTextCalls[emrgIndex]?.fillStyle).toBe("#cf2222");
-    expect(fillTextCalls[msaIndex]?.fillStyle).toBe("#f59e0b");
+    const mayday = fillTextCalls.find((call) => call.text === "MAYDAY");
+    const emrg = fillTextCalls.find((call) => call.text === "EMRG");
+    const msa = fillTextCalls.find((call) => call.text === "MSA");
+    expect(mayday).toEqual(expect.objectContaining({ fillStyle: "#ec4899" }));
+    expect(emrg).toEqual(expect.objectContaining({ fillStyle: "#cf2222" }));
+    expect(msa).toEqual(expect.objectContaining({ fillStyle: "#f59e0b" }));
+    expect(mayday?.y).toBeLessThan(emrg?.y ?? Number.NEGATIVE_INFINITY);
+    expect(emrg?.y).toBeLessThan(msa?.y ?? Number.NEGATIVE_INFINITY);
+    expect((emrg?.y ?? 0) - (mayday?.y ?? 0)).toBe(15);
 
     const hit = DrawAircraft.labelHitBottomOffsetPx(
       baseAircraft({

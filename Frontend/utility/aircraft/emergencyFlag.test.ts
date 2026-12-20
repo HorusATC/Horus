@@ -21,13 +21,13 @@ describe("emergencyFlagDisplay", () => {
 });
 
 describe("parseEmergencyStatus", () => {
-  it("accepts NONE, MAYDAY, and PAN_PAN", () => {
-    expect(parseEmergencyStatus("NONE")).toBe("NONE");
+  it("accepts MAYDAY and PAN_PAN", () => {
     expect(parseEmergencyStatus("MAYDAY")).toBe("MAYDAY");
     expect(parseEmergencyStatus("PAN_PAN")).toBe("PAN_PAN");
   });
 
-  it("falls back to NONE for missing or unknown values", () => {
+  it("maps explicit NONE and unknown values to NONE", () => {
+    expect(parseEmergencyStatus("NONE")).toBe("NONE");
     expect(parseEmergencyStatus(undefined)).toBe("NONE");
     expect(parseEmergencyStatus(null)).toBe("NONE");
     expect(parseEmergencyStatus("mayday")).toBe("NONE");

@@ -23,7 +23,7 @@ export function emergencyFlagDisplay(
 }
 
 export function parseEmergencyStatus(value: unknown): EmergencyStatus {
-  if (value === "MAYDAY" || value === "PAN_PAN" || value === "NONE") {
+  if (value === "MAYDAY" || value === "PAN_PAN") {
     return value;
   }
   return "NONE";
