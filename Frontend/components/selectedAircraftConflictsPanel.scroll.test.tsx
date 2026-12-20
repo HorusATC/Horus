@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import SelectedAircraftConflictsPanel from "./selectedAircraftConflictsPanel";
 import ControllerSidePanel from "./controllerSidePanel";
 import {
@@ -121,7 +121,10 @@ describe("STCA pairs (selected) heading must never sit inside a scroll container
     const heading = await screen.findByTestId(
       "selected-aircraft-conflicts-heading"
     );
-    expect(heading.textContent).toMatch(/^STCA pairs \(selected\) · 3$/);
+    // Heading mounts at · 0 before fetch; wait for the mocked pairs.
+    await waitFor(() => {
+      expect(heading.textContent).toMatch(/^STCA pairs \(selected\) · 3$/);
+    });
     expect(scrollingAncestors(heading, null)).toEqual([]);
   });
 
@@ -135,6 +138,9 @@ describe("STCA pairs (selected) heading must never sit inside a scroll container
     const heading = await screen.findByTestId(
       "selected-aircraft-conflicts-heading"
     );
+    await waitFor(() => {
+      expect(heading.textContent).toMatch(/^STCA pairs \(selected\) · 3$/);
+    });
     const root = screen.getByTestId("controller-side-panel");
     expect(root.contains(heading)).toBe(true);
     expect(scrollsReason(root)).not.toBeNull(); // the one allowed scroller

@@ -1,4 +1,5 @@
 import type { ScenarioAircraft } from "@/types/scenario";
+import { formatSpawnTimeBadge } from "@/utility/flightPlanSetup/scenarioPageUtils";
 
 interface AircraftTableProps {
   aircraft: ScenarioAircraft[];
@@ -22,6 +23,7 @@ export function AircraftTable({
           fp.route.length > 0
             ? fp.route.map((waypoint) => waypoint.fix).join(" · ")
             : "Route not set";
+        const spawnBadge = formatSpawnTimeBadge(aircraftItem.spawnTime);
         return (
           <li key={fp.callsign}>
             <div
@@ -36,8 +38,19 @@ export function AircraftTable({
                 onClick={() => onSelectAircraft(aircraftItem)}
                 className="min-w-0 flex-1 text-left"
               >
-                <span className="block font-[family-name:var(--font-geist-mono)] text-sm">
-                  {fp.callsign}
+                <span className="flex items-center gap-2">
+                  <span className="font-[family-name:var(--font-geist-mono)] text-sm">
+                    {fp.callsign}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 font-[family-name:var(--font-geist-mono)] text-[10px] tracking-wide ${
+                      selected
+                        ? "bg-white/15 text-[#f4efe4]"
+                        : "bg-[#efe6d6] text-[#6b6256]"
+                    }`}
+                  >
+                    {spawnBadge}
+                  </span>
                 </span>
                 <span
                   className={`mt-0.5 block text-xs ${

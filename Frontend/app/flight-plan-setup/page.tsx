@@ -24,6 +24,7 @@ import {
   AircraftTable,
   AircraftRouteEditor,
   AddAircraftForm,
+  SpawnTimeEditor,
   InitialPositionEditor,
   RoutePreviewMap,
   type AirportOption,
@@ -31,6 +32,7 @@ import {
   type RoutePreviewPickPayload,
 } from "@/components/flight-plan-setup";
 import {
+  countSpawnSchedule,
   deriveRouteByOd,
   groupByOd,
   validateScenarioForStart,
@@ -440,12 +442,29 @@ export default function FlightPlanSetupPage() {
     []
   );
 
+  const handleUpdateSpawnTime = useCallback(
+    (callsign: string, spawnTime: number) => {
+      setScenario((prev) => ({
+        ...prev,
+        aircraft: prev.aircraft.map((a) => {
+          if (a.flightPlan.callsign !== callsign) return a;
+          return { ...a, spawnTime };
+        }),
+      }));
+    },
+    []
+  );
+
   const odPairs = useMemo(
     () => groupByOd(scenario.aircraft),
     [scenario.aircraft]
   );
   const routeByOd = useMemo(
     () => deriveRouteByOd(scenario.aircraft),
+    [scenario.aircraft]
+  );
+  const spawnSchedule = useMemo(
+    () => countSpawnSchedule(scenario.aircraft),
     [scenario.aircraft]
   );
 
@@ -524,6 +543,12 @@ export default function FlightPlanSetupPage() {
                 <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
                   Aircraft
                 </h2>
+                {spawnSchedule.scheduledCount > 0 && (
+                  <p className="text-xs text-[#6b6256]">
+                    {spawnSchedule.immediateCount} immediate ·{" "}
+                    {spawnSchedule.scheduledCount} scheduled
+                  </p>
+                )}
                 <AircraftTable
                   aircraft={scenario.aircraft}
                   selectedCallsign={
@@ -534,6 +559,10 @@ export default function FlightPlanSetupPage() {
                 />
               </section>
               {editor}
+              <SpawnTimeEditor
+                aircraft={selectedAircraft}
+                onUpdate={handleUpdateSpawnTime}
+              />
               <InitialPositionEditor
                 aircraft={selectedAircraft}
                 onUpdate={handleUpdateAircraft}
