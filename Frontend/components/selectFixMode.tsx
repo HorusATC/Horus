@@ -1,6 +1,7 @@
 "use client";
 import { useSelectFixMode } from "@/context/selectFixModeContext";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
+import { parseHoldEfcTimeDraft } from "@/utility/aircraft/holdingPattern";
 import {
   defaultHoldLegMinutes,
   directToFix,
@@ -31,6 +32,8 @@ const SelectFixMode = () => {
   const [legNm, setLegNm] = useState("4.0");
   const [turnDirection, setTurnDirection] =
     useState<HoldTurnDirection>("RIGHT");
+  const [efcTime, setEfcTime] = useState("");
+  const [efcError, setEfcError] = useState<string | null>(null);
 
   useEffect(() => {
     if (commandType !== "HOLD") return;
@@ -50,6 +53,8 @@ const SelectFixMode = () => {
     setLegMinutes(String(defaultHoldLegMinutes(altitudeFt)));
     setLegMode("minutes");
     setTurnDirection("RIGHT");
+    setEfcTime("");
+    setEfcError(null);
   }, [
     commandType,
     selectedFixName,
@@ -62,6 +67,8 @@ const SelectFixMode = () => {
     setSelectedFixName("No fixes selected");
     setSelectedFixGeo(null);
     setCommandType("DIRECT_TO");
+    setEfcTime("");
+    setEfcError(null);
     setIsSelectFixMode({ selectFixMode: false });
   };
 
@@ -204,6 +211,28 @@ const SelectFixMode = () => {
                   LEFT
                 </button>
               </div>
+              <label className="block text-xs text-atc-text-muted">
+                EFC (HHMM)
+                <input
+                  type="text"
+                  className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+                  value={efcTime}
+                  onChange={(e) => {
+                    setEfcTime(e.target.value);
+                    setEfcError(null);
+                  }}
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="1430"
+                  aria-label="EFC (HHMM)"
+                  aria-invalid={efcError != null}
+                />
+              </label>
+              {efcError != null && (
+                <p className="text-xs text-atc-danger" role="alert">
+                  {efcError}
+                </p>
+              )}
             </div>
           )}
 
@@ -227,6 +256,12 @@ const SelectFixMode = () => {
                   if (commandType === "DIRECT_TO") {
                     ok = await directToFix(callsign, selectedFixName, false);
                   } else {
+                    const parsed = parseHoldEfcTimeDraft(efcTime);
+                    if (!parsed.ok) {
+                      setEfcError(parsed.error);
+                      return;
+                    }
+                    setEfcError(null);
                     const course = Number(inboundCourseDeg);
                     const leg =
                       legMode === "minutes"
@@ -240,6 +275,9 @@ const SelectFixMode = () => {
                       turnDirection,
                       inboundCourseDeg: course,
                       leg,
+                      ...(parsed.value !== undefined
+                        ? { efcTime: parsed.value }
+                        : {}),
                     });
                   }
                   if (ok) {

@@ -7,8 +7,6 @@ import type { components } from "@/types/api.generated";
  */
 export type HoldingPatternDto = components["schemas"]["HoldingDto"];
 
-type HoldEntryProcedure = NonNullable<HoldingPatternDto["entryProcedure"]>;
-
 /** Closed ownership kinds for every HoldingPatternDto field. */
 type HoldingPatternDtoFieldKind = "required" | "optional";
 
@@ -46,7 +44,7 @@ void _holdingPartitionCovers;
 void _holdingPartitionNoExtras;
 
 export function holdEntryProcedureLabel(
-  entryProcedure: HoldEntryProcedure | null | undefined
+  entryProcedure: string | null | undefined
 ): string | null {
   switch (entryProcedure) {
     case "DIRECT":
@@ -58,4 +56,32 @@ export function holdEntryProcedureLabel(
     default:
       return null;
   }
+}
+
+const HOLD_EFC_HHMM = /^([01][0-9]|2[0-3])[0-5][0-9]$/;
+
+export function parseHoldEfcTimeDraft(
+  raw: string
+): { ok: true; value?: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return { ok: true, value: undefined };
+  }
+  if (HOLD_EFC_HHMM.test(trimmed)) {
+    return { ok: true, value: trimmed };
+  }
+  return { ok: false, error: "EFC must be HHMM (0000–2359)" };
+}
+
+export function formatHoldDataBlockLine(
+  entryProcedure?: string | null,
+  efcTime?: string | null
+): string {
+  const entryLabel = holdEntryProcedureLabel(entryProcedure);
+  const base = entryLabel != null ? `HLD ${entryLabel}` : "HLD";
+  const trimmedEfc = (efcTime ?? "").trim();
+  if (trimmedEfc !== "") {
+    return `${base} EFC ${trimmedEfc}`;
+  }
+  return base;
 }

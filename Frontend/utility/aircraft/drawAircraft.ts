@@ -2,7 +2,10 @@ import CoordinateManager from "../coordinateManager/CoordinateManager";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
 import { Aircraft } from "./aircraftClass";
-import { holdEntryProcedureLabel } from "./holdingPattern";
+import {
+  formatHoldDataBlockLine,
+  holdEntryProcedureLabel,
+} from "./holdingPattern";
 import type { DisplayRange } from "@/types/displayRange";
 import type { Coordinate } from "@/types/coordinate";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
@@ -583,11 +586,11 @@ class DrawAircraft {
 
     if (aircraft.navigationMode === "HOLDING") {
       ctx.fillStyle = "#f59e0b";
-      const entryLabel = holdEntryProcedureLabel(
-        aircraft.holding?.entryProcedure
-      );
       ctx.fillText(
-        entryLabel != null ? `HLD ${entryLabel}` : "HLD",
+        formatHoldDataBlockLine(
+          aircraft.holding?.entryProcedure,
+          aircraft.holding?.efcTime
+        ),
         labelX,
         lineY
       );
