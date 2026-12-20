@@ -158,4 +158,15 @@ describe("validateScenarioForStart", () => {
       expect(issues.some((s) => s.includes("Invalid spawnTime"))).toBe(true);
     }
   );
+
+  it("lists multiple invalid callsigns separated by comma-space", () => {
+    const issues = validateScenarioForStart([
+      ac("BAD1", "RJTT", "RJFK", ["X"], -1),
+      ac("BAD2", "RJTT", "RJFK", ["Y"], 1.5),
+    ]);
+    const spawnIssue = issues.find((s) => s.includes("Invalid spawnTime"));
+    expect(spawnIssue).toBeDefined();
+    expect(spawnIssue).toContain("BAD1, BAD2");
+    expect(spawnIssue).not.toContain("BAD1BAD2");
+  });
 });

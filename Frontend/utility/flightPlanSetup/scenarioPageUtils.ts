@@ -41,11 +41,11 @@ function isValidSpawnTime(value: unknown): boolean {
   if (value === undefined || value === null) {
     return true;
   }
+  // Number.isInteger rejects non-numbers; no separate typeof (equivalent under Stryker).
   return (
-    typeof value === "number" &&
     Number.isInteger(value) &&
-    value >= 0 &&
-    value <= MAX_SPAWN_TIME_SECONDS
+    (value as number) >= 0 &&
+    (value as number) <= MAX_SPAWN_TIME_SECONDS
   );
 }
 
@@ -108,10 +108,9 @@ export function validateScenarioForStart(
   }
   const badSpawn = aircraft.filter((a) => !isValidSpawnTime(a.spawnTime));
   if (badSpawn.length > 0) {
+    const labels = badSpawn.map((a) => a.flightPlan.callsign).join(", ");
     issues.push(
-      `Invalid spawnTime: ${badSpawn
-        .map((a) => a.flightPlan.callsign)
-        .join(", ")} (integer 0..${MAX_SPAWN_TIME_SECONDS})`
+      `Invalid spawnTime: ${labels} (integer 0..${MAX_SPAWN_TIME_SECONDS})`
     );
   }
   return issues;
