@@ -6,6 +6,7 @@ import {
   getExportFilename,
   hanedaTemplate,
   loadScenarioAndStart,
+  parseLoadSuccessBody,
   MAX_SPAWN_TIME_SECONDS,
 } from "./scenario";
 
@@ -415,6 +416,9 @@ describe("loadScenarioAndStart", () => {
       });
       const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
       expect(result).toEqual({ ok: true, message: "Scenario loaded" });
+      expect(result).not.toHaveProperty("aircraftCount");
+      expect(result).not.toHaveProperty("spawnedCount");
+      expect(result).not.toHaveProperty("scheduledCount");
     }
   );
 
@@ -470,6 +474,35 @@ describe("loadScenarioAndStart", () => {
     global.fetch = jest.fn().mockRejectedValue(new Error("Network error"));
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: false, message: "Error: Network error" });
+  });
+});
+
+describe("parseLoadSuccessBody", () => {
+  it("returns the same frozen empty object for invalid JSON and non-objects", () => {
+    const fromInvalid = parseLoadSuccessBody("{");
+    const fromNull = parseLoadSuccessBody("null");
+    const fromArray = parseLoadSuccessBody("[]");
+    expect(fromInvalid).toBeDefined();
+    expect(fromInvalid).toBe(fromNull);
+    expect(fromInvalid).toBe(fromArray);
+    expect(Object.isFrozen(fromInvalid)).toBe(true);
+    expect(fromInvalid).toEqual({});
+  });
+
+  it("parses zero counts without treating them as missing", () => {
+    expect(
+      parseLoadSuccessBody(
+        JSON.stringify({
+          aircraftCount: 0,
+          spawnedCount: 0,
+          scheduledCount: 0,
+        })
+      )
+    ).toEqual({
+      aircraftCount: 0,
+      spawnedCount: 0,
+      scheduledCount: 0,
+    });
   });
 });
 

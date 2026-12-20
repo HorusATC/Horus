@@ -113,17 +113,22 @@ function parseOptionalNonNegativeInt(value: unknown): number | undefined {
   return n;
 }
 
-function parseLoadSuccessBody(text: string): {
+/** Shared empty result so invalid bodies are distinguishable from a missing return. */
+const EMPTY_LOAD_COUNTS: {
+  aircraftCount?: number;
+  spawnedCount?: number;
+  scheduledCount?: number;
+} = Object.freeze({});
+
+export function parseLoadSuccessBody(text: string): {
   aircraftCount?: number;
   spawnedCount?: number;
   scheduledCount?: number;
 } {
   try {
     const obj = JSON.parse(text) as unknown;
-    // Stryker disable next-line ConditionalExpression,LogicalOperator: null / array / primitive all yield empty counts; boxed primitives are equivalent
     if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-      // Stryker disable next-line BlockStatement: empty counts match omitting the fields on loadScenarioAndStart
-      return {};
+      return EMPTY_LOAD_COUNTS;
     }
     const record = obj as Record<string, unknown>;
     return {
@@ -132,8 +137,7 @@ function parseLoadSuccessBody(text: string): {
       scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
     };
   } catch {
-    // Stryker disable BlockStatement: invalid JSON yields the same empty counts as a non-object body for loadScenarioAndStart
-    return {};
+    return EMPTY_LOAD_COUNTS;
   }
 }
 
