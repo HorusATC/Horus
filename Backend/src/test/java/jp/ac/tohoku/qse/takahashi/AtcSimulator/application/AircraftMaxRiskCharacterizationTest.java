@@ -57,14 +57,14 @@ class AircraftMaxRiskCharacterizationTest {
         msawDetector = mock(MsawDetector.class);
         when(msawDetector.detectAlert(any())).thenReturn(null);
         when(conflictDetector.calculateAllConflicts(any())).thenReturn(Map.of());
-        locationsUseCase = new GetAllAircraftLocationsWithRiskUseCase(
-                aircraftRepository, conflictAlertService, msawDetector);
         recorder = new SessionRecorder(
                 aircraftRepository,
                 conflictAlertService,
                 msawDetector,
                 Clock.fixed(T0, ZoneOffset.UTC),
                 SessionLimits.DEFAULT);
+        locationsUseCase = new GetAllAircraftLocationsWithRiskUseCase(
+                aircraftRepository, conflictAlertService, msawDetector, recorder);
     }
 
     @Test

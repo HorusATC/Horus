@@ -17,6 +17,11 @@ public final class AtcSimulatorConstants {
      */
     public static final Instant DEFAULT_SIMULATION_ETA = Instant.parse("2024-12-13T14:30:00Z");
 
+    /**
+     * Below this ground speed, dynamic ETA is withheld so callers fall back to the stored ETA.
+     */
+    public static final double MIN_ETA_GROUND_SPEED_KNOTS = 30.0;
+
     public static final int REFRESH_RATE = 1;
 
     /** Tick interval in milliseconds for simulation (1000 / REFRESH_RATE). Defined explicitly to avoid implicit integer division at call sites. */

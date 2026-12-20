@@ -83,6 +83,7 @@ docker compose up --build
 - **緊急事態フラグ**: `POST /api/aircraft/{callsign}/emergency` で `NONE` / `MAYDAY` / `PAN_PAN` を設定でき、位置 API の `emergency` がレーダーデータブロック（MAYDAY / PAN PAN）と Operator の `EMERGENCY` パネルに反映される。SSR スコーク（7500/7600/7700 の HIJK/RDOF/EMRG 表示）とは独立
 - **セクターハンドオフ**: `POST /api/aircraft/{callsign}/sector-handoff` で `sectorHandoff` を設定・解除でき、飛行計画の `HANDOFF` ウェイポイント通過でも自動で立つ。位置 API の `sectorHandoff` がレーダーデータブロック（`H/O`）と Operator の `SECTOR HANDOFF` パネルに反映される。`towerHandoff` / `emergency` とは独立で、機体は削除しない
 - **待機 EFC（Expect Further Clearance）**: `POST /api/aircraft/{callsign}/hold` の任意 `efcTime`（厳密 HHMM）を位置 API の `holding.efcTime` に配信する。省略時は従来どおり。RESUME / DIRECT 等で自動クリア。Operator の HOLD フォームで `EFC (HHMM)` を入力でき、レーダーデータブロックに `HLD ... EFC HHMM` を表示する
+- **動的 ETA**: 位置 API の `eta`（ISO-8601 UTC）はフライトプラン残距離と対地速度から毎ポーリング再計算する（シミュレーション時刻はセッションの `startedAtUtc + simTimeSeconds`）。`HOLDING`・無プラン・低速時はスポーン時の格納値にフォールバック。Frontend の既存 ETA 表示はそのまま利用（[spec/20261220-dynamic-eta-api](spec/20261220-dynamic-eta-api/spec.md)）
 
 ## 開発環境のセットアップ
 

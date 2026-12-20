@@ -12,6 +12,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.GetAllAircraftLocatio
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.RouteSuggestionService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioServiceImpl;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagementImpl;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
@@ -35,8 +36,10 @@ public class AtcSimulatorDomainConfig {
     public GetAllAircraftLocationsWithRiskUseCase getAllAircraftLocationsWithRiskUseCase(
             AircraftRepository aircraftRepository,
             ConflictAlertService conflictAlertService,
-            MsawDetector msawDetector) {
-        return new GetAllAircraftLocationsWithRiskUseCase(aircraftRepository, conflictAlertService, msawDetector);
+            MsawDetector msawDetector,
+            SessionRecorder sessionRecorder) {
+        return new GetAllAircraftLocationsWithRiskUseCase(
+                aircraftRepository, conflictAlertService, msawDetector, sessionRecorder);
     }
 
     @Bean

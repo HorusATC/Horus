@@ -311,6 +311,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   ├── AircraftRadarService.java
 │   ├── ConflictAlertService.java    # ★ コンフリクトアラートサービス
 │   ├── GetAllAircraftLocationsWithRiskUseCase.java  # 位置情報 JSON 取得ユースケース
+│   ├── EtaCalculator.java           # 動的 ETA（残ルート距離 / 対地速度）
 │   ├── ScenarioService.java         # シナリオ実行インターフェース
 │   ├── ScenarioServiceImpl.java    # シナリオ実行実装
 │   └── aircraft/
@@ -407,7 +408,8 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - `AircraftRadarService.java` - 航空機の位置情報取得サービス
 - `ScenarioService.java` / `ScenarioServiceImpl.java` - シナリオ実行サービス（`application` 層に配置）
 - `AircraftFactory.java` - DTO からドメインオブジェクトへの変換
-- `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース
+- `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース（毎ポーリングで動的 ETA を再計算）
+- `EtaCalculator.java` - フライトプラン残距離と対地速度から ISO-8601 UTC ETA を算出（`HOLDING` / 低速時は empty → 格納 ETA にフォールバック）
 - **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**
 
 ### 3. ドメインサービス
@@ -464,7 +466,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
    - `POST /api/aircraft/{callsign}/sector-handoff` - **セクター移管フラグ**を設定・解除（Body: `{ "handedOff": true|false }`。欠落・null・空白コールサインは 400。未知機は 404。タワー移管後は 409。`HANDOFF` ウェイポイント通過でも自動で `true`。機体は削除しない）
 
 2. **位置情報取得**（JSON 形式）
-   - `GET /aircraft/location/all` - 全航空機の現在位置を取得（各要素に `atcClearance`、未割当時は `null` の `squawk`、必須の **`emergency`**（`NONE`/`MAYDAY`/`PAN_PAN`。スコーク表示とは独立）、`navigationMode`、常時の真偽値 `goAround` / `initialClimb` / `towerHandoff`（内部モードの射影。レーダーの `GA` / `DEP` / `TWR` と同意味）、常時の真偽値 **`sectorHandoff`**（セクター移管表示／調整。`towerHandoff` / `emergency` とは独立）、**`msawAlert`**、および待機中のみ **`holding`** を含む。`instructedVector` は `heading` / `groundSpeed` / `altitude` に加え、任意の **`indicatedAirspeed`**（IAS 指示時）と **`mach`**（Mach 指示時。非指示時は `null`）を含む。`msawAlert` は未警報時 `null`、警報時は `{ type: "MSA"|"LOW", msaFt, trigger: "CURRENT"|"PREDICTED" }`。`holding` は `navigationMode=HOLDING` のときだけ出る指示レーストラック（`fixName` / 入方向 / 旋回 / レグ / `turnRadiusNm` / 閉じた `pattern` 頂点列 / 任意の **`entryProcedure`** `DIRECT`|`TEARDROP`|`PARALLEL` / 任意の **`efcTime`** HHMM）。`entryProcedure` はフィックス到達前は到着針路からの予測、通過後は凍結。`efcTime` は Hold 指示時のみ（RESUME / DIRECT 等でクリア。未指定時はキー省略）。同一 Backend 幾何が飛行・進入判定・オーバーレイを駆動する。非待機機では `holding` キー自体が無い）
+   - `GET /aircraft/location/all` - 全航空機の現在位置を取得（各要素に `atcClearance`、未割当時は `null` の `squawk`、必須の **`emergency`**（`NONE`/`MAYDAY`/`PAN_PAN`。スコーク表示とは独立）、`navigationMode`、常時の真偽値 `goAround` / `initialClimb` / `towerHandoff`（内部モードの射影。レーダーの `GA` / `DEP` / `TWR` と同意味）、常時の真偽値 **`sectorHandoff`**（セクター移管表示／調整。`towerHandoff` / `emergency` とは独立）、必須の **`eta`**（ISO-8601 UTC。フライトプラン航法中は残ルート水平距離÷対地速度で毎ポーリング再計算。シミュレーション時刻は `SessionRecorder` の `startedAtUtc + simTimeSeconds`。`HOLDING`・無プラン・最終 WP 過ぎ・対地速度 30 kt 未満はスポーン時の格納値にフォールバック）、**`msawAlert`**、および待機中のみ **`holding`** を含む。`instructedVector` は `heading` / `groundSpeed` / `altitude` に加え、任意の **`indicatedAirspeed`**（IAS 指示時）と **`mach`**（Mach 指示時。非指示時は `null`）を含む。`msawAlert` は未警報時 `null`、警報時は `{ type: "MSA"|"LOW", msaFt, trigger: "CURRENT"|"PREDICTED" }`。`holding` は `navigationMode=HOLDING` のときだけ出る指示レーストラック（`fixName` / 入方向 / 旋回 / レグ / `turnRadiusNm` / 閉じた `pattern` 頂点列 / 任意の **`entryProcedure`** `DIRECT`|`TEARDROP`|`PARALLEL` / 任意の **`efcTime`** HHMM）。`entryProcedure` はフィックス到達前は到着針路からの予測、通過後は凍結。`efcTime` は Hold 指示時のみ（RESUME / DIRECT 等でクリア。未指定時はキー省略）。同一 Backend 幾何が飛行・進入判定・オーバーレイを駆動する。非待機機では `holding` キー自体が無い）
    - `GET /aircraft/location?callsign={callsign}` - 特定航空機の位置を取得
 
 #### ホールディング（標準率レーストラック）

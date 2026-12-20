@@ -75,6 +75,17 @@ public class SessionRecorder {
         return simTimeSeconds;
     }
 
+    /**
+     * Current simulation UTC instant: {@code startedAtUtc + simTimeSeconds} while a session is active;
+     * otherwise wall clock (tests / no session).
+     */
+    public synchronized Instant currentSimulationInstant() {
+        if (sessionActive && startedAtUtc != null) {
+            return startedAtUtc.plusMillis(Math.round(simTimeSeconds * 1000.0));
+        }
+        return Instant.now(clock);
+    }
+
     public synchronized void recordTick() {
         if (!sessionActive) {
             return;

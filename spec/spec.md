@@ -94,7 +94,7 @@
 |---|--------|------|--------|--------|-------|---------------------------|
 | 2-1 | 履歴ドット（軌跡） | ✅ | 🔴 | ★☆☆ | [#49](https://github.com/Futty93/Horus/issues/49) | `aircraftClass.ts`（最大 120 点）、`trackHistoryDisplaySamples.ts`（表示 3 点・間隔）、`drawAircraft.ts`。**拡張**: 点数/間隔の設定 UI。位置ポーリングは `applyPolledFields` でサーバ所有フィールド（`instructedVector` 含む）を同期（[20261122-controller-stale-target-altitude](20261122-controller-stale-target-altitude/spec.md)）。 |
 | 2-2 | レンジリング | ✅ | 🔴 | ★☆☆ | [#50](https://github.com/Futty93/Horus/issues/50) | `rangeRingsSettingContext` + `rangeRingsSetting.tsx` + `radarCanvas.tsx` の `drawRangeRings`。子 spec [20260318-range-rings-display](20260318-range-rings-display/spec.md) を実装に合わせ更新。 |
-| 2-3 | データブロック項目追加 | 🔄 | 🟡 | ★☆☆ | [#51](https://github.com/Futty93/Horus/issues/51) | `dataBlockDisplaySettingContext` + `drawAircraft.ts`。**スクオーク実値は 3-1 とセット**（現状 `---`）。 |
+| 2-3 | データブロック項目追加 | 🔄 | 🟡 | ★☆☆ | [#51](https://github.com/Futty93/Horus/issues/51) / [#43](https://github.com/HorusATC/Horus/issues/43) | `dataBlockDisplaySettingContext` + `drawAircraft.ts`。**ETA は Backend 動的計算**（[20261220-dynamic-eta-api](20261220-dynamic-eta-api/spec.md)、spec-67）。**スクオーク実値は 3-1 とセット**（現状 `---`）。 |
 | 2-4 | 速度ベクトル線の時間 | ✅ | 🟡 | ★☆☆ | [#52](https://github.com/Futty93/Horus/issues/52) | `velocityVectorLookaheadContext` + `radarCanvas.tsx`。子 spec [20260404-velocity-vector-line-duration](20260404-velocity-vector-line-duration/spec.md) と突合。 |
 | 2-5 | セクター境界線 | ⬜ | 🟡 | ★★☆ | [#53](https://github.com/Futty93/Horus/issues/53) | 着手用子 spec [20260509-phase2-sector-boundary-lines](20260509-phase2-sector-boundary-lines/spec.md)。**現時点は後回し（公式データ整備コストのため Deferred）**。 |
 | 2-6 | 指示メモをラベル隣 | 🔄 | 🟡 | ★★☆ | [#54](https://github.com/Futty93/Horus/issues/54) | `drawAircraft.ts` のメモ行、`LocationService` 系 DTO の `atcClearance`。子 spec [20260326-instruction-memo-radar-label](20260326-instruction-memo-radar-label/spec.md)。 |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | 動的 ETA API（[20261220-dynamic-eta-api](20261220-dynamic-eta-api/spec.md)、Issue #43 / spec-67）。位置ポーリングで残ルート距離÷対地速度の ISO-8601 UTC ETA。`SessionRecorder` シミュレーション時刻。Frontend 不変。 |
 | 2026-12-20 | セクターハンドオフ UI（[20261220-sector-handoff-ui](20261220-sector-handoff-ui/spec.md)、3-4 Frontend / spec-64）。`Aircraft.sectorHandoff` 写像・データブロック `H/O`・Operator `SECTOR HANDOFF` パネル。Roadmap 3-4 / #58 完了。 |
 | 2026-12-20 | セクターハンドオフ API（[20261220-sector-handoff-api](20261220-sector-handoff-api/spec.md)、3-4 Backend / spec-63）。`POST /api/aircraft/{callsign}/sector-handoff` と `WaypointAction.HANDOFF` 通過トリガ、位置 DTO `sectorHandoff`。Frontend UI（spec-64）は後続。 |
 | 2026-12-20 | 緊急事態フラグ API（[20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md)、5-5 Backend / spec-61）。`POST /api/aircraft/{callsign}/emergency` と位置 DTO `emergency`。スコーク表示とは独立。Frontend UI（spec-62）は後続。 |
