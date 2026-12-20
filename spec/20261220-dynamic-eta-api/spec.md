@@ -90,7 +90,7 @@
 
 - [x] `EtaCalculatorTest` / `GetAllAircraftLocationsDynamicEtaTest`
 - [x] `./gradlew test`（`OpenApiSnapshotTest` / `ApiContractTest` 含む）
-- [ ] PR 本文ゲート
+- [x] PR 本文ゲート（`check_pr_body.py --diff` OK、PR #197）
 
 ---
 
