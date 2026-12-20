@@ -7,6 +7,7 @@ import {
   hanedaTemplate,
   loadScenarioAndStart,
   parseLoadSuccessBody,
+  loadCountsFromSuccessBody,
   MAX_SPAWN_TIME_SECONDS,
 } from "./scenario";
 
@@ -484,6 +485,21 @@ describe("loadScenarioAndStart", () => {
     global.fetch = jest.fn().mockRejectedValue(new Error("Network error"));
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: false, message: "Error: Network error" });
+  });
+});
+
+describe("loadCountsFromSuccessBody", () => {
+  it("returns empty counts when JSON.parse throws", () => {
+    expect(loadCountsFromSuccessBody("{")).toEqual({});
+    expect(loadCountsFromSuccessBody("{")).toBeDefined();
+  });
+
+  it("forwards parsed counts for a valid object body", () => {
+    expect(
+      loadCountsFromSuccessBody(
+        JSON.stringify({ aircraftCount: 3, spawnedCount: 1, scheduledCount: 2 })
+      )
+    ).toEqual({ aircraftCount: 3, spawnedCount: 1, scheduledCount: 2 });
   });
 });
 

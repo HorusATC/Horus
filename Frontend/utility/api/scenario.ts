@@ -130,7 +130,7 @@ export function parseLoadSuccessBody(text: string): {
   };
 }
 
-function loadCountsFromSuccessBody(text: string): {
+export function loadCountsFromSuccessBody(text: string): {
   aircraftCount?: number;
   spawnedCount?: number;
   scheduledCount?: number;
