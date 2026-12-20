@@ -148,7 +148,8 @@ describe("SelectedAircraftContext", () => {
           groundSpeed: 280,
           heading: 180,
         },
-        280
+        280,
+        null
       );
     });
   });

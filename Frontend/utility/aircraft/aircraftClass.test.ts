@@ -498,4 +498,60 @@ describe("Aircraft", () => {
     expect(aircraft.vector.track).toBe(95);
     expect(aircraft.vector.heading).toBe(90);
   });
+
+  it("applyPolledFields copies instructedMach", () => {
+    const aircraft = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      null,
+      "12:00",
+      50,
+      50,
+      0
+    );
+    expect(aircraft.instructedMach).toBeNull();
+
+    const polled = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      null,
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      0.78
+    );
+    aircraft.applyPolledFields(polled);
+    expect(aircraft.instructedMach).toBe(0.78);
+  });
 });

@@ -1,36 +1,46 @@
 import type { components } from "@/types/api.generated";
 import type { InstructedVector } from "@/types/instructedVector";
+import type { SpeedInstructionMode } from "@/utility/display/machInstructionInput";
 
 export type ControlAircraftDto = Omit<
   components["schemas"]["ControlAircraftDto"],
-  "instructedIndicatedAirspeed"
-> & { instructedIndicatedAirspeed?: number | null };
+  "instructedIndicatedAirspeed" | "instructedMach"
+> & {
+  instructedIndicatedAirspeed?: number | null;
+  instructedMach?: number | null;
+};
 
 function toDto(
   vector: InstructedVector,
-  speedAsIndicatedAirspeed: boolean
+  speedMode: SpeedInstructionMode,
+  instructedMach: number | null
 ): ControlAircraftDto {
   return {
     instructedAltitude: vector.altitude,
     instructedGroundSpeed: vector.groundSpeed,
     instructedHeading: vector.heading,
-    instructedIndicatedAirspeed: speedAsIndicatedAirspeed
-      ? vector.groundSpeed
-      : null,
+    instructedIndicatedAirspeed:
+      speedMode === "IAS" ? vector.groundSpeed : null,
+    instructedMach: speedMode === "MACH" ? instructedMach : null,
   };
 }
 
 export async function controlAircraft(
   callsign: string,
   instructedVector: InstructedVector,
-  speedAsIndicatedAirspeed = false
+  speedMode: SpeedInstructionMode = "GS",
+  instructedMach: number | null = null
 ): Promise<boolean> {
   if (!callsign || callsign.length < 2) {
     console.error("No aircraft selected");
     return false;
   }
+  if (speedMode !== "GS" && speedMode !== "IAS" && speedMode !== "MACH") {
+    console.error("Invalid speed mode");
+    return false;
+  }
 
-  const dto = toDto(instructedVector, speedAsIndicatedAirspeed);
+  const dto = toDto(instructedVector, speedMode, instructedMach);
 
   try {
     const response = await fetch(`/api/aircraft/control/${callsign}`, {
