@@ -159,6 +159,7 @@ Frontend/
 │   ├── selectedAircraftConflictsPanel.tsx # 選択機の STCA ペア数値（サイドパネル）
 │   ├── controlAircraft.tsx # 航空機制御パネル（Operator 専用）
 │   ├── altitudeConstraintControl.tsx # 通過高度制限の表示・SET / CLEAR（Operator 専用、折りたたみ）
+│   ├── scheduledSpawnsPanel.tsx # 段階スポーン保留キュー（Operator 専用。scheduledCount=0 では非表示）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
 │   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・JSON 保存）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
@@ -202,7 +203,7 @@ Frontend/
 | START TOKYO APPROACH SAMPLE (東京アプローチ 3 機)   | 3    | `public/samples/tokyo-approach-scenario.json` | 東京アプローチ訓練（旧形式。ATIS 既定 16R） |
 | START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)  | 28   | `data/haneda-template.json`                   | 羽田混雑・開始直後から STCA                 |
 
-`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。
+`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。`public/samples/tokyo-staggered-arrival.json` は段階スポーン（`spawnTime` 0 / 60 / 120）デモ用で、Home の 6 本目ボタンにはせず `BUNDLED_JSON_NOT_IN_CATALOG` に登録する（「LOAD SCENARIO JSON FILE」または Flight Plan Setup から読む）。
 
 **デザイン特徴**:
 
@@ -347,9 +348,13 @@ Operator 専用（`/operator` 右パネル、飛行計画表示とフライト�
 
 Operator 専用（`/operator` 右パネル）。START / PAUSE に加え（Backend に reset API は無いので RESET ボタンは置かない。状態を空にするのはシナリオ load）、**時間倍率**をプリセット（`0.25` / `0.5` / `1` / `2` / `4` / `10`）から選択。`utility/api/simulation.ts` 経由で `GET` / `PUT /api/simulation/speed` を呼び出し、現在倍率と壁時計あたりのティック間隔（ms）を表示する。
 
+### 10b. 段階スポーン保留 (ScheduledSpawnsPanel)
+
+Operator 専用（`/operator` 右パネルの SIMULATION CONTROL と SESSION RECORDING の間）。`GET /api/scenario/scheduled` を約 1 秒ごとにポーリングし、保留中スポーンのコールサイン・カウントダウン（`T-MM:SS`）・目標時刻（`@T+MM:SS`）・機種・OD・手続き ID を表示する。初回応答前と `scheduledCount === 0` では描画しない（即時シナリオでサイドバーを汚さない）。取得失敗時はコンパクトなエラー注記のみ。クライアントは `utility/api/scheduledSpawns.ts`（timeout・AbortSignal・厳格パーサ）と `utility/scenario/scheduledSpawnFormat.ts`。シナリオ JSON の `spawnTime` は `utility/api/scenario.ts` が `0..86400` の整数（または null/省略）に制限する。[spec/20261220-scheduled-scenario-spawn-ui](../spec/20261220-scheduled-scenario-spawn-ui/spec.md)。
+
 ### 11. セッション記録 (SessionRecordingPanel)
 
-Operator 専用（`/operator` 右パネルの SIMULATION CONTROL 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。パネル末尾の折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、機数・操作・STCA/MSAW の件数と継続秒を表示する。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
+Operator 専用（`/operator` 右パネルの段階スポーンパネル直下、なければ SIMULATION CONTROL 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。パネル末尾の折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、機数・操作・STCA/MSAW の件数と継続秒を表示する。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
 
 ## 状態管理
 
@@ -372,7 +377,8 @@ React Context APIを使用して、以下の状態を管理しています：
 - `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗・例外・`LOCATION_FETCH_TIMEOUT_MS`（5 秒）超過の Abort では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。失敗中は Controller / Operator のレーダー左下に琥珀色の「POSITION DATA LOST / 位置データ途絶」状態表示を出し、キャンバスをやや薄くして最終受信のままであることを示す（公式 CST シンボルではない。次の成功ポーリングで消える。ハングしたバックエンドでもタイムアウト後に飛行中ガードを解放して表示する）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
 - `POST /api/aircraft/create-haneda-samples` - Haneda Samples（約28機）作成
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
-- `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
+- `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
+- `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
 - `GET /api/aircraft/{callsign}/flightplan` - フライトプラン取得

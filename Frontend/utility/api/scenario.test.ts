@@ -6,6 +6,9 @@ import {
   getExportFilename,
   hanedaTemplate,
   loadScenarioAndStart,
+  parseLoadSuccessBody,
+  loadCountsFromSuccessBody,
+  MAX_SPAWN_TIME_SECONDS,
 } from "./scenario";
 
 const validAircraft: ScenarioAircraft = {
@@ -134,6 +137,45 @@ describe("scenarioFromUnknown", () => {
       "Invalid aircraft: each must have flightPlan and initialPosition"
     );
   });
+
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["0", 0],
+    ["1", 1],
+    ["86400", MAX_SPAWN_TIME_SECONDS],
+  ] as const)("accepts spawnTime %s", (_label, spawnTime) => {
+    const value = {
+      aircraft: [{ ...validAircraft, spawnTime }],
+    };
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it.each([
+    ["-1", -1],
+    ["86401", MAX_SPAWN_TIME_SECONDS + 1],
+    ["1.5", 1.5],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+  ] as const)(
+    "rejects non-integer or out-of-range spawnTime %s",
+    (_label, spawnTime) => {
+      expect(() =>
+        scenarioFromUnknown({
+          aircraft: [{ ...validAircraft, spawnTime }],
+        })
+      ).toThrow(/Invalid spawnTime: must be an integer/);
+    }
+  );
+
+  it("rejects string spawnTime as a non-number", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [{ ...validAircraft, spawnTime: "5" as unknown as number }],
+      })
+    ).toThrow(/Invalid spawnTime: expected a number/);
+  });
 });
 
 describe("parseScenarioJson", () => {
@@ -235,6 +277,16 @@ describe("parseScenarioJson", () => {
   ])("throws for %s", (_, json, expectedMessage) => {
     expect(() => parseScenarioJson(json)).toThrow(expectedMessage);
   });
+
+  it.each([-1, 1.5])("rejects invalid spawnTime %p", (spawnTime) => {
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [{ ...validAircraft, spawnTime }],
+        })
+      )
+    ).toThrow(/Invalid spawnTime/);
+  });
 });
 
 describe("toScenarioJsonString", () => {
@@ -296,13 +348,90 @@ describe("loadScenarioAndStart", () => {
     global.fetch = originalFetch;
   });
 
-  it("returns ok: true on 200", async () => {
+  it("returns ok: true on 200 without requiring count fields", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      text: () => Promise.resolve(""),
     });
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: true, message: "Scenario loaded" });
   });
+
+  it("parses optional aircraftCount/spawnedCount/scheduledCount from load JSON", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            success: true,
+            aircraftCount: 3,
+            spawnedCount: 1,
+            scheduledCount: 2,
+          })
+        ),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+    expect(result).toEqual({
+      ok: true,
+      message: "Scenario loaded",
+      aircraftCount: 3,
+      spawnedCount: 1,
+      scheduledCount: 2,
+    });
+  });
+
+  it("keeps zero counts from the load success body", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            aircraftCount: 0,
+            spawnedCount: 0,
+            scheduledCount: 0,
+          })
+        ),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [] });
+    expect(result).toEqual({
+      ok: true,
+      message: "Scenario loaded",
+      aircraftCount: 0,
+      spawnedCount: 0,
+      scheduledCount: 0,
+    });
+  });
+
+  it("ignores non-integer count fields in the load success body", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            aircraftCount: "3",
+            spawnedCount: 1.5,
+            scheduledCount: -1,
+          })
+        ),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+    expect(result).toEqual({ ok: true, message: "Scenario loaded" });
+  });
+
+  it.each(["null", '"x"', "0", "[]", "{"])(
+    "ignores non-object load success body %s without failing the load",
+    async (body) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        text: () => Promise.resolve(body),
+      });
+      const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+      expect(result).toEqual({ ok: true, message: "Scenario loaded" });
+      expect(result).not.toHaveProperty("aircraftCount");
+      expect(result).not.toHaveProperty("spawnedCount");
+      expect(result).not.toHaveProperty("scheduledCount");
+    }
+  );
 
   it("extracts message from JSON body on 400", async () => {
     global.fetch = jest.fn().mockResolvedValue({
@@ -356,6 +485,58 @@ describe("loadScenarioAndStart", () => {
     global.fetch = jest.fn().mockRejectedValue(new Error("Network error"));
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: false, message: "Error: Network error" });
+  });
+});
+
+describe("loadCountsFromSuccessBody", () => {
+  it("returns empty counts when JSON.parse throws", () => {
+    expect(loadCountsFromSuccessBody("{")).toEqual({});
+    expect(loadCountsFromSuccessBody("{")).toBeDefined();
+  });
+
+  it("forwards parsed counts for a valid object body", () => {
+    expect(
+      loadCountsFromSuccessBody(
+        JSON.stringify({ aircraftCount: 3, spawnedCount: 1, scheduledCount: 2 })
+      )
+    ).toEqual({ aircraftCount: 3, spawnedCount: 1, scheduledCount: 2 });
+  });
+});
+
+describe("parseLoadSuccessBody", () => {
+  it("throws for invalid JSON", () => {
+    expect(() => parseLoadSuccessBody("{")).toThrow();
+  });
+
+  it("returns empty counts for non-objects", () => {
+    expect(parseLoadSuccessBody("null")).toEqual({});
+    expect(parseLoadSuccessBody("[]")).toEqual({});
+    expect(parseLoadSuccessBody("0")).toEqual({});
+    expect(parseLoadSuccessBody('"x"')).toEqual({});
+    expect(Object.keys(parseLoadSuccessBody("null"))).toEqual([]);
+  });
+
+  it("does not throw when the body is JSON null or a primitive", () => {
+    expect(() => parseLoadSuccessBody("null")).not.toThrow();
+    expect(() => parseLoadSuccessBody("0")).not.toThrow();
+    expect(() => parseLoadSuccessBody('"x"')).not.toThrow();
+    expect(() => parseLoadSuccessBody("[]")).not.toThrow();
+  });
+
+  it("parses zero counts without treating them as missing", () => {
+    expect(
+      parseLoadSuccessBody(
+        JSON.stringify({
+          aircraftCount: 0,
+          spawnedCount: 0,
+          scheduledCount: 0,
+        })
+      )
+    ).toEqual({
+      aircraftCount: 0,
+      spawnedCount: 0,
+      scheduledCount: 0,
+    });
   });
 });
 

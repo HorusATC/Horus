@@ -28,12 +28,19 @@ type SampleScenario = {
   scenario: ScenarioJson;
 };
 
-export const BUNDLED_JSON_NOT_IN_CATALOG: Readonly<
-  Record<BundledScenarioPath, "byte-identical-copy-of-data">
-> = {
+type BundledExclusionReason =
+  | "byte-identical-copy-of-data"
+  | "staggered-spawn-demo-not-on-home-catalog";
+
+export const BUNDLED_JSON_NOT_IN_CATALOG = {
   "public/samples/quickstart-arrival-open-vector.json":
     "byte-identical-copy-of-data",
-};
+  // Demo for GET /api/scenario/scheduled Operator UI; not a 6th Home START button.
+  "public/samples/tokyo-staggered-arrival.json":
+    "staggered-spawn-demo-not-on-home-catalog",
+} as const satisfies Readonly<
+  Partial<Record<BundledScenarioPath, BundledExclusionReason>>
+>;
 
 function entry(
   id: SampleScenarioId,

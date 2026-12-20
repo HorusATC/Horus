@@ -1,11 +1,30 @@
 import type { ScenarioJson } from "@/types/scenario";
 import hanedaTemplateJson from "@/data/haneda-template.json";
 
+/** Matches Backend ScenarioController MAX_SPAWN_TIME_SECONDS. */
+export const MAX_SPAWN_TIME_SECONDS = 86400;
+
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
   if (x === null || typeof x !== "object") {
     return false;
   }
   return Array.isArray((x as Record<string, unknown>).aircraft);
+}
+
+function assertSpawnTime(value: unknown): void {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (typeof value !== "number") {
+    throw new Error(
+      `Invalid spawnTime: expected a number (got ${typeof value})`
+    );
+  }
+  if (!Number.isInteger(value) || value < 0 || value > MAX_SPAWN_TIME_SECONDS) {
+    throw new Error(
+      `Invalid spawnTime: must be an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
+    );
+  }
 }
 
 function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
@@ -31,6 +50,7 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
         "Invalid aircraft: each must have flightPlan and initialPosition"
       );
     }
+    assertSpawnTime(ac.spawnTime);
   }
 }
 
@@ -74,9 +94,57 @@ export function parseScenarioJson(json: string): ScenarioJson {
   return scenarioFromUnknown(JSON.parse(json) as unknown);
 }
 
+type LoadScenarioResult = {
+  ok: boolean;
+  message: string;
+  aircraftCount?: number;
+  spawnedCount?: number;
+  scheduledCount?: number;
+};
+
+function parseOptionalNonNegativeInt(value: unknown): number | undefined {
+  if (!Number.isInteger(value)) {
+    return undefined;
+  }
+  const n = value as number;
+  if (n < 0) {
+    return undefined;
+  }
+  return n;
+}
+
+export function parseLoadSuccessBody(text: string): {
+  aircraftCount?: number;
+  spawnedCount?: number;
+  scheduledCount?: number;
+} {
+  const obj = JSON.parse(text) as unknown;
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+    return {};
+  }
+  const record = obj as Record<string, unknown>;
+  return {
+    aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
+    spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
+    scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
+  };
+}
+
+export function loadCountsFromSuccessBody(text: string): {
+  aircraftCount?: number;
+  spawnedCount?: number;
+  scheduledCount?: number;
+} {
+  try {
+    return parseLoadSuccessBody(text);
+  } catch {
+    return {};
+  }
+}
+
 export async function loadScenarioAndStart(
   scenario: ScenarioJson
-): Promise<{ ok: boolean; message: string }> {
+): Promise<LoadScenarioResult> {
   try {
     const response = await fetch("/api/scenario/load", {
       method: "POST",
@@ -91,9 +159,9 @@ export async function loadScenarioAndStart(
         message: parsed ?? (text || `HTTP ${response.status}`),
       };
     }
-    // 成功時の body（success, scenarioName, aircraftCount 等）は意図的に未解析。
-    // 将来的に scenarioName/aircraftCount を表示する場合は body を読むよう変更する。
-    return { ok: true, message: "Scenario loaded" };
+    const text = await response.text();
+    const counts = loadCountsFromSuccessBody(text);
+    return { ok: true, message: "Scenario loaded", ...counts };
   } catch (e) {
     return { ok: false, message: String(e) };
   }
