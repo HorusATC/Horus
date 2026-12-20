@@ -1,10 +1,53 @@
 import type { ScenarioAircraft } from "@/types/scenario";
+import { MAX_SPAWN_TIME_SECONDS } from "@/utility/api/scenario";
+import { formatSimTime } from "@/utility/scenario/scheduledSpawnFormat";
 
 export type ScenarioRouteDef = {
   waypoints: string[];
   cruiseAltitude: number;
   cruiseSpeed: number;
 };
+
+function isImmediateSpawnTime(spawnTime: number | null | undefined): boolean {
+  return spawnTime == null || spawnTime === 0;
+}
+
+export function formatSpawnTimeBadge(
+  spawnTime: number | null | undefined
+): string {
+  if (isImmediateSpawnTime(spawnTime)) {
+    return "IMMEDIATE";
+  }
+  return formatSimTime(spawnTime as number);
+}
+
+export function countSpawnSchedule(aircraft: ScenarioAircraft[]): {
+  immediateCount: number;
+  scheduledCount: number;
+} {
+  let immediateCount = 0;
+  let scheduledCount = 0;
+  for (const a of aircraft) {
+    if (isImmediateSpawnTime(a.spawnTime)) {
+      immediateCount += 1;
+    } else {
+      scheduledCount += 1;
+    }
+  }
+  return { immediateCount, scheduledCount };
+}
+
+function isValidSpawnTime(value: unknown): boolean {
+  if (value === undefined || value === null) {
+    return true;
+  }
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_SPAWN_TIME_SECONDS
+  );
+}
 
 export function groupByOd(aircraft: ScenarioAircraft[]): {
   origin: string;
@@ -61,6 +104,14 @@ export function validateScenarioForStart(
   if (emptyRoute.length > 0) {
     issues.push(
       `Empty route: ${emptyRoute.map((a) => a.flightPlan.callsign).join(", ")}`
+    );
+  }
+  const badSpawn = aircraft.filter((a) => !isValidSpawnTime(a.spawnTime));
+  if (badSpawn.length > 0) {
+    issues.push(
+      `Invalid spawnTime: ${badSpawn
+        .map((a) => a.flightPlan.callsign)
+        .join(", ")} (integer 0..${MAX_SPAWN_TIME_SECONDS})`
     );
   }
   return issues;

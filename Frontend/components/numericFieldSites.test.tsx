@@ -6,10 +6,12 @@ import {
   useDisplayRange,
 } from "@/context/displayRangeContext";
 import { InitialPositionEditor } from "@/components/flight-plan-setup/InitialPositionEditor";
+import { SpawnTimeEditor } from "@/components/flight-plan-setup/SpawnTimeEditor";
 import { AircraftRouteEditor } from "@/components/flight-plan-setup/AircraftRouteEditor";
 import { OdGroupSection } from "@/components/flight-plan-setup/OdGroupSection";
 import FlightPlanControl from "@/components/flightPlanControl";
 import AltitudeConstraintControl from "@/components/altitudeConstraintControl";
+import { MAX_SPAWN_TIME_SECONDS } from "@/utility/api/scenario";
 import {
   SelectedAircraftProvider,
   useSelectedAircraft,
@@ -521,6 +523,68 @@ describe("numericFieldSites", () => {
     expect(input()).toHaveAttribute("aria-invalid", "true");
     await typeAndBlur(user, input(), "");
     expect(input()).toHaveValue(String(last));
+  });
+
+  it("spawnTimeSeconds rule accepts 0..MAX_SPAWN_TIME_SECONDS integers", () => {
+    const rule = numericFieldRules.spawnTimeSeconds;
+    expect(rule).toEqual({
+      kind: "integer",
+      min: 0,
+      max: MAX_SPAWN_TIME_SECONDS,
+    });
+    expect(rule).not.toHaveProperty("step");
+    expect(parseNumericText("0", rule)).toEqual({ ok: true, value: 0 });
+    expect(parseNumericText("1", rule)).toEqual({ ok: true, value: 1 });
+    expect(parseNumericText(String(MAX_SPAWN_TIME_SECONDS), rule)).toEqual({
+      ok: true,
+      value: MAX_SPAWN_TIME_SECONDS,
+    });
+    expect(parseNumericText("-1", rule)).toEqual({
+      ok: false,
+      reason: "below-min",
+    });
+    expect(parseNumericText(String(MAX_SPAWN_TIME_SECONDS + 1), rule)).toEqual({
+      ok: false,
+      reason: "above-max",
+    });
+    expect(parseNumericText("1.5", rule)).toEqual({
+      ok: false,
+      reason: "not-integer",
+    });
+    expect(parseNumericText("1e3", rule)).toEqual({
+      ok: false,
+      reason: "syntax",
+    });
+  });
+
+  it("spawn time seconds 0..MAX in SpawnTimeEditor", async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [ac, setAc] = useState(aircraft);
+      return (
+        <SpawnTimeEditor
+          aircraft={ac}
+          onUpdate={(_callsign, spawnTime) => {
+            setAc((prev) => ({ ...prev, spawnTime }));
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = () => screen.getByLabelText("Spawn time (s from start)");
+    let last = 0;
+    await expectStandardBounds({
+      user,
+      input,
+      min: 0,
+      max: MAX_SPAWN_TIME_SECONDS,
+      onCommit: (value) => {
+        expect(input()).toHaveValue(String(value));
+        last = value;
+      },
+      onNoCommit: () => {},
+      storedDisplay: () => String(last),
+    });
   });
 
   it("crossingAltitudeFt rule accepts 100–45000 on 100 ft steps", () => {
