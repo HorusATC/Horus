@@ -319,4 +319,184 @@ describe("SelectFixMode", () => {
     expect(efcInput).toHaveAttribute("aria-invalid", "true");
     expect(flightPlanApi.holdAtFix).not.toHaveBeenCalled();
   });
+
+  it("HOLD form sends eatTime when a valid HHMM is entered", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.type(screen.getByLabelText(/^EAT \(HHMM\)$/i), "1445");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      expect(flightPlanApi.holdAtFix).toHaveBeenCalledTimes(1);
+      const [, params] = (flightPlanApi.holdAtFix as jest.Mock).mock
+        .calls[0] as [string, HoldAtFixParams];
+      expect(params.fixName).toBe("ABENO");
+      expect(params.eatTime).toBe("1445");
+      expect(Object.prototype.hasOwnProperty.call(params, "efcTime")).toBe(
+        false
+      );
+    });
+  });
+
+  it("HOLD form sends both efcTime and eatTime when both are entered", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.type(screen.getByLabelText(/^EFC \(HHMM\)$/i), "1430");
+    await user.type(screen.getByLabelText(/^EAT \(HHMM\)$/i), "1445");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      expect(flightPlanApi.holdAtFix).toHaveBeenCalledTimes(1);
+      const [, params] = (flightPlanApi.holdAtFix as jest.Mock).mock
+        .calls[0] as [string, HoldAtFixParams];
+      expect(params.fixName).toBe("ABENO");
+      expect(params.efcTime).toBe("1430");
+      expect(params.eatTime).toBe("1445");
+    });
+  });
+
+  it("HOLD form omits eatTime when the EAT field is left blank", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    expect(screen.getByLabelText(/^EAT \(HHMM\)$/i)).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      expect(flightPlanApi.holdAtFix).toHaveBeenCalledTimes(1);
+      const [, params] = (flightPlanApi.holdAtFix as jest.Mock).mock
+        .calls[0] as [string, HoldAtFixParams];
+      expect(params.fixName).toBe("ABENO");
+      expect(Object.prototype.hasOwnProperty.call(params, "eatTime")).toBe(
+        false
+      );
+    });
+  });
+
+  it("HOLD form shows alert and does not call holdAtFix for invalid EAT", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    const eatInput = screen.getByLabelText(/^EAT \(HHMM\)$/i);
+    expect(eatInput).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.type(eatInput, "2400");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "EAT must be HHMM (0000–2359)"
+      );
+    });
+    expect(eatInput).toHaveAttribute("aria-invalid", "true");
+    expect(flightPlanApi.holdAtFix).not.toHaveBeenCalled();
+  });
+
+  it("HOLD form validates both EFC and EAT together and blocks holdAtFix", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    const efcInput = screen.getByLabelText(/^EFC \(HHMM\)$/i);
+    const eatInput = screen.getByLabelText(/^EAT \(HHMM\)$/i);
+    await user.type(efcInput, "2400");
+    await user.type(eatInput, "1460");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts).toHaveLength(2);
+      expect(alerts[0]).toHaveTextContent("EFC must be HHMM (0000–2359)");
+      expect(alerts[1]).toHaveTextContent("EAT must be HHMM (0000–2359)");
+    });
+    expect(efcInput).toHaveAttribute("aria-invalid", "true");
+    expect(eatInput).toHaveAttribute("aria-invalid", "true");
+    expect(flightPlanApi.holdAtFix).not.toHaveBeenCalled();
+  });
 });

@@ -14,6 +14,7 @@ export interface HoldAtFixParams {
   inboundCourseDeg?: number;
   leg?: HoldLegRequest;
   efcTime?: string;
+  eatTime?: string;
 }
 
 export async function fetchFlightPlan(
@@ -99,6 +100,10 @@ export async function holdAtFix(
     const trimmedEfc = params.efcTime?.trim();
     if (trimmedEfc) {
       body.efcTime = trimmedEfc;
+    }
+    const trimmedEat = params.eatTime?.trim();
+    if (trimmedEat) {
+      body.eatTime = trimmedEat;
     }
     const response = await fetch(`/api/aircraft/${callsign}/hold`, {
       method: "POST",
