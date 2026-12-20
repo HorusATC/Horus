@@ -1713,6 +1713,13 @@
             "format" : "int32",
             "maximum" : 600,
             "minimum" : 1
+          },
+          "instructedMach" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "description" : "Optional Mach instruction; mutually exclusive with instructedIndicatedAirspeed. Null/omit keeps GS or IAS mode.",
+            "maximum" : 0.99,
+            "minimum" : 0.40
           }
         },
         "required" : [ "instructedAltitude", "instructedGroundSpeed", "instructedHeading" ]
@@ -2107,6 +2114,10 @@
           "indicatedAirspeed" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "mach" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
           }
         },
         "required" : [ "altitude", "groundSpeed", "heading" ]

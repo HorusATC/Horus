@@ -52,7 +52,7 @@ class KinematicStepTest {
                 state,
                 new Guidance.FlyHeading(90),
                 UniformWind.missing(),
-                new KinematicStep.Targets(5000, 180, null),
+                new KinematicStep.Targets(5000, 180, null, null),
                 new KinematicStep.Limits(3.0, 3.0, 2000),
                 TurnConstraint.SHORTEST,
                 1.0);

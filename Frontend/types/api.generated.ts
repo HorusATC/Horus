@@ -874,6 +874,11 @@ export interface components {
       instructedHeading: number;
       /** Format: int32 */
       instructedIndicatedAirspeed?: number;
+      /**
+       * Format: double
+       * @description Optional Mach instruction; mutually exclusive with instructedIndicatedAirspeed. Null/omit keeps GS or IAS mode.
+       */
+      instructedMach?: number | null;
     };
     CreateAircraftDto: {
       /** Format: int32 */
@@ -1024,6 +1029,8 @@ export interface components {
       heading: number;
       /** Format: int32 */
       indicatedAirspeed?: number | null;
+      /** Format: double */
+      mach?: number | null;
     };
     MsawAircraftDto: {
       activeAtEnd: boolean;

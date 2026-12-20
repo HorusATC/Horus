@@ -50,7 +50,8 @@ public record AircraftLocationDto(
             double heading,
             double groundSpeed,
             double altitude,
-            @Schema(types = { "integer", "null" }) Integer indicatedAirspeed) {}
+            @Schema(types = { "integer", "null" }) Integer indicatedAirspeed,
+            @Schema(types = { "number", "null" }) Double mach) {}
     public record MsawAlertDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "MSA", "LOW" }) String type,
             double msaFt,

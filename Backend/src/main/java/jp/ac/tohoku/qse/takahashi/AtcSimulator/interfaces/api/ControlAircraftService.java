@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFoundException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameterException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
@@ -58,13 +59,25 @@ public class ControlAircraftService {
             throw new AircraftNotFoundException(callsign);
         }
 
+        Integer ias = controlAircraftDto.instructedIndicatedAirspeed();
+        Double mach = controlAircraftDto.instructedMach();
+        if (mach != null && ias != null) {
+            throw new InvalidParameterException(
+                    "instructedMach",
+                    mach,
+                    "mutually exclusive with instructedIndicatedAirspeed");
+        }
+        if (mach != null && !Double.isFinite(mach)) {
+            throw new InvalidParameterException(
+                    "instructedMach", mach, "must be a finite number between 0.40 and 0.99");
+        }
+
         InstructedVector instructedVector = new InstructedVector(
                 new Heading(controlAircraftDto.instructedHeading()),
                 new Altitude(controlAircraftDto.instructedAltitude()),
                 new GroundSpeed(controlAircraftDto.instructedGroundSpeed())
         );
-        Integer ias = controlAircraftDto.instructedIndicatedAirspeed();
-        scenarioService.instructAircraft(aircraftCallsign, instructedVector, ias);
+        scenarioService.instructAircraft(aircraftCallsign, instructedVector, ias, mach);
 
         logger.info("航空機制御完了: {}", callsign);
         return ResponseEntity.ok("Aircraft controlled: " + callsign);

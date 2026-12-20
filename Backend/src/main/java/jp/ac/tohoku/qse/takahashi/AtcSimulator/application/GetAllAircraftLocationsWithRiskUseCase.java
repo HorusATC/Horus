@@ -107,7 +107,8 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                         base.getInstructedVector().instructedHeading.toDouble(),
                         base.getInstructedVector().instructedGroundSpeed.toDouble(),
                         base.getInstructedVector().instructedAltitude.toDouble(),
-                        base.getInstructedIndicatedAirspeedKnots()
+                        base.getInstructedIndicatedAirspeedKnots(),
+                        base.getInstructedMach()
                 ),
                 toAtcClearanceDto(base),
                 base.getCharacteristics().getCategory().name(),
@@ -137,7 +138,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 aircraft.getCallsign().toString(),
                 new AircraftLocationDto.PositionDto(0, 0, 0),
                 new AircraftLocationDto.VectorDto(0, 0, 0, 0),
-                new AircraftLocationDto.InstructedVectorDto(0, 0, 0, null),
+                new AircraftLocationDto.InstructedVectorDto(0, 0, 0, null, null),
                 null,
                 "UNKNOWN",
                 "UNKNOWN",
@@ -212,6 +213,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 c.instructedHeading.toDouble(),
                 c.instructedGroundSpeed.toDouble(),
                 c.instructedAltitude.toDouble(),
+                null,
                 null
         );
     }

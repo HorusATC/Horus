@@ -47,6 +47,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Type.AircraftType;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.IndicatedAirspeedConverter;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.MachNumberConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.StringUtils;
 
 /**
@@ -105,6 +106,7 @@ public abstract class AircraftBase implements Aircraft {
     protected double holdEntryTurnAccumDeg;
     protected int resumeFlightPlanIndexAfterHold;
     protected Integer instructedIndicatedAirspeedKnots;
+    protected Double instructedMach;
     private UniformWind ambientWind = UniformWind.missing();
     /**
      * When true (after {@link #assignProcedureRoute}), vertical targeting look-ahead applies.
@@ -220,6 +222,9 @@ public abstract class AircraftBase implements Aircraft {
         Integer iasForStep = lateral.usesInstructedIndicatedAirspeed()
                 ? instructedIndicatedAirspeedKnots
                 : null;
+        Double machForStep = lateral.usesInstructedIndicatedAirspeed()
+                ? instructedMach
+                : null;
         KinematicStep.State before = KinematicStep.State.from(aircraftPosition, aircraftVector);
         KinematicStep.State after = KinematicStep.next(
                 before,
@@ -228,7 +233,8 @@ public abstract class AircraftBase implements Aircraft {
                 new KinematicStep.Targets(
                         instructedVector.instructedAltitude.toDouble(),
                         instructedVector.instructedGroundSpeed.toDouble(),
-                        iasForStep),
+                        iasForStep,
+                        machForStep),
                 new KinematicStep.Limits(
                         resolveActiveTurnRateDegPerSec(),
                         characteristics.getMaxAcceleration(),
@@ -640,6 +646,12 @@ public abstract class AircraftBase implements Aircraft {
                     instructedIndicatedAirspeedKnots,
                     aircraftPosition.altitude.toDouble());
         }
+        if (instructedMach != null
+                && lateral.projectedNavigationMode() == NavigationMode.HEADING) {
+            return MachNumberConverter.machToTrueAirspeedKnots(
+                    instructedMach,
+                    aircraftPosition.altitude.toDouble());
+        }
         double instructedGroundSpeedKnots = instructedVector.instructedGroundSpeed.toDouble();
         if (!ambientWind.affectsMotion()) {
             return instructedGroundSpeedKnots;
@@ -975,10 +987,17 @@ public abstract class AircraftBase implements Aircraft {
     }
 
     public void setInstructedVector(final InstructedVector newInstructedVector) {
-        setInstructedVector(newInstructedVector, null);
+        setInstructedVector(newInstructedVector, null, null);
     }
 
     public void setInstructedVector(final InstructedVector newInstructedVector, Integer indicatedAirspeedKnots) {
+        setInstructedVector(newInstructedVector, indicatedAirspeedKnots, null);
+    }
+
+    public void setInstructedVector(
+            final InstructedVector newInstructedVector,
+            Integer indicatedAirspeedKnots,
+            Double mach) {
         requireApproachControl();
         LateralNavigation nextLateral = switch (lateral) {
             case LateralNavigation.FinalApproach f -> new LateralNavigation.PlainHeading();
@@ -987,12 +1006,22 @@ public abstract class AircraftBase implements Aircraft {
             default -> lateral;
         };
         this.instructedVector = newInstructedVector;
-        this.instructedIndicatedAirspeedKnots = indicatedAirspeedKnots;
+        if (mach != null) {
+            this.instructedMach = mach;
+            this.instructedIndicatedAirspeedKnots = null;
+        } else {
+            this.instructedMach = null;
+            this.instructedIndicatedAirspeedKnots = indicatedAirspeedKnots;
+        }
         this.lateral = nextLateral;
     }
 
     public Integer getInstructedIndicatedAirspeedKnots() {
         return instructedIndicatedAirspeedKnots;
+    }
+
+    public Double getInstructedMach() {
+        return instructedMach;
     }
 
     public boolean isGoAroundActive() {
@@ -1103,7 +1132,8 @@ public abstract class AircraftBase implements Aircraft {
         KinematicStep.Targets targets = new KinematicStep.Targets(
                 instructedVector.instructedAltitude.toDouble(),
                 instructedVector.instructedGroundSpeed.toDouble(),
-                instructedIndicatedAirspeedKnots);
+                instructedIndicatedAirspeedKnots,
+                instructedMach);
         KinematicStep.Limits limits = new KinematicStep.Limits(
                 characteristics.getMaxTurnRate(),
                 characteristics.getMaxAcceleration(),
@@ -1241,7 +1271,7 @@ public abstract class AircraftBase implements Aircraft {
         }
 
         GroundSpeed instructedGs;
-        if (instructedIndicatedAirspeedKnots != null) {
+        if (instructedIndicatedAirspeedKnots != null || instructedMach != null) {
             instructedGs = this.instructedVector.instructedGroundSpeed;
         } else {
             instructedGs = new GroundSpeed(InitialClimbGeometry.DEFAULT_DEPARTURE_GROUND_SPEED_KT);
@@ -1260,6 +1290,8 @@ public abstract class AircraftBase implements Aircraft {
         if (instructedIndicatedAirspeedKnots != null) {
             tasKt = IndicatedAirspeedConverter.indicatedToTrueAirspeedKnots(
                     instructedIndicatedAirspeedKnots, startAltitudeFt);
+        } else if (instructedMach != null) {
+            tasKt = MachNumberConverter.machToTrueAirspeedKnots(instructedMach, startAltitudeFt);
         } else if (ambientWind.affectsMotion()) {
             tasKt = WindTriangle.trueAirspeedForGroundSpeed(
                     runwayHeading, instructedGs.toDouble(), ambientWind);
