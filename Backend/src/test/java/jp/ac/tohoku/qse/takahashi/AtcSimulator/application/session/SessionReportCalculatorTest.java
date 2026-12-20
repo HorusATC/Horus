@@ -37,6 +37,13 @@ class SessionReportCalculatorTest {
         assertThat(report.stca().pairs()).isEmpty();
         assertThat(report.msaw().episodeCount()).isZero();
         assertThat(report.msaw().aircraft()).isEmpty();
+        assertThat(report.scoring().rulesVersion()).isEqualTo("v1");
+        assertThat(report.scoring().baseScore()).isEqualTo(100L);
+        assertThat(report.scoring().score()).isEqualTo(100L);
+        assertThat(report.scoring().grade()).isEqualTo("A");
+        assertThat(report.scoring().totalDeduction()).isZero();
+        assertThat(report.scoring().truncated()).isFalse();
+        assertThat(report.scoring().deductions()).hasSize(5);
     }
 
     @Test
@@ -78,6 +85,11 @@ class SessionReportCalculatorTest {
         assertThat(pair.firstSimTimeSeconds()).isEqualTo(0);
         assertThat(pair.lastSimTimeSeconds()).isEqualTo(4);
         assertThat(pair.activeAtEnd()).isFalse();
+        assertThat(scoringCount(report, "STCA_WHITE_ALERT")).isEqualTo(1);
+        assertThat(scoringCount(report, "STCA_RED_ALERT")).isZero();
+        assertThat(report.scoring().totalDeduction()).isEqualTo(2L);
+        assertThat(report.scoring().score()).isEqualTo(98L);
+        assertThat(report.scoring().grade()).isEqualTo("A");
     }
 
     @Test
@@ -113,6 +125,11 @@ class SessionReportCalculatorTest {
         assertThat(pair.firstSimTimeSeconds()).isEqualTo(0);
         assertThat(pair.lastSimTimeSeconds()).isEqualTo(6);
         assertThat(pair.activeAtEnd()).isFalse();
+        assertThat(scoringCount(report, "STCA_WHITE_ALERT")).isZero();
+        assertThat(scoringCount(report, "STCA_RED_ALERT")).isEqualTo(1);
+        assertThat(scoringSeconds(report, "STCA_SEPARATION_VIOLATION")).isEqualTo(2);
+        assertThat(scoringCount(report, "STCA_WHITE_ALERT") + scoringCount(report, "STCA_RED_ALERT"))
+                .isEqualTo(report.stca().episodeCount());
     }
 
     @Test
@@ -159,6 +176,10 @@ class SessionReportCalculatorTest {
         assertThat(row.firstSimTimeSeconds()).isEqualTo(0);
         assertThat(row.lastSimTimeSeconds()).isEqualTo(8);
         assertThat(row.activeAtEnd()).isFalse();
+        assertThat(scoringCount(report, "MSAW_MSA")).isZero();
+        assertThat(scoringCount(report, "MSAW_LOW")).isEqualTo(1);
+        assertThat(scoringCount(report, "MSAW_MSA") + scoringCount(report, "MSAW_LOW"))
+                .isEqualTo(report.msaw().episodeCount());
     }
 
     @Test
@@ -221,6 +242,8 @@ class SessionReportCalculatorTest {
         assertThat(report.droppedEvents()).isEqualTo(2);
         assertThat(report.stca().episodeCount()).isZero();
         assertThat(report.stca().pairs()).isEmpty();
+        assertThat(report.scoring().truncated()).isTrue();
+        assertThat(report.scoring().score()).isEqualTo(100L);
     }
 
     @Test
@@ -264,6 +287,22 @@ class SessionReportCalculatorTest {
         assertThat(report.distinctAircraftCount()).isEqualTo(2);
         assertThat(report.trackSampleCount()).isEqualTo(3);
         assertThat(report.eventCount()).isEqualTo(1);
+    }
+
+    private static long scoringCount(SessionReport report, String category) {
+        return report.scoring().deductions().stream()
+                .filter(d -> d.category().equals(category))
+                .findFirst()
+                .orElseThrow()
+                .count();
+    }
+
+    private static long scoringSeconds(SessionReport report, String category) {
+        return report.scoring().deductions().stream()
+                .filter(d -> d.category().equals(category))
+                .findFirst()
+                .orElseThrow()
+                .seconds();
     }
 
     private static SessionReport reportAt(long simTimeSeconds, List<SessionEvent> events) {

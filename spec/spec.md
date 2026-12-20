@@ -131,7 +131,7 @@
 |---|--------|--------|--------|-------|------------------|
 | 5-1 | シミュレーション速度変更 | 🔴 | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | 着手用子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。時間倍率、`TaskScheduler` による再スケジュール、ドメインの dt 供給の単一化。 |
 | 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)） |
-| 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API Done: [20261220-session-report-api](20261220-session-report-api/spec.md)。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)（Operator REPORT 節・JSON ダウンロード。採点重みは後続）。 |
+| 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API Done: [20261220-session-report-api](20261220-session-report-api/spec.md)。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（`scoring` 加算・整数採点）。Frontend 採点 UI（spec-60）は後続。 |
 | 5-4 | 難易度設定（段階スポーン） | ✅ | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | Backend Done: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md)。Operator キュー UI Done: [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md)。Flight Plan Setup `spawnTime` 編集 Done: [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)（`SpawnTimeEditor`・表バッジ・要約・round-trip）。 |
 | 5-5 | 緊急事態フラグ | 🟢 | ★★★ | [#68](https://github.com/Futty93/Horus/issues/68) | `Aircraft` 状態 + DTO + ラベル表示。 |
 
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | セッション採点 API（[20261220-session-scoring-api](20261220-session-scoring-api/spec.md)、5-3 v2 Backend / spec-59）。`GET /api/session/report` に `scoring` を加算。Frontend 採点 UI（spec-60）は後続。 |
 | 2026-12-20 | 通過高度制限 UI（[20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)、3-3 Frontend / spec-53）。Operator `CROSSING ALTITUDE` パネルと BFF rewrite。 |
 | 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-12-20 | セッション集計レポート UI（[20261220-session-report-ui](20261220-session-report-ui/spec.md)、5-3 v1 Frontend）。SESSION RECORDING 内 REPORT 節でオンデマンド集計表示と JSON ダウンロード。 |

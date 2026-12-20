@@ -234,6 +234,24 @@ type StcaSchema = components["schemas"]["StcaDto"];
 type StcaPairSchema = components["schemas"]["StcaPairDto"];
 type MsawSchema = components["schemas"]["MsawDto"];
 type MsawAircraftSchema = components["schemas"]["MsawAircraftDto"];
+type ScoringSchema = components["schemas"]["ScoringDto"];
+type ScoringDeductionSchema = components["schemas"]["ScoringDeductionDto"];
+
+const SCORING_CATEGORIES: readonly ScoringDeductionSchema["category"][] = [
+  "STCA_WHITE_ALERT",
+  "STCA_RED_ALERT",
+  "STCA_SEPARATION_VIOLATION",
+  "MSAW_MSA",
+  "MSAW_LOW",
+] as const;
+
+const SCORING_GRADES: readonly ScoringSchema["grade"][] = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "F",
+] as const;
 
 export type SessionReportDto = Omit<
   SessionReportSchema,
@@ -494,6 +512,98 @@ function parseMsaw(value: unknown): MsawSchema | null {
     aircraft: rows,
   };
 }
+function isScoringGrade(value: unknown): value is ScoringSchema["grade"] {
+  return (
+    typeof value === "string" &&
+    (SCORING_GRADES as readonly string[]).includes(value)
+  );
+}
+
+function isScoringCategory(
+  value: unknown
+): value is ScoringDeductionSchema["category"] {
+  return (
+    typeof value === "string" &&
+    (SCORING_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+function parseScoringDeduction(value: unknown): ScoringDeductionSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    category,
+    count,
+    seconds,
+    pointsPerOccurrence,
+    pointsPerSecond,
+    points,
+  } = value;
+  if (
+    !isScoringCategory(category) ||
+    !isNonNegativeSafeInteger(count) ||
+    !isNonNegativeSafeInteger(seconds) ||
+    !isNonNegativeSafeInteger(pointsPerOccurrence) ||
+    !isNonNegativeSafeInteger(pointsPerSecond) ||
+    !isNonNegativeSafeInteger(points)
+  ) {
+    return null;
+  }
+  return {
+    category,
+    count,
+    seconds,
+    pointsPerOccurrence,
+    pointsPerSecond,
+    points,
+  };
+}
+
+function parseScoring(value: unknown): ScoringSchema | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const {
+    rulesVersion,
+    baseScore,
+    score,
+    grade,
+    totalDeduction,
+    truncated,
+    deductions,
+  } = value;
+  if (
+    typeof rulesVersion !== "string" ||
+    !isNonNegativeSafeInteger(baseScore) ||
+    !isNonNegativeSafeInteger(score) ||
+    !isScoringGrade(grade) ||
+    !isNonNegativeSafeInteger(totalDeduction) ||
+    !isBoolean(truncated) ||
+    !Array.isArray(deductions) ||
+    deductions.length !== SCORING_CATEGORIES.length
+  ) {
+    return null;
+  }
+  const rows: ScoringDeductionSchema[] = [];
+  for (let i = 0; i < SCORING_CATEGORIES.length; i++) {
+    const parsed = parseScoringDeduction(deductions[i]);
+    if (parsed === null || parsed.category !== SCORING_CATEGORIES[i]) {
+      return null;
+    }
+    rows.push(parsed);
+  }
+  return {
+    rulesVersion,
+    baseScore,
+    score,
+    grade,
+    totalDeduction,
+    truncated,
+    deductions: rows,
+  };
+}
+
 export function parseSessionReport(value: unknown): ParsedSessionReport | null {
   if (!isRecord(value)) {
     return null;
@@ -511,6 +621,7 @@ export function parseSessionReport(value: unknown): ParsedSessionReport | null {
     operatorInputs,
     stca,
     msaw,
+    scoring,
   } = value;
 
   if (
@@ -532,10 +643,12 @@ export function parseSessionReport(value: unknown): ParsedSessionReport | null {
   const parsedOperatorInputs = parseOperatorInputs(operatorInputs);
   const parsedStca = parseStca(stca);
   const parsedMsaw = parseMsaw(msaw);
+  const parsedScoring = parseScoring(scoring);
   if (
     parsedOperatorInputs === null ||
     parsedStca === null ||
-    parsedMsaw === null
+    parsedMsaw === null ||
+    parsedScoring === null
   ) {
     return null;
   }
@@ -569,6 +682,7 @@ export function parseSessionReport(value: unknown): ParsedSessionReport | null {
       operatorInputs: parsedOperatorInputs,
       stca: parsedStca,
       msaw: parsedMsaw,
+      scoring: parsedScoring,
     },
   };
 }

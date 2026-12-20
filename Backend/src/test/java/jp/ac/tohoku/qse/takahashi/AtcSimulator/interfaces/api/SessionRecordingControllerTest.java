@@ -248,6 +248,25 @@ class SessionRecordingControllerTest {
         Map<?, ?> msaw = (Map<?, ?>) body.get("msaw");
         assertThat(((Number) msaw.get("episodeCount")).longValue()).isZero();
         assertThat((List<?>) msaw.get("aircraft")).isEmpty();
+        Map<?, ?> scoring = (Map<?, ?>) body.get("scoring");
+        assertThat(scoring).isNotNull();
+        assertThat(scoring.get("rulesVersion")).isEqualTo("v1");
+        assertThat(((Number) scoring.get("baseScore")).longValue()).isEqualTo(100L);
+        assertThat(((Number) scoring.get("score")).longValue()).isEqualTo(100L);
+        assertThat(scoring.get("grade")).isEqualTo("A");
+        assertThat(((Number) scoring.get("totalDeduction")).longValue()).isZero();
+        assertThat(scoring.get("truncated")).isEqualTo(false);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> deductions = (List<Map<String, Object>>) scoring.get("deductions");
+        assertThat(deductions).hasSize(5);
+        assertThat(deductions)
+                .extracting(row -> row.get("category"))
+                .containsExactly(
+                        "STCA_WHITE_ALERT",
+                        "STCA_RED_ALERT",
+                        "STCA_SEPARATION_VIOLATION",
+                        "MSAW_MSA",
+                        "MSAW_LOW");
     }
 
     @Test
@@ -261,6 +280,11 @@ class SessionRecordingControllerTest {
         assertThat(body.get("startedAtUtc")).isNotNull();
         assertThat(((Number) body.get("simTimeSeconds")).longValue()).isZero();
         assertThat(((Number) ((Map<?, ?>) body.get("stca")).get("episodeCount")).longValue()).isZero();
+        Map<?, ?> scoring = (Map<?, ?>) body.get("scoring");
+        assertThat(scoring).isNotNull();
+        assertThat(((Number) scoring.get("score")).longValue()).isEqualTo(100L);
+        assertThat(scoring.get("grade")).isEqualTo("A");
+        assertThat(((List<?>) scoring.get("deductions"))).hasSize(5);
     }
 
     @Test
@@ -269,10 +293,15 @@ class SessionRecordingControllerTest {
         ResponseEntity<Map> first =
                 restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
         long eventCount = ((Number) first.getBody().get("eventCount")).longValue();
+        Map<?, ?> firstScoring = (Map<?, ?>) first.getBody().get("scoring");
+        assertThat(firstScoring).isNotNull();
         ResponseEntity<Map> second =
                 restTemplate.getForEntity(baseUrl() + "/api/session/report", Map.class);
         assertThat(((Number) second.getBody().get("eventCount")).longValue()).isEqualTo(eventCount);
         assertThat(sessionRecorder.summary().eventCount()).isEqualTo(eventCount);
+        Map<?, ?> secondScoring = (Map<?, ?>) second.getBody().get("scoring");
+        assertThat(secondScoring.get("score")).isEqualTo(firstScoring.get("score"));
+        assertThat(((List<?>) secondScoring.get("deductions"))).hasSize(5);
     }
 
     @Test

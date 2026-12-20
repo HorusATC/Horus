@@ -336,6 +336,57 @@ const emptyStca = {
   }>,
 };
 
+const emptyScoring = {
+  rulesVersion: "v1",
+  baseScore: 100,
+  score: 100,
+  grade: "A" as const,
+  totalDeduction: 0,
+  truncated: false,
+  deductions: [
+    {
+      category: "STCA_WHITE_ALERT" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 2,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "STCA_RED_ALERT" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 5,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "STCA_SEPARATION_VIOLATION" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 0,
+      pointsPerSecond: 1,
+      points: 0,
+    },
+    {
+      category: "MSAW_MSA" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 3,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+    {
+      category: "MSAW_LOW" as const,
+      count: 0,
+      seconds: 0,
+      pointsPerOccurrence: 6,
+      pointsPerSecond: 0,
+      points: 0,
+    },
+  ],
+};
+
 const emptyMsaw = {
   episodeCount: 0,
   totalAlertSeconds: 0,
@@ -366,6 +417,7 @@ const emptyReport = {
   operatorInputs: emptyOperatorInputs,
   stca: emptyStca,
   msaw: emptyMsaw,
+  scoring: emptyScoring,
 };
 
 const activeReport: ActiveSessionReport = {
@@ -437,6 +489,7 @@ const activeReport: ActiveSessionReport = {
       },
     ],
   },
+  scoring: emptyScoring,
 };
 
 describe("parseSessionReport", () => {
@@ -589,6 +642,17 @@ describe("parseSessionReport", () => {
       },
     ],
     ["msaw null", { ...activeReport, msaw: null }],
+    ["scoring null", { ...activeReport, scoring: null }],
+    [
+      "scoring deductions wrong order",
+      {
+        ...activeReport,
+        scoring: {
+          ...emptyScoring,
+          deductions: [...emptyScoring.deductions].reverse(),
+        },
+      },
+    ],
     [
       "msaw aircraft not array",
       { ...activeReport, msaw: { ...emptyMsaw, aircraft: {} } },
