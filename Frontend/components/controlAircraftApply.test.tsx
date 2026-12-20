@@ -1538,4 +1538,93 @@ describe("ControlAircraft Mach speed mode", () => {
       null
     );
   });
+
+  it("resets machDraft to 0.78 when switching to an aircraft without Mach", async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [callsign, setCallsign] = React.useState("JAL123");
+      const [instructedMach, setInstructedMach] = React.useState<number | null>(
+        0.82
+      );
+      const [instructedVector, setInstructedVector] = React.useState({
+        altitude: 35000,
+        groundSpeed: 450,
+        heading: 90,
+      });
+      return (
+        <SelectedAircraftProvider>
+          <StateSetter
+            callsign={callsign}
+            instructedVector={instructedVector}
+            speedMode="MACH"
+            instructedMach={instructedMach}
+          />
+          <ControlAircraft />
+          <button
+            type="button"
+            onClick={() => {
+              setCallsign("ANA456");
+              setInstructedMach(null);
+              setInstructedVector({
+                altitude: 20000,
+                groundSpeed: 280,
+                heading: 45,
+              });
+            }}
+          >
+            switch-to-no-mach
+          </button>
+        </SelectedAircraftProvider>
+      );
+    }
+
+    render(<Harness />);
+    await waitFor(() => {
+      expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.82");
+    });
+    fireEvent.change(screen.getByLabelText("Speed (MACH)"), {
+      target: { value: "abc" },
+    });
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("abc");
+
+    await user.click(screen.getByRole("button", { name: /switch-to-no-mach/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("20000");
+    });
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.78");
+  });
+
+  it("preserves unsent machDraft across MACH -> GS -> MACH on same aircraft", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+          speedMode="MACH"
+          instructedMach={0.78}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.78");
+    });
+    fireEvent.change(screen.getByLabelText("Speed (MACH)"), {
+      target: { value: "0.84" },
+    });
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.84");
+
+    await user.click(screen.getByRole("radio", { name: "GS (kt)" }));
+    expect(screen.getByLabelText("Speed (GS)")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.84");
+  });
 });

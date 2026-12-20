@@ -66,9 +66,11 @@ const ControlAircraft = () => {
       setFieldErrors({});
       setMachError(undefined);
       setDrafts(draftsFromInstructedVector(instructedVector));
-      if (instructedMach != null) {
-        setMachDraft(formatMachDraft(instructedMach));
-      }
+      setMachDraft(
+        instructedMach != null
+          ? formatMachDraft(instructedMach)
+          : DEFAULT_MACH_DRAFT
+      );
       return;
     }
     if (!rejectedDraftRef.current) {
@@ -80,10 +82,10 @@ const ControlAircraft = () => {
     if (rejectedDraftRef.current) {
       return;
     }
-    if (instructedMach != null && speedMode === "MACH") {
+    if (instructedMach != null) {
       setMachDraft(formatMachDraft(instructedMach));
     }
-  }, [instructedMach, speedMode]);
+  }, [instructedMach]);
 
   const handleDraftChange = (key: InstructionFieldKey, raw: string) => {
     setFieldErrors((prev) => {
@@ -118,13 +120,12 @@ const ControlAircraft = () => {
     setSpeedMode(mode);
     if (mode === "MACH") {
       setMachDraft((prev) => {
-        if (instructedMach != null) {
-          return formatMachDraft(instructedMach);
-        }
         if (prev.trim() !== "") {
           return prev;
         }
-        return DEFAULT_MACH_DRAFT;
+        return instructedMach != null
+          ? formatMachDraft(instructedMach)
+          : DEFAULT_MACH_DRAFT;
       });
     }
   };

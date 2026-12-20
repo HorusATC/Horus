@@ -519,31 +519,30 @@ class DrawAircraft {
     lineY += lineHeight;
 
     ctx.fillStyle = "white";
-    ctx.fillText(
-      "G" + Math.floor(aircraft.vector.groundSpeed / 10).toString(),
-      labelX,
-      lineY
-    );
-    if (aircraft.instructedMach != null) {
+    const gsText =
+      "G" + Math.floor(aircraft.vector.groundSpeed / 10).toString();
+    ctx.fillText(gsText, labelX, lineY);
+    const speedExtra =
+      aircraft.instructedMach != null
+        ? formatMachDataBlockLabel(aircraft.instructedMach)
+        : aircraft.indicatedAirspeedKnots != null
+          ? "I" + Math.floor(aircraft.indicatedAirspeedKnots / 10).toString()
+          : null;
+    // slice(-3) matches the old len>=4 ternary for all lengths (short ICAOs are unchanged).
+    const destText = aircraft.destinationIcao.slice(-3);
+    const speedLineGapPx = 8;
+    if (speedExtra != null) {
+      const speedExtraX =
+        labelX + ctx.measureText(gsText).width + speedLineGapPx;
+      ctx.fillText(speedExtra, speedExtraX, lineY);
       ctx.fillText(
-        formatMachDataBlockLabel(aircraft.instructedMach),
-        labelX + 20,
+        destText,
+        speedExtraX + ctx.measureText(speedExtra).width + speedLineGapPx,
         lineY
       );
-    } else if (aircraft.indicatedAirspeedKnots != null) {
-      ctx.fillText(
-        "I" + Math.floor(aircraft.indicatedAirspeedKnots / 10).toString(),
-        labelX + 20,
-        lineY
-      );
+    } else {
+      ctx.fillText(destText, labelX + 40, lineY);
     }
-    ctx.fillText(
-      aircraft.destinationIcao.length >= 4
-        ? aircraft.destinationIcao.slice(-3)
-        : aircraft.destinationIcao,
-      labelX + 40,
-      lineY
-    );
     lineY += lineHeight;
 
     const thresholdLine = this.thresholdReadoutLine(aircraft, runways);
