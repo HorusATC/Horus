@@ -363,7 +363,7 @@ public class FlightPlanController {
 
     @Operation(
             summary = "Hold at fix",
-            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and efcTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime."
+            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and optional efcTime / eatTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime."
     )
     @PostMapping(path = "/{callsign}/hold", consumes = "application/json")
     public ResponseEntity<Map<String, Object>> holdAtFix(
@@ -383,7 +383,13 @@ public class FlightPlanController {
                                             value = "{\"fixName\":\"ABENO\",\"inboundCourseDeg\":90,\"legNm\":7,\"turnDirection\":\"RIGHT\"}"),
                                     @ExampleObject(
                                             name = "WithEfcTime",
-                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\"}")
+                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\"}"),
+                                    @ExampleObject(
+                                            name = "WithEatTime",
+                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"eatTime\":\"1445\"}"),
+                                    @ExampleObject(
+                                            name = "WithEfcAndEatTime",
+                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\",\"eatTime\":\"1445\"}")
                             }
                     )
             )
@@ -408,12 +414,14 @@ public class FlightPlanController {
             ));
         }
         String efcTime = request.resolvedEfcTime();
+        String eatTime = request.resolvedEatTime();
         var instruction = new HoldInstruction(
                 request.fixName(),
                 turnDirection,
                 request.inboundCourseDeg(),
                 request.resolvedLeg(),
-                efcTime
+                efcTime,
+                eatTime
         );
         Aircraft aircraft = aircraftRepository.findByCallsign(new Callsign(callsign));
         double groundSpeedKt = aircraft.getAircraftVector().groundSpeed.toDouble();
@@ -426,14 +434,15 @@ public class FlightPlanController {
         }
         scenarioService.holdAtFix(new Callsign(callsign), instruction);
         logger.info(
-                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={}, efcTime={})",
+                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={}, efcTime={}, eatTime={})",
                 request.fixName(),
                 callsign,
                 turnDirection,
                 request.inboundCourseDeg(),
                 request.legMinutes(),
                 request.legNm(),
-                efcTime);
+                efcTime,
+                eatTime);
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("callsign", callsign);
@@ -451,6 +460,9 @@ public class FlightPlanController {
         }
         if (efcTime != null) {
             body.put("efcTime", efcTime);
+        }
+        if (eatTime != null) {
+            body.put("eatTime", eatTime);
         }
         return ResponseEntity.ok(body);
     }

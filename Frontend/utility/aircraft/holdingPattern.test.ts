@@ -111,9 +111,10 @@ describe("formatHoldDataBlockLine", () => {
 });
 
 describe("HOLDING_PATTERN_DTO_FIELD_PARTITION", () => {
-  it("includes entryProcedure and efcTime as optional", () => {
+  it("includes entryProcedure, efcTime, and eatTime as optional", () => {
     expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.entryProcedure).toBe("optional");
     expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.efcTime).toBe("optional");
+    expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.eatTime).toBe("optional");
     expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.pattern).toBe("required");
     const sample: HoldingPatternDto = {
       fixName: "ABENO",
@@ -130,8 +131,10 @@ describe("HOLDING_PATTERN_DTO_FIELD_PARTITION", () => {
       ],
       entryProcedure: "DIRECT",
       efcTime: "1430",
+      eatTime: "1445",
     };
     expect(sample.entryProcedure).toBe("DIRECT");
     expect(sample.efcTime).toBe("1430");
+    expect(sample.eatTime).toBe("1445");
   });
 });

@@ -637,7 +637,7 @@
     },
     "/api/aircraft/{callsign}/hold" : {
       "post" : {
-        "description" : "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and efcTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime.",
+        "description" : "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and optional efcTime / eatTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime.",
         "operationId" : "holdAtFix",
         "parameters" : [ {
           "in" : "path",
@@ -674,6 +674,23 @@
                     "inboundCourseDeg" : 209,
                     "legMinutes" : 1.5,
                     "turnDirection" : "LEFT"
+                  }
+                },
+                "WithEatTime" : {
+                  "description" : "WithEatTime",
+                  "value" : {
+                    "fixName" : "ABENO",
+                    "turnDirection" : "RIGHT",
+                    "eatTime" : "1445"
+                  }
+                },
+                "WithEfcAndEatTime" : {
+                  "description" : "WithEfcAndEatTime",
+                  "value" : {
+                    "fixName" : "ABENO",
+                    "turnDirection" : "RIGHT",
+                    "efcTime" : "1430",
+                    "eatTime" : "1445"
                   }
                 },
                 "WithEfcTime" : {
@@ -2101,6 +2118,9 @@
       "HoldRequestDto" : {
         "type" : "object",
         "properties" : {
+          "eatTime" : {
+            "type" : "string"
+          },
           "efcTime" : {
             "type" : "string"
           },
@@ -2129,6 +2149,11 @@
       "HoldingDto" : {
         "type" : "object",
         "properties" : {
+          "eatTime" : {
+            "type" : "string",
+            "example" : "1445",
+            "pattern" : "^([01][0-9]|2[0-3])[0-5][0-9]$"
+          },
           "efcTime" : {
             "type" : "string",
             "example" : "1430",
