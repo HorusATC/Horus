@@ -1,5 +1,6 @@
 import {
   DEFAULT_MACH_DRAFT,
+  formatMachDataBlockLabel,
   formatMachDraft,
   MACH_INSTRUCTION_ERROR_MESSAGE,
   MAX_INSTRUCTED_MACH,
@@ -46,6 +47,15 @@ describe("formatMachDraft", () => {
     expect(formatMachDraft(0.78)).toBe("0.78");
     expect(formatMachDraft(0.4)).toBe("0.40");
     expect(formatMachDraft(0.99)).toBe("0.99");
+  });
+});
+
+describe("formatMachDataBlockLabel", () => {
+  it("renders M-prefixed hundredths with zero pad", () => {
+    expect(formatMachDataBlockLabel(0.78)).toBe("M78");
+    expect(formatMachDataBlockLabel(0.4)).toBe("M40");
+    expect(formatMachDataBlockLabel(0.99)).toBe("M99");
+    expect(formatMachDataBlockLabel(0.08)).toBe("M08");
   });
 });
 

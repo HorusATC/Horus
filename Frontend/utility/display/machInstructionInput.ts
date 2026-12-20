@@ -29,6 +29,10 @@ export function formatMachDraft(mach: number): string {
   return mach.toFixed(2);
 }
 
+export function formatMachDataBlockLabel(mach: number): string {
+  return "M" + String(Math.round(mach * 100)).padStart(2, "0");
+}
+
 export function stepMachDraft(raw: string, deltaSteps: number): string | null {
   const parsed = parseMachInstructionDraft(raw);
   if (!parsed.ok) {

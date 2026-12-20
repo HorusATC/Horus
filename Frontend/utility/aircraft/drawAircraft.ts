@@ -30,6 +30,7 @@ import {
   timeToDistanceSeconds,
   type RunwayApproachGeometry,
 } from "@/utility/measure/rangeBearing";
+import { formatMachDataBlockLabel } from "@/utility/display/machInstructionInput";
 
 /** Shared with label auto-placement so hit boxes stay one definition. */
 export const DATA_BLOCK_LINE_HEIGHT_PX = 15;
@@ -525,8 +526,7 @@ class DrawAircraft {
     );
     if (aircraft.instructedMach != null) {
       ctx.fillText(
-        "M" +
-          String(Math.round(aircraft.instructedMach * 100)).padStart(2, "0"),
+        formatMachDataBlockLabel(aircraft.instructedMach),
         labelX + 20,
         lineY
       );

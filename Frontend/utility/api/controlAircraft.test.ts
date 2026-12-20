@@ -107,6 +107,7 @@ describe("controlAircraft", () => {
   });
 
   it("rejects an invalid speed mode string", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     const result = await controlAircraft(
       "JAL123",
       instructedVector,
@@ -114,6 +115,8 @@ describe("controlAircraft", () => {
     );
     expect(result).toBe(false);
     expect(global.fetch).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith("Invalid speed mode");
+    errorSpy.mockRestore();
   });
 
   it.each([

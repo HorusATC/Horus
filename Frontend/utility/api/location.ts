@@ -353,7 +353,7 @@ function updateControllingAircrafts(
       newAircraft.holding,
       newAircraft.flightPlanRoute,
       newAircraft.unreachableAltitudeConstraints,
-      false,
+      newAircraft.labelPinned,
       newAircraft.instructedMach
     );
     controllingAircrafts.push(newAirplane);
