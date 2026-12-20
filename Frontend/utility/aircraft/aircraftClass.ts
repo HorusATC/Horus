@@ -1,5 +1,9 @@
+import type { components } from "@/types/api.generated";
 import type { HoldingPatternDto } from "./holdingPattern";
 import type { MsawAlertDto } from "./msawAlert";
+
+export type EmergencyStatus =
+  components["schemas"]["AircraftLocationDto"]["emergency"];
 
 type AtcClearanceVector = {
   heading: number;
@@ -81,6 +85,7 @@ export const AIRCRAFT_FIELD_PARTITION = {
   holding: "polled",
   unreachableAltitudeConstraints: "polled",
   flightPlanRoute: "polled",
+  emergency: "polled",
 } as const satisfies Record<AircraftDataKey, AircraftFieldKind>;
 
 type AircraftPartitionKey = keyof typeof AIRCRAFT_FIELD_PARTITION;
@@ -136,6 +141,7 @@ const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
   holding: true,
   unreachableAltitudeConstraints: true,
   flightPlanRoute: true,
+  emergency: true,
 } as const satisfies Record<keyof PolledAircraftServerFields, true>;
 
 export class Aircraft {
@@ -192,6 +198,11 @@ export class Aircraft {
   unreachableAltitudeConstraints: string[] | null;
   /** Remaining flight-plan route points for radar; null when none. */
   flightPlanRoute: FlightPlanRoutePoint[] | null;
+  /**
+   * Training emergency flag from location poll; independent of SSR squawk.
+   * Never derived from or written into `squawk`.
+   */
+  emergency: EmergencyStatus;
   positionHistory: PositionHistoryPoint[];
 
   constructor(
@@ -226,7 +237,8 @@ export class Aircraft {
     flightPlanRoute: FlightPlanRoutePoint[] | null = null,
     unreachableAltitudeConstraints: string[] | null = null,
     labelPinned: boolean = false,
-    instructedMach: number | null = null
+    instructedMach: number | null = null,
+    emergency: EmergencyStatus = "NONE"
   ) {
     this.callsign = callsign;
     this.position = position;
@@ -255,6 +267,7 @@ export class Aircraft {
     this.holding = holding;
     this.unreachableAltitudeConstraints = unreachableAltitudeConstraints;
     this.flightPlanRoute = flightPlanRoute;
+    this.emergency = emergency;
     this.positionHistory = [];
   }
 
@@ -300,6 +313,7 @@ export class Aircraft {
       holding: source.holding,
       unreachableAltitudeConstraints: source.unreachableAltitudeConstraints,
       flightPlanRoute: source.flightPlanRoute,
+      emergency: source.emergency,
     } satisfies PolledAircraftServerFields;
     const _keysMatchChecklist: Record<keyof typeof next, true> =
       POLLED_AIRCRAFT_SERVER_FIELD_KEYS;

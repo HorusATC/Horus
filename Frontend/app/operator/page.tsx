@@ -12,6 +12,7 @@ import { DataBlockDisplaySettingProvider } from "@/context/dataBlockDisplaySetti
 import DataBlockDisplaySetting from "@/components/dataBlockDisplaySetting";
 import ControlAircraft from "@/components/controlAircraft";
 import SquawkControl from "@/components/squawkControl";
+import EmergencyControl from "@/components/emergencyControl";
 import { SelectFixModeProvider } from "@/context/selectFixModeContext";
 import { SelectedAircraftProvider } from "@/context/selectedAircraftContext";
 import SelectFixMode from "@/components/selectFixMode";
@@ -65,6 +66,7 @@ export default function OperatorPage() {
                             <div className="flex-1 space-y-4 min-h-0">
                               <ControlAircraft />
                               <SquawkControl />
+                              <EmergencyControl />
                               <SelectFixMode />
                               <ProcedureAssignControl />
                               <FlightPlanDisplay />
