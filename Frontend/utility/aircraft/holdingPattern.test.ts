@@ -2,6 +2,7 @@ import {
   formatHoldDataBlockLine,
   holdEntryProcedureLabel,
   HOLDING_PATTERN_DTO_FIELD_PARTITION,
+  parseHoldEatTimeDraft,
   parseHoldEfcTimeDraft,
   type HoldingPatternDto,
 } from "./holdingPattern";
@@ -75,8 +76,71 @@ describe("parseHoldEfcTimeDraft", () => {
   });
 });
 
+describe("parseHoldEatTimeDraft", () => {
+  it("treats empty and whitespace-only as omitted", () => {
+    expect(parseHoldEatTimeDraft("")).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(parseHoldEatTimeDraft("   ")).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(parseHoldEatTimeDraft("\t\n")).toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it("accepts HHMM boundary and typical values", () => {
+    expect(parseHoldEatTimeDraft("0000")).toEqual({
+      ok: true,
+      value: "0000",
+    });
+    expect(parseHoldEatTimeDraft("0930")).toEqual({
+      ok: true,
+      value: "0930",
+    });
+    expect(parseHoldEatTimeDraft("1445")).toEqual({
+      ok: true,
+      value: "1445",
+    });
+    expect(parseHoldEatTimeDraft("1959")).toEqual({
+      ok: true,
+      value: "1959",
+    });
+    expect(parseHoldEatTimeDraft("2359")).toEqual({
+      ok: true,
+      value: "2359",
+    });
+    expect(parseHoldEatTimeDraft(" 1445 ")).toEqual({
+      ok: true,
+      value: "1445",
+    });
+  });
+
+  it("rejects invalid HHMM drafts", () => {
+    const error = "EAT must be HHMM (0000–2359)";
+    for (const raw of [
+      "2400",
+      "1460",
+      "930",
+      "14:45",
+      "abcd",
+      "-100",
+      "2360",
+      "2401",
+      "9999",
+      "12 45",
+      "14450",
+    ]) {
+      expect(parseHoldEatTimeDraft(raw)).toEqual({ ok: false, error });
+    }
+  });
+});
+
 describe("formatHoldDataBlockLine", () => {
-  it("formats entry procedures without EFC", () => {
+  it("formats entry procedures without EFC or EAT", () => {
     expect(formatHoldDataBlockLine("DIRECT")).toBe("HLD DIR");
     expect(formatHoldDataBlockLine("TEARDROP")).toBe("HLD TDP");
     expect(formatHoldDataBlockLine("PARALLEL")).toBe("HLD PAR");
@@ -100,13 +164,49 @@ describe("formatHoldDataBlockLine", () => {
     );
   });
 
-  it("keeps base label when efcTime is absent blank or whitespace", () => {
+  it("appends EAT when eatTime is non-empty after trim", () => {
+    expect(formatHoldDataBlockLine("DIRECT", null, "1445")).toBe(
+      "HLD DIR EAT 1445"
+    );
+    expect(formatHoldDataBlockLine("TEARDROP", undefined, "0930")).toBe(
+      "HLD TDP EAT 0930"
+    );
+    expect(formatHoldDataBlockLine(null, "", "1445")).toBe("HLD EAT 1445");
+    expect(formatHoldDataBlockLine(undefined, "   ", "0000")).toBe(
+      "HLD EAT 0000"
+    );
+    expect(formatHoldDataBlockLine("DIRECT", null, " 1445 ")).toBe(
+      "HLD DIR EAT 1445"
+    );
+  });
+
+  it("appends EFC before EAT when both are present", () => {
+    expect(formatHoldDataBlockLine("DIRECT", "1430", "1445")).toBe(
+      "HLD DIR EFC 1430 EAT 1445"
+    );
+    expect(formatHoldDataBlockLine(null, "1430", "1445")).toBe(
+      "HLD EFC 1430 EAT 1445"
+    );
+    expect(formatHoldDataBlockLine("PARALLEL", " 1430 ", " 1445 ")).toBe(
+      "HLD PAR EFC 1430 EAT 1445"
+    );
+  });
+
+  it("keeps base label when efcTime and eatTime are absent blank or whitespace", () => {
     expect(formatHoldDataBlockLine("DIRECT", null)).toBe("HLD DIR");
     expect(formatHoldDataBlockLine("DIRECT", undefined)).toBe("HLD DIR");
     expect(formatHoldDataBlockLine("DIRECT", "")).toBe("HLD DIR");
     expect(formatHoldDataBlockLine("DIRECT", "   ")).toBe("HLD DIR");
     expect(formatHoldDataBlockLine(null, "")).toBe("HLD");
     expect(formatHoldDataBlockLine(undefined, "  ")).toBe("HLD");
+    expect(formatHoldDataBlockLine("DIRECT", null, null)).toBe("HLD DIR");
+    expect(formatHoldDataBlockLine("DIRECT", undefined, undefined)).toBe(
+      "HLD DIR"
+    );
+    expect(formatHoldDataBlockLine("DIRECT", "", "")).toBe("HLD DIR");
+    expect(formatHoldDataBlockLine("DIRECT", "   ", "   ")).toBe("HLD DIR");
+    expect(formatHoldDataBlockLine(null, "", "")).toBe("HLD");
+    expect(formatHoldDataBlockLine(undefined, "  ", "  ")).toBe("HLD");
   });
 });
 

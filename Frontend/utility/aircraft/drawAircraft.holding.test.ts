@@ -171,10 +171,85 @@ describe("drawAircraft holding data block", () => {
     );
   });
 
-  it("draws HLD DIR when efcTime is absent", () => {
+  it("draws HLD DIR EFC 1430 EAT 1445 when both times are present", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(
+        sampleHolding({
+          entryProcedure: "DIRECT",
+          efcTime: "1430",
+          eatTime: "1445",
+        })
+      ),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD DIR EFC 1430 EAT 1445",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
+
+  it("draws HLD DIR EAT 1445 when only eatTime is present", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    const holding = sampleHolding({
+      entryProcedure: "DIRECT",
+      eatTime: "1445",
+    });
+    delete holding.efcTime;
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(holding),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD DIR EAT 1445",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
+
+  it("draws HLD EAT 1445 when entryProcedure and efcTime are absent", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    const holding = sampleHolding({ eatTime: "1445" });
+    delete holding.entryProcedure;
+    delete holding.efcTime;
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(holding),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD EAT 1445",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
+
+  it("draws HLD DIR when efcTime and eatTime are absent", () => {
     const { ctx, fillTextCalls } = createMockContext();
     const holding = sampleHolding({ entryProcedure: "DIRECT" });
     delete holding.efcTime;
+    delete holding.eatTime;
     DrawAircraft.drawAircraft(
       ctx,
       holdingAircraft(holding),
@@ -191,13 +266,13 @@ describe("drawAircraft holding data block", () => {
         }),
       ])
     );
-    expect(fillTextCalls.map((call) => call.text).join(" ")).not.toContain(
-      "EFC"
-    );
+    const joined = fillTextCalls.map((call) => call.text).join(" ");
+    expect(joined).not.toContain("EFC");
+    expect(joined).not.toContain("EAT");
   });
 
-  it("keeps labelHitBottomOffsetPx unchanged when efcTime is present", () => {
-    const withoutEfc = DrawAircraft.labelHitBottomOffsetPx(
+  it("keeps labelHitBottomOffsetPx unchanged when efcTime and eatTime are present", () => {
+    const withoutTimes = DrawAircraft.labelHitBottomOffsetPx(
       holdingAircraft(sampleHolding({ entryProcedure: "DIRECT" })),
       dataBlock,
       false,
@@ -211,7 +286,20 @@ describe("drawAircraft holding data block", () => {
       false,
       []
     );
-    expect(withEfc).toBe(withoutEfc);
+    const withBoth = DrawAircraft.labelHitBottomOffsetPx(
+      holdingAircraft(
+        sampleHolding({
+          entryProcedure: "DIRECT",
+          efcTime: "1430",
+          eatTime: "1445",
+        })
+      ),
+      dataBlock,
+      false,
+      []
+    );
+    expect(withEfc).toBe(withoutTimes);
+    expect(withBoth).toBe(withoutTimes);
   });
 
   it("draws HLD when HOLDING with null holding without throwing", () => {

@@ -59,7 +59,7 @@ export function holdEntryProcedureLabel(
   }
 }
 
-const HOLD_EFC_HHMM = /^([01][0-9]|2[0-3])[0-5][0-9]$/;
+const HOLD_HHMM = /^([01][0-9]|2[0-3])[0-5][0-9]$/;
 
 export function parseHoldEfcTimeDraft(
   raw: string
@@ -68,21 +68,39 @@ export function parseHoldEfcTimeDraft(
   if (trimmed === "") {
     return { ok: true, value: undefined };
   }
-  if (HOLD_EFC_HHMM.test(trimmed)) {
+  if (HOLD_HHMM.test(trimmed)) {
     return { ok: true, value: trimmed };
   }
   return { ok: false, error: "EFC must be HHMM (0000–2359)" };
 }
 
+export function parseHoldEatTimeDraft(
+  raw: string
+): { ok: true; value?: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return { ok: true, value: undefined };
+  }
+  if (HOLD_HHMM.test(trimmed)) {
+    return { ok: true, value: trimmed };
+  }
+  return { ok: false, error: "EAT must be HHMM (0000–2359)" };
+}
+
 export function formatHoldDataBlockLine(
   entryProcedure?: string | null,
-  efcTime?: string | null
+  efcTime?: string | null,
+  eatTime?: string | null
 ): string {
   const entryLabel = holdEntryProcedureLabel(entryProcedure);
-  const base = entryLabel != null ? `HLD ${entryLabel}` : "HLD";
+  let line = entryLabel != null ? `HLD ${entryLabel}` : "HLD";
   const trimmedEfc = (efcTime ?? "").trim();
   if (trimmedEfc !== "") {
-    return `${base} EFC ${trimmedEfc}`;
+    line = `${line} EFC ${trimmedEfc}`;
   }
-  return base;
+  const trimmedEat = (eatTime ?? "").trim();
+  if (trimmedEat !== "") {
+    line = `${line} EAT ${trimmedEat}`;
+  }
+  return line;
 }

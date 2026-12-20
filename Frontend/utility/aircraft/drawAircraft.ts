@@ -589,7 +589,8 @@ class DrawAircraft {
       ctx.fillText(
         formatHoldDataBlockLine(
           aircraft.holding?.entryProcedure,
-          aircraft.holding?.efcTime
+          aircraft.holding?.efcTime,
+          aircraft.holding?.eatTime
         ),
         labelX,
         lineY

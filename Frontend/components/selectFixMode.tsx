@@ -1,7 +1,10 @@
 "use client";
 import { useSelectFixMode } from "@/context/selectFixModeContext";
 import { useSelectedAircraft } from "@/context/selectedAircraftContext";
-import { parseHoldEfcTimeDraft } from "@/utility/aircraft/holdingPattern";
+import {
+  parseHoldEatTimeDraft,
+  parseHoldEfcTimeDraft,
+} from "@/utility/aircraft/holdingPattern";
 import {
   defaultHoldLegMinutes,
   directToFix,
@@ -34,6 +37,8 @@ const SelectFixMode = () => {
     useState<HoldTurnDirection>("RIGHT");
   const [efcTime, setEfcTime] = useState("");
   const [efcError, setEfcError] = useState<string | null>(null);
+  const [eatTime, setEatTime] = useState("");
+  const [eatError, setEatError] = useState<string | null>(null);
 
   useEffect(() => {
     if (commandType !== "HOLD") return;
@@ -55,6 +60,8 @@ const SelectFixMode = () => {
     setTurnDirection("RIGHT");
     setEfcTime("");
     setEfcError(null);
+    setEatTime("");
+    setEatError(null);
   }, [
     commandType,
     selectedFixName,
@@ -69,6 +76,8 @@ const SelectFixMode = () => {
     setCommandType("DIRECT_TO");
     setEfcTime("");
     setEfcError(null);
+    setEatTime("");
+    setEatError(null);
     setIsSelectFixMode({ selectFixMode: false });
   };
 
@@ -233,6 +242,28 @@ const SelectFixMode = () => {
                   {efcError}
                 </p>
               )}
+              <label className="block text-xs text-atc-text-muted">
+                EAT (HHMM)
+                <input
+                  type="text"
+                  className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+                  value={eatTime}
+                  onChange={(e) => {
+                    setEatTime(e.target.value);
+                    setEatError(null);
+                  }}
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="1445"
+                  aria-label="EAT (HHMM)"
+                  aria-invalid={eatError != null}
+                />
+              </label>
+              {eatError != null && (
+                <p className="text-xs text-atc-danger" role="alert">
+                  {eatError}
+                </p>
+              )}
             </div>
           )}
 
@@ -256,12 +287,15 @@ const SelectFixMode = () => {
                   if (commandType === "DIRECT_TO") {
                     ok = await directToFix(callsign, selectedFixName, false);
                   } else {
-                    const parsed = parseHoldEfcTimeDraft(efcTime);
-                    if (!parsed.ok) {
-                      setEfcError(parsed.error);
+                    const parsedEfc = parseHoldEfcTimeDraft(efcTime);
+                    const parsedEat = parseHoldEatTimeDraft(eatTime);
+                    if (!parsedEfc.ok || !parsedEat.ok) {
+                      setEfcError(parsedEfc.ok ? null : parsedEfc.error);
+                      setEatError(parsedEat.ok ? null : parsedEat.error);
                       return;
                     }
                     setEfcError(null);
+                    setEatError(null);
                     const course = Number(inboundCourseDeg);
                     const leg =
                       legMode === "minutes"
@@ -275,8 +309,11 @@ const SelectFixMode = () => {
                       turnDirection,
                       inboundCourseDeg: course,
                       leg,
-                      ...(parsed.value !== undefined
-                        ? { efcTime: parsed.value }
+                      ...(parsedEfc.value !== undefined
+                        ? { efcTime: parsedEfc.value }
+                        : {}),
+                      ...(parsedEat.value !== undefined
+                        ? { eatTime: parsedEat.value }
                         : {}),
                     });
                   }
