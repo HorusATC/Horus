@@ -291,7 +291,7 @@ npm run dev
 
 - セッション全体で 1 組の水平風（高度差・突風・シアーなし）。既定は **欠測** で、風導入前と同一の位置・針路・GS・待機オーバーレイ・最終進入指示になる。
 - 風向は **吹き来る真方位**（METAR 場外と同趣旨。磁偏差モデルなし・自動滑走路選定なし）。
-- `WindTriangle` が TAS・針路・風から **GS とトラック** を決め、位置はトラック方向へ進む。`vector.groundSpeed` は常に |GS|。IAS／GS 指示は無風時と同じ換算境界に風を足すのみ。
+- `WindTriangle` が TAS・針路・風から **GS とトラック** を決め、位置はトラック方向へ進む。`vector.groundSpeed` は常に |GS|。IAS／Mach／GS 指示は無風時と同じ換算境界に風を足すのみ（Mach は ISA の音速×Mach → TAS）。
 - **WCA（一次の風向修正角）**: `Guidance.TrackCourse` のときだけ適用（`JOIN FINAL` 会合後、待機レーストラックのインバウンド／アウトバウンド直線レグ）。コース維持時は cross-track も閉じる。旋回は `FlyHeading`（機首方位の標準率）。レグ時間の風補正公式は未実装。[spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md)。
 - ATIS 本文（風×QNH の 4 通り）: 両方欠測 `WIND AND WEATHER NOT AVAILABLE.`／風のみ（または `WIND CALM.`）+ `WEATHER NOT AVAILABLE.`／QNH のみ `WIND NOT AVAILABLE.` + `QNH NNNN.`（4 桁ゼロ埋め）／両方あり 風行 + `QNH NNNN.`（`WEATHER NOT AVAILABLE.` は置かない）。QNH は空港ごと（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)、気象庁 航空気象通報式・FAA 2-9-3 / 3-10-1）。位置 API は任意 `vector.track`（無風では `heading` と一致）。
 - PHAK 例の独立対照: `scripts/wind_triangle_reference.py`（Java `WindTriangleTest` と突合）。
@@ -454,13 +454,13 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
 主なエンドポイント:
 
 1. **航空機制御**
-   - `POST /api/aircraft/control/{callsign}` - 特定の航空機に**パイロット操縦目標**を与える（`instructedVector`）
+   - `POST /api/aircraft/control/{callsign}` - 特定の航空機に**パイロット操縦目標**を与える（`instructedVector`）。必須: `instructedHeading` / `instructedAltitude` / `instructedGroundSpeed`。任意の速度モード: `instructedIndicatedAirspeed`（IAS kt、1–600）または **`instructedMach`**（Mach、0.40–0.99。ISA で高度ごとの TAS に換算）。両者の同時指定・範囲外・非数値は **400**（機体状態は変更しない）。省略/`null` の `instructedMach` は既存の GS / IAS 動作を保つ。未知コールサインは 404、タワー移管後は 409
    - `POST /api/aircraft/control/{callsign}/direct/{fixName}` - 特定の航空機を特定のFIXに直行させる
    - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**を記録（Body は `ControlAircraftDto` と同型。`GET /aircraft/location/all` の `atcClearance` に反映）
    - `POST /api/aircraft/{callsign}/squawk` - **スクオークコード**を割り当て（Body: `{ "squawk": "1200" }`、4桁オクタル）
 
 2. **位置情報取得**（JSON 形式）
-   - `GET /aircraft/location/all` - 全航空機の現在位置を取得（各要素に `atcClearance`、未割当時は `null` の `squawk`、`navigationMode`、常時の真偽値 `goAround` / `initialClimb` / `towerHandoff`（内部モードの射影。レーダーの `GA` / `DEP` / `TWR` と同意味）、**`msawAlert`**、および待機中のみ **`holding`** を含む。`msawAlert` は未警報時 `null`、警報時は `{ type: "MSA"|"LOW", msaFt, trigger: "CURRENT"|"PREDICTED" }`。`holding` は `navigationMode=HOLDING` のときだけ出る指示レーストラック（`fixName` / 入方向 / 旋回 / レグ / `turnRadiusNm` / 閉じた `pattern` 頂点列 / 任意の **`entryProcedure`** `DIRECT`|`TEARDROP`|`PARALLEL`）。`entryProcedure` はフィックス到達前は到着針路からの予測、通過後は凍結。同一 Backend 幾何が飛行・進入判定・オーバーレイを駆動する。非待機機では `holding` キー自体が無い）
+   - `GET /aircraft/location/all` - 全航空機の現在位置を取得（各要素に `atcClearance`、未割当時は `null` の `squawk`、`navigationMode`、常時の真偽値 `goAround` / `initialClimb` / `towerHandoff`（内部モードの射影。レーダーの `GA` / `DEP` / `TWR` と同意味）、**`msawAlert`**、および待機中のみ **`holding`** を含む。`instructedVector` は `heading` / `groundSpeed` / `altitude` に加え、任意の **`indicatedAirspeed`**（IAS 指示時）と **`mach`**（Mach 指示時。非指示時は `null`）を含む。`msawAlert` は未警報時 `null`、警報時は `{ type: "MSA"|"LOW", msaFt, trigger: "CURRENT"|"PREDICTED" }`。`holding` は `navigationMode=HOLDING` のときだけ出る指示レーストラック（`fixName` / 入方向 / 旋回 / レグ / `turnRadiusNm` / 閉じた `pattern` 頂点列 / 任意の **`entryProcedure`** `DIRECT`|`TEARDROP`|`PARALLEL`）。`entryProcedure` はフィックス到達前は到着針路からの予測、通過後は凍結。同一 Backend 幾何が飛行・進入判定・オーバーレイを駆動する。非待機機では `holding` キー自体が無い）
    - `GET /aircraft/location?callsign={callsign}` - 特定航空機の位置を取得
 
 #### ホールディング（標準率レーストラック）

@@ -14,6 +14,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.IndicatedAirspeedConverter;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.MachNumberConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.MathUtils;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
@@ -63,7 +64,10 @@ public final class KinematicStep {
     }
 
     public record Targets(
-            double targetAltitudeFt, double instructedGroundSpeedKt, Integer indicatedAirspeedKnots) {}
+            double targetAltitudeFt,
+            double instructedGroundSpeedKt,
+            Integer indicatedAirspeedKnots,
+            Double instructedMach) {}
 
     public record Limits(double maxTurnRateDegPerSec, double maxAccelerationKtPerSec, double maxClimbRateFpm) {}
 
@@ -165,6 +169,7 @@ public final class KinematicStep {
                 state.altitudeFt(),
                 targets.instructedGroundSpeedKt(),
                 targets.indicatedAirspeedKnots(),
+                targets.instructedMach(),
                 wind);
         double accelBudget = limits.maxAccelerationKtPerSec() * Math.max(0.0, dtSeconds);
         double nextTas = PositionUtils.calculateNextGroundSpeed(
@@ -212,10 +217,14 @@ public final class KinematicStep {
             double altitudeFt,
             double instructedGroundSpeedKt,
             Integer indicatedAirspeedKnots,
+            Double instructedMach,
             UniformWind wind) {
         if (indicatedAirspeedKnots != null) {
             return IndicatedAirspeedConverter.indicatedToTrueAirspeedKnots(
                     indicatedAirspeedKnots, altitudeFt);
+        }
+        if (instructedMach != null) {
+            return MachNumberConverter.machToTrueAirspeedKnots(instructedMach, altitudeFt);
         }
         if (wind == null || !wind.affectsMotion()) {
             return instructedGroundSpeedKt;

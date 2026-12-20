@@ -35,16 +35,25 @@ public class ScenarioServiceImpl implements ScenarioService {
 
     @Override
     public void instructAircraft(Callsign callsign, InstructedVector instructedVector) {
-        instructAircraft(callsign, instructedVector, null);
+        instructAircraft(callsign, instructedVector, null, null);
     }
 
     @Override
     public void instructAircraft(Callsign callsign, InstructedVector instructedVector,
                                    Integer indicatedAirspeedKnots) {
+        instructAircraft(callsign, instructedVector, indicatedAirspeedKnots, null);
+    }
+
+    @Override
+    public void instructAircraft(
+            Callsign callsign,
+            InstructedVector instructedVector,
+            Integer indicatedAirspeedKnots,
+            Double instructedMach) {
         Aircraft aircraft = airspaceManagement.findAircraftByCallsign(callsign);
         AircraftBase base = (AircraftBase) aircraft;
         base.setNavigationMode(NavigationMode.HEADING);
-        base.setInstructedVector(instructedVector, indicatedAirspeedKnots);
+        base.setInstructedVector(instructedVector, indicatedAirspeedKnots, instructedMach);
     }
 
     @Override

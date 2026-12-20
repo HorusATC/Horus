@@ -13,6 +13,12 @@ public interface ScenarioService {
 
     void instructAircraft(Callsign callsign, InstructedVector instructedVector, Integer indicatedAirspeedKnots);
 
+    void instructAircraft(
+            Callsign callsign,
+            InstructedVector instructedVector,
+            Integer indicatedAirspeedKnots,
+            Double instructedMach);
+
     void joinFinalApproach(Callsign callsign, double interceptLatitude, double interceptLongitude,
                            String interceptLabel, double approachCourseHeading);
 
