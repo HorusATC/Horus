@@ -422,7 +422,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/aircraft/{callsign}/flightplan` - フライトプラン割り当て
 - `POST /api/aircraft/{callsign}/altitude-constraint` - 残ウェイポイントへの通過高度制限の設定・更新・解除（`NONE`。Operator `AltitudeConstraintControl`）
 - `POST /api/aircraft/{callsign}/direct-to` - 直行指示
-- `POST /api/aircraft/{callsign}/hold` - ホールディング指示（任意: `inboundCourseDeg` / `legMinutes`|`legNm` / `turnDirection` LEFT|RIGHT。省略時は右旋回・4.0 NM・Fix名ハッシュ入方向）。Backend は到着針路の AIM 進入セクター（DIRECT／TEARDROP／PARALLEL）でフィックスへ合流し、標準率レーストラックで周回する。風ありでは直線レグに WCA + cross-track 収束（[spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md)）。位置 API の `holding.pattern` / `holding.entryProcedure` で指示形状（無風式）をレーダー表示する。Hold POST 契約は変更なし。残課題: 公示パターン・EAT／EFC・レグ時間の公式風補正
+- `POST /api/aircraft/{callsign}/hold` - ホールディング指示（任意: `inboundCourseDeg` / `legMinutes`|`legNm` / `turnDirection` LEFT|RIGHT / `efcTime` HHMM。省略時は右旋回・4.0 NM・Fix名ハッシュ入方向・`efcTime` キー省略）。Backend は到着針路の AIM 進入セクター（DIRECT／TEARDROP／PARALLEL）でフィックスへ合流し、標準率レーストラックで周回する。風ありでは直線レグに WCA + cross-track 収束（[spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md)）。位置 API の `holding.pattern` / `holding.entryProcedure` / 任意 `holding.efcTime` で指示形状（無風式）と EFC を配信する（EFC UI は [spec/20261220-hold-efc-api](../spec/20261220-hold-efc-api/spec.md) の次スライス）。残課題: 公示パターン・EAT・レグ時間の公式風補正
 - `POST /api/aircraft/{callsign}/final-approach` - 最終進入（`JOIN FINAL`）
 - `POST /api/aircraft/{callsign}/go-around` - 進入復行
 - `GET /api/procedures?airport=RJTT|RJAA` / `GET /api/procedures/{id}` - RJTT / RJAA SID/STAR カタログ（スライス 1＋3）
