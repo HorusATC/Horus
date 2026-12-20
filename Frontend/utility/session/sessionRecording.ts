@@ -245,14 +245,6 @@ const SCORING_CATEGORIES: readonly ScoringDeductionSchema["category"][] = [
   "MSAW_LOW",
 ] as const;
 
-const SCORING_GRADES: readonly ScoringSchema["grade"][] = [
-  "A",
-  "B",
-  "C",
-  "D",
-  "F",
-] as const;
-
 export type SessionReportDto = Omit<
   SessionReportSchema,
   "scenarioName" | "startedAtUtc"
@@ -514,17 +506,11 @@ function parseMsaw(value: unknown): MsawSchema | null {
 }
 function isScoringGrade(value: unknown): value is ScoringSchema["grade"] {
   return (
-    typeof value === "string" &&
-    (SCORING_GRADES as readonly string[]).includes(value)
-  );
-}
-
-function isScoringCategory(
-  value: unknown
-): value is ScoringDeductionSchema["category"] {
-  return (
-    typeof value === "string" &&
-    (SCORING_CATEGORIES as readonly string[]).includes(value)
+    value === "A" ||
+    value === "B" ||
+    value === "C" ||
+    value === "D" ||
+    value === "F"
   );
 }
 
@@ -541,7 +527,6 @@ function parseScoringDeduction(value: unknown): ScoringDeductionSchema | null {
     points,
   } = value;
   if (
-    !isScoringCategory(category) ||
     !isNonNegativeSafeInteger(count) ||
     !isNonNegativeSafeInteger(seconds) ||
     !isNonNegativeSafeInteger(pointsPerOccurrence) ||
@@ -551,7 +536,7 @@ function parseScoringDeduction(value: unknown): ScoringDeductionSchema | null {
     return null;
   }
   return {
-    category,
+    category: category as ScoringDeductionSchema["category"],
     count,
     seconds,
     pointsPerOccurrence,
