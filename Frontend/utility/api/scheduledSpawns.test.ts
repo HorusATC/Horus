@@ -149,6 +149,11 @@ describe("parseScheduledSpawnsResponse", () => {
     {
       simTimeSeconds: 0,
       scheduledCount: 1,
+      scheduled: [{ callsign: "A", spawnTime: 1, remainingSeconds: 1.5 }],
+    },
+    {
+      simTimeSeconds: 0,
+      scheduledCount: 1,
       scheduled: [{ callsign: "A", spawnTime: 1, remainingSeconds: -1 }],
     },
     {

@@ -118,26 +118,22 @@ function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  let parsed: { ok: true; value: unknown } | { ok: false };
   try {
-    parsed = { ok: true, value: JSON.parse(text) as unknown };
+    const obj = JSON.parse(text) as unknown;
+    // Stryker disable next-line ConditionalExpression: null / array / primitive all yield empty counts; property access on boxed primitives is equivalent
+    if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+      return {};
+    }
+    const record = obj as Record<string, unknown>;
+    return {
+      aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
+      spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
+      scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
+    };
   } catch {
-    parsed = { ok: false };
-  }
-  if (!parsed.ok) {
+    // Stryker disable next-line BlockStatement: invalid JSON yields the same empty counts as a non-object body for loadScenarioAndStart
     return {};
   }
-  const obj = parsed.value;
-  // Stryker disable next-line ConditionalExpression: null / array / primitive all yield empty counts; property access on boxed primitives is equivalent
-  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    return {};
-  }
-  const record = obj as Record<string, unknown>;
-  return {
-    aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
-    spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
-    scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
-  };
 }
 
 export async function loadScenarioAndStart(

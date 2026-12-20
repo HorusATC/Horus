@@ -162,8 +162,9 @@ export async function fetchScheduledSpawns(
   } finally {
     // Stryker disable next-line BlockStatement: clearTimeout has no observable return; abort/timeout tests cover controller lifetime
     clearTimeout(timeoutId);
-    // Stryker disable next-line ConditionalExpression,BlockStatement,StringLiteral: listener removal is best-effort cleanup; abort tests assert kind without inspecting listeners
+    // Stryker disable next-line ConditionalExpression,BlockStatement: listener removal is best-effort cleanup; abort tests assert kind without inspecting listeners
     if (externalSignal !== undefined) {
+      // Stryker disable next-line StringLiteral: event name is not asserted; abort tests cover kind only
       externalSignal.removeEventListener("abort", onExternalAbort);
     }
   }
