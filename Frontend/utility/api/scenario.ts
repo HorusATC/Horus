@@ -28,7 +28,7 @@ function assertSpawnTime(value: unknown): void {
 }
 
 function aircraftContext(index: number, callsign?: string): string {
-  if (typeof callsign === "string" && callsign.length > 0) {
+  if (callsign) {
     return `aircraft[${index}] (${callsign})`;
   }
   return `aircraft[${index}]`;
@@ -39,10 +39,10 @@ function assertFiniteNumberField(
   field: string,
   prefix: string
 ): number {
-  if (!(field in record) || record[field] === undefined) {
+  const value = record[field];
+  if (value === undefined) {
     throw new Error(`${prefix}.${field}: missing`);
   }
-  const value = record[field];
   if (typeof value !== "number") {
     throw new Error(
       `${prefix}.${field}: expected a number (got ${typeof value})`
@@ -79,13 +79,13 @@ function assertInt32Field(
 }
 
 /** OpenAPI InitialPositionDto shape for scenario import (fail before POST /scenario/load). */
-function assertInitialPosition(
+export function assertInitialPosition(
   value: unknown,
   index: number,
   callsign?: string
 ): void {
   const prefix = `Invalid ${aircraftContext(index, callsign)} initialPosition`;
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${prefix}: expected a non-null object`);
   }
   const pos = value as Record<string, unknown>;

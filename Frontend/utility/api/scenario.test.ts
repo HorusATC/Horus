@@ -2,6 +2,7 @@ import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
 import {
   parseScenarioJson,
   scenarioFromUnknown,
+  assertInitialPosition,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -225,6 +226,33 @@ describe("assertInitialPosition via scenarioFromUnknown / parseScenarioJson", ()
     delete pos[field];
     expect(() => scenarioFromUnknown(withPosition(pos))).toThrow(
       `${fieldPrefix}.${field}: missing`
+    );
+  });
+
+  it.each([
+    "latitude",
+    "longitude",
+    "altitude",
+    "heading",
+    "groundSpeed",
+    "verticalSpeed",
+  ] as const)("rejects when %s is explicitly undefined", (field) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPosition({ ...validAircraft.initialPosition, [field]: undefined })
+      )
+    ).toThrow(`${fieldPrefix}.${field}: missing`);
+  });
+
+  it("rejects null via assertInitialPosition directly", () => {
+    expect(() => assertInitialPosition(null, 0, "JAL101")).toThrow(
+      `${fieldPrefix}: expected a non-null object`
+    );
+  });
+
+  it("formats the label without callsign when omitted", () => {
+    expect(() => assertInitialPosition({}, 2)).toThrow(
+      "Invalid aircraft[2] initialPosition.latitude: missing"
     );
   });
 
