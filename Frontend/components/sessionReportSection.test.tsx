@@ -247,6 +247,15 @@ describe("SessionReportSection", () => {
       expect(screen.getByText("AS OF SIM 00:00:12")).toBeInTheDocument();
     });
     expect(fetchSessionReport).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("SCORING (RULES v1)")).toBeInTheDocument();
+    expect(screen.getByText("SCORE 100 / 100")).toBeInTheDocument();
+    expect(screen.getByLabelText("Grade A")).toBeInTheDocument();
+    expect(screen.getByText("TOTAL DEDUCTION 0")).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("session-scoring-deductions")
+        .lastElementChild?.querySelector(".text-right")?.textContent
+    ).toBe("0");
     expect(screen.getByText("DISTINCT 2")).toBeInTheDocument();
     expect(screen.getByText("TOTAL 3")).toBeInTheDocument();
     expect(screen.getByText("OK 2 / FAIL 1")).toBeInTheDocument();
@@ -587,8 +596,12 @@ describe("SessionReportSection", () => {
       const badge = await screen.findByLabelText(`Grade ${grade}`);
       expect(badge).toHaveTextContent(grade);
       expect(badge.className).toContain(GRADE_BADGE_CLASS[grade]);
+      if (grade === "D") {
+        expect(badge.className).not.toContain("bg-atc-danger/20");
+      }
       if (grade === "F") {
         expect(screen.getByText("SCORE 0 / 100")).toBeInTheDocument();
+        expect(badge.className).toContain("bg-atc-danger/20");
       }
     }
   );
@@ -626,9 +639,14 @@ describe("SessionReportSection", () => {
     ).toEqual(labels);
 
     expect(whiteRow).toHaveTextContent("1 × -2");
-    expect(whiteRow!.className).not.toContain("opacity-60");
+    expect(whiteRow!.className).toBe(
+      "space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0"
+    );
 
     expect(redRow).toHaveTextContent("1 × -5");
+    expect(redRow!.className).toBe(
+      "space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0"
+    );
 
     expect(sepRow).toHaveTextContent("5s × -1/s");
 
@@ -647,6 +665,7 @@ describe("SessionReportSection", () => {
 
     expect(footer).toHaveTextContent("TOTAL");
     expect(footer!.querySelector(".text-right")).toHaveTextContent("-12");
+    expect(footer!.querySelector(".text-right")!.textContent).toBe("-12");
   });
 
   it("shows scoring upper-bound warning when scoring.truncated is true", async () => {
