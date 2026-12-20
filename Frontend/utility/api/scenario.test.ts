@@ -6,6 +6,7 @@ import {
   getExportFilename,
   hanedaTemplate,
   loadScenarioAndStart,
+  MAX_SPAWN_TIME_SECONDS,
 } from "./scenario";
 
 const validAircraft: ScenarioAircraft = {
@@ -133,6 +134,35 @@ describe("scenarioFromUnknown", () => {
     ).toThrow(
       "Invalid aircraft: each must have flightPlan and initialPosition"
     );
+  });
+
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["0", 0],
+    ["1", 1],
+    ["86400", MAX_SPAWN_TIME_SECONDS],
+  ] as const)("accepts spawnTime %s", (_label, spawnTime) => {
+    const value = {
+      aircraft: [{ ...validAircraft, spawnTime }],
+    };
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it.each([
+    ["-1", -1],
+    ["86401", MAX_SPAWN_TIME_SECONDS + 1],
+    ["1.5", 1.5],
+    ['"5"', "5"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+  ] as const)("rejects spawnTime %s", (_label, spawnTime) => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [{ ...validAircraft, spawnTime }],
+      })
+    ).toThrow(/Invalid spawnTime/);
   });
 });
 
@@ -296,9 +326,49 @@ describe("loadScenarioAndStart", () => {
     global.fetch = originalFetch;
   });
 
-  it("returns ok: true on 200", async () => {
+  it("returns ok: true on 200 without requiring count fields", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      text: () => Promise.resolve(""),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+    expect(result).toEqual({ ok: true, message: "Scenario loaded" });
+  });
+
+  it("parses optional aircraftCount/spawnedCount/scheduledCount from load JSON", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            success: true,
+            aircraftCount: 3,
+            spawnedCount: 1,
+            scheduledCount: 2,
+          })
+        ),
+    });
+    const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
+    expect(result).toEqual({
+      ok: true,
+      message: "Scenario loaded",
+      aircraftCount: 3,
+      spawnedCount: 1,
+      scheduledCount: 2,
+    });
+  });
+
+  it("ignores non-integer count fields in the load success body", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            aircraftCount: "3",
+            spawnedCount: 1.5,
+            scheduledCount: -1,
+          })
+        ),
     });
     const result = await loadScenarioAndStart({ aircraft: [validAircraft] });
     expect(result).toEqual({ ok: true, message: "Scenario loaded" });

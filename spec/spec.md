@@ -132,7 +132,7 @@
 | 5-1 | シミュレーション速度変更 | 🔴 | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | 着手用子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。時間倍率、`TaskScheduler` による再スケジュール、ドメインの dt 供給の単一化。 |
 | 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)） |
 | 5-3 | 採点・レポート | 🟡 | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API Done: [20261220-session-report-api](20261220-session-report-api/spec.md)。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)（Operator REPORT 節・JSON ダウンロード。採点重みは後続）。 |
-| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | Backend Done: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md)（`spawnTime`・`ScenarioSpawnScheduler`・`GET /api/scenario/scheduled`）。**残り**: Frontend UI / シナリオ編集。 |
+| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | Backend Done: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md)（`spawnTime`・`ScenarioSpawnScheduler`・`GET /api/scenario/scheduled`）。Operator キュー UI Done: [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md)（rewrite・typed fetch・`ScheduledSpawnsPanel`・段階サンプル）。**残り**: Flight Plan Setup の `spawnTime` 編集 UI。 |
 | 5-5 | 緊急事態フラグ | 🟢 | ★★★ | [#68](https://github.com/Futty93/Horus/issues/68) | `Aircraft` 状態 + DTO + ラベル表示。 |
 
 ---

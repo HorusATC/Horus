@@ -32,17 +32,30 @@ describe("Operator control panel layout (unchanged contract)", () => {
     expect(settings).toBeGreaterThan(settingsArea);
   });
 
-  it("places SessionRecordingPanel after SimulationControlButtons inside Settings Area", () => {
+  it("places ScheduledSpawnsPanel between SimulationControlButtons and SessionRecordingPanel", () => {
     const settingsArea = source.indexOf("{/* Settings Area */}");
     const simulation = source.indexOf(
       "<SimulationControlButtons",
       settingsArea
     );
+    const scheduled = source.indexOf("<ScheduledSpawnsPanel", settingsArea);
     const session = source.indexOf("<SessionRecordingPanel", settingsArea);
     const settingsClose = source.indexOf("</div>", session);
     expect(simulation).toBeGreaterThan(settingsArea);
-    expect(session).toBeGreaterThan(simulation);
+    expect(scheduled).toBeGreaterThan(simulation);
+    expect(session).toBeGreaterThan(scheduled);
     expect(settingsClose).toBeGreaterThan(session);
+  });
+
+  it("imports ScheduledSpawnsPanel on Operator and not on Controller side panel", () => {
+    expect(source).toMatch(/from "@\/components\/scheduledSpawnsPanel"/);
+    const controllerPath = path.join(
+      __dirname,
+      "../../components/controllerSidePanel.tsx"
+    );
+    const controllerSource = fs.readFileSync(controllerPath, "utf8");
+    expect(controllerSource).not.toMatch(/ScheduledSpawnsPanel/);
+    expect(controllerSource).not.toMatch(/scheduledSpawnsPanel/);
   });
 
   it("keeps SessionRecordingPanel root free of absolute/fixed/sticky/justify-between", () => {

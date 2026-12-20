@@ -106,4 +106,22 @@ describe("SAMPLE_SCENARIOS catalog", () => {
       );
     }
   });
+
+  it("parses tokyo-staggered-arrival.json with staggered spawnTime and non-empty routes", () => {
+    const staggeredPath = "public/samples/tokyo-staggered-arrival.json";
+    expect(BUNDLED_JSON_NOT_IN_CATALOG[staggeredPath]).toBe(
+      "staggered-spawn-demo-not-on-home-catalog"
+    );
+    const raw = JSON.parse(
+      readFileSync(path.join(frontendRoot, staggeredPath), "utf8")
+    ) as unknown;
+    const parsed = scenarioFromUnknown(raw);
+    expect(parsed.aircraft).toHaveLength(3);
+    expect(parsed.aircraft.map((a) => a.spawnTime)).toEqual([0, 60, 120]);
+    for (const ac of parsed.aircraft) {
+      expect(ac.flightPlan.route.length).toBeGreaterThan(0);
+      expect(ac.flightPlan.departureAirport).toMatch(/^RJ/);
+      expect(ac.flightPlan.arrivalAirport).toMatch(/^RJ/);
+    }
+  });
 });
