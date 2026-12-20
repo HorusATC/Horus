@@ -41,12 +41,11 @@ function isValidSpawnTime(value: unknown): boolean {
   if (value === undefined || value === null) {
     return true;
   }
-  // Number.isInteger rejects non-numbers; no separate typeof (equivalent under Stryker).
-  return (
-    Number.isInteger(value) &&
-    (value as number) >= 0 &&
-    (value as number) <= MAX_SPAWN_TIME_SECONDS
-  );
+  if (!Number.isInteger(value)) {
+    return false;
+  }
+  const seconds = Number(value);
+  return seconds >= 0 && seconds <= MAX_SPAWN_TIME_SECONDS;
 }
 
 export function groupByOd(aircraft: ScenarioAircraft[]): {
