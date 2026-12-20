@@ -59,3 +59,37 @@ export function holdEntryProcedureLabel(
       return null;
   }
 }
+
+const HOLD_EFC_HHMM = /^([01][0-9]|2[0-3])[0-5][0-9]$/;
+
+export function parseHoldEfcTimeDraft(
+  raw: string
+): { ok: true; value?: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return { ok: true, value: undefined };
+  }
+  if (HOLD_EFC_HHMM.test(trimmed)) {
+    return { ok: true, value: trimmed };
+  }
+  return { ok: false, error: "EFC must be HHMM (0000–2359)" };
+}
+
+export function formatHoldDataBlockLine(
+  entryProcedure?: string | null,
+  efcTime?: string | null
+): string {
+  const knownProcedure: HoldEntryProcedure | null =
+    entryProcedure === "DIRECT" ||
+    entryProcedure === "TEARDROP" ||
+    entryProcedure === "PARALLEL"
+      ? entryProcedure
+      : null;
+  const entryLabel = holdEntryProcedureLabel(knownProcedure);
+  const base = entryLabel != null ? `HLD ${entryLabel}` : "HLD";
+  const trimmedEfc = efcTime?.trim() ?? "";
+  if (trimmedEfc !== "") {
+    return `${base} EFC ${trimmedEfc}`;
+  }
+  return base;
+}

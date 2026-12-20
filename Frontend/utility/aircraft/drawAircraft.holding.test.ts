@@ -1,0 +1,215 @@
+import { DrawAircraft } from "./drawAircraft";
+import { Aircraft } from "./aircraftClass";
+import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
+import type { HoldingPatternDto } from "./holdingPattern";
+import { GLOBAL_SETTINGS } from "../globals/settings";
+
+type CapturedFillText = { text: string; fillStyle: string; y: number };
+
+function createMockContext(): {
+  ctx: CanvasRenderingContext2D;
+  fillTextCalls: CapturedFillText[];
+} {
+  const fillTextCalls: CapturedFillText[] = [];
+  const ctx = {
+    save: jest.fn(),
+    restore: jest.fn(),
+    beginPath: jest.fn(),
+    moveTo: jest.fn(),
+    lineTo: jest.fn(),
+    stroke: jest.fn(),
+    fill: jest.fn(),
+    fillText: jest.fn(function (
+      this: { fillStyle: string },
+      text: string,
+      _x: number,
+      y: number
+    ) {
+      fillTextCalls.push({
+        text: String(text),
+        fillStyle: this.fillStyle,
+        y: Number(y),
+      });
+    }),
+    fillRect: jest.fn(),
+    arc: jest.fn(),
+    setLineDash: jest.fn(),
+    measureText: jest.fn((text: string) => ({
+      width: String(text).length * 8,
+    })),
+    strokeStyle: "",
+    fillStyle: "",
+    globalAlpha: 1,
+    lineWidth: 1,
+    font: "",
+  };
+  return {
+    ctx: ctx as unknown as CanvasRenderingContext2D,
+    fillTextCalls,
+  };
+}
+
+const center = { latitude: 35.55, longitude: 139.78 };
+const displayRange = { range: 80 };
+const dataBlock: DataBlockDisplaySetting = {
+  squawk: false,
+  aircraftType: false,
+  eta: false,
+  atcClearanceMemo: false,
+};
+
+function sampleHolding(
+  overrides: Partial<HoldingPatternDto> = {}
+): HoldingPatternDto {
+  return {
+    fixName: "ABENO",
+    fixLatitude: 35.6,
+    fixLongitude: 139.75,
+    inboundCourseDeg: 90,
+    turnDirection: "RIGHT",
+    outboundLegNm: 4,
+    turnRateDegPerSec: 3,
+    turnRadiusNm: 1.5,
+    pattern: [
+      { latitude: 35.6, longitude: 139.75 },
+      { latitude: 35.61, longitude: 139.75 },
+      { latitude: 35.61, longitude: 139.76 },
+      { latitude: 35.6, longitude: 139.76 },
+      { latitude: 35.6, longitude: 139.75 },
+    ],
+    entryProcedure: "DIRECT",
+    ...overrides,
+  };
+}
+
+function holdingAircraft(
+  holding: HoldingPatternDto | null,
+  navigationMode: string = "HOLDING"
+): Aircraft {
+  return new Aircraft(
+    "JAL505",
+    { x: 500, y: 500, altitude: 15000 },
+    { latitude: 35.6, longitude: 139.75 },
+    { heading: 90, groundSpeed: 270, verticalSpeed: 0 },
+    { heading: 90, groundSpeed: 270, altitude: 15000 },
+    null,
+    "Commercial",
+    "B738",
+    "HND",
+    "RJTT",
+    "NRT",
+    "RJAA",
+    null,
+    "14:30",
+    50,
+    50,
+    0,
+    navigationMode,
+    null,
+    false,
+    false,
+    false,
+    null,
+    holding,
+    null,
+    null,
+    false,
+    null,
+    "NONE",
+    false
+  );
+}
+
+describe("drawAircraft holding data block", () => {
+  beforeEach(() => {
+    GLOBAL_SETTINGS.canvasWidth = 1000;
+    GLOBAL_SETTINGS.canvasHeight = 1000;
+  });
+
+  it("draws HLD DIR EFC 1430 in amber when holding with DIRECT and efcTime", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(
+        sampleHolding({ entryProcedure: "DIRECT", efcTime: "1430" })
+      ),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD DIR EFC 1430",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
+
+  it("draws HLD EFC 1430 when entryProcedure is absent", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    const holding = sampleHolding({ efcTime: "1430" });
+    delete holding.entryProcedure;
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(holding),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD EFC 1430",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
+
+  it("draws HLD DIR when efcTime is absent", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    const holding = sampleHolding({ entryProcedure: "DIRECT" });
+    delete holding.efcTime;
+    DrawAircraft.drawAircraft(
+      ctx,
+      holdingAircraft(holding),
+      displayRange,
+      center,
+      dataBlock
+    );
+
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD DIR",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+    expect(fillTextCalls.map((call) => call.text).join(" ")).not.toContain(
+      "EFC"
+    );
+  });
+
+  it("keeps labelHitBottomOffsetPx unchanged when efcTime is present", () => {
+    const withoutEfc = DrawAircraft.labelHitBottomOffsetPx(
+      holdingAircraft(sampleHolding({ entryProcedure: "DIRECT" })),
+      dataBlock,
+      false,
+      []
+    );
+    const withEfc = DrawAircraft.labelHitBottomOffsetPx(
+      holdingAircraft(
+        sampleHolding({ entryProcedure: "DIRECT", efcTime: "1430" })
+      ),
+      dataBlock,
+      false,
+      []
+    );
+    expect(withEfc).toBe(withoutEfc);
+  });
+});

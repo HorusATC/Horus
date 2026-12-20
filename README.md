@@ -82,7 +82,7 @@ docker compose up --build
 - **段階スポーン**: シナリオ JSON の `spawnTime`（秒、`null`/`0` = 即時、`1..86400` = 遅延）で航空機を時間差投入できる。Flight Plan Setup（`/flight-plan-setup`）で機体ごとの秒数を編集でき、表に `IMMEDIATE` / `T+MM:SS` バッジと即時・予約の要約が出る。保留中は `GET /api/scenario/scheduled` と Operator の SCHEDULED SPAWNS パネルで確認する。デモは `Frontend/public/samples/tokyo-staggered-arrival.json`（Home カタログ外）
 - **緊急事態フラグ**: `POST /api/aircraft/{callsign}/emergency` で `NONE` / `MAYDAY` / `PAN_PAN` を設定でき、位置 API の `emergency` がレーダーデータブロック（MAYDAY / PAN PAN）と Operator の `EMERGENCY` パネルに反映される。SSR スコーク（7500/7600/7700 の HIJK/RDOF/EMRG 表示）とは独立
 - **セクターハンドオフ**: `POST /api/aircraft/{callsign}/sector-handoff` で `sectorHandoff` を設定・解除でき、飛行計画の `HANDOFF` ウェイポイント通過でも自動で立つ。位置 API の `sectorHandoff` がレーダーデータブロック（`H/O`）と Operator の `SECTOR HANDOFF` パネルに反映される。`towerHandoff` / `emergency` とは独立で、機体は削除しない
-- **待機 EFC（Expect Further Clearance）**: `POST /api/aircraft/{callsign}/hold` の任意 `efcTime`（厳密 HHMM）を位置 API の `holding.efcTime` に配信する。省略時は従来どおり。RESUME / DIRECT 等で自動クリア。Frontend 入力・レーダー表示は後続（spec-66）
+- **待機 EFC（Expect Further Clearance）**: `POST /api/aircraft/{callsign}/hold` の任意 `efcTime`（厳密 HHMM）を位置 API の `holding.efcTime` に配信する。省略時は従来どおり。RESUME / DIRECT 等で自動クリア。Operator の HOLD フォームで `EFC (HHMM)` を入力でき、レーダーデータブロックに `HLD ... EFC HHMM` を表示する
 
 ## 開発環境のセットアップ
 

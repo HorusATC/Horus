@@ -13,6 +13,7 @@ export interface HoldAtFixParams {
   turnDirection?: HoldTurnDirection;
   inboundCourseDeg?: number;
   leg?: HoldLegRequest;
+  efcTime?: string;
 }
 
 export async function fetchFlightPlan(
@@ -94,6 +95,10 @@ export async function holdAtFix(
       body.legMinutes = params.leg.legMinutes;
     } else if (params.leg?.kind === "nm") {
       body.legNm = params.leg.legNm;
+    }
+    const trimmedEfc = params.efcTime?.trim();
+    if (trimmedEfc) {
+      body.efcTime = trimmedEfc;
     }
     const response = await fetch(`/api/aircraft/${callsign}/hold`, {
       method: "POST",
