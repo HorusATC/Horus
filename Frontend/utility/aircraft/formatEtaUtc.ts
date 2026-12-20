@@ -8,19 +8,16 @@ export function formatEtaHhMm(
   eta: string | null | undefined,
   timeZone: EtaTimeZone = "UTC"
 ): string {
-  try {
-    if (eta == null) return "";
-    const trimmed = eta.trim();
-    if (!trimmed) return "";
-    const date = new Date(trimmed);
-    if (Number.isNaN(date.getTime())) return "";
-    const h =
-      timeZone === "JST" ? (date.getUTCHours() + 9) % 24 : date.getUTCHours();
-    const m = date.getUTCMinutes();
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  } catch {
-    return "";
-  }
+  if (eta == null) return "";
+  if (timeZone !== "UTC" && timeZone !== "JST") return "";
+  const trimmed = eta.trim();
+  if (!trimmed) return "";
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return "";
+  const h =
+    timeZone === "JST" ? (date.getUTCHours() + 9) % 24 : date.getUTCHours();
+  const m = date.getUTCMinutes();
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 export function formatEtaToUtcHhMm(eta: string): string {

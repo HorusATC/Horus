@@ -1,3 +1,4 @@
+import type { EtaTimeZone } from "@/types/dataBlockDisplaySetting";
 import { formatEtaHhMm, formatEtaToUtcHhMm } from "./formatEtaUtc";
 
 describe("formatEtaHhMm", () => {
@@ -35,6 +36,10 @@ describe("formatEtaHhMm", () => {
 
   it("defaults timeZone to UTC when omitted", () => {
     expect(formatEtaHhMm("2024-12-13T14:30:00Z")).toBe("14:30");
+  });
+
+  it("rejects non UTC/JST timeZone values", () => {
+    expect(formatEtaHhMm("2024-12-13T14:30:00Z", "" as EtaTimeZone)).toBe("");
   });
 
   it("returns empty for null, undefined, blank, or invalid", () => {

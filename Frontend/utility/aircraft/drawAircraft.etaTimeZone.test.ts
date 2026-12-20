@@ -132,4 +132,34 @@ describe("drawAircraft ETA timezone", () => {
     expect(texts).not.toContain("14:30");
     expect(texts).not.toContain("23:30");
   });
+
+  it("grows labelHitBottomOffsetPx only for a valid ETA when enabled", () => {
+    const withEta = DrawAircraft.labelHitBottomOffsetPx(
+      aircraftWithEta("2024-12-13T14:30:00Z"),
+      setting({ eta: true }),
+      false,
+      []
+    );
+    const disabled = DrawAircraft.labelHitBottomOffsetPx(
+      aircraftWithEta("2024-12-13T14:30:00Z"),
+      setting({ eta: false }),
+      false,
+      []
+    );
+    const blank = DrawAircraft.labelHitBottomOffsetPx(
+      aircraftWithEta(""),
+      setting({ eta: true }),
+      false,
+      []
+    );
+    const invalid = DrawAircraft.labelHitBottomOffsetPx(
+      aircraftWithEta("not-a-date"),
+      setting({ eta: true }),
+      false,
+      []
+    );
+    expect(withEta - disabled).toBe(15);
+    expect(blank).toBe(disabled);
+    expect(invalid).toBe(disabled);
+  });
 });

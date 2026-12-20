@@ -330,11 +330,7 @@ class DrawAircraft {
     if (setting.aircraftType && aircraft.model) {
       lines += 1;
     }
-    if (
-      setting.eta &&
-      aircraft.eta &&
-      formatEtaHhMm(aircraft.eta, setting.etaTimeZone)
-    ) {
+    if (setting.eta && formatEtaHhMm(aircraft.eta, setting.etaTimeZone)) {
       lines += 1;
     }
     if (emergencyFlagDisplay(aircraft.emergency) !== null) {
@@ -633,7 +629,7 @@ class DrawAircraft {
       lineY += lineHeight;
     }
 
-    if (setting.eta && aircraft.eta) {
+    if (setting.eta) {
       const etaFormatted = formatEtaHhMm(aircraft.eta, setting.etaTimeZone);
       if (etaFormatted) {
         ctx.fillStyle = "white";
