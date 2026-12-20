@@ -85,7 +85,7 @@ labelX, labelY+45   : "R" + riskLevel（色分け: 白/黄/赤）
 2. **描画ロジック**
    - `drawAircraftLabel` に `DataBlockDisplaySetting` を渡す
    - 各項目を設定に応じて描画。行の順序・レイアウトは既存に合わせて追加
-   - ETA: ISO 8601 インスタントを **UTC（Zulu）の `HH:mm`** にフォーマット（ブラウザのローカルタイムゾーンには依存しない）。空・パース不能の場合は表示しない
+   - ETA: ISO 8601 インスタントを **`etaTimeZone`（UTC または JST）の `HH:mm`** にフォーマット（ブラウザのローカルタイムゾーンには依存しない）。空・パース不能の場合は表示しない。実装は `formatEtaHhMm`（`Frontend/utility/aircraft/formatEtaUtc.ts`）
    - 機種: `model` をそのまま表示（長い場合は省略検討）
    - スクオーク: 値があれば 4 桁、なければ "---" または表示行自体をスキップ（設定による）
 
@@ -112,7 +112,7 @@ labelX, labelY+45   : "R" + riskLevel（色分け: 白/黄/赤）
 | **基準** | **UTC（Zulu）**。バックエンドの `eta` が ISO 8601 で表す同一瞬間の「協定世界時での時・分」を表示する。 |
 | **理由** | API は `Z` 付き等の UTC 意味を持つ文字列を返す（`CommercialAircraft` コメント・Create 例に準拠）。ATC では Zulu 表示が一般的で、ワークステーションのローカル TZ に依存させない方が訓練・再現性に有利。 |
 | **形式** | `HH:mm`（24 時間、先頭ゼロ埋め）。秒は付けない。 |
-| **UTC / JST 切替** | [#91](https://github.com/Futty93/Horus/issues/91)（`good first issue`）で対応予定。**データブロック表示設定**（既存のスクオーク・機種・ETA と同じパネル想定）に **UTC / JST** の選択項目を追加し、ETA のフォーマット基準を切り替える。現行リリースは UTC 固定。 |
+| **UTC / JST 切替** | Done（[spec/20261220-eta-timezone-toggle](../20261220-eta-timezone-toggle/spec.md)、Issue [#91](https://github.com/HorusATC/Horus/issues/91)）。`DataBlockDisplaySetting.etaTimeZone`（既定 `"UTC"`）と設定パネルの UTC/JST ラジオで切替。JST は固定 UTC+9（DST なし）。 |
 
 ---
 
@@ -143,19 +143,19 @@ labelX, labelY+45   : "R" + riskLevel（色分け: 白/黄/赤）
 ### Phase 1: 設定基盤と機種・ETA（Must-have）
 
 1. **DataBlockDisplaySetting 型と Context**
-   - `{ squawk: boolean; aircraftType: boolean; eta: boolean }`
-   - デフォルト: `aircraftType: true`, `eta: true`, `squawk: false`
-   - `DataBlockDisplaySettingContext` で Provider 提供
+   - `{ squawk: boolean; aircraftType: boolean; eta: boolean; atcClearanceMemo: boolean; etaTimeZone: EtaTimeZone }`（`EtaTimeZone = "UTC" | "JST"`）
+   - デフォルト: `aircraftType: true`, `eta: true`, `squawk: false`, `etaTimeZone: "UTC"`
+   - `DataBlockDisplaySettingContext` で Provider 提供（`etaTimeZone` はメモリのみ）
 
 2. **drawAircraftLabel の拡張**
    - 引数に `DataBlockDisplaySetting` を追加
    - `aircraftType` ON 時: `model` を適切な行に描画
-   - `eta` ON 時: `eta` を UTC の `HH:mm` にフォーマットして描画（空・無効はスキップ）。実装は `formatEtaToUtcHhMm`（`Frontend/utility/aircraft/formatEtaUtc.ts`）
+   - `eta` ON 時: `eta` を `formatEtaHhMm(eta, setting.etaTimeZone)` で描画（空・無効はスキップ）。`formatEtaToUtcHhMm` は UTC 委譲の互換 API
    - レイアウトは既存の下に追記、または行間を調整
 
 3. **設定 UI**
-   - チェックボックス 3 つ（スクオーク・機種・ETA）
-   - コラプシブル表示（折りたたみ時にサマリ表示）
+   - チェックボックス（スクオーク・機種・ETA・管制メモ）と ETA 直下の UTC/JST ラジオ
+   - コラプシブル表示（折りたたみ時にサマリ。ETA ON 時は `ETA (UTC)` / `ETA (JST)`）
    - Operator / Controller の右パネルに配置（RangeRingsSetting 付近）
 
 ### Phase 2: スクオーク表示対応（3-1 連携）
@@ -179,7 +179,7 @@ labelX, labelY+45   : "R" + riskLevel（色分け: 白/黄/赤）
 
 - ラベル行の最大数・レイアウト（機種名が長い場合の省略ルール）
 
-**解決済み**: ETA は UTC の `HH:mm`（上記「ETA 表示のタイムゾーン」参照）。日付はラベルに含めない。
+**解決済み**: ETA は UTC 既定の `HH:mm`。UTC/JST 切替は [20261220-eta-timezone-toggle](../20261220-eta-timezone-toggle/spec.md)（#91）。日付はラベルに含めない。
 
 ---
 

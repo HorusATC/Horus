@@ -22,6 +22,7 @@ export const DataBlockDisplaySettingProvider: React.FC<{
       aircraftType: true,
       eta: true,
       atcClearanceMemo: true,
+      etaTimeZone: "UTC",
     });
 
   return (

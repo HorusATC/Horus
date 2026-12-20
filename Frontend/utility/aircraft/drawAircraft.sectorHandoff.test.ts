@@ -55,6 +55,7 @@ const dataBlock: DataBlockDisplaySetting = {
   aircraftType: false,
   eta: false,
   atcClearanceMemo: false,
+  etaTimeZone: "UTC",
 };
 
 function baseAircraft(
