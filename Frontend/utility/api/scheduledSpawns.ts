@@ -80,8 +80,8 @@ export function parseScheduledSpawnsResponse(
     }
     scheduled.push({
       callsign: item.callsign,
-      spawnTime: item.spawnTime as number,
-      remainingSeconds: item.remainingSeconds as number,
+      spawnTime,
+      remainingSeconds,
       procedureId: item.procedureId ?? null,
       aircraftType: item.aircraftType ?? null,
       origin: item.origin ?? null,
@@ -90,8 +90,8 @@ export function parseScheduledSpawnsResponse(
   }
 
   return {
-    simTimeSeconds: root.simTimeSeconds as number,
-    scheduledCount: root.scheduledCount,
+    simTimeSeconds,
+    scheduledCount,
     scheduled,
   };
 }
