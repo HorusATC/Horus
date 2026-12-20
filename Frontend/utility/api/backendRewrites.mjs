@@ -11,6 +11,7 @@ const AIRCRAFT_ACTIONS = [
   "go-around",
   "hold",
   "resume-navigation",
+  "sector-handoff",
   "tower-handoff",
 ];
 

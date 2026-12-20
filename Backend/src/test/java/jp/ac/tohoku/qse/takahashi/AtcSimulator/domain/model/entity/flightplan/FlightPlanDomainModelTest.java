@@ -68,6 +68,7 @@ class FlightPlanDomainModelTest {
             assertTrue(wp.hasAltitudeConstraint());
             assertTrue(wp.hasSpeedConstraint());
             assertFalse(wp.shouldRemoveAircraft());
+            assertFalse(wp.shouldTriggerSectorHandoff());
         }
 
         @Test
@@ -97,6 +98,21 @@ class FlightPlanDomainModelTest {
                     WaypointAction.REMOVE_AIRCRAFT
             );
             assertTrue(wp.shouldRemoveAircraft());
+            assertFalse(wp.shouldTriggerSectorHandoff());
+        }
+
+        @Test
+        void shouldTriggerSectorHandoffReturnsTrueForHandoffAction() {
+            var wp = new FlightPlanWaypoint(
+                    "XFER",
+                    fixAt(35.0, 139.0),
+                    null,
+                    null,
+                    AltitudeConstraint.NONE,
+                    WaypointAction.HANDOFF
+            );
+            assertTrue(wp.shouldTriggerSectorHandoff());
+            assertFalse(wp.shouldRemoveAircraft());
         }
 
         @Test

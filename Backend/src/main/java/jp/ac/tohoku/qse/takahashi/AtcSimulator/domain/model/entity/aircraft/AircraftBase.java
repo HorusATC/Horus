@@ -65,6 +65,8 @@ public abstract class AircraftBase implements Aircraft {
     protected String squawk;
     /** Training emergency flag; independent of {@link #squawk}. */
     private EmergencyStatus emergencyStatus = EmergencyStatus.NONE;
+    /** Sector coordination flag; independent of {@link #isTowerHandoffActive()} and {@link #emergencyStatus}. */
+    private boolean sectorHandoff = false;
     protected final AircraftType aircraftType;
 
     // Strategy パターンによる飛行動作の委譲
@@ -833,6 +835,9 @@ public abstract class AircraftBase implements Aircraft {
                 }
             }
         }
+        if (wp.shouldTriggerSectorHandoff()) {
+            this.sectorHandoff = true;
+        }
         if (wp.shouldRemoveAircraft()) {
             markedForRemoval = true;
             return;
@@ -1451,6 +1456,15 @@ public abstract class AircraftBase implements Aircraft {
     public void setEmergencyStatus(EmergencyStatus emergencyStatus) {
         requireApproachControl();
         this.emergencyStatus = Objects.requireNonNull(emergencyStatus, "emergencyStatus");
+    }
+
+    public boolean isSectorHandoff() {
+        return sectorHandoff;
+    }
+
+    public void setSectorHandoff(boolean sectorHandoff) {
+        requireApproachControl();
+        this.sectorHandoff = sectorHandoff;
     }
 
     public void setFlightPlan(FlightPlan flightPlan) {

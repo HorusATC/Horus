@@ -728,6 +728,42 @@
         "tags" : [ "flight-plan-controller" ]
       }
     },
+    "/api/aircraft/{callsign}/sector-handoff" : {
+      "post" : {
+        "operationId" : "setSectorHandoff",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SectorHandoffRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SectorHandoffResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atc-clearance-controller" ]
+      }
+    },
     "/api/aircraft/{callsign}/squawk" : {
       "post" : {
         "operationId" : "setSquawk",
@@ -1441,6 +1477,9 @@
             "type" : "number",
             "format" : "double"
           },
+          "sectorHandoff" : {
+            "type" : "boolean"
+          },
           "squawk" : {
             "type" : [ "string", "null" ]
           },
@@ -1460,7 +1499,7 @@
             "$ref" : "#/components/schemas/VectorDto"
           }
         },
-        "required" : [ "callsign", "destinationIata", "destinationIcao", "emergency", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "towerHandoff", "type", "vector" ]
+        "required" : [ "callsign", "destinationIata", "destinationIcao", "emergency", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "sectorHandoff", "towerHandoff", "type", "vector" ]
       },
       "AltitudeConstraintRequestDto" : {
         "type" : "object",
@@ -2612,6 +2651,30 @@
           }
         },
         "required" : [ "baseScore", "deductions", "grade", "rulesVersion", "score", "totalDeduction", "truncated" ]
+      },
+      "SectorHandoffRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "handedOff" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "handedOff" ]
+      },
+      "SectorHandoffResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "callsign" : {
+            "type" : "string"
+          },
+          "sectorHandoff" : {
+            "type" : "boolean"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "callsign", "sectorHandoff", "success" ]
       },
       "SessionLimits" : {
         "type" : "object",

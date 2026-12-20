@@ -43,6 +43,8 @@ public interface ScenarioService {
 
     void setEmergencyStatus(Callsign callsign, EmergencyStatus status);
 
+    void setSectorHandoff(Callsign callsign, boolean sectorHandoff);
+
     void directFixAircraft(Callsign callsign, String fixName);
 
     void directToFix(Callsign callsign, String fixName, boolean resumeFlightPlan);

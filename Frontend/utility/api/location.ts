@@ -26,8 +26,12 @@ export type AircraftLocationDto = components["schemas"]["AircraftLocationDto"];
  * DTO-side ownership relative to {@link Aircraft}.
  * - `identity`: set at Aircraft construction; not overwritten by polling
  * - `polledMapped`: feeds {@link PolledAircraftServerFields} (directly or derived)
+ * - `polledDeferred`: on the wire DTO for contract alignment; not yet mapped into Aircraft
  */
-type AircraftLocationDtoFieldKind = "identity" | "polledMapped";
+type AircraftLocationDtoFieldKind =
+  | "identity"
+  | "polledMapped"
+  | "polledDeferred";
 
 /**
  * Exhaustive partition of every {@link AircraftLocationDto} key.
@@ -52,6 +56,7 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   goAround: "polledMapped",
   initialClimb: "polledMapped",
   towerHandoff: "polledMapped",
+  sectorHandoff: "polledDeferred",
   riskLevel: "polledMapped",
   msawAlert: "polledMapped",
   holding: "polledMapped",

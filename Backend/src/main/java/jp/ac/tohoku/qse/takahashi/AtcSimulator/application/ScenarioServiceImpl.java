@@ -162,6 +162,17 @@ public class ScenarioServiceImpl implements ScenarioService {
     }
 
     @Override
+    public void setSectorHandoff(Callsign callsign, boolean sectorHandoff) {
+        Aircraft aircraft = airspaceManagement.findAircraftByCallsign(callsign);
+        if (aircraft instanceof AircraftBase base) {
+            base.setSectorHandoff(sectorHandoff);
+            return;
+        }
+        throw new IllegalStateException(
+                "Sector handoff is only supported for AircraftBase: " + aircraft.getClass().getName());
+    }
+
+    @Override
     public void directFixAircraft(Callsign callsign, String fixName) {
         directToFix(callsign, fixName, false);
     }
