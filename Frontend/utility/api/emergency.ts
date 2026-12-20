@@ -1,12 +1,10 @@
 import type { components } from "@/types/api.generated";
 import type { EmergencyStatus } from "@/utility/aircraft/aircraftClass";
 
-export type EmergencyAssignmentDto =
-  components["schemas"]["EmergencyAssignmentDto"];
-export type EmergencyResponseDto =
-  components["schemas"]["EmergencyResponseDto"];
+type EmergencyAssignmentDto = components["schemas"]["EmergencyAssignmentDto"];
+type EmergencyResponseDto = components["schemas"]["EmergencyResponseDto"];
 
-export type EmergencyResult =
+type EmergencyResult =
   | { ok: true; data: EmergencyResponseDto }
   | { ok: false; status?: number; message: string };
 

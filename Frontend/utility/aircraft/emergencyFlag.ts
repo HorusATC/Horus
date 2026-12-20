@@ -1,6 +1,6 @@
 import type { EmergencyStatus } from "./aircraftClass";
 
-export type EmergencyFlagDisplay = {
+type EmergencyFlagDisplay = {
   label: string;
   color: string;
 };
