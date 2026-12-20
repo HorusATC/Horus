@@ -113,7 +113,6 @@ function parseOptionalNonNegativeInt(value: unknown): number | undefined {
   return n;
 }
 
-// Stryker disable all: empty-count returns for invalid/non-object load bodies are observationally equivalent under object spread in loadScenarioAndStart; behavior is pinned by parseLoadSuccessBody + loadScenarioAndStart tests
 export function parseLoadSuccessBody(text: string): {
   aircraftCount?: number;
   spawnedCount?: number;
@@ -134,7 +133,6 @@ export function parseLoadSuccessBody(text: string): {
     return {};
   }
 }
-// Stryker restore all
 
 export async function loadScenarioAndStart(
   scenario: ScenarioJson

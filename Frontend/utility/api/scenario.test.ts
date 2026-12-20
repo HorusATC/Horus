@@ -276,6 +276,16 @@ describe("parseScenarioJson", () => {
   ])("throws for %s", (_, json, expectedMessage) => {
     expect(() => parseScenarioJson(json)).toThrow(expectedMessage);
   });
+
+  it.each([-1, 1.5])("rejects invalid spawnTime %p", (spawnTime) => {
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [{ ...validAircraft, spawnTime }],
+        })
+      )
+    ).toThrow(/Invalid spawnTime/);
+  });
 });
 
 describe("toScenarioJsonString", () => {
@@ -483,6 +493,16 @@ describe("parseLoadSuccessBody", () => {
     expect(parseLoadSuccessBody("null")).toEqual({});
     expect(parseLoadSuccessBody("[]")).toEqual({});
     expect(parseLoadSuccessBody("0")).toEqual({});
+    expect(parseLoadSuccessBody('"x"')).toEqual({});
+    expect(Object.keys(parseLoadSuccessBody("null"))).toEqual([]);
+    expect(Object.keys(parseLoadSuccessBody("{"))).toEqual([]);
+  });
+
+  it("does not throw when the body is JSON null or a primitive", () => {
+    expect(() => parseLoadSuccessBody("null")).not.toThrow();
+    expect(() => parseLoadSuccessBody("0")).not.toThrow();
+    expect(() => parseLoadSuccessBody('"x"')).not.toThrow();
+    expect(() => parseLoadSuccessBody("[]")).not.toThrow();
   });
 
   it("parses zero counts without treating them as missing", () => {

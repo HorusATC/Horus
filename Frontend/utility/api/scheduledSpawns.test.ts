@@ -173,8 +173,37 @@ describe("parseScheduledSpawnsResponse", () => {
       scheduledCount: 1,
       scheduled: [null],
     },
+    {
+      simTimeSeconds: 0,
+      scheduledCount: 1,
+      scheduled: ["ANA101"],
+    },
+    {
+      simTimeSeconds: 0,
+      scheduledCount: 1,
+      scheduled: [1],
+    },
   ])("rejects invalid payload %#", (value) => {
     expect(parseScheduledSpawnsResponse(value)).toBeNull();
+  });
+
+  it("rejects function scheduled entries even when they carry item-like fields", () => {
+    const weird = Object.assign(() => undefined, {
+      callsign: "FN1",
+      spawnTime: 1,
+      remainingSeconds: 1,
+      procedureId: null,
+      aircraftType: null,
+      origin: null,
+      destination: null,
+    });
+    expect(
+      parseScheduledSpawnsResponse({
+        simTimeSeconds: 0,
+        scheduledCount: 1,
+        scheduled: [weird],
+      })
+    ).toBeNull();
   });
 });
 
@@ -305,5 +334,32 @@ describe("fetchScheduledSpawns", () => {
     expect(firstCall).toBeDefined();
     expect(firstCall![1].signal).toBeInstanceOf(AbortSignal);
     expect(firstCall![1].signal?.aborted).toBe(false);
+  });
+
+  it("clears the fetch timeout after a successful response", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchScheduledSpawns()).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("removes the external abort listener after the request settles", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchScheduledSpawns(controller.signal)).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
   });
 });
