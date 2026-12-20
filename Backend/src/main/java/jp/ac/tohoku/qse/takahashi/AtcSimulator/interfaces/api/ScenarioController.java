@@ -2,16 +2,20 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.api;
 
 import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimulatorConstants.DEFAULT_SIMULATION_ETA;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +27,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler.PendingSpawn;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
@@ -40,6 +46,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.InitialPositionDto
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioAtisSeedDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioDepartDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItemDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnsResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.DefaultAirports;
 
@@ -50,6 +58,7 @@ import jakarta.validation.Valid;
 public class ScenarioController {
 
     private static final Logger logger = LoggerFactory.getLogger(ScenarioController.class);
+    private static final int MAX_SPAWN_TIME_SECONDS = 86400;
 
     private final ScenarioService scenarioService;
     private final AircraftRepository aircraftRepository;
@@ -59,6 +68,7 @@ public class ScenarioController {
     private final ProcedureSpawnSupport procedureSpawnSupport;
     private final RunwayCatalog runwayCatalog;
     private final SessionRecorder sessionRecorder;
+    private final ScenarioSpawnScheduler scenarioSpawnScheduler;
 
     public ScenarioController(
             ScenarioService scenarioService,
@@ -68,7 +78,8 @@ public class ScenarioController {
             AtisService atisService,
             ProcedureSpawnSupport procedureSpawnSupport,
             RunwayCatalog runwayCatalog,
-            SessionRecorder sessionRecorder) {
+            SessionRecorder sessionRecorder,
+            ScenarioSpawnScheduler scenarioSpawnScheduler) {
         this.scenarioService = scenarioService;
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
@@ -77,6 +88,7 @@ public class ScenarioController {
         this.procedureSpawnSupport = procedureSpawnSupport;
         this.runwayCatalog = runwayCatalog;
         this.sessionRecorder = sessionRecorder;
+        this.scenarioSpawnScheduler = scenarioSpawnScheduler;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
@@ -93,6 +105,18 @@ public class ScenarioController {
             if (!seenCallsigns.add(cs)) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Duplicate callsign: " + cs));
+            }
+        }
+
+        for (SpawnWithFlightPlanDto ac : dto.aircraft()) {
+            Integer spawnTime = ac.spawnTime();
+            if (spawnTime != null && (spawnTime < 0 || spawnTime > MAX_SPAWN_TIME_SECONDS)) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "spawnTime must be between 0 and " + MAX_SPAWN_TIME_SECONDS + " (inclusive)"));
             }
         }
 
@@ -138,41 +162,132 @@ public class ScenarioController {
         }
 
         GlobalVariables.isSimulationRunning = false;
-        aircraftRepository.clear();
-        atisService.resetToDefaults();
-        applyAtisSeeds(dto.atis());
 
-        int count = 0;
+        record ImmediateSpawn(SpawnWithFlightPlanDto aircraft, ProcedureSpawnSupport.ResolveResult result) {}
+        List<ImmediateSpawn> immediates = new ArrayList<>();
+        List<PendingSpawn> scheduled = new ArrayList<>();
         for (int i = 0; i < dto.aircraft().size(); i++) {
             SpawnWithFlightPlanDto ac = dto.aircraft().get(i);
             if (ac.initialPosition() == null) {
                 logger.warn("Skipping aircraft {}: missing initialPosition", ac.flightPlan().callsign());
                 continue;
             }
-            CommercialAircraft aircraft = createAircraftFromSpawn(ac.flightPlan(), ac.initialPosition());
             ProcedureSpawnSupport.ResolveResult result = resolved[i];
-            if (result.kind() == ProcedureSpawnSupport.ResolveKind.OK) {
-                procedureSpawnSupport.apply((AircraftBase) aircraft, result.mapped());
+            if (isImmediate(ac.spawnTime())) {
+                immediates.add(new ImmediateSpawn(ac, result));
             } else {
-                FlightPlan fp = flightPlanConverter.toDomain(ac.flightPlan());
-                aircraft.setFlightPlan(fp);
+                scheduled.add(toPendingSpawn(ac, result, i));
             }
-            ResponseEntity<Map<String, Object>> appliedDepart = applyDepartSeed((AircraftBase) aircraft, ac, result);
-            if (appliedDepart != null) {
-                return appliedDepart;
-            }
-            scenarioService.spawnAircraft(aircraft);
-            count++;
         }
 
-        sessionRecorder.startSession(dto.scenarioName());
-        logger.info("Scenario loaded: {} aircraft, scenarioName={}", count, dto.scenarioName());
+        // Hold the scheduler lock across clearing the old queue, resetting airspace/ATIS,
+        // spawning immediates, starting the session, and installing the new queue so an
+        // in-flight tick cannot leak an old-scenario aircraft into the cleared airspace.
+        AtomicInteger spawnedCount = new AtomicInteger();
+        AtomicReference<ResponseEntity<Map<String, Object>>> spawnError = new AtomicReference<>();
+        try {
+            scenarioSpawnScheduler.replacePendingDuringReset(scheduled, () -> {
+                aircraftRepository.clear();
+                atisService.resetToDefaults();
+                applyAtisSeeds(dto.atis());
+                for (ImmediateSpawn immediate : immediates) {
+                    ResponseEntity<Map<String, Object>> error =
+                            spawnAircraftNow(immediate.aircraft(), immediate.result());
+                    if (error != null) {
+                        spawnError.set(error);
+                        throw new IllegalStateException("immediate spawn rejected");
+                    }
+                    spawnedCount.incrementAndGet();
+                }
+                sessionRecorder.startSession(dto.scenarioName());
+            });
+        } catch (IllegalStateException ex) {
+            if (spawnError.get() != null) {
+                return spawnError.get();
+            }
+            throw ex;
+        }
+
+        int aircraftCount = spawnedCount.get() + scheduled.size();
+        logger.info(
+                "Scenario loaded: {} aircraft ({} immediate, {} scheduled), scenarioName={}",
+                aircraftCount,
+                spawnedCount.get(),
+                scheduled.size(),
+                dto.scenarioName());
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("scenarioName", dto.scenarioName());
-        body.put("aircraftCount", count);
+        body.put("aircraftCount", aircraftCount);
+        body.put("spawnedCount", spawnedCount.get());
+        body.put("scheduledCount", scheduled.size());
         body.put("message", "Scenario loaded successfully");
         return ResponseEntity.ok(body);
+    }
+
+    @GetMapping(path = "/scheduled", produces = "application/json")
+    public ScheduledSpawnsResponseDto scheduledSpawns() {
+        long simTimeSeconds = sessionRecorder.currentSimTimeSeconds();
+        List<PendingSpawn> pending = scenarioSpawnScheduler.snapshot();
+        List<ScheduledSpawnItemDto> items = new ArrayList<>(pending.size());
+        for (PendingSpawn entry : pending) {
+            items.add(new ScheduledSpawnItemDto(
+                    entry.callsign(),
+                    entry.spawnTime(),
+                    Math.max(0L, entry.spawnTime() - simTimeSeconds),
+                    entry.procedureId(),
+                    entry.aircraftType(),
+                    entry.from(),
+                    entry.to()));
+        }
+        return new ScheduledSpawnsResponseDto(simTimeSeconds, items.size(), items);
+    }
+
+    private PendingSpawn toPendingSpawn(
+            SpawnWithFlightPlanDto ac, ProcedureSpawnSupport.ResolveResult result, int scenarioOrder) {
+        FlightPlanDto fp = ac.flightPlan();
+        return new PendingSpawn(
+                ac.spawnTime(),
+                scenarioOrder,
+                fp.callsign(),
+                blankToNull(ac.procedureId()),
+                fp.aircraftType(),
+                fp.departureAirport(),
+                fp.arrivalAirport(),
+                () -> {
+                    ResponseEntity<Map<String, Object>> error = spawnAircraftNow(ac, result);
+                    if (error != null) {
+                        throw new IllegalStateException(String.valueOf(error.getBody()));
+                    }
+                });
+    }
+
+    private ResponseEntity<Map<String, Object>> spawnAircraftNow(
+            SpawnWithFlightPlanDto ac, ProcedureSpawnSupport.ResolveResult result) {
+        CommercialAircraft aircraft = createAircraftFromSpawn(ac.flightPlan(), ac.initialPosition());
+        if (result.kind() == ProcedureSpawnSupport.ResolveKind.OK) {
+            procedureSpawnSupport.apply((AircraftBase) aircraft, result.mapped());
+        } else {
+            FlightPlan fp = flightPlanConverter.toDomain(ac.flightPlan());
+            aircraft.setFlightPlan(fp);
+        }
+        ResponseEntity<Map<String, Object>> appliedDepart = applyDepartSeed((AircraftBase) aircraft, ac, result);
+        if (appliedDepart != null) {
+            return appliedDepart;
+        }
+        scenarioService.spawnAircraft(aircraft);
+        return null;
+    }
+
+    private static boolean isImmediate(Integer spawnTime) {
+        return spawnTime == null || spawnTime == 0;
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value;
     }
 
     private ResponseEntity<Map<String, Object>> validateAtisSeeds(List<ScenarioAtisSeedDto> seeds) {

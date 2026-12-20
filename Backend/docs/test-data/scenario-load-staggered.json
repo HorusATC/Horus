@@ -1,0 +1,66 @@
+{
+  "scenarioName": "Staggered spawn sample (immediate + delayed)",
+  "description": "One aircraft at t=0 and two delayed spawns (t=5, t=10). For verifying POST /api/scenario/load spawnedCount/scheduledCount and GET /api/scenario/scheduled.",
+  "aircraft": [
+    {
+      "spawnTime": 0,
+      "flightPlan": {
+        "callsign": "STAG00",
+        "aircraftType": "B738",
+        "departureAirport": "RJTT",
+        "arrivalAirport": "RJAA",
+        "cruiseAltitude": 10000,
+        "cruiseSpeed": 250,
+        "route": []
+      },
+      "initialPosition": {
+        "latitude": 35.0,
+        "longitude": 139.0,
+        "altitude": 5000,
+        "heading": 90,
+        "groundSpeed": 250,
+        "verticalSpeed": 0
+      }
+    },
+    {
+      "spawnTime": 5,
+      "flightPlan": {
+        "callsign": "STAG05",
+        "aircraftType": "B738",
+        "departureAirport": "RJTT",
+        "arrivalAirport": "RJAA",
+        "cruiseAltitude": 11000,
+        "cruiseSpeed": 260,
+        "route": []
+      },
+      "initialPosition": {
+        "latitude": 35.02,
+        "longitude": 139.02,
+        "altitude": 6000,
+        "heading": 90,
+        "groundSpeed": 250,
+        "verticalSpeed": 0
+      }
+    },
+    {
+      "spawnTime": 10,
+      "flightPlan": {
+        "callsign": "STAG10",
+        "aircraftType": "A320",
+        "departureAirport": "RJAA",
+        "arrivalAirport": "RJTT",
+        "cruiseAltitude": 12000,
+        "cruiseSpeed": 270,
+        "route": []
+      },
+      "initialPosition": {
+        "latitude": 35.04,
+        "longitude": 139.04,
+        "altitude": 7000,
+        "heading": 270,
+        "groundSpeed": 250,
+        "verticalSpeed": 0
+      }
+    }
+  ]
+}

@@ -70,6 +70,11 @@ public class SessionRecorder {
         previousMsaw.clear();
     }
 
+    /** Elapsed simulation seconds for the current session (same clock used by track/event recording). */
+    public synchronized long currentSimTimeSeconds() {
+        return simTimeSeconds;
+    }
+
     public synchronized void recordTick() {
         if (!sessionActive) {
             return;

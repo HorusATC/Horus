@@ -6,6 +6,7 @@ import java.util.concurrent.ScheduledFuture;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
@@ -20,17 +21,20 @@ public class SimulationTickScheduler {
     private final SimulationTiming simulationTiming;
     private final ThreadPoolTaskScheduler taskScheduler;
     private final SessionRecorder sessionRecorder;
+    private final ScenarioSpawnScheduler scenarioSpawnScheduler;
     private volatile ScheduledFuture<?> currentFuture;
 
     public SimulationTickScheduler(
             AirspaceManagement airspaceManagement,
             SimulationTiming simulationTiming,
             ThreadPoolTaskScheduler simulationTaskScheduler,
-            SessionRecorder sessionRecorder) {
+            SessionRecorder sessionRecorder,
+            ScenarioSpawnScheduler scenarioSpawnScheduler) {
         this.airspaceManagement = airspaceManagement;
         this.simulationTiming = simulationTiming;
         this.taskScheduler = simulationTaskScheduler;
         this.sessionRecorder = sessionRecorder;
+        this.scenarioSpawnScheduler = scenarioSpawnScheduler;
     }
 
     @PostConstruct
@@ -59,10 +63,14 @@ public class SimulationTickScheduler {
         }
     }
 
-    void tick() {
+    public void tick() {
         if (!GlobalVariables.isSimulationRunning) {
             return;
         }
+        // Read isRunning + sim clock inside the scheduler lock so a tick blocked during reload
+        // cannot release the new queue with a stale pre-reset sim time.
+        scenarioSpawnScheduler.releaseDueSpawns(
+                () -> GlobalVariables.isSimulationRunning, sessionRecorder::currentSimTimeSeconds);
         airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
         sessionRecorder.recordTick();
     }

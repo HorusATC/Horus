@@ -523,6 +523,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scenario/scheduled": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["scheduledSpawns"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session/events.jsonl": {
     parameters: {
       query?: never;
@@ -1125,6 +1141,24 @@ export interface components {
       description?: string;
       scenarioName?: string;
     };
+    ScheduledSpawnItemDto: {
+      aircraftType?: string | null;
+      callsign: string;
+      destination?: string | null;
+      origin?: string | null;
+      procedureId?: string | null;
+      /** Format: int64 */
+      remainingSeconds: number;
+      /** Format: int32 */
+      spawnTime: number;
+    };
+    ScheduledSpawnsResponseDto: {
+      scheduled: components["schemas"]["ScheduledSpawnItemDto"][];
+      /** Format: int32 */
+      scheduledCount: number;
+      /** Format: int64 */
+      simTimeSeconds: number;
+    };
     SessionLimits: {
       /** Format: int32 */
       maxBodyBytes: number;
@@ -1192,8 +1226,11 @@ export interface components {
       flightPlan: components["schemas"]["FlightPlanDto"];
       initialPosition: components["schemas"]["InitialPositionDto"];
       procedureId?: string;
-      /** Format: int32 */
-      spawnTime?: number;
+      /**
+       * Format: int32
+       * @description Simulation seconds from session start. null or 0 = immediate; 1..86400 = scheduled (scenario load only; ignored by spawn-with-flightplan)
+       */
+      spawnTime?: number | null;
       transitionId?: string;
     };
     SquawkAssignmentDto: {
@@ -2097,6 +2134,26 @@ export interface operations {
           "*/*": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  scheduledSpawns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScheduledSpawnsResponseDto"];
         };
       };
     };

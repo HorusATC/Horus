@@ -74,6 +74,7 @@ class SessionRecorderTest {
         assertThat(samples.stream().map(s -> s.simTime().seconds()).distinct())
                 .containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
         assertThat(recorder.summary().simTimeSeconds()).isEqualTo(10);
+        assertThat(recorder.currentSimTimeSeconds()).isEqualTo(10);
         assertThat(recorder.summary().trackSampleCount()).isEqualTo(20);
     }
 
