@@ -11,13 +11,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFoundException;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.InvalidParameterException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.EmergencyStatus;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Heading;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.InstructedVector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ControlAircraftDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.EmergencyAssignmentDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.EmergencyResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SquawkAssignmentDto;
 
 import jakarta.validation.Valid;
@@ -75,5 +79,32 @@ public class AtcClearanceController {
         scenarioService.setSquawk(cs, body.squawk());
         logger.info("スクオーク割当完了: {} -> {}", callsign, body.squawk());
         return ResponseEntity.ok("Squawk assigned: " + callsign);
+    }
+
+    @PostMapping("/{callsign}/emergency")
+    public ResponseEntity<EmergencyResponseDto> setEmergency(
+            @PathVariable String callsign,
+            @Valid @RequestBody EmergencyAssignmentDto body) {
+        EmergencyStatus status = parseEmergencyStatus(body.emergency());
+        logger.debug("緊急事態フラグ要求: {} -> {}", callsign, status);
+
+        Callsign cs = new Callsign(callsign);
+        if (!aircraftRepository.isAircraftExist(cs)) {
+            throw new AircraftNotFoundException(callsign);
+        }
+
+        scenarioService.setEmergencyStatus(cs, status);
+        logger.info("緊急事態フラグ設定完了: {} -> {}", callsign, status);
+        return ResponseEntity.ok(new EmergencyResponseDto(true, callsign, status.name()));
+    }
+
+    private static EmergencyStatus parseEmergencyStatus(String raw) {
+        String normalized = raw == null ? "" : raw.trim().toUpperCase();
+        try {
+            return EmergencyStatus.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidParameterException(
+                    "emergency", raw, "must be NONE, MAYDAY, or PAN_PAN");
+        }
     }
 }

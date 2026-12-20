@@ -215,6 +215,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/aircraft/{callsign}/emergency": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["setEmergency"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/aircraft/{callsign}/final-approach": {
     parameters: {
       query?: never;
@@ -740,6 +756,8 @@ export interface components {
       callsign: string;
       destinationIata: string;
       destinationIcao: string;
+      /** @enum {string} */
+      emergency: "NONE" | "MAYDAY" | "PAN_PAN";
       eta: string;
       flightPlanRoute?: components["schemas"]["FlightPlanRoutePointDto"][];
       goAround: boolean;
@@ -912,6 +930,15 @@ export interface components {
     DirectToRequestDto: {
       fixName: string;
       resumeFlightPlan: boolean;
+    };
+    EmergencyAssignmentDto: {
+      emergency: string;
+    };
+    EmergencyResponseDto: {
+      callsign: string;
+      /** @enum {string} */
+      emergency: "NONE" | "MAYDAY" | "PAN_PAN";
+      success: boolean;
     };
     FinalApproachRequestDto: {
       airportIcao: string;
@@ -1700,6 +1727,32 @@ export interface operations {
           "*/*": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  setEmergency: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmergencyAssignmentDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["EmergencyResponseDto"];
         };
       };
     };

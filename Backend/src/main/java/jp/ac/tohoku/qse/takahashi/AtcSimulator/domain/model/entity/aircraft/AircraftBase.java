@@ -63,6 +63,8 @@ public abstract class AircraftBase implements Aircraft {
     protected InstructedVector atcClearance;
     /** Optional SSR transponder code; null means unassigned. */
     protected String squawk;
+    /** Training emergency flag; independent of {@link #squawk}. */
+    private EmergencyStatus emergencyStatus = EmergencyStatus.NONE;
     protected final AircraftType aircraftType;
 
     // Strategy パターンによる飛行動作の委譲
@@ -1440,6 +1442,15 @@ public abstract class AircraftBase implements Aircraft {
     public void setSquawk(String squawk) {
         requireApproachControl();
         this.squawk = squawk;
+    }
+
+    public EmergencyStatus getEmergencyStatus() {
+        return emergencyStatus;
+    }
+
+    public void setEmergencyStatus(EmergencyStatus emergencyStatus) {
+        requireApproachControl();
+        this.emergencyStatus = Objects.requireNonNull(emergencyStatus, "emergencyStatus");
     }
 
     public void setFlightPlan(FlightPlan flightPlan) {

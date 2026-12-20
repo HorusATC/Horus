@@ -6,6 +6,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.FixNotFoundExcep
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.EmergencyStatus;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraintUpdateResult;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
@@ -147,6 +148,17 @@ public class ScenarioServiceImpl implements ScenarioService {
         }
         throw new IllegalStateException(
                 "Squawk assignment is only supported for AircraftBase: " + aircraft.getClass().getName());
+    }
+
+    @Override
+    public void setEmergencyStatus(Callsign callsign, EmergencyStatus status) {
+        Aircraft aircraft = airspaceManagement.findAircraftByCallsign(callsign);
+        if (aircraft instanceof AircraftBase base) {
+            base.setEmergencyStatus(status);
+            return;
+        }
+        throw new IllegalStateException(
+                "Emergency status is only supported for AircraftBase: " + aircraft.getClass().getName());
     }
 
     @Override

@@ -464,6 +464,42 @@
         "tags" : [ "flight-plan-controller" ]
       }
     },
+    "/api/aircraft/{callsign}/emergency" : {
+      "post" : {
+        "operationId" : "setEmergency",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "callsign",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmergencyAssignmentDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmergencyResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "atc-clearance-controller" ]
+      }
+    },
     "/api/aircraft/{callsign}/final-approach" : {
       "post" : {
         "operationId" : "joinFinalApproach",
@@ -1357,6 +1393,10 @@
           "destinationIcao" : {
             "type" : "string"
           },
+          "emergency" : {
+            "type" : "string",
+            "enum" : [ "NONE", "MAYDAY", "PAN_PAN" ]
+          },
           "eta" : {
             "type" : "string"
           },
@@ -1420,7 +1460,7 @@
             "$ref" : "#/components/schemas/VectorDto"
           }
         },
-        "required" : [ "callsign", "destinationIata", "destinationIcao", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "towerHandoff", "type", "vector" ]
+        "required" : [ "callsign", "destinationIata", "destinationIcao", "emergency", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "towerHandoff", "type", "vector" ]
       },
       "AltitudeConstraintRequestDto" : {
         "type" : "object",
@@ -1813,6 +1853,31 @@
           }
         },
         "required" : [ "fixName", "resumeFlightPlan" ]
+      },
+      "EmergencyAssignmentDto" : {
+        "type" : "object",
+        "properties" : {
+          "emergency" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "emergency" ]
+      },
+      "EmergencyResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "callsign" : {
+            "type" : "string"
+          },
+          "emergency" : {
+            "type" : "string",
+            "enum" : [ "NONE", "MAYDAY", "PAN_PAN" ]
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "callsign", "emergency", "success" ]
       },
       "FinalApproachRequestDto" : {
         "type" : "object",

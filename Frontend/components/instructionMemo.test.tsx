@@ -61,6 +61,8 @@ function locationDto(overrides: {
     destinationIata: "NRT",
     destinationIcao: "RJAA",
     eta: "2026-11-29T12:00:00Z",
+    squawk: null,
+    emergency: "NONE",
     navigationMode: "HEADING",
     goAround: false,
     initialClimb: false,
