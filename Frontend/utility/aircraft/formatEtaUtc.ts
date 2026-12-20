@@ -11,7 +11,6 @@ export function formatEtaHhMm(
   if (eta == null) return "";
   if (timeZone !== "UTC" && timeZone !== "JST") return "";
   const trimmed = eta.trim();
-  if (!trimmed) return "";
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return "";
   const h =

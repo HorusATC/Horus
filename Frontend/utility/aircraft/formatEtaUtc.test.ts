@@ -38,6 +38,11 @@ describe("formatEtaHhMm", () => {
     expect(formatEtaHhMm("2024-12-13T14:30:00Z")).toBe("14:30");
   });
 
+  it("trims surrounding whitespace before parsing", () => {
+    expect(formatEtaHhMm("  2024-12-13T14:30:00Z  ", "UTC")).toBe("14:30");
+    expect(formatEtaHhMm("\t2024-12-13T16:05:00Z\n", "JST")).toBe("01:05");
+  });
+
   it("rejects non UTC/JST timeZone values", () => {
     expect(formatEtaHhMm("2024-12-13T14:30:00Z", "" as EtaTimeZone)).toBe("");
   });
