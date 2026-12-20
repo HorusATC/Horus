@@ -88,6 +88,7 @@ describe("Controller location poll instructedVector", () => {
     expect(aircraft.instructedVector.heading).toBe(180);
     expect(aircraft.instructedVector.groundSpeed).toBe(310);
     expect(aircraft.instructedMach).toBe(0.78);
+    expect(aircraft.labelPinned).toBe(false);
     expect(aircraft.position.altitude).toBe(19100);
   });
 
@@ -138,5 +139,55 @@ describe("Controller location poll instructedVector", () => {
     }
     expect(aircraft.instructedMach).toBeNull();
     expect(aircraft.indicatedAirspeedKnots).toBe(280);
+    expect(aircraft.labelPinned).toBe(false);
+  });
+
+  it("keeps labelPinned false for newly appeared aircraft from poll", async () => {
+    const dto = {
+      callsign: "JAL999",
+      position: { latitude: 35.2, longitude: 139.4, altitude: 20000 },
+      vector: { heading: 90, groundSpeed: 300, verticalSpeed: 0 },
+      instructedVector: {
+        heading: 90,
+        groundSpeed: 300,
+        altitude: 20000,
+        indicatedAirspeed: null,
+        mach: 0.82,
+      },
+      atcClearance: null,
+      type: "COMMERCIAL_PASSENGER",
+      model: "B738",
+      originIata: "HND",
+      originIcao: "RJTT",
+      destinationIata: "NRT",
+      destinationIcao: "RJAA",
+      eta: "2024-12-13T15:00:00Z",
+      squawk: null,
+      navigationMode: "HEADING",
+      goAround: false,
+      initialClimb: false,
+      towerHandoff: false,
+      riskLevel: 0,
+      msawAlert: null,
+    };
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([dto]),
+    }) as unknown as typeof fetch;
+
+    const result = await fetchAircraftLocation([], center, range);
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") {
+      throw new Error("expected ok");
+    }
+    const aircraft = result.data[0];
+    expect(aircraft).toBeDefined();
+    if (!aircraft) {
+      throw new Error("expected aircraft");
+    }
+    expect(aircraft.callsign).toBe("JAL999");
+    expect(aircraft.instructedMach).toBe(0.82);
+    expect(aircraft.labelPinned).toBe(false);
   });
 });

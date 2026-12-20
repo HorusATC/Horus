@@ -80,13 +80,24 @@ describe("drawAircraft Mach data block", () => {
     GLOBAL_SETTINGS.canvasHeight = 1000;
   });
 
-  it("draws M78 when instructedMach is 0.78", () => {
+  it("draws M78 at the shared speed slot when instructedMach is 0.78", () => {
     const ctx = createMockContext();
     const ac = baseAircraft({ instructedMach: 0.78 });
+    const labelX = ac.position.x + ac.label.x;
     DrawAircraft.drawAircraft(ctx, ac, displayRange, center, dataBlock);
     expect(ctx.fillText).toHaveBeenCalledWith(
       "M78",
-      expect.any(Number),
+      labelX + 20,
+      expect.any(Number)
+    );
+    expect(ctx.fillText).not.toHaveBeenCalledWith(
+      "78",
+      labelX + 20,
+      expect.any(Number)
+    );
+    expect(ctx.fillText).not.toHaveBeenCalledWith(
+      "M78",
+      labelX - 20,
       expect.any(Number)
     );
   });
@@ -121,6 +132,17 @@ describe("drawAircraft Mach data block", () => {
     );
     expect(ctx.fillText).not.toHaveBeenCalledWith(
       "I28",
+      expect.any(Number),
+      expect.any(Number)
+    );
+  });
+
+  it("draws neither Mach nor IAS when both are null", () => {
+    const ctx = createMockContext();
+    const ac = baseAircraft();
+    DrawAircraft.drawAircraft(ctx, ac, displayRange, center, dataBlock);
+    expect(ctx.fillText).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^[MI]\d+$/),
       expect.any(Number),
       expect.any(Number)
     );

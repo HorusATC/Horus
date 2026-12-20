@@ -87,6 +87,35 @@ describe("controlAircraft", () => {
     );
   });
 
+  it("GS mode ignores a non-null instructedMach argument", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
+
+    await controlAircraft("JAL123", instructedVector, "GS", 0.78);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/aircraft/control/JAL123"),
+      expect.objectContaining({
+        body: JSON.stringify({
+          instructedAltitude: 35000,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+          instructedIndicatedAirspeed: null,
+          instructedMach: null,
+        }),
+      })
+    );
+  });
+
+  it("rejects an invalid speed mode string", async () => {
+    const result = await controlAircraft(
+      "JAL123",
+      instructedVector,
+      "" as "GS"
+    );
+    expect(result).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it.each([
     [
       "returns not ok",

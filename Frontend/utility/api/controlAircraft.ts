@@ -35,6 +35,10 @@ export async function controlAircraft(
     console.error("No aircraft selected");
     return false;
   }
+  if (speedMode !== "GS" && speedMode !== "IAS" && speedMode !== "MACH") {
+    console.error("Invalid speed mode");
+    return false;
+  }
 
   const dto = toDto(instructedVector, speedMode, instructedMach);
 
