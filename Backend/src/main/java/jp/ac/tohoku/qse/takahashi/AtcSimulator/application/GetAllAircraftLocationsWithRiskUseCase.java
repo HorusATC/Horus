@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFoundException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
@@ -32,13 +33,16 @@ public class GetAllAircraftLocationsWithRiskUseCase {
     private final AircraftRepository aircraftRepository;
     private final ConflictAlertService conflictAlertService;
     private final MsawDetector msawDetector;
+    private final SessionRecorder sessionRecorder;
 
     public GetAllAircraftLocationsWithRiskUseCase(AircraftRepository aircraftRepository,
                                                   ConflictAlertService conflictAlertService,
-                                                  MsawDetector msawDetector) {
+                                                  MsawDetector msawDetector,
+                                                  SessionRecorder sessionRecorder) {
         this.aircraftRepository = aircraftRepository;
         this.conflictAlertService = conflictAlertService;
         this.msawDetector = msawDetector;
+        this.sessionRecorder = sessionRecorder;
     }
 
     public List<AircraftLocationDto> execute() {
@@ -82,7 +86,8 @@ public class GetAllAircraftLocationsWithRiskUseCase {
             originIcao = commercial.getOriginIcao();
             destinationIata = commercial.getDestinationIata();
             destinationIcao = commercial.getDestinationIcao();
-            eta = commercial.getEta();
+            eta = EtaCalculator.calculate(commercial, sessionRecorder.currentSimulationInstant())
+                    .orElse(commercial.getEta());
         } else {
             originIata = Optional.empty();
             originIcao = Optional.empty();

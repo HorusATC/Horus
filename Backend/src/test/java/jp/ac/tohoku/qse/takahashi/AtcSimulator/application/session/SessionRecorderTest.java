@@ -75,7 +75,13 @@ class SessionRecorderTest {
                 .containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
         assertThat(recorder.summary().simTimeSeconds()).isEqualTo(10);
         assertThat(recorder.currentSimTimeSeconds()).isEqualTo(10);
+        assertThat(recorder.currentSimulationInstant()).isEqualTo(T0.plusSeconds(10));
         assertThat(recorder.summary().trackSampleCount()).isEqualTo(20);
+    }
+
+    @Test
+    void currentSimulationInstantFallsBackToClockWhenNoSession() {
+        assertThat(recorder.currentSimulationInstant()).isEqualTo(T0);
     }
 
     @Test
