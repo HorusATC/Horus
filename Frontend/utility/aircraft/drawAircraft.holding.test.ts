@@ -212,4 +212,25 @@ describe("drawAircraft holding data block", () => {
     );
     expect(withEfc).toBe(withoutEfc);
   });
+
+  it("draws HLD when HOLDING with null holding without throwing", () => {
+    const { ctx, fillTextCalls } = createMockContext();
+    expect(() =>
+      DrawAircraft.drawAircraft(
+        ctx,
+        holdingAircraft(null),
+        displayRange,
+        center,
+        dataBlock
+      )
+    ).not.toThrow();
+    expect(fillTextCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: "HLD",
+          fillStyle: "#f59e0b",
+        }),
+      ])
+    );
+  });
 });

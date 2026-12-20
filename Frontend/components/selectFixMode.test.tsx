@@ -305,7 +305,10 @@ describe("SelectFixMode", () => {
     });
 
     await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
-    await user.type(screen.getByLabelText(/^EFC \(HHMM\)$/i), "2400");
+    const efcInput = screen.getByLabelText(/^EFC \(HHMM\)$/i);
+    expect(efcInput).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.type(efcInput, "2400");
     await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
 
     await waitFor(() => {
@@ -313,6 +316,7 @@ describe("SelectFixMode", () => {
         "EFC must be HHMM (0000–2359)"
       );
     });
+    expect(efcInput).toHaveAttribute("aria-invalid", "true");
     expect(flightPlanApi.holdAtFix).not.toHaveBeenCalled();
   });
 });

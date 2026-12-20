@@ -7,8 +7,6 @@ import type { components } from "@/types/api.generated";
  */
 export type HoldingPatternDto = components["schemas"]["HoldingDto"];
 
-type HoldEntryProcedure = NonNullable<HoldingPatternDto["entryProcedure"]>;
-
 /** Closed ownership kinds for every HoldingPatternDto field. */
 type HoldingPatternDtoFieldKind = "required" | "optional";
 
@@ -46,7 +44,7 @@ void _holdingPartitionCovers;
 void _holdingPartitionNoExtras;
 
 export function holdEntryProcedureLabel(
-  entryProcedure: HoldEntryProcedure | null | undefined
+  entryProcedure: string | null | undefined
 ): string | null {
   switch (entryProcedure) {
     case "DIRECT":
@@ -79,15 +77,9 @@ export function formatHoldDataBlockLine(
   entryProcedure?: string | null,
   efcTime?: string | null
 ): string {
-  const knownProcedure: HoldEntryProcedure | null =
-    entryProcedure === "DIRECT" ||
-    entryProcedure === "TEARDROP" ||
-    entryProcedure === "PARALLEL"
-      ? entryProcedure
-      : null;
-  const entryLabel = holdEntryProcedureLabel(knownProcedure);
+  const entryLabel = holdEntryProcedureLabel(entryProcedure);
   const base = entryLabel != null ? `HLD ${entryLabel}` : "HLD";
-  const trimmedEfc = efcTime?.trim() ?? "";
+  const trimmedEfc = (efcTime ?? "").trim();
   if (trimmedEfc !== "") {
     return `${base} EFC ${trimmedEfc}`;
   }
