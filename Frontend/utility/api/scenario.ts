@@ -125,20 +125,21 @@ export function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
+  let obj: unknown;
   try {
-    const obj = JSON.parse(text) as unknown;
-    if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-      return EMPTY_LOAD_COUNTS;
-    }
-    const record = obj as Record<string, unknown>;
-    return {
-      aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
-      spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
-      scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
-    };
+    obj = JSON.parse(text) as unknown;
   } catch {
     return EMPTY_LOAD_COUNTS;
   }
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+    return EMPTY_LOAD_COUNTS;
+  }
+  const record = obj as Record<string, unknown>;
+  return {
+    aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
+    spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
+    scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
+  };
 }
 
 export async function loadScenarioAndStart(

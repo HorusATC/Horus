@@ -482,11 +482,18 @@ describe("parseLoadSuccessBody", () => {
     const fromInvalid = parseLoadSuccessBody("{");
     const fromNull = parseLoadSuccessBody("null");
     const fromArray = parseLoadSuccessBody("[]");
+    const fromNumber = parseLoadSuccessBody("0");
     expect(fromInvalid).toBeDefined();
     expect(fromInvalid).toBe(fromNull);
     expect(fromInvalid).toBe(fromArray);
+    expect(fromInvalid).toBe(fromNumber);
     expect(Object.isFrozen(fromInvalid)).toBe(true);
     expect(fromInvalid).toEqual({});
+  });
+
+  it("does not throw when the body is JSON null", () => {
+    expect(() => parseLoadSuccessBody("null")).not.toThrow();
+    expect(parseLoadSuccessBody("null")).toBe(parseLoadSuccessBody("{"));
   });
 
   it("parses zero counts without treating them as missing", () => {
