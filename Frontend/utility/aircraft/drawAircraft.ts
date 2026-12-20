@@ -523,7 +523,14 @@ class DrawAircraft {
       labelX,
       lineY
     );
-    if (aircraft.indicatedAirspeedKnots != null) {
+    if (aircraft.instructedMach != null) {
+      ctx.fillText(
+        "M" +
+          String(Math.round(aircraft.instructedMach * 100)).padStart(2, "0"),
+        labelX + 20,
+        lineY
+      );
+    } else if (aircraft.indicatedAirspeedKnots != null) {
       ctx.fillText(
         "I" + Math.floor(aircraft.indicatedAirspeedKnots / 10).toString(),
         labelX + 20,

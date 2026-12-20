@@ -48,6 +48,7 @@ describe("Controller location poll instructedVector", () => {
         groundSpeed: 310,
         altitude: 25000,
         indicatedAirspeed: null,
+        mach: 0.78,
       },
       atcClearance: null,
       type: "COMMERCIAL_PASSENGER",
@@ -86,6 +87,56 @@ describe("Controller location poll instructedVector", () => {
     expect(aircraft.instructedVector.altitude).toBe(25000);
     expect(aircraft.instructedVector.heading).toBe(180);
     expect(aircraft.instructedVector.groundSpeed).toBe(310);
+    expect(aircraft.instructedMach).toBe(0.78);
     expect(aircraft.position.altitude).toBe(19100);
+  });
+
+  it("maps null mach to instructedMach null on poll", async () => {
+    const existing = [seedAircraft(19000)];
+    const dto = {
+      callsign: "ANA404",
+      position: { latitude: 35.1, longitude: 139.3, altitude: 19100 },
+      vector: { heading: 270, groundSpeed: 290, verticalSpeed: 500 },
+      instructedVector: {
+        heading: 180,
+        groundSpeed: 310,
+        altitude: 25000,
+        indicatedAirspeed: 280,
+        mach: null,
+      },
+      atcClearance: null,
+      type: "COMMERCIAL_PASSENGER",
+      model: "A320",
+      originIata: "KOJ",
+      originIcao: "RJFK",
+      destinationIata: "HND",
+      destinationIcao: "RJTT",
+      eta: "2024-12-13T14:30:00Z",
+      squawk: null,
+      navigationMode: "HEADING",
+      goAround: false,
+      initialClimb: false,
+      towerHandoff: false,
+      riskLevel: 0,
+      msawAlert: null,
+    };
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([dto]),
+    }) as unknown as typeof fetch;
+
+    const result = await fetchAircraftLocation(existing, center, range);
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") {
+      throw new Error("expected ok");
+    }
+    const aircraft = result.data[0];
+    expect(aircraft).toBeDefined();
+    if (!aircraft) {
+      throw new Error("expected aircraft");
+    }
+    expect(aircraft.instructedMach).toBeNull();
+    expect(aircraft.indicatedAirspeedKnots).toBe(280);
   });
 });

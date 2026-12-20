@@ -26,7 +26,8 @@ function HandlerRegistrar({
   onRegister: (
     callsign: string,
     vec: { altitude: number; groundSpeed: number; heading: number },
-    indicatedAirspeedKnots: number | null
+    indicatedAirspeedKnots: number | null,
+    instructedMach?: number | null
   ) => void;
 }) {
   const { registerApplyInstructedVectorHandler } = useSelectedAircraft();
@@ -40,15 +41,35 @@ function HandlerRegistrar({
 function StateSetter({
   callsign,
   instructedVector,
+  speedMode,
+  instructedMach,
 }: {
   callsign: string;
   instructedVector: { altitude: number; groundSpeed: number; heading: number };
+  speedMode?: "GS" | "IAS" | "MACH";
+  instructedMach?: number | null;
 }) {
-  const { setCallsign, setInstructedVector } = useSelectedAircraft();
+  const { setCallsign, setInstructedVector, setSpeedMode, setInstructedMach } =
+    useSelectedAircraft();
   useEffect(() => {
     setCallsign(callsign);
     setInstructedVector(instructedVector);
-  }, [callsign, instructedVector, setCallsign, setInstructedVector]);
+    if (speedMode !== undefined) {
+      setSpeedMode(speedMode);
+    }
+    if (instructedMach !== undefined) {
+      setInstructedMach(instructedMach);
+    }
+  }, [
+    callsign,
+    instructedVector,
+    speedMode,
+    instructedMach,
+    setCallsign,
+    setInstructedVector,
+    setSpeedMode,
+    setInstructedMach,
+  ]);
   return null;
 }
 
@@ -94,7 +115,12 @@ describe("applyInstructedVectorToRadar on control API success", () => {
       );
 
       await waitFor(() => {
-        expect(applySpy).toHaveBeenCalledWith(callsign, instructedVector, null);
+        expect(applySpy).toHaveBeenCalledWith(
+          callsign,
+          instructedVector,
+          null,
+          null
+        );
       });
     }
   );
@@ -446,7 +472,7 @@ describe("pilot instruction integer input (T3–T8)", () => {
     fireEvent.change(screen.getByLabelText("Altitude"), {
       target: { value: "3000" },
     });
-    fireEvent.change(screen.getByLabelText(/^Speed/), {
+    fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
       target: { value: "250" },
     });
     fireEvent.change(screen.getByLabelText("Heading"), {
@@ -492,10 +518,12 @@ describe("pilot instruction integer input (T3–T8)", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("200");
+        expect(
+          screen.getByRole("textbox", { name: /^Speed/ })
+        ).toHaveDisplayValue("200");
       });
 
-      fireEvent.change(screen.getByLabelText(/^Speed/), {
+      fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
         target: { value: "1e3" },
       });
       await user.click(screen.getByRole("button", { name: buttonMatcher }));
@@ -503,9 +531,11 @@ describe("pilot instruction integer input (T3–T8)", () => {
         expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       });
       expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("1e3");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("1e3");
 
-      fireEvent.change(screen.getByLabelText(/^Speed/), {
+      fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
         target: { value: "250.5" },
       });
       await user.click(screen.getByRole("button", { name: buttonMatcher }));
@@ -641,7 +671,7 @@ describe("pilot instruction integer input (T3–T8)", () => {
       fireEvent.change(screen.getByLabelText("Altitude"), {
         target: { value: "3000" },
       });
-      fireEvent.change(screen.getByLabelText(/^Speed/), {
+      fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
         target: { value: "250" },
       });
       fireEvent.change(screen.getByLabelText("Heading"), {
@@ -696,7 +726,7 @@ describe("pilot instruction integer input (T3–T8)", () => {
         expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       });
 
-      fireEvent.change(screen.getByLabelText(/^Speed/), {
+      fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
         target: { value: "260" },
       });
       expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
@@ -833,7 +863,7 @@ describe("pilot instruction integer input (T3–T8)", () => {
       fireEvent.change(screen.getByLabelText("Altitude"), {
         target: { value: "1e3" },
       });
-      fireEvent.change(screen.getByLabelText(/^Speed/), {
+      fireEvent.change(screen.getByRole("textbox", { name: /^Speed/ }), {
         target: { value: "abc" },
       });
       await user.click(screen.getByRole("button", { name: buttonMatcher }));
@@ -849,7 +879,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       );
 
       expect(screen.queryAllByText(/Enter a whole number/i)).toHaveLength(1);
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("abc");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("abc");
       expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
     }
   );
@@ -898,7 +930,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       await waitFor(() => {
         expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("3000");
       });
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("250");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("250");
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
 
       await user.clear(screen.getByLabelText("Altitude"));
@@ -909,7 +943,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       });
       expect(controlAircraftApi.controlAircraft).not.toHaveBeenCalled();
       expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("1e3");
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("250");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("250");
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("90");
 
       await user.clear(screen.getByLabelText("Altitude"));
@@ -925,7 +961,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       await waitFor(() => {
         expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("35000");
       });
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("300");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("300");
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
     }
   );
@@ -975,7 +1013,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       await waitFor(() => {
         expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("35000");
       });
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("300");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("300");
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("180");
     }
   );
@@ -1031,7 +1071,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
       await waitFor(() => {
         expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("33000");
       });
-      expect(screen.getByLabelText(/^Speed/)).toHaveDisplayValue("310");
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).toHaveDisplayValue("310");
       expect(screen.getByLabelText("Heading")).toHaveDisplayValue("200");
     }
   );
@@ -1195,10 +1237,9 @@ describe("pilot instruction integer input (T3–T8)", () => {
 
       const altitude = await screen.findByLabelText("Altitude");
       expect(altitude).not.toHaveAttribute("placeholder", "0");
-      expect(screen.getByLabelText(/^Speed/)).not.toHaveAttribute(
-        "placeholder",
-        "0"
-      );
+      expect(
+        screen.getByRole("textbox", { name: /^Speed/ })
+      ).not.toHaveAttribute("placeholder", "0");
       expect(screen.getByLabelText("Heading")).not.toHaveAttribute(
         "placeholder",
         "0"
@@ -1213,4 +1254,288 @@ describe("pilot instruction integer input (T3–T8)", () => {
       expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
     }
   );
+});
+
+describe("ControlAircraft Mach speed mode", () => {
+  beforeEach(() => {
+    jest.spyOn(controlAircraftApi, "controlAircraft").mockResolvedValue(true);
+    (controlAircraftApi.controlAircraft as jest.Mock).mockClear();
+  });
+
+  it("switches GS / IAS / MACH labels and defaults MACH draft to 0.78", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Speed (GS)")).toHaveDisplayValue("450");
+    });
+    expect(screen.getByRole("radiogroup", { name: "Speed mode" })).toBeTruthy();
+
+    await user.click(screen.getByRole("radio", { name: "IAS (kt)" }));
+    expect(screen.getByLabelText("Speed (IAS)")).toHaveDisplayValue("450");
+
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.78");
+  });
+
+  it("preserves integer GS draft across MACH switches", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Speed (GS)")).toHaveDisplayValue("450");
+    });
+    fireEvent.change(screen.getByLabelText("Speed (GS)"), {
+      target: { value: "480" },
+    });
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.78");
+    await user.click(screen.getByRole("radio", { name: "GS (kt)" }));
+    expect(screen.getByLabelText("Speed (GS)")).toHaveDisplayValue("480");
+  });
+
+  it("blocks invalid Mach without POST", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    fireEvent.change(screen.getByLabelText("Speed (MACH)"), {
+      target: { value: "1.00" },
+    });
+    await user.click(screen.getByRole("button", { name: /EXECUTE COMMAND/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Enter a Mach number from 0.40 to 0.99/i)
+      ).toBeInTheDocument();
+    });
+    expectNothingCommitted(controlAircraftApi.controlAircraft as jest.Mock);
+  });
+
+  it("posts Mach payload and shows Active indicator", async () => {
+    const applySpy = jest.fn();
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <HandlerRegistrar onRegister={applySpy} />
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    fireEvent.change(screen.getByLabelText("Speed (MACH)"), {
+      target: { value: "0.78" },
+    });
+    await user.click(screen.getByRole("button", { name: /EXECUTE COMMAND/i }));
+
+    await waitFor(() => {
+      expect(controlAircraftApi.controlAircraft).toHaveBeenCalledWith(
+        "JAL123",
+        { altitude: 35000, groundSpeed: 450, heading: 90 },
+        "MACH",
+        0.78
+      );
+    });
+    expect(applySpy).toHaveBeenCalledWith(
+      "JAL123",
+      { altitude: 35000, groundSpeed: 450, heading: 90 },
+      null,
+      0.78
+    );
+    expect(screen.getByText("Active: M0.78")).toBeInTheDocument();
+  });
+
+  it("prefills Active Mach on selection and clears Mach on GS execute", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+          speedMode="MACH"
+          instructedMach={0.78}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Active: M0.78")).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("0.78");
+
+    await user.click(screen.getByRole("radio", { name: "GS (kt)" }));
+    await user.click(screen.getByRole("button", { name: /EXECUTE COMMAND/i }));
+    await waitFor(() => {
+      expect(controlAircraftApi.controlAircraft).toHaveBeenCalledWith(
+        "JAL123",
+        expect.objectContaining({ groundSpeed: 450 }),
+        "GS",
+        null
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Active: M0.78")).not.toBeInTheDocument();
+    });
+  });
+
+  it("keeps rejected Mach draft across same-aircraft instructedVector refresh", async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [instructedVector, setInstructedVector] = React.useState({
+        altitude: 35000,
+        groundSpeed: 450,
+        heading: 90,
+      });
+      return (
+        <SelectedAircraftProvider>
+          <StateSetter callsign="JAL123" instructedVector={instructedVector} />
+          <ControlAircraft />
+          <button
+            type="button"
+            onClick={() =>
+              setInstructedVector({
+                altitude: 36000,
+                groundSpeed: 460,
+                heading: 100,
+              })
+            }
+          >
+            same-callsign-new-vector
+          </button>
+        </SelectedAircraftProvider>
+      );
+    }
+
+    render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    fireEvent.change(screen.getByLabelText("Speed (MACH)"), {
+      target: { value: "abc" },
+    });
+    await user.click(screen.getByRole("button", { name: /EXECUTE COMMAND/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Enter a Mach number from 0.40 to 0.99/i)
+      ).toBeInTheDocument();
+    });
+    await user.click(
+      screen.getByRole("button", { name: /same-callsign-new-vector/i })
+    );
+    expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("abc");
+    expect(
+      screen.getByText(/Enter a Mach number from 0.40 to 0.99/i)
+    ).toBeInTheDocument();
+  });
+
+  it("steps Mach draft with ArrowUp and ArrowDown", async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 450,
+            heading: 90,
+          }}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await user.click(screen.getByRole("radio", { name: "MACH" }));
+    const machInput = screen.getByLabelText("Speed (MACH)");
+    expect(machInput).toHaveDisplayValue("0.78");
+    machInput.focus();
+    await user.keyboard("{ArrowUp}");
+    expect(machInput).toHaveDisplayValue("0.79");
+    await user.keyboard("{ArrowDown}");
+    expect(machInput).toHaveDisplayValue("0.78");
+  });
+
+  it("IAS execute clears Mach on radar apply", async () => {
+    const applySpy = jest.fn();
+    const user = userEvent.setup();
+    render(
+      <SelectedAircraftProvider>
+        <HandlerRegistrar onRegister={applySpy} />
+        <StateSetter
+          callsign="JAL123"
+          instructedVector={{
+            altitude: 35000,
+            groundSpeed: 280,
+            heading: 90,
+          }}
+          instructedMach={0.78}
+        />
+        <ControlAircraft />
+      </SelectedAircraftProvider>
+    );
+
+    await user.click(screen.getByRole("radio", { name: "IAS (kt)" }));
+    await user.click(screen.getByRole("button", { name: /EXECUTE COMMAND/i }));
+    await waitFor(() => {
+      expect(controlAircraftApi.controlAircraft).toHaveBeenCalledWith(
+        "JAL123",
+        { altitude: 35000, groundSpeed: 280, heading: 90 },
+        "IAS",
+        null
+      );
+    });
+    expect(applySpy).toHaveBeenCalledWith(
+      "JAL123",
+      { altitude: 35000, groundSpeed: 280, heading: 90 },
+      280,
+      null
+    );
+  });
 });

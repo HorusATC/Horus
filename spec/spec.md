@@ -110,7 +110,7 @@
 | 3-2 | ホールディング（`HOLD`） | 🔄 | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。**残り**: 公示パターン（AS PUBLISHED）、EAT/EFC、風修正。 |
 | 3-3 | 高度制限の指示 | ✅ | ★★☆ | [#57](https://github.com/HorusATC/Horus/issues/57) | Done: Backend [20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md) + Frontend [20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)（Operator `AltitudeConstraintControl` / rewrite）。 |
 | 3-4 | ハンドオフ（`HANDOFF`） | 🟡 | ★★★ | [#58](https://github.com/Futty93/Horus/issues/58) | 表示から入るなら UI 状態のみでも可。 |
-| 3-5 | Mach 数指示 | 🔄 | ★☆☆ | [#59](https://github.com/Futty93/Horus/issues/59) | Backend Done: [20261220-mach-speed-instruction-api](20261220-mach-speed-instruction-api/spec.md)（`instructedMach` / ISA `MachNumberConverter` / `instructedVector.mach`）。**次**: Frontend UI。 |
+| 3-5 | Mach 数指示 | ✅ | ★☆☆ | [#59](https://github.com/HorusATC/Horus/issues/59) | Backend: [20261220-mach-speed-instruction-api](20261220-mach-speed-instruction-api/spec.md)。Frontend: [20261220-mach-speed-instruction-ui](20261220-mach-speed-instruction-ui/spec.md)（GS/IAS/MACH 切替・`instructedMach`・データブロック `Mxx`）。 |
 
 ---
 

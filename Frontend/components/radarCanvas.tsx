@@ -128,7 +128,8 @@ const RadarCanvas: React.FC = () => {
     setCallsign,
     setInstructedVector,
     setSelectedGeo,
-    setSpeedAsIndicatedAirspeed,
+    setSpeedMode,
+    setInstructedMach,
     registerApplyInstructedVectorHandler,
   } = useSelectedAircraft();
   const isSelectFixModeRef = useRef(isSelectFixMode);
@@ -272,7 +273,12 @@ const RadarCanvas: React.FC = () => {
 
   useEffect(() => {
     const unregister = registerApplyInstructedVectorHandler(
-      (callsign, instructedVector, indicatedAirspeedKnots) => {
+      (
+        callsign,
+        instructedVector,
+        indicatedAirspeedKnots,
+        instructedMach = null
+      ) => {
         const aircraft = controllingAircraftsRef.current.find(
           (a) => a.callsign === callsign
         );
@@ -283,6 +289,7 @@ const RadarCanvas: React.FC = () => {
             altitude: instructedVector.altitude,
           };
           aircraft.indicatedAirspeedKnots = indicatedAirspeedKnots;
+          aircraft.instructedMach = instructedMach ?? null;
           setControllingAircrafts([...controllingAircraftsRef.current]);
         }
       }
@@ -691,16 +698,31 @@ const RadarCanvas: React.FC = () => {
 
   const changeDisplayAircraftInfo = (aircraft: Aircraft) => {
     setCallsign(aircraft.callsign);
-    const iasActive = aircraft.indicatedAirspeedKnots != null;
-    setSpeedAsIndicatedAirspeed(iasActive);
-    const speedForPanel = iasActive
-      ? Math.round(aircraft.indicatedAirspeedKnots!)
-      : Math.round(aircraft.instructedVector.groundSpeed);
-    setInstructedVector({
-      altitude: Math.round(aircraft.instructedVector.altitude),
-      groundSpeed: speedForPanel,
-      heading: Math.round(aircraft.instructedVector.heading),
-    });
+    if (aircraft.instructedMach != null) {
+      setSpeedMode("MACH");
+      setInstructedMach(aircraft.instructedMach);
+      setInstructedVector({
+        altitude: Math.round(aircraft.instructedVector.altitude),
+        groundSpeed: Math.round(aircraft.instructedVector.groundSpeed),
+        heading: Math.round(aircraft.instructedVector.heading),
+      });
+    } else if (aircraft.indicatedAirspeedKnots != null) {
+      setSpeedMode("IAS");
+      setInstructedMach(null);
+      setInstructedVector({
+        altitude: Math.round(aircraft.instructedVector.altitude),
+        groundSpeed: Math.round(aircraft.indicatedAirspeedKnots),
+        heading: Math.round(aircraft.instructedVector.heading),
+      });
+    } else {
+      setSpeedMode("GS");
+      setInstructedMach(null);
+      setInstructedVector({
+        altitude: Math.round(aircraft.instructedVector.altitude),
+        groundSpeed: Math.round(aircraft.instructedVector.groundSpeed),
+        heading: Math.round(aircraft.instructedVector.heading),
+      });
+    }
     setSelectedGeo({
       latitude: aircraft.geoPosition.latitude,
       longitude: aircraft.geoPosition.longitude,

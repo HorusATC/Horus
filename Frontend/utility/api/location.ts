@@ -103,8 +103,8 @@ void AIRCRAFT_IDENTITY_DTO_SOURCE;
 
 /**
  * Each polled Aircraft field is fed by a DTO polledMapped key.
- * `geoPosition` comes from DTO `position`; `indicatedAirspeedKnots` from
- * `instructedVector.indicatedAirspeed`.
+ * `geoPosition` comes from DTO `position`; `indicatedAirspeedKnots` /
+ * `instructedMach` from `instructedVector.indicatedAirspeed` / `.mach`.
  */
 const POLLED_AIRCRAFT_DTO_SOURCE = {
   position: "position",
@@ -112,6 +112,7 @@ const POLLED_AIRCRAFT_DTO_SOURCE = {
   vector: "vector",
   instructedVector: "instructedVector",
   indicatedAirspeedKnots: "instructedVector",
+  instructedMach: "instructedVector",
   atcClearance: "atcClearance",
   squawk: "squawk",
   eta: "eta",
@@ -255,7 +256,9 @@ function mapDtoToAircraft(
     parseMsawAlert(dto.msawAlert),
     parseHoldingPattern(dto.holding),
     parseFlightPlanRoute(dto.flightPlanRoute),
-    parseUnreachableAltitudeConstraints(dto.unreachableAltitudeConstraints)
+    parseUnreachableAltitudeConstraints(dto.unreachableAltitudeConstraints),
+    false,
+    dto.instructedVector.mach ?? null
   );
 }
 
@@ -350,7 +353,8 @@ function updateControllingAircrafts(
       newAircraft.holding,
       newAircraft.flightPlanRoute,
       newAircraft.unreachableAltitudeConstraints,
-      false
+      false,
+      newAircraft.instructedMach
     );
     controllingAircrafts.push(newAirplane);
   });

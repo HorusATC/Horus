@@ -10,11 +10,13 @@ import React, {
   type ReactNode,
 } from "react";
 import type { InstructedVector } from "@/types/instructedVector";
+import type { SpeedInstructionMode } from "@/utility/display/machInstructionInput";
 
 type ApplyInstructedVectorHandler = (
   callsign: string,
   instructedVector: InstructedVector,
-  indicatedAirspeedKnots: number | null
+  indicatedAirspeedKnots: number | null,
+  instructedMach?: number | null
 ) => void;
 
 interface SelectedAircraftGeo {
@@ -31,12 +33,15 @@ interface SelectedAircraftContextType {
   /** Last-selected aircraft geographic position (for Hold inbound default). */
   selectedGeo: SelectedAircraftGeo | null;
   setSelectedGeo: (geo: SelectedAircraftGeo | null) => void;
-  speedAsIndicatedAirspeed: boolean;
-  setSpeedAsIndicatedAirspeed: React.Dispatch<React.SetStateAction<boolean>>;
+  speedMode: SpeedInstructionMode;
+  setSpeedMode: React.Dispatch<React.SetStateAction<SpeedInstructionMode>>;
+  instructedMach: number | null;
+  setInstructedMach: React.Dispatch<React.SetStateAction<number | null>>;
   applyInstructedVectorToRadar: (
     callsign: string,
     instructedVector: InstructedVector,
-    indicatedAirspeedKnots: number | null
+    indicatedAirspeedKnots: number | null,
+    instructedMach?: number | null
   ) => void;
   registerApplyInstructedVectorHandler: (
     handler: ApplyInstructedVectorHandler
@@ -63,14 +68,19 @@ export const SelectedAircraftProvider: React.FC<{ children: ReactNode }> = ({
   const [selectedGeo, setSelectedGeo] = useState<SelectedAircraftGeo | null>(
     null
   );
-  const [speedAsIndicatedAirspeed, setSpeedAsIndicatedAirspeed] =
-    useState(false);
+  const [speedMode, setSpeedMode] = useState<SpeedInstructionMode>("GS");
+  const [instructedMach, setInstructedMach] = useState<number | null>(null);
 
   const applyHandlerRef = useRef<ApplyInstructedVectorHandler | null>(null);
 
   const applyInstructedVectorToRadar = useCallback(
-    (c: string, v: InstructedVector, ias: number | null) => {
-      applyHandlerRef.current?.(c, v, ias);
+    (
+      c: string,
+      v: InstructedVector,
+      ias: number | null,
+      mach: number | null = null
+    ) => {
+      applyHandlerRef.current?.(c, v, ias, mach);
     },
     []
   );
@@ -93,8 +103,10 @@ export const SelectedAircraftProvider: React.FC<{ children: ReactNode }> = ({
       setInstructedVector,
       selectedGeo,
       setSelectedGeo,
-      speedAsIndicatedAirspeed,
-      setSpeedAsIndicatedAirspeed,
+      speedMode,
+      setSpeedMode,
+      instructedMach,
+      setInstructedMach,
       applyInstructedVectorToRadar,
       registerApplyInstructedVectorHandler,
     }),
@@ -102,7 +114,8 @@ export const SelectedAircraftProvider: React.FC<{ children: ReactNode }> = ({
       callsign,
       instructedVector,
       selectedGeo,
-      speedAsIndicatedAirspeed,
+      speedMode,
+      instructedMach,
       applyInstructedVectorToRadar,
       registerApplyInstructedVectorHandler,
     ]

@@ -73,6 +73,7 @@ export const AIRCRAFT_FIELD_PARTITION = {
   navigationMode: "polled",
   riskLevel: "polled",
   indicatedAirspeedKnots: "polled",
+  instructedMach: "polled",
   goAround: "polled",
   initialClimb: "polled",
   towerHandoff: "polled",
@@ -127,6 +128,7 @@ const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
   navigationMode: true,
   riskLevel: true,
   indicatedAirspeedKnots: true,
+  instructedMach: true,
   goAround: true,
   initialClimb: true,
   towerHandoff: true,
@@ -149,6 +151,8 @@ export class Aircraft {
   instructedVector: { heading: number; groundSpeed: number; altitude: number };
   /** Active IAS target from backend when heading-mode speed instruction uses indicated airspeed. */
   indicatedAirspeedKnots: number | null;
+  /** Active Mach target from backend; mutually exclusive with indicatedAirspeedKnots. */
+  instructedMach: number | null;
   /** Controller-recorded clearance memo from POST .../atc-clearance; null if none. */
   atcClearance: AtcClearanceVector | null;
   type: string; // 航空機カテゴリ（Commercial, Military, Helicopter）
@@ -221,7 +225,8 @@ export class Aircraft {
     holding: HoldingPatternDto | null = null,
     flightPlanRoute: FlightPlanRoutePoint[] | null = null,
     unreachableAltitudeConstraints: string[] | null = null,
-    labelPinned: boolean = false
+    labelPinned: boolean = false,
+    instructedMach: number | null = null
   ) {
     this.callsign = callsign;
     this.position = position;
@@ -242,6 +247,7 @@ export class Aircraft {
     this.riskLevel = riskLevel;
     this.navigationMode = navigationMode;
     this.indicatedAirspeedKnots = indicatedAirspeedKnots;
+    this.instructedMach = instructedMach;
     this.goAround = goAround;
     this.initialClimb = initialClimb;
     this.towerHandoff = towerHandoff;
@@ -286,6 +292,7 @@ export class Aircraft {
       navigationMode: source.navigationMode,
       riskLevel: source.riskLevel,
       indicatedAirspeedKnots: source.indicatedAirspeedKnots,
+      instructedMach: source.instructedMach,
       goAround: source.goAround,
       initialClimb: source.initialClimb,
       towerHandoff: source.towerHandoff,

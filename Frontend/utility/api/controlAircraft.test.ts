@@ -27,7 +27,7 @@ describe("controlAircraft", () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it("returns true when fetch succeeds", async () => {
+  it("sends GS payload by default", async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
 
     const result = await controlAircraft("JAL123", instructedVector);
@@ -43,6 +43,45 @@ describe("controlAircraft", () => {
           instructedGroundSpeed: 250,
           instructedHeading: 90,
           instructedIndicatedAirspeed: null,
+          instructedMach: null,
+        }),
+      })
+    );
+  });
+
+  it("sends IAS payload with instructedIndicatedAirspeed", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
+
+    await controlAircraft("JAL123", instructedVector, "IAS");
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/aircraft/control/JAL123"),
+      expect.objectContaining({
+        body: JSON.stringify({
+          instructedAltitude: 35000,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+          instructedIndicatedAirspeed: 250,
+          instructedMach: null,
+        }),
+      })
+    );
+  });
+
+  it("sends MACH payload with instructedMach", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
+
+    await controlAircraft("JAL123", instructedVector, "MACH", 0.78);
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/aircraft/control/JAL123"),
+      expect.objectContaining({
+        body: JSON.stringify({
+          instructedAltitude: 35000,
+          instructedGroundSpeed: 250,
+          instructedHeading: 90,
+          instructedIndicatedAirspeed: null,
+          instructedMach: 0.78,
         }),
       })
     );
