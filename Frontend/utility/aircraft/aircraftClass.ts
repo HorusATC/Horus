@@ -86,6 +86,7 @@ export const AIRCRAFT_FIELD_PARTITION = {
   unreachableAltitudeConstraints: "polled",
   flightPlanRoute: "polled",
   emergency: "polled",
+  sectorHandoff: "polled",
 } as const satisfies Record<AircraftDataKey, AircraftFieldKind>;
 
 type AircraftPartitionKey = keyof typeof AIRCRAFT_FIELD_PARTITION;
@@ -142,6 +143,7 @@ const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
   unreachableAltitudeConstraints: true,
   flightPlanRoute: true,
   emergency: true,
+  sectorHandoff: true,
 } as const satisfies Record<keyof PolledAircraftServerFields, true>;
 
 export class Aircraft {
@@ -203,6 +205,10 @@ export class Aircraft {
    * Never derived from or written into `squawk`.
    */
   emergency: EmergencyStatus;
+  /**
+   * Sector handoff display flag from location poll; independent of towerHandoff / emergency.
+   */
+  sectorHandoff: boolean;
   positionHistory: PositionHistoryPoint[];
 
   constructor(
@@ -238,7 +244,8 @@ export class Aircraft {
     unreachableAltitudeConstraints: string[] | null = null,
     labelPinned: boolean = false,
     instructedMach: number | null = null,
-    emergency: EmergencyStatus = "NONE"
+    emergency: EmergencyStatus = "NONE",
+    sectorHandoff: boolean = false
   ) {
     this.callsign = callsign;
     this.position = position;
@@ -268,6 +275,7 @@ export class Aircraft {
     this.unreachableAltitudeConstraints = unreachableAltitudeConstraints;
     this.flightPlanRoute = flightPlanRoute;
     this.emergency = emergency;
+    this.sectorHandoff = sectorHandoff;
     this.positionHistory = [];
   }
 
@@ -314,6 +322,7 @@ export class Aircraft {
       unreachableAltitudeConstraints: source.unreachableAltitudeConstraints,
       flightPlanRoute: source.flightPlanRoute,
       emergency: source.emergency,
+      sectorHandoff: source.sectorHandoff,
     } satisfies PolledAircraftServerFields;
     const _keysMatchChecklist: Record<keyof typeof next, true> =
       POLLED_AIRCRAFT_SERVER_FIELD_KEYS;

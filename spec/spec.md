@@ -109,7 +109,7 @@
 | 3-1b | 特定 Squawk 強調表示 | 🟡 | ★☆☆ | - | 着手用子 spec [20260509-phase3-squawk-highlight-filter](20260509-phase3-squawk-highlight-filter/spec.md)。完全一致フィルタとレーダー強調（STCA優先）。 |
 | 3-2 | ホールディング（`HOLD`） | 🔄 | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。**残り**: 公示パターン（AS PUBLISHED）、EAT/EFC、風修正。 |
 | 3-3 | 高度制限の指示 | ✅ | ★★☆ | [#57](https://github.com/HorusATC/Horus/issues/57) | Done: Backend [20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md) + Frontend [20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)（Operator `AltitudeConstraintControl` / rewrite）。 |
-| 3-4 | ハンドオフ（`HANDOFF`） | 🔄 | ★★★ | [#58](https://github.com/HorusATC/Horus/issues/58) | Backend API + `HANDOFF` ウェイポイントトリガ完了: [20261220-sector-handoff-api](20261220-sector-handoff-api/spec.md)（spec-63）。**次**: Frontend UI（spec-64）。 |
+| 3-4 | ハンドオフ（`HANDOFF`） | ✅ | ★★★ | [#58](https://github.com/HorusATC/Horus/issues/58) | Done end-to-end: Backend [20261220-sector-handoff-api](20261220-sector-handoff-api/spec.md)（spec-63）+ Frontend UI [20261220-sector-handoff-ui](20261220-sector-handoff-ui/spec.md)（spec-64。`Aircraft.sectorHandoff`・データブロック `H/O`・Operator `SECTOR HANDOFF` パネル）。 |
 | 3-5 | Mach 数指示 | ✅ | ★☆☆ | [#59](https://github.com/HorusATC/Horus/issues/59) | Backend: [20261220-mach-speed-instruction-api](20261220-mach-speed-instruction-api/spec.md)。Frontend: [20261220-mach-speed-instruction-ui](20261220-mach-speed-instruction-ui/spec.md)（GS/IAS/MACH 切替・`instructedMach`・データブロック `Mxx`）。 |
 
 ---
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | セクターハンドオフ UI（[20261220-sector-handoff-ui](20261220-sector-handoff-ui/spec.md)、3-4 Frontend / spec-64）。`Aircraft.sectorHandoff` 写像・データブロック `H/O`・Operator `SECTOR HANDOFF` パネル。Roadmap 3-4 / #58 完了。 |
 | 2026-12-20 | セクターハンドオフ API（[20261220-sector-handoff-api](20261220-sector-handoff-api/spec.md)、3-4 Backend / spec-63）。`POST /api/aircraft/{callsign}/sector-handoff` と `WaypointAction.HANDOFF` 通過トリガ、位置 DTO `sectorHandoff`。Frontend UI（spec-64）は後続。 |
 | 2026-12-20 | 緊急事態フラグ API（[20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md)、5-5 Backend / spec-61）。`POST /api/aircraft/{callsign}/emergency` と位置 DTO `emergency`。スコーク表示とは独立。Frontend UI（spec-62）は後続。 |
 | 2026-12-20 | 緊急事態フラグ UI（[20261220-emergency-flag-ui](20261220-emergency-flag-ui/spec.md)、5-5 Frontend / spec-62）。`Aircraft.emergency` 写像・データブロック `MAYDAY`/`PAN PAN`・Operator `EMERGENCY` パネル。Roadmap 5-5 / #68 完了。 |

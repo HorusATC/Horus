@@ -648,4 +648,102 @@ describe("Aircraft", () => {
     expect(aircraft.emergency).toBe("PAN_PAN");
     expect(aircraft.squawk).toBe("1200");
   });
+
+  it("defaults sectorHandoff to false and copies it via applyPolledFields", () => {
+    const aircraft = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0
+    );
+    expect(aircraft.sectorHandoff).toBe(false);
+    expect(aircraft.towerHandoff).toBe(false);
+    expect(aircraft.emergency).toBe("NONE");
+
+    const withHandoff = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "NONE",
+      true
+    );
+    aircraft.applyPolledFields(withHandoff);
+    expect(aircraft.sectorHandoff).toBe(true);
+    expect(aircraft.towerHandoff).toBe(false);
+    expect(aircraft.emergency).toBe("NONE");
+
+    const cleared = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "MAYDAY",
+      false
+    );
+    aircraft.applyPolledFields(cleared);
+    expect(aircraft.sectorHandoff).toBe(false);
+    expect(aircraft.emergency).toBe("MAYDAY");
+  });
 });
