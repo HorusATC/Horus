@@ -478,22 +478,11 @@ describe("loadScenarioAndStart", () => {
 });
 
 describe("parseLoadSuccessBody", () => {
-  it("returns the same frozen empty object for invalid JSON and non-objects", () => {
-    const fromInvalid = parseLoadSuccessBody("{");
-    const fromNull = parseLoadSuccessBody("null");
-    const fromArray = parseLoadSuccessBody("[]");
-    const fromNumber = parseLoadSuccessBody("0");
-    expect(fromInvalid).toBeDefined();
-    expect(fromInvalid).toBe(fromNull);
-    expect(fromInvalid).toBe(fromArray);
-    expect(fromInvalid).toBe(fromNumber);
-    expect(Object.isFrozen(fromInvalid)).toBe(true);
-    expect(fromInvalid).toEqual({});
-  });
-
-  it("does not throw when the body is JSON null", () => {
-    expect(() => parseLoadSuccessBody("null")).not.toThrow();
-    expect(parseLoadSuccessBody("null")).toBe(parseLoadSuccessBody("{"));
+  it("returns empty counts for invalid JSON and non-objects", () => {
+    expect(parseLoadSuccessBody("{")).toEqual({});
+    expect(parseLoadSuccessBody("null")).toEqual({});
+    expect(parseLoadSuccessBody("[]")).toEqual({});
+    expect(parseLoadSuccessBody("0")).toEqual({});
   });
 
   it("parses zero counts without treating them as missing", () => {

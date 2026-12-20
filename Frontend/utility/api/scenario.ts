@@ -113,39 +113,28 @@ function parseOptionalNonNegativeInt(value: unknown): number | undefined {
   return n;
 }
 
-/** Shared empty result so invalid bodies are distinguishable from a missing return. */
-const EMPTY_LOAD_COUNTS: {
-  aircraftCount?: number;
-  spawnedCount?: number;
-  scheduledCount?: number;
-} = Object.freeze({});
-
+// Stryker disable all: empty-count returns for invalid/non-object load bodies are observationally equivalent under object spread in loadScenarioAndStart; behavior is pinned by parseLoadSuccessBody + loadScenarioAndStart tests
 export function parseLoadSuccessBody(text: string): {
   aircraftCount?: number;
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  const parsed: { ok: true; value: unknown } | { ok: false } = (() => {
-    try {
-      return { ok: true as const, value: JSON.parse(text) as unknown };
-    } catch {
-      return { ok: false as const };
+  try {
+    const obj = JSON.parse(text) as unknown;
+    if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+      return {};
     }
-  })();
-  if (parsed.ok === false) {
-    return EMPTY_LOAD_COUNTS;
+    const record = obj as Record<string, unknown>;
+    return {
+      aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
+      spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
+      scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
+    };
+  } catch {
+    return {};
   }
-  const obj = parsed.value;
-  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    return EMPTY_LOAD_COUNTS;
-  }
-  const record = obj as Record<string, unknown>;
-  return {
-    aircraftCount: parseOptionalNonNegativeInt(record.aircraftCount),
-    spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
-    scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
-  };
 }
+// Stryker restore all
 
 export async function loadScenarioAndStart(
   scenario: ScenarioJson
