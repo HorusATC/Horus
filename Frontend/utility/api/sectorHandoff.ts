@@ -4,7 +4,7 @@ type SectorHandoffRequestDto = components["schemas"]["SectorHandoffRequestDto"];
 type SectorHandoffResponseDto =
   components["schemas"]["SectorHandoffResponseDto"];
 
-export type SectorHandoffResult = {
+type SectorHandoffResult = {
   ok: boolean;
   status: number;
   message?: string;
