@@ -488,14 +488,16 @@ describe("loadScenarioAndStart", () => {
 });
 
 describe("parseLoadSuccessBody", () => {
-  it("returns empty counts for invalid JSON and non-objects", () => {
-    expect(parseLoadSuccessBody("{")).toEqual({});
+  it("throws for invalid JSON", () => {
+    expect(() => parseLoadSuccessBody("{")).toThrow();
+  });
+
+  it("returns empty counts for non-objects", () => {
     expect(parseLoadSuccessBody("null")).toEqual({});
     expect(parseLoadSuccessBody("[]")).toEqual({});
     expect(parseLoadSuccessBody("0")).toEqual({});
     expect(parseLoadSuccessBody('"x"')).toEqual({});
     expect(Object.keys(parseLoadSuccessBody("null"))).toEqual([]);
-    expect(Object.keys(parseLoadSuccessBody("{"))).toEqual([]);
   });
 
   it("does not throw when the body is JSON null or a primitive", () => {

@@ -118,12 +118,7 @@ export function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  let obj: unknown;
-  try {
-    obj = JSON.parse(text) as unknown;
-  } catch {
-    return {};
-  }
+  const obj = JSON.parse(text) as unknown;
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     return {};
   }
@@ -133,6 +128,18 @@ export function parseLoadSuccessBody(text: string): {
     spawnedCount: parseOptionalNonNegativeInt(record.spawnedCount),
     scheduledCount: parseOptionalNonNegativeInt(record.scheduledCount),
   };
+}
+
+function loadCountsFromSuccessBody(text: string): {
+  aircraftCount?: number;
+  spawnedCount?: number;
+  scheduledCount?: number;
+} {
+  try {
+    return parseLoadSuccessBody(text);
+  } catch {
+    return {};
+  }
 }
 
 export async function loadScenarioAndStart(
@@ -153,7 +160,7 @@ export async function loadScenarioAndStart(
       };
     }
     const text = await response.text();
-    const counts = parseLoadSuccessBody(text);
+    const counts = loadCountsFromSuccessBody(text);
     return { ok: true, message: "Scenario loaded", ...counts };
   } catch (e) {
     return { ok: false, message: String(e) };
