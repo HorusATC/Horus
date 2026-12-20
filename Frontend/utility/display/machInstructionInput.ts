@@ -9,7 +9,7 @@ export const MACH_INSTRUCTION_ERROR_MESSAGE =
 
 const MACH_DRAFT_PATTERN = /^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/;
 
-export type ParseMachDraftResult =
+type ParseMachDraftResult =
   | { ok: true; value: number }
   | { ok: false; error: string };
 
