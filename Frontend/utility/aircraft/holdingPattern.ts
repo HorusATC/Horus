@@ -29,6 +29,7 @@ export const HOLDING_PATTERN_DTO_FIELD_PARTITION = {
   turnRadiusNm: "required",
   pattern: "required",
   entryProcedure: "optional",
+  efcTime: "optional",
 } as const satisfies Record<
   keyof HoldingPatternDto,
   HoldingPatternDtoFieldKind

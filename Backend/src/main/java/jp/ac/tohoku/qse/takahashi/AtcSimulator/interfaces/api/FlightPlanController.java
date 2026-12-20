@@ -363,7 +363,7 @@ public class FlightPlanController {
 
     @Operation(
             summary = "Hold at fix",
-            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), and turnDirection LEFT/RIGHT (default RIGHT). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound."
+            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and efcTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime."
     )
     @PostMapping(path = "/{callsign}/hold", consumes = "application/json")
     public ResponseEntity<Map<String, Object>> holdAtFix(
@@ -380,7 +380,10 @@ public class FlightPlanController {
                                             value = "{\"fixName\":\"ABENO\",\"inboundCourseDeg\":209,\"legMinutes\":1.5,\"turnDirection\":\"LEFT\"}"),
                                     @ExampleObject(
                                             name = "DistanceLeg",
-                                            value = "{\"fixName\":\"ABENO\",\"inboundCourseDeg\":90,\"legNm\":7,\"turnDirection\":\"RIGHT\"}")
+                                            value = "{\"fixName\":\"ABENO\",\"inboundCourseDeg\":90,\"legNm\":7,\"turnDirection\":\"RIGHT\"}"),
+                                    @ExampleObject(
+                                            name = "WithEfcTime",
+                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\"}")
                             }
                     )
             )
@@ -404,11 +407,13 @@ public class FlightPlanController {
                     "message", fieldError.get()
             ));
         }
+        String efcTime = request.resolvedEfcTime();
         var instruction = new HoldInstruction(
                 request.fixName(),
                 turnDirection,
                 request.inboundCourseDeg(),
-                request.resolvedLeg()
+                request.resolvedLeg(),
+                efcTime
         );
         Aircraft aircraft = aircraftRepository.findByCallsign(new Callsign(callsign));
         double groundSpeedKt = aircraft.getAircraftVector().groundSpeed.toDouble();
@@ -421,13 +426,14 @@ public class FlightPlanController {
         }
         scenarioService.holdAtFix(new Callsign(callsign), instruction);
         logger.info(
-                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={})",
+                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={}, efcTime={})",
                 request.fixName(),
                 callsign,
                 turnDirection,
                 request.inboundCourseDeg(),
                 request.legMinutes(),
-                request.legNm());
+                request.legNm(),
+                efcTime);
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("callsign", callsign);
@@ -442,6 +448,9 @@ public class FlightPlanController {
         }
         if (request.legNm() != null) {
             body.put("legNm", request.legNm());
+        }
+        if (efcTime != null) {
+            body.put("efcTime", efcTime);
         }
         return ResponseEntity.ok(body);
     }

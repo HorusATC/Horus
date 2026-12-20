@@ -90,6 +90,8 @@ public abstract class AircraftBase implements Aircraft {
     protected HoldTurnDirection holdTurnDirection;
     protected HoldLeg holdLeg;
     protected double holdInboundCourseDeg;
+    /** Expect Further Clearance clock HHMM while holding; null when omitted or cleared. */
+    private String holdEfcTime;
     protected HoldPhase holdPhase;
     protected boolean holdingEntryCompleted;
     protected HoldEntryProcedure holdEntryProcedure;
@@ -185,6 +187,7 @@ public abstract class AircraftBase implements Aircraft {
         this.holdTurnDirection = HoldTurnDirection.RIGHT;
         this.holdLeg = new HoldLeg.DistanceNm(HoldLeg.DEFAULT_OUTBOUND_LEG_NM);
         this.holdInboundCourseDeg = 0.0;
+        this.holdEfcTime = null;
         this.holdPhase = HoldPhase.ENTRY;
         this.holdingEntryCompleted = false;
         this.holdEntryProcedure = HoldEntryProcedure.DIRECT;
@@ -1656,6 +1659,7 @@ public abstract class AircraftBase implements Aircraft {
         this.holdingFixName = instruction.fixName();
         this.holdTurnDirection = instruction.turnDirection();
         this.holdLeg = instruction.leg();
+        this.holdEfcTime = instruction.efcTime();
         this.holdInboundCourseDeg = HoldingPatternGeometry.resolveInboundCourseDeg(
                 instruction.inboundCourseDeg(), instruction.fixName(), fix);
         this.holdPhase = HoldPhase.ENTRY;
@@ -1719,6 +1723,10 @@ public abstract class AircraftBase implements Aircraft {
 
     public HoldLeg getHoldLeg() {
         return holdLeg;
+    }
+
+    public String getHoldEfcTime() {
+        return holdEfcTime;
     }
 
     public String getHoldingFixName() {
@@ -1840,6 +1848,7 @@ public abstract class AircraftBase implements Aircraft {
         this.holdTurnDirection = HoldTurnDirection.RIGHT;
         this.holdLeg = new HoldLeg.DistanceNm(HoldLeg.DEFAULT_OUTBOUND_LEG_NM);
         this.holdInboundCourseDeg = 0.0;
+        this.holdEfcTime = null;
         this.holdPhase = HoldPhase.ENTRY;
         this.holdingEntryCompleted = false;
         this.holdEntryProcedure = HoldEntryProcedure.DIRECT;

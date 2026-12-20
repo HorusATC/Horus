@@ -15,8 +15,9 @@ describe("holdEntryProcedureLabel", () => {
 });
 
 describe("HOLDING_PATTERN_DTO_FIELD_PARTITION", () => {
-  it("includes entryProcedure as optional", () => {
+  it("includes entryProcedure and efcTime as optional", () => {
     expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.entryProcedure).toBe("optional");
+    expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.efcTime).toBe("optional");
     expect(HOLDING_PATTERN_DTO_FIELD_PARTITION.pattern).toBe("required");
     const sample: HoldingPatternDto = {
       fixName: "ABENO",
@@ -32,7 +33,9 @@ describe("HOLDING_PATTERN_DTO_FIELD_PARTITION", () => {
         { latitude: 35.01, longitude: 139 },
       ],
       entryProcedure: "DIRECT",
+      efcTime: "1430",
     };
     expect(sample.entryProcedure).toBe("DIRECT");
+    expect(sample.efcTime).toBe("1430");
   });
 });
