@@ -16,7 +16,9 @@ function createMockContext() {
     fillRect: jest.fn(),
     arc: jest.fn(),
     setLineDash: jest.fn(),
-    measureText: jest.fn((text: string) => ({ width: String(text).length * 8 })),
+    measureText: jest.fn((text: string) => ({
+      width: String(text).length * 8,
+    })),
     strokeStyle: "",
     fillStyle: "",
     globalAlpha: 1,
@@ -175,11 +177,7 @@ describe("drawAircraft Mach data block", () => {
       speedX,
       expect.any(Number)
     );
-    expect(ctx.fillText).toHaveBeenCalledWith(
-      "JTT",
-      destX,
-      expect.any(Number)
-    );
+    expect(ctx.fillText).toHaveBeenCalledWith("JTT", destX, expect.any(Number));
   });
 
   it("prefers Mach over IAS in the shared slot", () => {

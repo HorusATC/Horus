@@ -1588,7 +1588,9 @@ describe("ControlAircraft Mach speed mode", () => {
     });
     expect(screen.getByLabelText("Speed (MACH)")).toHaveDisplayValue("abc");
 
-    await user.click(screen.getByRole("button", { name: /switch-to-no-mach/i }));
+    await user.click(
+      screen.getByRole("button", { name: /switch-to-no-mach/i })
+    );
     await waitFor(() => {
       expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("20000");
     });
