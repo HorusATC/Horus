@@ -67,8 +67,10 @@ public class SimulationTickScheduler {
         if (!GlobalVariables.isSimulationRunning) {
             return;
         }
-        // Release due scheduled spawns before nextStep so they move and are recorded at spawnTime.
-        scenarioSpawnScheduler.releaseDueSpawns(sessionRecorder.currentSimTimeSeconds());
+        // Read isRunning + sim clock inside the scheduler lock so a tick blocked during reload
+        // cannot release the new queue with a stale pre-reset sim time.
+        scenarioSpawnScheduler.releaseDueSpawns(
+                () -> GlobalVariables.isSimulationRunning, sessionRecorder::currentSimTimeSeconds);
         airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
         sessionRecorder.recordTick();
     }

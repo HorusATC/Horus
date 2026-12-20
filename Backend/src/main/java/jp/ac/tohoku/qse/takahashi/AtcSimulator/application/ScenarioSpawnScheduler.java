@@ -3,6 +3,8 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,39 +67,20 @@ public class ScenarioSpawnScheduler {
     }
 
     public void releaseDueSpawns(long simTimeSeconds) {
+        releaseDueSpawns(() -> true, () -> simTimeSeconds);
+    }
+
+    /**
+     * Reads {@code isRunning} and sim time only after acquiring this scheduler's lock so a tick
+     * that blocked during {@link #replacePendingDuringReset} cannot apply a stale clock or keep
+     * releasing while the simulation is paused. Lock order: this lock then SessionRecorder.
+     */
+    public void releaseDueSpawns(BooleanSupplier isRunning, LongSupplier simTimeSecondsSupplier) {
         synchronized (lock) {
-            if (pending.isEmpty()) {
+            if (!isRunning.getAsBoolean()) {
                 return;
             }
-            List<PendingSpawn> due = new ArrayList<>();
-            List<PendingSpawn> remaining = new ArrayList<>();
-            for (PendingSpawn entry : pending) {
-                if (entry.spawnTime() <= simTimeSeconds) {
-                    due.add(entry);
-                } else {
-                    remaining.add(entry);
-                }
-            }
-            if (due.isEmpty()) {
-                return;
-            }
-            pending = List.copyOf(remaining);
-            for (PendingSpawn entry : due) {
-                try {
-                    entry.action().run();
-                } catch (AircraftConflictException ex) {
-                    logger.warn(
-                            "Skipping scheduled spawn for {} at t={}: callsign already present",
-                            entry.callsign(),
-                            entry.spawnTime());
-                } catch (RuntimeException ex) {
-                    logger.warn(
-                            "Skipping scheduled spawn for {} at t={}: {}",
-                            entry.callsign(),
-                            entry.spawnTime(),
-                            ex.toString());
-                }
-            }
+            releaseDueSpawnsUnderLock(simTimeSecondsSupplier.getAsLong());
         }
     }
 
@@ -110,6 +93,41 @@ public class ScenarioSpawnScheduler {
     public List<PendingSpawn> snapshot() {
         synchronized (lock) {
             return pending;
+        }
+    }
+
+    private void releaseDueSpawnsUnderLock(long simTimeSeconds) {
+        if (pending.isEmpty()) {
+            return;
+        }
+        List<PendingSpawn> due = new ArrayList<>();
+        List<PendingSpawn> remaining = new ArrayList<>();
+        for (PendingSpawn entry : pending) {
+            if (entry.spawnTime() <= simTimeSeconds) {
+                due.add(entry);
+            } else {
+                remaining.add(entry);
+            }
+        }
+        if (due.isEmpty()) {
+            return;
+        }
+        pending = List.copyOf(remaining);
+        for (PendingSpawn entry : due) {
+            try {
+                entry.action().run();
+            } catch (AircraftConflictException ex) {
+                logger.warn(
+                        "Skipping scheduled spawn for {} at t={}: callsign already present",
+                        entry.callsign(),
+                        entry.spawnTime());
+            } catch (RuntimeException ex) {
+                logger.warn(
+                        "Skipping scheduled spawn for {} at t={}: {}",
+                        entry.callsign(),
+                        entry.spawnTime(),
+                        ex.toString());
+            }
         }
     }
 

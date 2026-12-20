@@ -1,5 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.config;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -7,9 +8,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
@@ -55,7 +60,7 @@ class SimulationTickSchedulerTest {
     void stoppedTickDoesNotAdvanceOrRecord() {
         GlobalVariables.isSimulationRunning = false;
         scheduler.tick();
-        verify(scenarioSpawnScheduler, never()).releaseDueSpawns(org.mockito.ArgumentMatchers.anyLong());
+        verify(scenarioSpawnScheduler, never()).releaseDueSpawns(any(BooleanSupplier.class), any(LongSupplier.class));
         verify(airspaceManagement, never()).nextStep(org.mockito.ArgumentMatchers.anyDouble());
         verify(sessionRecorder, never()).recordTick();
     }
@@ -65,12 +70,17 @@ class SimulationTickSchedulerTest {
         GlobalVariables.isSimulationRunning = true;
         scheduler.tick();
         var inOrder = org.mockito.Mockito.inOrder(scenarioSpawnScheduler, airspaceManagement, sessionRecorder);
-        inOrder.verify(scenarioSpawnScheduler).releaseDueSpawns(7L);
+        ArgumentCaptor<BooleanSupplier> running = ArgumentCaptor.forClass(BooleanSupplier.class);
+        ArgumentCaptor<LongSupplier> simTime = ArgumentCaptor.forClass(LongSupplier.class);
+        inOrder.verify(scenarioSpawnScheduler).releaseDueSpawns(running.capture(), simTime.capture());
         inOrder.verify(airspaceManagement).nextStep(1.0);
         inOrder.verify(sessionRecorder).recordTick();
-        verify(scenarioSpawnScheduler, times(1)).releaseDueSpawns(7L);
+        verify(scenarioSpawnScheduler, times(1))
+                .releaseDueSpawns(any(BooleanSupplier.class), any(LongSupplier.class));
         verify(airspaceManagement, times(1)).nextStep(1.0);
         verify(sessionRecorder, times(1)).recordTick();
         verifyNoMoreInteractions(airspaceManagement, scenarioSpawnScheduler);
+        org.assertj.core.api.Assertions.assertThat(running.getValue().getAsBoolean()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(simTime.getValue().getAsLong()).isEqualTo(7L);
     }
 }

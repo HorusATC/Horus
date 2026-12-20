@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +70,7 @@ class ScenarioSpawnSchedulerTest {
         resetter.start();
         assertThat(inReset.await(2, TimeUnit.SECONDS)).isTrue();
         releaser.start();
-        Thread.sleep(100);
+        assertThat(awaitBlocked(releaser)).isTrue();
         assertThat(oldSpawned.get()).isZero();
 
         holdReset.countDown();
@@ -81,6 +82,53 @@ class ScenarioSpawnSchedulerTest {
 
         assertThat(oldSpawned.get()).isZero();
         assertThat(leakedAfterClear.get()).isNull();
+        assertThat(scheduler.snapshot())
+                .extracting(PendingSpawn::callsign)
+                .containsExactly("NEW");
+    }
+
+    @Test
+    void releaseDueSpawnsReadsRunningAndSimTimeInsideLockAfterReset() throws Exception {
+        AtomicInteger newSpawned = new AtomicInteger();
+        AtomicBoolean isRunning = new AtomicBoolean(true);
+        AtomicLong simTimeSeconds = new AtomicLong(50L);
+
+        CountDownLatch inReset = new CountDownLatch(1);
+        CountDownLatch holdReset = new CountDownLatch(1);
+        CountDownLatch releaseFinished = new CountDownLatch(1);
+
+        Thread resetter = new Thread(
+                () -> scheduler.replacePendingDuringReset(
+                        List.of(pending("NEW", 5, 0, newSpawned::incrementAndGet)),
+                        () -> {
+                            inReset.countDown();
+                            await(holdReset);
+                            isRunning.set(false);
+                            simTimeSeconds.set(0L);
+                        }),
+                "resetter");
+        Thread releaser = new Thread(
+                () -> {
+                    await(inReset);
+                    // Stale outside-lock values (running=true, t=50) would release NEW@5 early.
+                    scheduler.releaseDueSpawns(isRunning::get, simTimeSeconds::get);
+                    releaseFinished.countDown();
+                },
+                "releaser");
+
+        resetter.start();
+        assertThat(inReset.await(2, TimeUnit.SECONDS)).isTrue();
+        releaser.start();
+        assertThat(awaitBlocked(releaser)).isTrue();
+
+        holdReset.countDown();
+        resetter.join(TimeUnit.SECONDS.toMillis(2));
+        assertThat(releaseFinished.await(2, TimeUnit.SECONDS)).isTrue();
+        releaser.join(TimeUnit.SECONDS.toMillis(2));
+        assertThat(resetter.isAlive()).isFalse();
+        assertThat(releaser.isAlive()).isFalse();
+
+        assertThat(newSpawned.get()).isZero();
         assertThat(scheduler.snapshot())
                 .extracting(PendingSpawn::callsign)
                 .containsExactly("NEW");
@@ -172,5 +220,16 @@ class ScenarioSpawnSchedulerTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(ex);
         }
+    }
+
+    private static boolean awaitBlocked(Thread thread) throws InterruptedException {
+        long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadlineNanos) {
+            if (thread.getState() == Thread.State.BLOCKED) {
+                return true;
+            }
+            Thread.yield();
+        }
+        return thread.getState() == Thread.State.BLOCKED;
     }
 }
