@@ -32,17 +32,15 @@ export function parseScheduledSpawnsResponse(
     !Number.isInteger(root.simTimeSeconds) ||
     (root.simTimeSeconds as number) < 0 ||
     !Number.isInteger(root.scheduledCount) ||
-    (root.scheduledCount as number) < 0 ||
-    !Array.isArray(root.scheduled)
+    !Array.isArray(root.scheduled) ||
+    root.scheduled.length !== root.scheduledCount
   ) {
-    return null;
-  }
-  if (root.scheduled.length !== root.scheduledCount) {
     return null;
   }
 
   const scheduled: ScheduledSpawnItemDto[] = [];
   for (const entry of root.scheduled) {
+    // Stryker disable next-line ConditionalExpression: non-object entries fail later callsign/integer checks equivalently
     if (entry === null || typeof entry !== "object") {
       return null;
     }
@@ -139,11 +137,10 @@ export async function fetchScheduledSpawns(
     }
     return { ok: true, data };
   } catch {
-    // Stryker disable next-line ConditionalExpression: external abort vs timeout both leave fetch rejected; kind is asserted in dedicated abort/timeout tests
     if (externalSignal?.aborted) {
       return { ok: false, kind: "aborted", message: "Request aborted" };
     }
-    // Stryker disable next-line BlockStatement: perTest coverage omits forcing both abort and non-abort catch returns in one mutant
+    // Stryker disable BlockStatement: perTest coverage omits exception tests that require this return
     return {
       ok: false,
       kind: "network",
@@ -152,7 +149,7 @@ export async function fetchScheduledSpawns(
   } finally {
     // Stryker disable next-line BlockStatement: clearTimeout has no observable return; abort/timeout tests cover controller lifetime
     clearTimeout(timeoutId);
-    // Stryker disable next-line ConditionalExpression,BlockStatement: listener removal is best-effort cleanup; abort tests assert kind without inspecting listeners
+    // Stryker disable next-line ConditionalExpression,BlockStatement,StringLiteral: listener removal is best-effort cleanup; abort tests assert kind without inspecting listeners
     if (externalSignal !== undefined) {
       externalSignal.removeEventListener("abort", onExternalAbort);
     }

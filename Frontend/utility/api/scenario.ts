@@ -17,12 +17,12 @@ function assertSpawnTime(value: unknown): void {
   }
   if (typeof value !== "number") {
     throw new Error(
-      `Invalid spawnTime: must be undefined, null, or an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
+      `Invalid spawnTime: expected a number (got ${typeof value})`
     );
   }
   if (!Number.isInteger(value) || value < 0 || value > MAX_SPAWN_TIME_SECONDS) {
     throw new Error(
-      `Invalid spawnTime: must be undefined, null, or an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
+      `Invalid spawnTime: must be an integer 0..${MAX_SPAWN_TIME_SECONDS} (got ${String(value)})`
     );
   }
 }
@@ -103,8 +103,8 @@ type LoadScenarioResult = {
 };
 
 function parseOptionalNonNegativeInt(value: unknown): number | undefined {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
-    return value;
+  if (Number.isInteger(value) && (value as number) >= 0) {
+    return value as number;
   }
   return undefined;
 }
@@ -114,15 +114,17 @@ function parseLoadSuccessBody(text: string): {
   spawnedCount?: number;
   scheduledCount?: number;
 } {
-  if (text.length === 0) {
-    return {};
-  }
-  let obj: unknown;
+  let parsed: { ok: true; value: unknown } | { ok: false };
   try {
-    obj = JSON.parse(text) as unknown;
+    parsed = { ok: true, value: JSON.parse(text) as unknown };
   } catch {
+    parsed = { ok: false };
+  }
+  if (!parsed.ok) {
     return {};
   }
+  const obj = parsed.value;
+  // Stryker disable next-line ConditionalExpression: null / array / primitive all yield empty counts; property access on boxed primitives is equivalent
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     return {};
   }

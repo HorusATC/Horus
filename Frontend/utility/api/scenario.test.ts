@@ -163,16 +163,16 @@ describe("scenarioFromUnknown", () => {
         scenarioFromUnknown({
           aircraft: [{ ...validAircraft, spawnTime }],
         })
-      ).toThrow(/Invalid spawnTime/);
+      ).toThrow(/Invalid spawnTime: must be an integer/);
     }
   );
 
-  it("rejects string spawnTime with the same Invalid spawnTime message", () => {
+  it("rejects string spawnTime as a non-number", () => {
     expect(() =>
       scenarioFromUnknown({
         aircraft: [{ ...validAircraft, spawnTime: "5" as unknown as number }],
       })
-    ).toThrow(/Invalid spawnTime/);
+    ).toThrow(/Invalid spawnTime: expected a number/);
   });
 });
 
