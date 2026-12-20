@@ -64,6 +64,7 @@ public record AircraftLocationDto(
      * {@code legMinutes} and {@code legNm} mirror the instruction (one may be null).
      * {@code entryProcedure} is predicted before the fix and frozen at first passage.
      * {@code efcTime} is Expect Further Clearance as HHMM when instructed; omitted when null.
+     * {@code eatTime} is Expected Approach Time as HHMM when instructed; omitted when null.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record HoldingDto(
@@ -79,7 +80,8 @@ public record AircraftLocationDto(
             double turnRadiusNm,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PatternPointDto> pattern,
             @Schema(allowableValues = { "DIRECT", "TEARDROP", "PARALLEL" }) String entryProcedure,
-            @Schema(pattern = "^([01][0-9]|2[0-3])[0-5][0-9]$", example = "1430") String efcTime
+            @Schema(pattern = "^([01][0-9]|2[0-3])[0-5][0-9]$", example = "1430") String efcTime,
+            @Schema(pattern = "^([01][0-9]|2[0-3])[0-5][0-9]$", example = "1445") String eatTime
     ) {}
 
     public record PatternPointDto(double latitude, double longitude) {}

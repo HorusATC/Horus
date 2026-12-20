@@ -525,7 +525,22 @@ class FlightPlanApiIntegrationTest {
                         "efcTime"),
                 Arguments.of(
                         Map.of("fixName", "ABENO", "efcTime", "abcd"),
-                        "efcTime")
+                        "efcTime"),
+                Arguments.of(
+                        Map.of("fixName", "ABENO", "eatTime", "2400"),
+                        "eatTime"),
+                Arguments.of(
+                        Map.of("fixName", "ABENO", "eatTime", "1460"),
+                        "eatTime"),
+                Arguments.of(
+                        Map.of("fixName", "ABENO", "eatTime", "14:45"),
+                        "eatTime"),
+                Arguments.of(
+                        Map.of("fixName", "ABENO", "eatTime", "945"),
+                        "eatTime"),
+                Arguments.of(
+                        Map.of("fixName", "ABENO", "eatTime", "abcd"),
+                        "eatTime")
         );
     }
 
@@ -533,6 +548,13 @@ class FlightPlanApiIntegrationTest {
         return Stream.of(
                 Arguments.of("0000"),
                 Arguments.of("1430"),
+                Arguments.of("2359"));
+    }
+
+    private static Stream<Arguments> holdValidEatTimes() {
+        return Stream.of(
+                Arguments.of("0000"),
+                Arguments.of("1445"),
                 Arguments.of("2359"));
     }
 
@@ -696,6 +718,154 @@ class FlightPlanApiIntegrationTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> afterDto = findLocationByCallsign(afterDirect.getBody(), "HOLDEFC5");
         assertThat(afterDto).doesNotContainKey("holding");
+    }
+
+    @ParameterizedTest(name = "eatTime={0}")
+    @MethodSource("holdValidEatTimes")
+    @DisplayName("POST hold echoes valid eatTime and location/all includes holding.eatTime")
+    void holdAtFix_acceptsValidEatTimeAndExposesInLocation(String eatTime) {
+        spawnWithSingleWaypointFlightPlan("HOLDEAT1", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("turnDirection", "RIGHT");
+        body.put("eatTime", eatTime);
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT1/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).containsEntry("success", true);
+        assertThat(holdResp.getBody()).containsEntry("eatTime", eatTime);
+        assertThat(holdResp.getBody()).doesNotContainKey("efcTime");
+
+        ResponseEntity<List> duringHold = restTemplate.getForEntity(
+                baseUrl() + "/aircraft/location/all", List.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> location = findLocationByCallsign(duringHold.getBody(), "HOLDEAT1");
+        assertThat(location).containsKey("holding");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> holding = (Map<String, Object>) location.get("holding");
+        assertThat(holding).containsEntry("eatTime", eatTime);
+        assertThat(holding).doesNotContainKey("efcTime");
+    }
+
+    @Test
+    @DisplayName("POST hold without eatTime omits eatTime from response and holding DTO")
+    void holdAtFix_omittedEatTime_preservesLegacyShape() {
+        spawnWithSingleWaypointFlightPlan("HOLDEAT2", "ABENO");
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT2/hold",
+                Map.of("fixName", "ABENO", "turnDirection", "RIGHT"),
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).doesNotContainKey("eatTime");
+
+        ResponseEntity<List> duringHold = restTemplate.getForEntity(
+                baseUrl() + "/aircraft/location/all", List.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> location = findLocationByCallsign(duringHold.getBody(), "HOLDEAT2");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> holding = (Map<String, Object>) location.get("holding");
+        assertThat(holding).doesNotContainKey("eatTime");
+    }
+
+    @Test
+    @DisplayName("blank eatTime is treated as omitted")
+    void holdAtFix_blankEatTime_omitsKey() {
+        spawnWithSingleWaypointFlightPlan("HOLDEAT3", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("turnDirection", "RIGHT");
+        body.put("eatTime", "   ");
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT3/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).doesNotContainKey("eatTime");
+    }
+
+    @Test
+    @DisplayName("RESUME after hold with eatTime clears holding (and eatTime) from location")
+    void holdEatTime_clearedOnResume() {
+        spawnWithSingleWaypointFlightPlan("HOLDEAT4", "ABENO");
+
+        restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT4/hold",
+                Map.of("fixName", "ABENO", "turnDirection", "RIGHT", "eatTime", "1445"),
+                Map.class);
+
+        restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT4/resume-navigation",
+                null,
+                Map.class);
+
+        ResponseEntity<List> afterResume = restTemplate.getForEntity(
+                baseUrl() + "/aircraft/location/all", List.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> afterDto = findLocationByCallsign(afterResume.getBody(), "HOLDEAT4");
+        assertThat(afterDto).doesNotContainKey("holding");
+    }
+
+    @Test
+    @DisplayName("DIRECT after hold with eatTime clears holding (and eatTime) from location")
+    void holdEatTime_clearedOnDirect() {
+        spawnWithFlightPlan(
+                "HOLDEAT5",
+                List.of(
+                        Map.of("fix", "ABENO", "action", "CONTINUE"),
+                        Map.of("fix", "MAIKO", "action", "CONTINUE")));
+
+        restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT5/hold",
+                Map.of("fixName", "ABENO", "turnDirection", "RIGHT", "eatTime", "2359"),
+                Map.class);
+
+        ResponseEntity<Map> directResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT5/direct-to",
+                Map.of("fixName", "MAIKO", "resumeFlightPlan", false),
+                Map.class);
+        assertThat(directResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<List> afterDirect = restTemplate.getForEntity(
+                baseUrl() + "/aircraft/location/all", List.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> afterDto = findLocationByCallsign(afterDirect.getBody(), "HOLDEAT5");
+        assertThat(afterDto).doesNotContainKey("holding");
+    }
+
+    @Test
+    @DisplayName("POST hold accepts combined efcTime and eatTime")
+    void holdAtFix_acceptsCombinedEfcAndEatTime() {
+        spawnWithSingleWaypointFlightPlan("HOLDEAT6", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("turnDirection", "RIGHT");
+        body.put("efcTime", "1430");
+        body.put("eatTime", "1445");
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDEAT6/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).containsEntry("efcTime", "1430");
+        assertThat(holdResp.getBody()).containsEntry("eatTime", "1445");
+
+        ResponseEntity<List> duringHold = restTemplate.getForEntity(
+                baseUrl() + "/aircraft/location/all", List.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> location = findLocationByCallsign(duringHold.getBody(), "HOLDEAT6");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> holding = (Map<String, Object>) location.get("holding");
+        assertThat(holding).containsEntry("efcTime", "1430");
+        assertThat(holding).containsEntry("eatTime", "1445");
     }
 
     @Test

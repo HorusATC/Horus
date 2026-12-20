@@ -28,6 +28,7 @@ export const HOLDING_PATTERN_DTO_FIELD_PARTITION = {
   pattern: "required",
   entryProcedure: "optional",
   efcTime: "optional",
+  eatTime: "optional",
 } as const satisfies Record<
   keyof HoldingPatternDto,
   HoldingPatternDtoFieldKind

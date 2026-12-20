@@ -210,7 +210,8 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 base.getHoldFrozenTurnRadiusNm(),
                 pattern,
                 entryProcedure != null ? entryProcedure.name() : null,
-                base.getHoldEfcTime()
+                base.getHoldEfcTime(),
+                base.getHoldEatTime()
         );
     }
 
