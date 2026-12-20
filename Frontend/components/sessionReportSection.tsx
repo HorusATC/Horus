@@ -167,7 +167,52 @@ const SessionReportSection: React.FC<SessionReportSectionProps> = ({
   );
 };
 
+type ScoringSummary = ActiveSessionReport["scoring"];
+type ScoringDeduction = ScoringSummary["deductions"][number];
+
+function scoringCategoryLabel(category: ScoringDeduction["category"]): string {
+  switch (category) {
+    case "STCA_WHITE_ALERT":
+      return "STCA WHITE";
+    case "STCA_RED_ALERT":
+      return "STCA RED";
+    case "STCA_SEPARATION_VIOLATION":
+      return "SEP VIOLATION";
+    case "MSAW_MSA":
+      return "MSAW (MSA)";
+    case "MSAW_LOW":
+      return "MSAW (LOW)";
+  }
+}
+
+function formatDeductionBasis(row: ScoringDeduction): string {
+  if (row.pointsPerSecond > 0) {
+    return `${row.seconds}s × -${row.pointsPerSecond}/s`;
+  }
+  return `${row.count} × -${row.pointsPerOccurrence}`;
+}
+
+function formatDeductionPoints(points: number): string {
+  return points > 0 ? `-${points}` : "0";
+}
+
+function gradeBadgeClass(grade: ScoringSummary["grade"]): string {
+  switch (grade) {
+    case "A":
+      return "border-atc-accent-hover";
+    case "B":
+      return "border-atc-text/70";
+    case "C":
+      return "border-atc-warning";
+    case "D":
+      return "border-atc-danger";
+    case "F":
+      return "bg-atc-danger/20 border-atc-danger";
+  }
+}
+
 function ReportBody({ report }: { report: ActiveSessionReport }) {
+  const { scoring } = report;
   return (
     <>
       <div className="text-center tracking-wider text-atc-text/70">
@@ -179,6 +224,61 @@ function ReportBody({ report }: { report: ActiveSessionReport }) {
           TRUNCATED — COUNTS AND DURATIONS ARE LOWER BOUNDS.
         </div>
       ) : null}
+
+      <div data-testid="session-scoring-summary" className="space-y-0.5">
+        <div className="text-atc-text/70 tracking-wider">
+          {`SCORING (RULES ${scoring.rulesVersion})`}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-bold">
+            {`SCORE ${scoring.score} / ${scoring.baseScore}`}
+          </span>
+          <span
+            aria-label={`Grade ${scoring.grade}`}
+            className={`text-atc-text font-bold border rounded px-1.5 py-0.5 ${gradeBadgeClass(scoring.grade)}`}
+          >
+            {scoring.grade}
+          </span>
+        </div>
+        <div>
+          {`TOTAL DEDUCTION ${scoring.totalDeduction > 0 ? `-${scoring.totalDeduction}` : "0"}`}
+        </div>
+        {scoring.truncated ? (
+          <div className="text-atc-warning text-center tracking-wider">
+            LOWER-BOUND DATA — DEDUCTIONS MAY BE UNDERSTATED; SCORE IS AN UPPER
+            BOUND.
+          </div>
+        ) : null}
+      </div>
+
+      <Breakdown title="DEDUCTIONS">
+        <div data-testid="session-scoring-deductions" className="space-y-1">
+          {scoring.deductions.map((row) => (
+            <div
+              key={row.category}
+              className={`space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0${
+                row.points === 0 ? " opacity-60" : ""
+              }`}
+            >
+              <div className="flex justify-between gap-2 font-bold">
+                <span>{scoringCategoryLabel(row.category)}</span>
+                <span className="text-right tabular-nums">
+                  {formatDeductionPoints(row.points)}
+                </span>
+              </div>
+              <div className="text-atc-text/70">
+                {formatDeductionBasis(row)}
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between gap-2 font-bold pt-0.5">
+            <span>TOTAL</span>
+            <span className="text-right tabular-nums">
+              {scoring.totalDeduction > 0 ? `-${scoring.totalDeduction}` : "0"}
+            </span>
+          </div>
+        </div>
+      </Breakdown>
 
       <KpiBlock
         title="AIRCRAFT"

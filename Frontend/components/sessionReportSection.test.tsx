@@ -126,6 +126,76 @@ const activeReport: ActiveSessionReport = {
   },
 };
 
+const emptyDeductions = activeReport.scoring.deductions;
+
+const scoredReport: ActiveSessionReport = {
+  ...activeReport,
+  scoring: {
+    rulesVersion: "v1",
+    baseScore: 100,
+    score: 88,
+    grade: "B",
+    totalDeduction: 12,
+    truncated: false,
+    deductions: [
+      {
+        category: "STCA_WHITE_ALERT",
+        count: 1,
+        seconds: 0,
+        pointsPerOccurrence: 2,
+        pointsPerSecond: 0,
+        points: 2,
+      },
+      {
+        category: "STCA_RED_ALERT",
+        count: 1,
+        seconds: 0,
+        pointsPerOccurrence: 5,
+        pointsPerSecond: 0,
+        points: 5,
+      },
+      {
+        category: "STCA_SEPARATION_VIOLATION",
+        count: 0,
+        seconds: 5,
+        pointsPerOccurrence: 0,
+        pointsPerSecond: 1,
+        points: 5,
+      },
+      {
+        category: "MSAW_MSA",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 3,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+      {
+        category: "MSAW_LOW",
+        count: 0,
+        seconds: 0,
+        pointsPerOccurrence: 6,
+        pointsPerSecond: 0,
+        points: 0,
+      },
+    ],
+  },
+};
+
+const SCORING_UPPER_BOUND_WARNING =
+  "LOWER-BOUND DATA — DEDUCTIONS MAY BE UNDERSTATED; SCORE IS AN UPPER BOUND.";
+
+const GRADE_BADGE_CLASS: Record<
+  ActiveSessionReport["scoring"]["grade"],
+  string
+> = {
+  A: "border-atc-accent-hover",
+  B: "border-atc-text/70",
+  C: "border-atc-warning",
+  D: "border-atc-danger",
+  F: "bg-atc-danger/20 border-atc-danger",
+};
+
 describe("SessionReportSection", () => {
   let view: ReturnType<typeof render> | null = null;
   const onDownloadReport = jest.fn();
@@ -177,6 +247,15 @@ describe("SessionReportSection", () => {
       expect(screen.getByText("AS OF SIM 00:00:12")).toBeInTheDocument();
     });
     expect(fetchSessionReport).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("SCORING (RULES v1)")).toBeInTheDocument();
+    expect(screen.getByText("SCORE 100 / 100")).toBeInTheDocument();
+    expect(screen.getByLabelText("Grade A")).toBeInTheDocument();
+    expect(screen.getByText("TOTAL DEDUCTION 0")).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("session-scoring-deductions")
+        .lastElementChild?.querySelector(".text-right")?.textContent
+    ).toBe("0");
     expect(screen.getByText("DISTINCT 2")).toBeInTheDocument();
     expect(screen.getByText("TOTAL 3")).toBeInTheDocument();
     expect(screen.getByText("OK 2 / FAIL 1")).toBeInTheDocument();
@@ -467,5 +546,187 @@ describe("SessionReportSection", () => {
     mount();
     await user.click(screen.getByRole("button", { name: /^REPORT/ }));
     expect(await screen.findByText("NO SESSION")).toBeInTheDocument();
+  });
+
+  it("renders scoring summary for a non-zero score", async () => {
+    fetchSessionReport.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", report: scoredReport },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    await screen.findByText("SCORING (RULES v1)");
+    expect(screen.getByText("SCORE 88 / 100")).toBeInTheDocument();
+    expect(screen.getByLabelText("Grade B")).toBeInTheDocument();
+    expect(screen.getByText("TOTAL DEDUCTION -12")).toBeInTheDocument();
+    expect(
+      screen.queryByText(SCORING_UPPER_BOUND_WARNING)
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["A", 100],
+    ["B", 88],
+    ["C", 75],
+    ["D", 62],
+    ["F", 0],
+  ] as const)(
+    "renders grade %s badge with expected contrast class",
+    async (grade, score) => {
+      fetchSessionReport.mockResolvedValue({
+        kind: "ok",
+        session: {
+          kind: "active",
+          report: {
+            ...activeReport,
+            scoring: {
+              ...activeReport.scoring,
+              score,
+              grade,
+              totalDeduction: 100 - score,
+              deductions: emptyDeductions,
+            },
+          },
+        },
+      });
+      const user = userEvent.setup();
+      mount();
+      await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+      const badge = await screen.findByLabelText(`Grade ${grade}`);
+      expect(badge).toHaveTextContent(grade);
+      expect(badge.className).toContain(GRADE_BADGE_CLASS[grade]);
+      if (grade === "D") {
+        expect(badge.className).not.toContain("bg-atc-danger/20");
+      }
+      if (grade === "F") {
+        expect(screen.getByText("SCORE 0 / 100")).toBeInTheDocument();
+        expect(badge.className).toContain("bg-atc-danger/20");
+      }
+    }
+  );
+
+  it("renders all five deduction rows in API order with basis and points", async () => {
+    fetchSessionReport.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", report: scoredReport },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    const deductions = await screen.findByTestId("session-scoring-deductions");
+    const labels = [
+      "STCA WHITE",
+      "STCA RED",
+      "SEP VIOLATION",
+      "MSAW (MSA)",
+      "MSAW (LOW)",
+    ];
+    const children = Array.from(deductions.children) as HTMLElement[];
+    expect(children).toHaveLength(6);
+    const [whiteRow, redRow, sepRow, msaRow, lowRow, footer] = children;
+    expect(whiteRow).toBeDefined();
+    expect(redRow).toBeDefined();
+    expect(sepRow).toBeDefined();
+    expect(msaRow).toBeDefined();
+    expect(lowRow).toBeDefined();
+    expect(footer).toBeDefined();
+    const rows = [whiteRow, redRow, sepRow, msaRow, lowRow] as HTMLElement[];
+    expect(
+      rows.map(
+        (row) => row.querySelector(".flex.justify-between span")?.textContent
+      )
+    ).toEqual(labels);
+
+    expect(whiteRow).toHaveTextContent("1 × -2");
+    expect(whiteRow!.className).toBe(
+      "space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0"
+    );
+
+    expect(redRow).toHaveTextContent("1 × -5");
+    expect(redRow!.className).toBe(
+      "space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0"
+    );
+
+    expect(sepRow).toHaveTextContent("5s × -1/s");
+
+    expect(msaRow).toHaveTextContent("0 × -3");
+    expect(msaRow!.className).toContain("opacity-60");
+
+    expect(lowRow).toHaveTextContent("0 × -6");
+    expect(lowRow!.className).toContain("opacity-60");
+
+    const pointsCells = rows.map((row) => {
+      const right = row.querySelector(".flex.justify-between .text-right");
+      expect(right).toBeTruthy();
+      return right!.textContent;
+    });
+    expect(pointsCells).toEqual(["-2", "-5", "-5", "0", "0"]);
+
+    expect(footer).toHaveTextContent("TOTAL");
+    expect(footer!.querySelector(".text-right")).toHaveTextContent("-12");
+    expect(footer!.querySelector(".text-right")!.textContent).toBe("-12");
+  });
+
+  it("shows scoring upper-bound warning when scoring.truncated is true", async () => {
+    fetchSessionReport.mockResolvedValue({
+      kind: "ok",
+      session: {
+        kind: "active",
+        report: {
+          ...scoredReport,
+          truncated: true,
+          scoring: { ...scoredReport.scoring, truncated: true },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    expect(
+      await screen.findByText(SCORING_UPPER_BOUND_WARNING)
+    ).toBeInTheDocument();
+  });
+
+  it("omits scoring blocks while loading", async () => {
+    fetchSessionReport.mockImplementation(() => new Promise(() => undefined));
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    expect(await screen.findByText("LOADING REPORT…")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-summary")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-deductions")
+    ).not.toBeInTheDocument();
+  });
+
+  it("omits scoring blocks in no-session and unavailable states", async () => {
+    const user = userEvent.setup();
+    mount({ startedAtUtc: null });
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    expect(await screen.findByText("NO SESSION")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-summary")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-deductions")
+    ).not.toBeInTheDocument();
+
+    view?.unmount();
+    fetchSessionReport.mockResolvedValue({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    expect(await screen.findByText("BACKEND UNREACHABLE")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-summary")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("session-scoring-deductions")
+    ).not.toBeInTheDocument();
   });
 });
