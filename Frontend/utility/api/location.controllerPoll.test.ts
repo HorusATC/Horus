@@ -64,6 +64,7 @@ describe("Controller location poll instructedVector", () => {
       goAround: false,
       initialClimb: false,
       towerHandoff: false,
+      sectorHandoff: false,
       riskLevel: 0,
       msawAlert: null,
     };
@@ -120,6 +121,7 @@ describe("Controller location poll instructedVector", () => {
       goAround: false,
       initialClimb: false,
       towerHandoff: false,
+      sectorHandoff: false,
       riskLevel: 0,
       msawAlert: null,
     };
@@ -170,6 +172,7 @@ describe("Controller location poll instructedVector", () => {
       goAround: false,
       initialClimb: false,
       towerHandoff: false,
+      sectorHandoff: false,
       riskLevel: 0,
       msawAlert: null,
     };

@@ -74,6 +74,10 @@ public final class FlightPlanWaypoint {
         return action == WaypointAction.REMOVE_AIRCRAFT;
     }
 
+    public boolean shouldTriggerSectorHandoff() {
+        return action == WaypointAction.HANDOFF;
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;

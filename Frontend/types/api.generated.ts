@@ -315,6 +315,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/aircraft/{callsign}/sector-handoff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["setSectorHandoff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/aircraft/{callsign}/squawk": {
     parameters: {
       query?: never;
@@ -772,6 +788,7 @@ export interface components {
       position: components["schemas"]["PositionDto"];
       /** Format: double */
       riskLevel: number;
+      sectorHandoff: boolean;
       squawk?: string | null;
       towerHandoff: boolean;
       type: string;
@@ -1224,6 +1241,14 @@ export interface components {
       /** Format: int64 */
       totalDeduction: number;
       truncated: boolean;
+    };
+    SectorHandoffRequestDto: {
+      handedOff: boolean;
+    };
+    SectorHandoffResponseDto: {
+      callsign: string;
+      sectorHandoff: boolean;
+      success: boolean;
     };
     SessionLimits: {
       /** Format: int32 */
@@ -1911,6 +1936,32 @@ export interface operations {
           "*/*": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  setSectorHandoff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        callsign: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SectorHandoffRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SectorHandoffResponseDto"];
         };
       };
     };

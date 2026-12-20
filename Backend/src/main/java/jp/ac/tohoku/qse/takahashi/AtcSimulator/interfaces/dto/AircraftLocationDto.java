@@ -30,6 +30,7 @@ public record AircraftLocationDto(
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean goAround,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean initialClimb,
     @JsonInclude(JsonInclude.Include.ALWAYS) boolean towerHandoff,
+    @JsonInclude(JsonInclude.Include.ALWAYS) boolean sectorHandoff,
     double riskLevel,
     @JsonInclude(JsonInclude.Include.ALWAYS) @Schema(types = { "object", "null" }) MsawAlertDto msawAlert,
     /** Present only while {@code navigationMode} is HOLDING; omitted otherwise. */

@@ -22,6 +22,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ControlAircraftDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.EmergencyAssignmentDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.EmergencyResponseDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SectorHandoffRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SectorHandoffResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SquawkAssignmentDto;
 
 import jakarta.validation.Valid;
@@ -96,6 +98,26 @@ public class AtcClearanceController {
         scenarioService.setEmergencyStatus(cs, status);
         logger.info("緊急事態フラグ設定完了: {} -> {}", callsign, status);
         return ResponseEntity.ok(new EmergencyResponseDto(true, callsign, status.name()));
+    }
+
+    @PostMapping("/{callsign}/sector-handoff")
+    public ResponseEntity<SectorHandoffResponseDto> setSectorHandoff(
+            @PathVariable String callsign,
+            @Valid @RequestBody SectorHandoffRequestDto body) {
+        if (callsign == null || callsign.isBlank()) {
+            throw new InvalidParameterException("callsign", callsign, "must not be blank");
+        }
+        boolean handedOff = body.handedOff();
+        logger.debug("セクター移管フラグ要求: {} -> {}", callsign, handedOff);
+
+        Callsign cs = new Callsign(callsign);
+        if (!aircraftRepository.isAircraftExist(cs)) {
+            throw new AircraftNotFoundException(callsign);
+        }
+
+        scenarioService.setSectorHandoff(cs, handedOff);
+        logger.info("セクター移管フラグ設定完了: {} -> {}", callsign, handedOff);
+        return ResponseEntity.ok(new SectorHandoffResponseDto(true, callsign, handedOff));
     }
 
     private static EmergencyStatus parseEmergencyStatus(String raw) {

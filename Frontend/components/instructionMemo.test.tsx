@@ -67,6 +67,7 @@ function locationDto(overrides: {
     goAround: false,
     initialClimb: false,
     towerHandoff: false,
+    sectorHandoff: false,
     riskLevel: 0,
   };
 }

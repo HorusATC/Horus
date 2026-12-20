@@ -10,6 +10,6 @@ public enum WaypointAction {
     /** 航空機を削除（タワー移管を想定） */
     REMOVE_AIRCRAFT,
 
-    /** 管制移管（将来拡張用） */
+    /** セクター移管フラグを立てる（機体は削除しない） */
     HANDOFF
 }

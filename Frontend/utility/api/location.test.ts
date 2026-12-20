@@ -13,14 +13,23 @@ describe("AIRCRAFT_LOCATION_DTO_FIELD_PARTITION", () => {
     expect(AIRCRAFT_LOCATION_DTO_FIELD_PARTITION.callsign).toBe("identity");
   });
 
-  it("only uses the closed partition kinds without polledDeferred", () => {
+  it("marks sectorHandoff as polledDeferred until Frontend maps it into Aircraft", () => {
+    expect(AIRCRAFT_LOCATION_DTO_FIELD_PARTITION.sectorHandoff).toBe(
+      "polledDeferred"
+    );
+    expect(AIRCRAFT_LOCATION_DTO_FIELD_PARTITION.towerHandoff).toBe(
+      "polledMapped"
+    );
+  });
+
+  it("only uses the closed partition kinds", () => {
     const kinds = Object.values(AIRCRAFT_LOCATION_DTO_FIELD_PARTITION);
-    expect(kinds).not.toContain("polledDeferred");
+    expect(kinds).toContain("polledDeferred");
     expect(kinds).toContain("polledMapped");
     expect(kinds).toContain("identity");
     expect(
       kinds.every((kind) =>
-        (["identity", "polledMapped"] as const).includes(kind)
+        (["identity", "polledMapped", "polledDeferred"] as const).includes(kind)
       )
     ).toBe(true);
   });
@@ -56,6 +65,7 @@ describe("fetchAircraftLocation emergency mapping", () => {
       goAround: false,
       initialClimb: false,
       towerHandoff: false,
+      sectorHandoff: false,
       riskLevel: 0,
       msawAlert: null,
     };
