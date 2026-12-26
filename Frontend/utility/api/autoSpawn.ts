@@ -23,8 +23,39 @@ type AutoSpawnResult =
   | { ok: true; data: AutoSpawnStatusDto }
   | { ok: false; kind: AutoSpawnFailureKind; message: string; status?: number };
 
-function isNullableInteger(value: unknown): value is number | null | undefined {
-  return value === undefined || value === null || Number.isInteger(value);
+function readRequiredNonNegativeInteger(value: unknown): number | null {
+  if (!Number.isInteger(value)) {
+    return null;
+  }
+  const n = value as number;
+  if (n < 0) {
+    return null;
+  }
+  return n;
+}
+
+function readOptionalNonNegativeInteger(value: unknown): number | null | false {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!Number.isInteger(value)) {
+    return false;
+  }
+  const n = value as number;
+  if (n < 0) {
+    return false;
+  }
+  return n;
+}
+
+function readOptionalInteger(value: unknown): number | null | false {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!Number.isInteger(value)) {
+    return false;
+  }
+  return value as number;
 }
 
 export function parseAutoSpawnStatusResponse(
@@ -37,65 +68,38 @@ export function parseAutoSpawnStatusResponse(
   if (typeof root.enabled !== "boolean") {
     return null;
   }
-  if (!Number.isInteger(root.simTimeSeconds)) {
+  const simTimeSeconds = readRequiredNonNegativeInteger(root.simTimeSeconds);
+  if (simTimeSeconds === null) {
     return null;
   }
-  const simTimeSeconds = root.simTimeSeconds as number;
-  if (simTimeSeconds < 0) {
+  const skippedCount = readRequiredNonNegativeInteger(root.skippedCount);
+  if (skippedCount === null) {
     return null;
   }
-  if (!Number.isInteger(root.skippedCount)) {
+  const spawnedCount = readRequiredNonNegativeInteger(root.spawnedCount);
+  if (spawnedCount === null) {
     return null;
   }
-  const skippedCount = root.skippedCount as number;
-  if (skippedCount < 0) {
+  const templateCount = readRequiredNonNegativeInteger(root.templateCount);
+  if (templateCount === null) {
     return null;
   }
-  if (!Number.isInteger(root.spawnedCount)) {
+  const intervalSeconds = readOptionalNonNegativeInteger(root.intervalSeconds);
+  if (intervalSeconds === false) {
     return null;
   }
-  const spawnedCount = root.spawnedCount as number;
-  if (spawnedCount < 0) {
+  const maxAircraft = readOptionalNonNegativeInteger(root.maxAircraft);
+  if (maxAircraft === false) {
     return null;
   }
-  if (!Number.isInteger(root.templateCount)) {
+  const nextSpawnSimTimeSeconds = readOptionalNonNegativeInteger(
+    root.nextSpawnSimTimeSeconds
+  );
+  if (nextSpawnSimTimeSeconds === false) {
     return null;
   }
-  const templateCount = root.templateCount as number;
-  if (templateCount < 0) {
-    return null;
-  }
-  if (!isNullableInteger(root.intervalSeconds)) {
-    return null;
-  }
-  if (root.intervalSeconds !== undefined && root.intervalSeconds !== null) {
-    const intervalSeconds = root.intervalSeconds;
-    if (intervalSeconds < 0) {
-      return null;
-    }
-  }
-  if (!isNullableInteger(root.maxAircraft)) {
-    return null;
-  }
-  if (root.maxAircraft !== undefined && root.maxAircraft !== null) {
-    const maxAircraft = root.maxAircraft;
-    if (maxAircraft < 0) {
-      return null;
-    }
-  }
-  if (!isNullableInteger(root.nextSpawnSimTimeSeconds)) {
-    return null;
-  }
-  if (
-    root.nextSpawnSimTimeSeconds !== undefined &&
-    root.nextSpawnSimTimeSeconds !== null
-  ) {
-    const nextSpawnSimTimeSeconds = root.nextSpawnSimTimeSeconds;
-    if (nextSpawnSimTimeSeconds < 0) {
-      return null;
-    }
-  }
-  if (!isNullableInteger(root.seed)) {
+  const seed = readOptionalInteger(root.seed);
+  if (seed === false) {
     return null;
   }
 
@@ -105,10 +109,10 @@ export function parseAutoSpawnStatusResponse(
     skippedCount,
     spawnedCount,
     templateCount,
-    intervalSeconds: root.intervalSeconds ?? null,
-    maxAircraft: root.maxAircraft ?? null,
-    nextSpawnSimTimeSeconds: root.nextSpawnSimTimeSeconds ?? null,
-    seed: root.seed ?? null,
+    intervalSeconds,
+    maxAircraft,
+    nextSpawnSimTimeSeconds,
+    seed,
   };
 }
 
