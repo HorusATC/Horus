@@ -6,6 +6,7 @@ import RadarCanvas from "./radarCanvas";
 import * as locationApi from "@/utility/api/location";
 import * as simulationApi from "@/utility/api/simulation";
 import * as weatherApi from "@/utility/api/weather";
+import * as drawFrame from "@/utility/radar/drawFrame";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 import { CenterCoordinateProvider } from "@/context/centerCoordinateContext";
 import { DisplayRangeProvider } from "@/context/displayRangeContext";
@@ -20,6 +21,7 @@ import { SelectFixModeProvider } from "@/context/selectFixModeContext";
 import { SelectedAircraftProvider } from "@/context/selectedAircraftContext";
 import { RouteInfoDisplaySettingProvider } from "@/context/routeInfoDisplaySettingContext";
 import type { WeatherCell } from "@/utility/api/weather";
+import type { RadarDrawSnapshot } from "@/utility/radar/drawContext";
 
 jest.mock("next/navigation", () => ({
   usePathname: () => "/controller",
@@ -67,6 +69,10 @@ jest.mock("@/utility/api/weather", () => {
     fetchWeather: jest.fn(),
   };
 });
+
+jest.mock("@/utility/radar/drawFrame", () => ({
+  drawRadarFrame: jest.fn(),
+}));
 
 const mountCells: WeatherCell[] = [
   {
@@ -144,9 +150,25 @@ async function flushMicrotasks() {
   });
 }
 
+function latestDrawnWeatherCells(): WeatherCell[] | undefined {
+  const calls = (drawFrame.drawRadarFrame as jest.Mock).mock
+    .calls as Array<[{ snapshot: RadarDrawSnapshot }]>;
+  if (calls.length === 0) {
+    return undefined;
+  }
+  const lastCall = calls[calls.length - 1];
+  if (lastCall === undefined) {
+    return undefined;
+  }
+  return [...lastCall[0].snapshot.weatherCells];
+}
+
 describe("RadarCanvas weather poll", () => {
+  let rafCallbacks: FrameRequestCallback[];
+
   beforeEach(() => {
     jest.useFakeTimers();
+    rafCallbacks = [];
     HTMLCanvasElement.prototype.getContext = jest.fn(() =>
       stubCanvasContext()
     ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
@@ -160,7 +182,10 @@ describe("RadarCanvas weather poll", () => {
     });
     jest
       .spyOn(window, "requestAnimationFrame")
-      .mockImplementation(() => 1 as unknown as number);
+      .mockImplementation((cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      });
     jest.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
 
     (locationApi.fetchAircraftLocation as jest.Mock).mockReset();
@@ -178,6 +203,7 @@ describe("RadarCanvas weather poll", () => {
       ok: true,
       data: { cellCount: mountCells.length, cells: mountCells },
     });
+    (drawFrame.drawRadarFrame as jest.Mock).mockClear();
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -189,6 +215,19 @@ describe("RadarCanvas weather poll", () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
+
+  async function pumpDrawFrame() {
+    await waitFor(() => {
+      expect(rafCallbacks.length).toBeGreaterThan(0);
+    });
+    act(() => {
+      const pending = [...rafCallbacks];
+      rafCallbacks = [];
+      for (const cb of pending) {
+        cb(0);
+      }
+    });
+  }
 
   it("fetches weather on mount and again after LOCATION_UPDATE_INTERVAL", async () => {
     (weatherApi.fetchWeather as jest.Mock)
@@ -215,6 +254,139 @@ describe("RadarCanvas weather poll", () => {
     await waitFor(() => {
       expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("draws polled weather cells after LOCATION_UPDATE_INTERVAL", async () => {
+    (weatherApi.fetchWeather as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: mountCells.length, cells: mountCells },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: polledCells.length, cells: polledCells },
+      });
+
+    renderRadarCanvas();
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(mountCells);
+
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(2);
+    });
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(polledCells);
+  });
+
+  it("serializes a slow mount pull ahead of the next interval poll", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    (weatherApi.fetchWeather as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        })
+    );
+
+    renderRadarCanvas();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await flushMicrotasks();
+    expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+
+    resolvers[0]!({
+      ok: true,
+      data: { cellCount: mountCells.length, cells: mountCells },
+    });
+    await flushMicrotasks();
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(mountCells);
+
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(2);
+    });
+    resolvers[1]!({
+      ok: true,
+      data: { cellCount: polledCells.length, cells: polledCells },
+    });
+    await flushMicrotasks();
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(polledCells);
+  });
+
+  it("ignores a slow mount result that resolves after unmount", async () => {
+    let resolveMount: (value: unknown) => void = () => undefined;
+    (weatherApi.fetchWeather as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMount = resolve;
+        })
+    );
+
+    const { unmount } = renderRadarCanvas();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+    unmount();
+
+    resolveMount({
+      ok: true,
+      data: { cellCount: mountCells.length, cells: mountCells },
+    });
+    await flushMicrotasks();
+
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await flushMicrotasks();
+    expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps drawn cells when a later poll fails", async () => {
+    (weatherApi.fetchWeather as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: mountCells.length, cells: mountCells },
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "network",
+        message: "Request timed out or failed",
+      });
+
+    renderRadarCanvas();
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(mountCells);
+
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(2);
+    });
+    await pumpDrawFrame();
+    expect(latestDrawnWeatherCells()).toEqual(mountCells);
   });
 
   it("clears the weather poll interval on unmount", async () => {

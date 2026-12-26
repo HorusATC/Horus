@@ -35,20 +35,20 @@ RadarCanvas の気象セル取得をマウント一回から、位置更新と�
 
 **D1 Poll cadence**
 
-- マウント時の一回取得は維持する。
-- その後 `GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL`（1000 ms）で `GET /api/scenario/weather` を繰り返す。
+- マウント時の一回取得は `startWeatherPoll` の即時初回 pull として同じループに含める（別途の並列マウント fetch は置かない）。
+- 以降 `GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL`（1000 ms）で `GET /api/scenario/weather` を繰り返す。
 - Backend・新 API・`backendRewrites` の変更はしない。
 
 **D2 Failure / empty**
 
-- ポーリング失敗（HTTP・ネットワーク・不正ボディ）は前回成功セルを保持する。
+- ポーリング失敗（HTTP・ネットワーク・不正ボディ）は前回成功セルを保持する（`onCellsUpdated` を呼ばない）。
 - 成功した空応答（`cellCount: 0` / `cells: []`）はセルをクリアする。
-- マウント一回取得の失敗時は従来どおり空配列へ落とす。
+- 初回 pull 失敗時は ref 初期値の空配列のまま（見た目は従来のマウント失敗と同一）。
 
 **D3 In-flight / unmount**
 
 - 直前リクエストが飛行中の tick はスキップする。
-- アンマウントで interval を消し、飛行中リクエストを abort する。
+- アンマウントで interval を消し、飛行中リクエストを abort する。abort 後に解決した成功応答は適用しない。
 
 **D4 Display**
 

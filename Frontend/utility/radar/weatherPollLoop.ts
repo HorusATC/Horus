@@ -3,22 +3,22 @@ import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 type WeatherPollHandlers = {
   onCellsUpdated: (cells: WeatherCell[]) => void;
-  intervalMs?: number;
 };
 
 export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
   const abortController = new AbortController();
   let inFlight = false;
-  const intervalMs =
-    handlers.intervalMs ?? GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL;
 
-  const intervalId = setInterval(() => {
+  const pullOnce = () => {
     if (inFlight || abortController.signal.aborted) {
       return;
     }
     inFlight = true;
     void fetchWeather(abortController.signal)
       .then((result) => {
+        if (abortController.signal.aborted) {
+          return;
+        }
         if (result.ok) {
           handlers.onCellsUpdated(result.data.cells);
         }
@@ -26,7 +26,13 @@ export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
       .finally(() => {
         inFlight = false;
       });
-  }, intervalMs);
+  };
+
+  pullOnce();
+  const intervalId = setInterval(
+    pullOnce,
+    GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL
+  );
 
   return () => {
     clearInterval(intervalId);

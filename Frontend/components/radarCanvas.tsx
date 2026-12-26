@@ -24,7 +24,7 @@ import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import type { RblEndpoint } from "@/types/rblTool";
 import { useRblTool } from "@/context/rblToolContext";
-import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
+import type { WeatherCell } from "@/utility/api/weather";
 import { drawRadarFrame } from "@/utility/radar/drawFrame";
 import type {
   AtsRouteMapData,
@@ -168,10 +168,6 @@ const RadarCanvas: React.FC = () => {
 
     void initializeAtsRouteData();
 
-    const weatherAbort = new AbortController();
-    void fetchWeather(weatherAbort.signal).then((result) => {
-      weatherCellsRef.current = result.ok ? result.data.cells : [];
-    });
     const stopWeatherPoll = startWeatherPoll({
       onCellsUpdated: (cells) => {
         weatherCellsRef.current = cells;
@@ -214,7 +210,6 @@ const RadarCanvas: React.FC = () => {
 
     return () => {
       stopWeatherPoll();
-      weatherAbort.abort();
       canvasRefs.forEach((canvasRef) => {
         const canvas = canvasRef.current;
         if (canvas) removeMouseEvents(canvas);
