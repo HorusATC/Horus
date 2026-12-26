@@ -37,6 +37,7 @@ import { useDisplayRange } from "@/context/displayRangeContext";
 import { useVelocityVectorLookahead } from "@/context/velocityVectorLookaheadContext";
 import { useRangeRingsSetting } from "@/context/rangeRingsSettingContext";
 import { useCompassRoseSetting } from "@/context/compassRoseSettingContext";
+import { useTrackHistoryDisplaySetting } from "@/context/trackHistoryDisplaySettingContext";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import { useDataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
 import { useSelectFixMode } from "@/context/selectFixModeContext";
@@ -104,6 +105,8 @@ const RadarCanvas: React.FC = () => {
   const rangeRingsSettingRef = useRef(rangeRingsSetting);
   const { enabled: compassRoseEnabled } = useCompassRoseSetting();
   const compassRoseEnabledRef = useRef(compassRoseEnabled);
+  const { trackHistoryDisplaySetting } = useTrackHistoryDisplaySetting();
+  const trackHistoryDisplaySettingRef = useRef(trackHistoryDisplaySetting);
   const {
     toolEnabled: rblToolEnabled,
     activeRbl,
@@ -149,6 +152,7 @@ const RadarCanvas: React.FC = () => {
   velocityVectorDurationRef.current = durationMinutes;
   rangeRingsSettingRef.current = rangeRingsSetting;
   compassRoseEnabledRef.current = compassRoseEnabled;
+  trackHistoryDisplaySettingRef.current = trackHistoryDisplaySetting;
   rblToolEnabledRef.current = rblToolEnabled;
   activeRblRef.current = activeRbl;
   beginOrCompleteEndpointRef.current = beginOrCompleteEndpoint;
@@ -347,7 +351,12 @@ const RadarCanvas: React.FC = () => {
       centerCoordinateRef.current,
       displayRangeRef.current
     );
-    drawRangeRings(ctx, displayRangeRef.current, rangeRingsSettingRef.current);
+    drawRangeRings(
+      ctx,
+      displayRangeRef.current,
+      rangeRingsSettingRef.current,
+      compassRoseEnabledRef.current ? "northEast" : "east"
+    );
     drawRunways(
       ctx,
       runwayGeometriesRef.current,
@@ -373,7 +382,8 @@ const RadarCanvas: React.FC = () => {
         nowMs,
         squawkHighlightRef.current,
         simulationSpeedMultiplierRef.current,
-        runwayGeometriesRef.current
+        runwayGeometriesRef.current,
+        trackHistoryDisplaySettingRef.current
       );
     });
   };

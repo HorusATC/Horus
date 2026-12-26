@@ -145,7 +145,7 @@ ctx.arc(centerX, centerY, radiusPx, 0, 2*Math.PI)
 ### Phase 2: ラベル表示（Should-have）
 
 - 各リングに距離ラベル（"5 NM", "10 NM" 等）を描画
-- ラベル位置: 円の右端（0°方位）または右上 45° 付近。他の要素と重ならないよう調整
+- ラベル位置（実装済み）: 既定は円の東端（`centerX + radiusPx + 4, centerY + 4`）。方位目盛（コンパスローズ）が有効なときは 45°（北東）ラジアル上・半径 + 4px に中心揃え（[20261227-radar-ring-label-and-track-history-setting](../20261227-radar-ring-label-and-track-history-setting/spec.md)）。ローズが過小キャンバスで無描画でも、配置は enabled フラグに従う
 - フォント: `GLOBAL_CONSTANTS.FONT_STYLE_IN_CANVAS` を流用
 
 ### Phase 3: 拡張（Could-have）
