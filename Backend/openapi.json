@@ -1248,6 +1248,24 @@
         "tags" : [ "scenario-controller" ]
       }
     },
+    "/api/scenario/weather" : {
+      "get" : {
+        "operationId" : "weather",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScenarioWeatherResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      }
+    },
     "/api/session/events.jsonl" : {
       "get" : {
         "operationId" : "eventsJsonl",
@@ -2728,9 +2746,40 @@
           },
           "scenarioName" : {
             "type" : "string"
+          },
+          "weather" : {
+            "$ref" : "#/components/schemas/ScenarioWeatherBlockDto"
           }
         },
         "required" : [ "aircraft" ]
+      },
+      "ScenarioWeatherBlockDto" : {
+        "type" : "object",
+        "properties" : {
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          }
+        },
+        "required" : [ "cells" ]
+      },
+      "ScenarioWeatherResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "cellCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          }
+        },
+        "required" : [ "cellCount", "cells" ]
       },
       "ScheduledSpawnItemDto" : {
         "type" : "object",
@@ -3196,6 +3245,46 @@
           }
         },
         "required" : [ "groundSpeed", "heading", "track", "verticalSpeed" ]
+      },
+      "WeatherCellDto" : {
+        "type" : "object",
+        "properties" : {
+          "baseAltitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 60000,
+            "minimum" : 0
+          },
+          "intensity" : {
+            "type" : "string",
+            "enum" : [ "LIGHT", "MODERATE", "HEAVY", "EXTREME" ]
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          },
+          "radiusNm" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 200.0,
+            "minimum" : 0.5
+          },
+          "topAltitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 60000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "intensity", "latitude", "longitude", "radiusNm" ]
       },
       "WindDto" : {
         "type" : "object",

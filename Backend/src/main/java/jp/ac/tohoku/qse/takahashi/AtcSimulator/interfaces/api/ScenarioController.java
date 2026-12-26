@@ -28,12 +28,17 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnSchedule
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCell;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AutoSpawnStartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherBlockDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItemDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnsResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WeatherCellDto;
 
 import jakarta.validation.Valid;
 
@@ -54,6 +59,8 @@ public class ScenarioController {
     private final AutoSpawnScheduler autoSpawnScheduler;
     private final ScenarioAircraftSpawnSupport spawnSupport;
     private final AutoSpawnRequestSupport autoSpawnRequestSupport;
+    private final WeatherRequestSupport weatherRequestSupport;
+    private final ScenarioWeatherStore scenarioWeatherStore;
 
     public ScenarioController(
             AircraftRepository aircraftRepository,
@@ -64,7 +71,9 @@ public class ScenarioController {
             ScenarioSpawnScheduler scenarioSpawnScheduler,
             AutoSpawnScheduler autoSpawnScheduler,
             ScenarioAircraftSpawnSupport spawnSupport,
-            AutoSpawnRequestSupport autoSpawnRequestSupport) {
+            AutoSpawnRequestSupport autoSpawnRequestSupport,
+            WeatherRequestSupport weatherRequestSupport,
+            ScenarioWeatherStore scenarioWeatherStore) {
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
         this.atisService = atisService;
@@ -74,6 +83,8 @@ public class ScenarioController {
         this.autoSpawnScheduler = autoSpawnScheduler;
         this.spawnSupport = spawnSupport;
         this.autoSpawnRequestSupport = autoSpawnRequestSupport;
+        this.weatherRequestSupport = weatherRequestSupport;
+        this.scenarioWeatherStore = scenarioWeatherStore;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
@@ -165,6 +176,17 @@ public class ScenarioController {
             autoSlots = autoSpawnPrepare.slots();
         }
 
+        ScenarioWeatherBlockDto weather = dto.weather();
+        List<WeatherCell> weatherCells = List.of();
+        if (weather != null) {
+            WeatherRequestSupport.PrepareOutcome weatherPrepare =
+                    weatherRequestSupport.prepare(weather, LOAD_INSTANCE);
+            if (weatherPrepare.failed()) {
+                return weatherPrepare.error();
+            }
+            weatherCells = weatherPrepare.cells();
+        }
+
         GlobalVariables.isSimulationRunning = false;
 
         record ImmediateSpawn(SpawnWithFlightPlanDto aircraft, ProcedureSpawnSupport.ResolveResult result) {}
@@ -186,12 +208,14 @@ public class ScenarioController {
 
         AtomicInteger spawnedCount = new AtomicInteger();
         AtomicReference<ResponseEntity<Map<String, Object>>> spawnError = new AtomicReference<>();
+        List<WeatherCell> cellsToStore = weatherCells;
         try {
             scenarioSpawnScheduler.replacePendingDuringReset(scheduled, () -> {
                 aircraftRepository.clear();
                 atisService.resetToDefaults();
                 spawnSupport.applyAtisSeeds(dto.atis());
                 autoSpawnScheduler.disableAndReset();
+                scenarioWeatherStore.replaceAll(cellsToStore);
                 for (ImmediateSpawn immediate : immediates) {
                     ResponseEntity<Map<String, Object>> error =
                             spawnSupport.spawnAircraftNow(immediate.aircraft(), immediate.result());
@@ -252,6 +276,22 @@ public class ScenarioController {
                     entry.to()));
         }
         return new ScheduledSpawnsResponseDto(simTimeSeconds, items.size(), items);
+    }
+
+    @GetMapping(path = "/weather", produces = "application/json")
+    public ScenarioWeatherResponseDto weather() {
+        List<WeatherCell> cells = scenarioWeatherStore.currentCells();
+        List<WeatherCellDto> items = new ArrayList<>(cells.size());
+        for (WeatherCell cell : cells) {
+            items.add(new WeatherCellDto(
+                    cell.latitude(),
+                    cell.longitude(),
+                    cell.radiusNm(),
+                    cell.intensity(),
+                    cell.baseAltitudeFt(),
+                    cell.topAltitudeFt()));
+        }
+        return new ScenarioWeatherResponseDto(items.size(), items);
     }
 
     private PendingSpawn toPendingSpawn(
