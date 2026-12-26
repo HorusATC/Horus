@@ -44,8 +44,8 @@
 | 領域 | 代表パス | 内容 |
 |------|-----------|------|
 | レーダー | `Frontend/components/radarCanvas.tsx` | ポーリング、`drawRangeRings`、方位目盛、速度ベクトル、`DrawAircraft` |
-| 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts` | クライアント記録・間引き表示（既定 3 点） |
-| レンジリング | `rangeRingsSettingContext.tsx`、`rangeRingsSetting.tsx`、`routeRenderer.ts`（`drawRangeRings`） | 有効化・間隔 NM、`radarCanvas` から描画 |
+| 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts`、`trackHistoryDisplaySettingContext` | クライアント記録・間引き表示（点数・間隔は「レーダー表示」で変更、既定 3 点・10 秒） |
+| レンジリング | `rangeRingsSettingContext.tsx`、`rangeRingsSetting.tsx`、`routeRenderer.ts`（`drawRangeRings`） | 有効化・間隔 NM、`radarCanvas` から描画。ラベルは東側／方位目盛 ON 時は北東 |
 | 方位目盛 | `compassRoseSettingContext.tsx`、`compassRoseSetting.tsx`、`compassRose/compassRose.ts` | 真方位ティック／ラベル（north-up）、`radarCanvas` から描画 |
 | 速度ベクトル時間 | `velocityVectorLookaheadContext.tsx`、`radarCanvas.tsx` | 先読み時間（分）をベクトル長に反映 |
 | データブロック項目 | `dataBlockDisplaySettingContext.tsx`、`drawAircraft.ts` | squawk / type / ETA / メモ行の表示トグル、ETA の UTC/JST（`etaTimeZone`、既定 UTC。squawk 未割当は `---`、割当後は `POST .../squawk` の実値） |
@@ -93,8 +93,8 @@
 
 | # | タスク | 状況 | 優先度 | 難易度 | Issue | 実装の所在 / 次の具体タスク |
 |---|--------|------|--------|--------|-------|---------------------------|
-| 2-1 | 履歴ドット（軌跡） | ✅ | 🔴 | ★☆☆ | [#49](https://github.com/Futty93/Horus/issues/49) | `aircraftClass.ts`（最大 120 点）、`trackHistoryDisplaySamples.ts`（表示 3 点・間隔）、`drawAircraft.ts`。**拡張**: 点数/間隔の設定 UI。位置ポーリングは `applyPolledFields` でサーバ所有フィールド（`instructedVector` 含む）を同期（[20261122-controller-stale-target-altitude](20261122-controller-stale-target-altitude/spec.md)）。 |
-| 2-2 | レンジリング | ✅ | 🔴 | ★☆☆ | [#50](https://github.com/Futty93/Horus/issues/50) | `rangeRingsSettingContext` + `rangeRingsSetting.tsx` + `radarCanvas.tsx` の `drawRangeRings`。子 spec [20260318-range-rings-display](20260318-range-rings-display/spec.md) を実装に合わせ更新。 |
+| 2-1 | 履歴ドット（軌跡） | ✅ | 🔴 | ★☆☆ | [#49](https://github.com/Futty93/Horus/issues/49) | `aircraftClass.ts`（最大 120 点）、`trackHistoryDisplaySamples.ts`（表示点数・間隔）、`drawAircraft.ts`。**拡張 Done**: 点数/間隔の設定 UI（[20261227-radar-ring-label-and-track-history-setting](20261227-radar-ring-label-and-track-history-setting/spec.md)、spec-78）。位置ポーリングは `applyPolledFields` でサーバ所有フィールド（`instructedVector` 含む）を同期（[20261122-controller-stale-target-altitude](20261122-controller-stale-target-altitude/spec.md)）。 |
+| 2-2 | レンジリング | ✅ | 🔴 | ★☆☆ | [#50](https://github.com/Futty93/Horus/issues/50) | `rangeRingsSettingContext` + `rangeRingsSetting.tsx` + `radarCanvas.tsx` の `drawRangeRings`。子 spec [20260318-range-rings-display](20260318-range-rings-display/spec.md)。距離ラベルは東側既定、方位目盛 ON 時は北東（[20261227-radar-ring-label-and-track-history-setting](20261227-radar-ring-label-and-track-history-setting/spec.md)）。 |
 | 2-3 | データブロック項目追加 | ✅ | 🟡 | ★☆☆ | [#51](https://github.com/Futty93/Horus/issues/51) / [#43](https://github.com/HorusATC/Horus/issues/43) / [#91](https://github.com/HorusATC/Horus/issues/91) | `dataBlockDisplaySettingContext` + `drawAircraft.ts`。**ETA は Backend 動的計算**（[20261220-dynamic-eta-api](20261220-dynamic-eta-api/spec.md)、spec-67 / PR [#197](https://github.com/HorusATC/Horus/pull/197)）。**UTC/JST 切替** Done（[20261220-eta-timezone-toggle](20261220-eta-timezone-toggle/spec.md)、spec-68 / PR [#198](https://github.com/HorusATC/Horus/pull/198)）。**スクオーク実値**は 3-1 Done（未割当のみ `---`）。 |
 | 2-4 | 速度ベクトル線の時間 | ✅ | 🟡 | ★☆☆ | [#52](https://github.com/Futty93/Horus/issues/52) | `velocityVectorLookaheadContext` + `radarCanvas.tsx`。子 spec [20260404-velocity-vector-line-duration](20260404-velocity-vector-line-duration/spec.md) と突合。 |
 | 2-5 | セクター境界線 | ⬜ | 🟡 | ★★☆ | [#53](https://github.com/Futty93/Horus/issues/53) | 着手用子 spec [20260509-phase2-sector-boundary-lines](20260509-phase2-sector-boundary-lines/spec.md)。**現時点は後回し（公式データ整備コストのため Deferred）**。 |
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | レンジリング距離ラベルを方位目盛 ON 時に北東へ移し、履歴ドットの点数・間隔 UI を追加（[20261227-radar-ring-label-and-track-history-setting](20261227-radar-ring-label-and-track-history-setting/spec.md)、spec-78）。2-1 拡張 Done。 |
 | 2026-12-27 | 真方位コンパスローズ（方位目盛）をレーダーに追加（[20261227-compass-rose-true-bearing](20261227-compass-rose-true-bearing/spec.md)、spec-77）。 |
 | 2026-12-27 | InstructionMemo pending RECORD の A→B→A 復帰で成功結果を捨てないよう、適用判定を選択コールサインへ（[20261227-instruction-memo-pending-record-return](20261227-instruction-memo-pending-record-return/spec.md)、spec-76）。 |
 | 2026-12-27 | InstructionMemo の Recorded memo を機体切替時に `atcClearance` から再水和（[20261227-instruction-memo-rehydration](20261227-instruction-memo-rehydration/spec.md)、spec-75）。2-6 を ✅（後回し／任意のみ残す）。3-1b を実装済みに更新（`c4c2b30`）。 |

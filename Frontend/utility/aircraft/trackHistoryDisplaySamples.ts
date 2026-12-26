@@ -7,11 +7,15 @@ export const TRACK_DISPLAY_DOT_COUNT = 3;
 export const TRACK_DISPLAY_INTERVAL_SEC = 10;
 
 /** Offsets in seconds before "now", derived from dot count and interval (e.g. [10, 20, 30]). */
+export function trackDisplayOffsetsSec(
+  count: number,
+  intervalSec: number
+): number[] {
+  return Array.from({ length: count }, (_, i) => (i + 1) * intervalSec);
+}
+
 export const TRACK_DISPLAY_OFFSETS_SEC: readonly number[] = Object.freeze(
-  Array.from(
-    { length: TRACK_DISPLAY_DOT_COUNT },
-    (_, i) => (i + 1) * TRACK_DISPLAY_INTERVAL_SEC
-  )
+  trackDisplayOffsetsSec(TRACK_DISPLAY_DOT_COUNT, TRACK_DISPLAY_INTERVAL_SEC)
 );
 
 /** Canvas radius in px for each history dot (aircraft marker is 5). */
@@ -63,13 +67,16 @@ const MIN_SIM_SPEED_MULTIPLIER = 0.25;
 export function selectTrackDisplaySamples(
   history: PositionHistoryPoint[],
   nowMs: number,
-  simulationSpeedMultiplier = 1
+  simulationSpeedMultiplier = 1,
+  count: number = TRACK_DISPLAY_DOT_COUNT,
+  intervalSec: number = TRACK_DISPLAY_INTERVAL_SEC
 ): PositionHistoryPoint[] {
   const speed = Math.max(simulationSpeedMultiplier, MIN_SIM_SPEED_MULTIPLIER);
   const seen = new Set<string>();
   const out: PositionHistoryPoint[] = [];
+  const offsets = trackDisplayOffsetsSec(count, intervalSec);
 
-  for (const sec of TRACK_DISPLAY_OFFSETS_SEC) {
+  for (const sec of offsets) {
     const wallMsAgo = (sec * 1000) / speed;
     const deadline = nowMs - wallMsAgo;
     let best: PositionHistoryPoint | null = null;

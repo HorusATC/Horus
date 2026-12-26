@@ -3,6 +3,7 @@ import {
   getNewestHistoryRecordedAtMs,
   isTrackHistoryFreshForDraw,
   selectTrackDisplaySamples,
+  trackDisplayOffsetsSec,
   TRACK_DISPLAY_DOT_COUNT,
   TRACK_DISPLAY_INTERVAL_SEC,
   TRACK_DISPLAY_OFFSETS_SEC,
@@ -21,6 +22,27 @@ function pt(
     recordedAt: new Date(nowMs - offsetSecFromNow * 1000).toISOString(),
   };
 }
+
+describe("trackDisplayOffsetsSec", () => {
+  it("defaults to [10, 20, 30]", () => {
+    expect(
+      trackDisplayOffsetsSec(
+        TRACK_DISPLAY_DOT_COUNT,
+        TRACK_DISPLAY_INTERVAL_SEC
+      )
+    ).toEqual([10, 20, 30]);
+    expect([...TRACK_DISPLAY_OFFSETS_SEC]).toEqual([10, 20, 30]);
+  });
+
+  it("builds custom count×interval offsets", () => {
+    expect(trackDisplayOffsetsSec(2, 15)).toEqual([15, 30]);
+    expect(trackDisplayOffsetsSec(4, 5)).toEqual([5, 10, 15, 20]);
+  });
+
+  it("returns empty offsets when count is 0", () => {
+    expect(trackDisplayOffsetsSec(0, 10)).toEqual([]);
+  });
+});
 
 describe("selectTrackDisplaySamples", () => {
   it("picks one sample at or before each of 10/20/30s deadlines", () => {
@@ -91,6 +113,38 @@ describe("selectTrackDisplaySamples", () => {
     expect(agesSec[1]).toBeLessThanOrEqual(2.6);
     expect(agesSec[2]).toBeGreaterThanOrEqual(3);
     expect(agesSec[2]).toBeLessThanOrEqual(3.6);
+  });
+
+  it("returns no samples when count is 0", () => {
+    const now = Date.parse("2026-04-04T12:00:00.000Z");
+    const history: PositionHistoryPoint[] = [
+      pt(35, now),
+      pt(22, now),
+      pt(12, now),
+    ];
+    expect(selectTrackDisplaySamples(history, now, 1, 0, 10)).toEqual([]);
+  });
+
+  it("applies custom count and interval while keeping speed scaling", () => {
+    const now = Date.parse("2026-04-04T12:00:00.000Z");
+    const speed = 5;
+    const history: PositionHistoryPoint[] = [
+      pt(8, now),
+      pt(6.2, now),
+      pt(3.2, now),
+      pt(1.5, now),
+      pt(0.5, now),
+    ];
+    // offsets [15, 30] sim-sec → wall 3s / 6s at 5×
+    const selected = selectTrackDisplaySamples(history, now, speed, 2, 15);
+    expect(selected).toHaveLength(2);
+    const agesSec = selected.map(
+      (p) => (now - Date.parse(p.recordedAt)) / 1000
+    );
+    expect(agesSec[0]).toBeGreaterThanOrEqual(3);
+    expect(agesSec[0]).toBeLessThanOrEqual(3.5);
+    expect(agesSec[1]).toBeGreaterThanOrEqual(6);
+    expect(agesSec[1]).toBeLessThanOrEqual(6.5);
   });
 });
 

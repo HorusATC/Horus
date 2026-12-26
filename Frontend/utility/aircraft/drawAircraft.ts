@@ -9,6 +9,7 @@ import {
 import type { DisplayRange } from "@/types/displayRange";
 import type { Coordinate } from "@/types/coordinate";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
+import type { TrackHistoryDisplaySetting } from "@/types/trackHistoryDisplaySetting";
 import {
   formatAtcClearanceMemoLine,
   isAltitudeClearanceRecorded,
@@ -18,7 +19,9 @@ import { formatAltitudeTargetVsActualLabel } from "./altitudeDataBlockLabel";
 import {
   isTrackHistoryFreshForDraw,
   selectTrackDisplaySamples,
+  TRACK_DISPLAY_DOT_COUNT,
   TRACK_DISPLAY_DOT_RADIUS_PX,
+  TRACK_DISPLAY_INTERVAL_SEC,
 } from "./trackHistoryDisplaySamples";
 import {
   isEmergencySquawk,
@@ -80,19 +83,30 @@ class DrawAircraft {
     nowMs = performance.now(),
     squawkHighlight: string | null = null,
     simulationSpeedMultiplier = 1,
-    runways: readonly RunwayApproachGeometry[] = []
+    runways: readonly RunwayApproachGeometry[] = [],
+    trackHistoryDisplay?: TrackHistoryDisplaySetting
   ) {
     const riskDisplayFloor = this.computeRiskDisplayFloor(aircraft);
     ctx.save();
     try {
       this.drawHoldingPattern(ctx, aircraft, centerCoordinate, displayRange);
       this.drawFlightPlanRoute(ctx, aircraft, centerCoordinate, displayRange);
+      const trackDisplayCount =
+        trackHistoryDisplay === undefined
+          ? TRACK_DISPLAY_DOT_COUNT
+          : trackHistoryDisplay.count;
+      const trackDisplayIntervalSec =
+        trackHistoryDisplay === undefined
+          ? TRACK_DISPLAY_INTERVAL_SEC
+          : trackHistoryDisplay.intervalSec;
       this.drawTrack(
         ctx,
         aircraft,
         centerCoordinate,
         displayRange,
-        simulationSpeedMultiplier
+        simulationSpeedMultiplier,
+        trackDisplayCount,
+        trackDisplayIntervalSec
       );
       const isSquawkMatched =
         squawkHighlight != null &&
@@ -360,7 +374,9 @@ class DrawAircraft {
     aircraft: Aircraft,
     centerCoordinate: Coordinate,
     displayRange: DisplayRange,
-    simulationSpeedMultiplier: number
+    simulationSpeedMultiplier: number,
+    trackDisplayCount: number,
+    trackDisplayIntervalSec: number
   ) {
     const nowMs = Date.now();
     if (!isTrackHistoryFreshForDraw(aircraft.positionHistory, nowMs)) {
@@ -370,7 +386,9 @@ class DrawAircraft {
     const samples = selectTrackDisplaySamples(
       aircraft.positionHistory,
       nowMs,
-      simulationSpeedMultiplier
+      simulationSpeedMultiplier,
+      trackDisplayCount,
+      trackDisplayIntervalSec
     );
     for (const sample of samples) {
       const p = CoordinateManager.calculateCanvasCoordinates(
