@@ -539,6 +539,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scenario/auto-spawn": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scenario/auto-spawn/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["start_1"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scenario/auto-spawn/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["stop"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/scenario/load": {
     parameters: {
       query?: never;
@@ -856,6 +904,44 @@ export interface components {
       windDirectionDeg?: number;
       /** Format: int32 */
       windSpeedKt?: number;
+    };
+    AutoSpawnStartRequestDto: {
+      /**
+       * Format: int32
+       * @description Simulation-second interval between auto-spawn attempts
+       */
+      intervalSeconds: number;
+      /**
+       * Format: int32
+       * @description Maximum live aircraft count (all aircraft in the repository)
+       */
+      maxAircraft: number;
+      /**
+       * Format: int32
+       * @description Optional RNG seed for the shuffled template cycle. When omitted, a fixed default seed is used (deterministic).
+       */
+      seed?: number | null;
+      /** @description Spawn templates (SpawnWithFlightPlanDto shape; spawnTime ignored). Each entry requires non-null initialPosition. */
+      templates: components["schemas"]["SpawnWithFlightPlanDto"][];
+    };
+    AutoSpawnStatusDto: {
+      enabled: boolean;
+      /** Format: int32 */
+      intervalSeconds?: number | null;
+      /** Format: int32 */
+      maxAircraft?: number | null;
+      /** Format: int64 */
+      nextSpawnSimTimeSeconds?: number | null;
+      /** Format: int32 */
+      seed?: number | null;
+      /** Format: int64 */
+      simTimeSeconds: number;
+      /** Format: int32 */
+      skippedCount: number;
+      /** Format: int32 */
+      spawnedCount: number;
+      /** Format: int32 */
+      templateCount: number;
     };
     ConflictAlertDto: {
       alertLevel: string;
@@ -2258,6 +2344,70 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AutoSpawnStatusDto"];
+        };
+      };
+    };
+  };
+  start_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AutoSpawnStartRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  stop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AutoSpawnStatusDto"];
         };
       };
     };
