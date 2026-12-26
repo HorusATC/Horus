@@ -169,6 +169,12 @@ export function drawRangeRings(
   ctx.globalAlpha = 0.8;
   ctx.fillStyle = "#8b949e";
   ctx.font = GLOBAL_CONSTANTS.FONT_STYLE_IN_CANVAS;
+  // Reject non-enum defaults (e.g. mutation of "east" → "") so east placement stays explicit.
+  if (labelPlacement !== "east" && labelPlacement !== "northEast") {
+    throw new Error(
+      `invalid range-ring labelPlacement: ${String(labelPlacement)}`
+    );
+  }
   if (labelPlacement === "northEast") {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

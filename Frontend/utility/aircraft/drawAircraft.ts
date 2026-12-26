@@ -84,10 +84,7 @@ class DrawAircraft {
     squawkHighlight: string | null = null,
     simulationSpeedMultiplier = 1,
     runways: readonly RunwayApproachGeometry[] = [],
-    trackHistoryDisplay: TrackHistoryDisplaySetting = {
-      count: TRACK_DISPLAY_DOT_COUNT,
-      intervalSec: TRACK_DISPLAY_INTERVAL_SEC,
-    }
+    trackHistoryDisplay?: TrackHistoryDisplaySetting
   ) {
     const riskDisplayFloor = this.computeRiskDisplayFloor(aircraft);
     ctx.save();
@@ -100,7 +97,8 @@ class DrawAircraft {
         centerCoordinate,
         displayRange,
         simulationSpeedMultiplier,
-        trackHistoryDisplay
+        trackHistoryDisplay?.count ?? TRACK_DISPLAY_DOT_COUNT,
+        trackHistoryDisplay?.intervalSec ?? TRACK_DISPLAY_INTERVAL_SEC
       );
       const isSquawkMatched =
         squawkHighlight != null &&
@@ -369,10 +367,8 @@ class DrawAircraft {
     centerCoordinate: Coordinate,
     displayRange: DisplayRange,
     simulationSpeedMultiplier: number,
-    trackHistoryDisplay: TrackHistoryDisplaySetting = {
-      count: TRACK_DISPLAY_DOT_COUNT,
-      intervalSec: TRACK_DISPLAY_INTERVAL_SEC,
-    }
+    trackDisplayCount: number,
+    trackDisplayIntervalSec: number
   ) {
     const nowMs = Date.now();
     if (!isTrackHistoryFreshForDraw(aircraft.positionHistory, nowMs)) {
@@ -383,8 +379,8 @@ class DrawAircraft {
       aircraft.positionHistory,
       nowMs,
       simulationSpeedMultiplier,
-      trackHistoryDisplay.count,
-      trackHistoryDisplay.intervalSec
+      trackDisplayCount,
+      trackDisplayIntervalSec
     );
     for (const sample of samples) {
       const p = CoordinateManager.calculateCanvasCoordinates(
