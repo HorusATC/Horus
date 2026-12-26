@@ -160,7 +160,7 @@ describe("DrawAircraft track history display", () => {
     expect(historyDotArcCount(ctx)).toBe(0);
   });
 
-  it("draws two history dots for custom count and interval", () => {
+  it("draws two history dots for count 2 at the default 10s interval", () => {
     const ctx = createMockContext();
     const nowMs = Date.parse("2026-04-04T12:00:00.000Z");
     jest.spyOn(Date, "now").mockReturnValue(nowMs);
@@ -178,7 +178,32 @@ describe("DrawAircraft track history display", () => {
       null,
       1,
       [],
-      { count: 2, intervalSec: 15 }
+      { count: 2, intervalSec: TRACK_DISPLAY_INTERVAL_SEC }
+    );
+
+    // Must differ from the omitted-param default (3 dots at 10/20/30).
+    expect(historyDotArcCount(ctx)).toBe(2);
+  });
+
+  it("uses a custom interval so 15s offsets differ from the 10s default trio", () => {
+    const ctx = createMockContext();
+    const nowMs = Date.parse("2026-04-04T12:00:00.000Z");
+    jest.spyOn(Date, "now").mockReturnValue(nowMs);
+    const ac = aircraftWithHistory(nowMs);
+    // History ages 35/22/12/1: offsets [15,30,45] → two samples; [10,20,30] → three.
+    DrawAircraft.drawAircraft(
+      ctx,
+      ac,
+      displayRange,
+      center,
+      dataBlock,
+      false,
+      1,
+      nowMs,
+      null,
+      1,
+      [],
+      { count: 3, intervalSec: 15 }
     );
 
     expect(historyDotArcCount(ctx)).toBe(2);

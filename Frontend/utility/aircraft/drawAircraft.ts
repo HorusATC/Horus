@@ -91,14 +91,22 @@ class DrawAircraft {
     try {
       this.drawHoldingPattern(ctx, aircraft, centerCoordinate, displayRange);
       this.drawFlightPlanRoute(ctx, aircraft, centerCoordinate, displayRange);
+      const trackDisplayCount =
+        trackHistoryDisplay === undefined
+          ? TRACK_DISPLAY_DOT_COUNT
+          : trackHistoryDisplay.count;
+      const trackDisplayIntervalSec =
+        trackHistoryDisplay === undefined
+          ? TRACK_DISPLAY_INTERVAL_SEC
+          : trackHistoryDisplay.intervalSec;
       this.drawTrack(
         ctx,
         aircraft,
         centerCoordinate,
         displayRange,
         simulationSpeedMultiplier,
-        trackHistoryDisplay?.count ?? TRACK_DISPLAY_DOT_COUNT,
-        trackHistoryDisplay?.intervalSec ?? TRACK_DISPLAY_INTERVAL_SEC
+        trackDisplayCount,
+        trackDisplayIntervalSec
       );
       const isSquawkMatched =
         squawkHighlight != null &&
