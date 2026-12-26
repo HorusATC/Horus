@@ -2,8 +2,8 @@
 
 ## メタデータ
 
-- **Status**: Draft
-- **Date**: 2026-05-09
+- **Status**: Done
+- **Date**: 2026-05-09（実装反映追記: 2026-12-27 / spec-74）
 
 ## 概要
 
@@ -11,11 +11,15 @@
 
 ## 背景・課題
 
-### 現状
+### 現状（着手時）
 
-- Frontend は `Frontend/utility/aircraft/drawAircraft.ts` で squawk 行を描画しているが、値が未連携のため `---` 固定表示になっている。
-- データブロック表示の ON/OFF は `dataBlockDisplaySettingContext.tsx` と `dataBlockDisplaySetting.tsx` で実装済み。
-- Backend 側には squawk 専用の公開DTO項目や割当ロジックが未整備で、`/aircraft/location/all` 経由で値が渡っていない。
+- Frontend は `Frontend/utility/aircraft/drawAircraft.ts` で squawk 行を描画しているが、値が未連携のため `---` 固定表示になっていた。
+- データブロック表示の ON/OFF は `dataBlockDisplaySettingContext.tsx` と `dataBlockDisplaySetting.tsx` で実装済みだった。
+- Backend 側には squawk 専用の公開DTO項目や割当ロジックが未整備で、`/aircraft/location/all` 経由で値が渡っていなかった。
+
+### 実装反映（2026-12-27 / spec-74）
+
+- `POST /api/aircraft/{callsign}/squawk`、`AircraftLocationDto.squawk`、Operator `SquawkControl`、レーダーは未割当時のみ `---`。
 
 ### 課題（Problem Statement）
 
@@ -53,11 +57,11 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] `controller` / `operator` で squawk 未割当は `---`、割当済みは実値が表示される。
-- [ ] Backend の位置取得レスポンスに squawk 項目が含まれる。
-- [ ] squawk 未設定時は従来どおり `---` を表示し、画面崩れがない。
-- [ ] 自動採番が行われないことをテストで担保する。
-- [ ] `npm run lint` / `npm test` / `npm run build`（Frontend）および Backend テストが通る。
+- [x] `controller` / `operator` で squawk 未割当は `---`、割当済みは実値が表示される。→ `drawAircraft.ts`（`aircraft.squawk ?? "---"`）、`POST /api/aircraft/{callsign}/squawk`、`SquawkControl`
+- [x] Backend の位置取得レスポンスに squawk 項目が含まれる。→ `AircraftLocationDto.squawk`（`SquawkAssignmentIntegrationTest`）
+- [x] squawk 未設定時は従来どおり `---` を表示し、画面崩れがない。
+- [x] 自動採番が行われないことをテストで担保する。→ 既定 `null`、緊急フラグ統合テストで POST 前 null
+- [x] `npm run lint` / `npm test` / `npm run build`（Frontend）および Backend テストが通る。（マージ済み実装。本追記は docs only）
 
 ---
 
@@ -83,8 +87,8 @@
 
 ## 検証
 
-- [ ] テストが通る
-- [ ] ビルドが通る
+- [x] テストが通る（`SquawkAssignmentIntegrationTest` ほか）
+- [x] ビルドが通る（マージ済み）
 - [ ] 手動動作確認
 
 ---

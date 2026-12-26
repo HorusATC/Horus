@@ -2,10 +2,10 @@
 
 ## メタデータ
 
-- **Status**: Draft
-- **Date**: 2026-03-26
+- **Status**: Done（コア）。残り: InstructionMemo の Recorded memo 再水和、POST 認証、任意拡張
+- **Date**: 2026-03-26（実装反映追記: 2026-12-27 / spec-74）
 - **関連 Issue**: [#54](https://github.com/Futty93/Horus/issues/54)
-- **親インデックス**: [spec/spec.md Phase 2-6](../../spec/spec.md)
+- **親インデックス**: [spec/spec.md Phase 2-6](../spec.md)
 
 ## 概要
 
@@ -137,12 +137,14 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] **管制クリアランス**がサーバ経由で取得でき、**Controller 画面**のレーダーでメモ行に描画できる（Operator 画面では描画しない）
-- [ ] メモ行は **InstructionMemo の記録操作**と連動（記録＝POST、または同等の一貫性）
-- [ ] 実測が管制メモの各軸に**許容内**で一致したとき、当該表示が消える／状態が変わる（テスト可能）
-- [ ] **誤差閾値**がコードまたは設定で明示されている
-- [ ] README・本 spec・主要 DTO / `Aircraft` で **`instructedVector` = パイロット操縦目標**、管制メモ = 別フィールドと説明されている
-- [ ] `npm run lint`（Frontend）および関連テストが通る
+- [x] **管制クリアランス**がサーバ経由で取得でき、**Controller 画面**のレーダーでメモ行に描画できる（Operator 画面では描画しない）→ `POST .../atc-clearance`、`AircraftLocationDto.atcClearance`、`radarCanvas.tsx` で Operator は `atcClearanceMemo: false`
+- [x] メモ行は **InstructionMemo の記録操作**と連動（記録＝POST、または同等の一貫性）→ `instructionMemo.tsx` → `postAtcClearance`
+- [x] 実測が管制メモの各軸に**許容内**で一致したとき、当該表示が消える／状態が変わる（テスト可能）→ `formatAtcClearanceMemoLine` が全軸一致時 `null`（色変化ではなく消去）
+- [x] **誤差閾値**がコードまたは設定で明示されている→ `ATC_*_TOLERANCE_*` in `atcClearanceMemoLine.ts`
+- [x] README・本 spec・主要 DTO / `Aircraft` で **`instructedVector` = パイロット操縦目標**、管制メモ = 別フィールドと説明されている
+- [x] `npm run lint`（Frontend）および関連テストが通る（`atcClearanceMemoLine.test.ts`。本追記は docs only）
+
+**ロードマップ上は 🔄 のまま**: InstructionMemo の「Recorded memo」ローカル state が機体切替時に `loc.atcClearance` から再水和されない。認証・不一致ハイライト・日本語ロケールは任意／後回し。
 
 ---
 
@@ -177,9 +179,10 @@
 
 ## 検証
 
-- [ ] Controller 画面で管制メモ行が期待どおり描画され、Operator 画面では当該行が出ないこと
-- [ ] Operator がパイロット目標を変えても、管制メモ行が**勝手に**パイロット値に置き換わらないこと
-- [ ] 実測がクリアランスに収束したときの表示変化の自動テスト
+- [x] Controller 画面で管制メモ行が期待どおり描画され、Operator 画面では当該行が出ないこと（`radarCanvas.tsx` の `operator ? false`）
+- [x] Operator がパイロット目標を変えても、管制メモ行が**勝手に**パイロット値に置き換わらないこと（別フィールド `atcClearance`）
+- [x] 実測がクリアランスに収束したときの表示変化の自動テスト（`atcClearanceMemoLine.test.ts`）
+- [ ] 手動 E2E（任意）
 
 ---
 
