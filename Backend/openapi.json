@@ -2761,6 +2761,12 @@
             "items" : {
               "$ref" : "#/components/schemas/WeatherCellDto"
             }
+          },
+          "windProfile" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/WindProfileLevelDto"
+            }
           }
         },
         "required" : [ "cells" ]
@@ -2776,6 +2782,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          },
+          "windProfile" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/WindProfileLevelDto"
             }
           }
         },
@@ -3303,6 +3315,30 @@
           }
         },
         "required" : [ "speedKt" ]
+      },
+      "WindProfileLevelDto" : {
+        "type" : "object",
+        "properties" : {
+          "altitudeFt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 60000,
+            "minimum" : 0
+          },
+          "directionDeg" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 360,
+            "minimum" : 1
+          },
+          "speedKt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 99,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "altitudeFt", "directionDeg", "speedKt" ]
       }
     }
   }

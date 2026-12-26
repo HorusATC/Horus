@@ -12,8 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCell;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WindProfileLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherBlockDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WeatherCellDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WindProfileLevelDto;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -23,6 +25,7 @@ public class WeatherRequestSupport {
 
     private static final String VALIDATION_ERROR_TYPE = "urn:problem-type:atc-simulator:validation-error";
     private static final int MAX_CELLS = 20;
+    private static final int MAX_WIND_PROFILE_LEVELS = 10;
 
     private final Validator validator;
 
@@ -30,13 +33,16 @@ public class WeatherRequestSupport {
         this.validator = validator;
     }
 
-    public record PrepareOutcome(ResponseEntity<Map<String, Object>> error, List<WeatherCell> cells) {
+    public record PrepareOutcome(
+            ResponseEntity<Map<String, Object>> error,
+            List<WeatherCell> cells,
+            List<WindProfileLevel> windProfile) {
         static PrepareOutcome fail(ResponseEntity<Map<String, Object>> error) {
-            return new PrepareOutcome(error, List.of());
+            return new PrepareOutcome(error, List.of(), List.of());
         }
 
-        static PrepareOutcome ok(List<WeatherCell> cells) {
-            return new PrepareOutcome(null, cells);
+        static PrepareOutcome ok(List<WeatherCell> cells, List<WindProfileLevel> windProfile) {
+            return new PrepareOutcome(null, cells, windProfile);
         }
 
         boolean failed() {
@@ -100,7 +106,53 @@ public class WeatherRequestSupport {
                     cell.baseAltitudeFt(),
                     cell.topAltitudeFt()));
         }
-        return PrepareOutcome.ok(List.copyOf(cells));
+
+        List<WindProfileLevelDto> profileDtos = weather.windProfile();
+        if (profileDtos == null) {
+            return PrepareOutcome.ok(List.copyOf(cells), List.of());
+        }
+        if (profileDtos.size() > MAX_WIND_PROFILE_LEVELS) {
+            return PrepareOutcome.fail(ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "success",
+                            false,
+                            "message",
+                            "weather.windProfile must contain at most "
+                                    + MAX_WIND_PROFILE_LEVELS
+                                    + " elements")));
+        }
+
+        Map<String, Object> profileErrors = new HashMap<>();
+        for (int i = 0; i < profileDtos.size(); i++) {
+            WindProfileLevelDto level = profileDtos.get(i);
+            Set<ConstraintViolation<WindProfileLevelDto>> violations = validator.validate(level);
+            String prefix = "weather.windProfile[" + i + "].";
+            for (ConstraintViolation<WindProfileLevelDto> violation : violations) {
+                profileErrors.put(prefix + violation.getPropertyPath(), violation.getMessage());
+            }
+        }
+        if (!profileErrors.isEmpty()) {
+            return PrepareOutcome.fail(validationErrorBody(profileErrors, instance));
+        }
+
+        for (int i = 1; i < profileDtos.size(); i++) {
+            Integer previous = profileDtos.get(i - 1).altitudeFt();
+            Integer current = profileDtos.get(i).altitudeFt();
+            if (previous != null && current != null && current <= previous) {
+                return PrepareOutcome.fail(ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "weather.windProfile altitudes must be strictly ascending")));
+            }
+        }
+
+        List<WindProfileLevel> levels = new ArrayList<>(profileDtos.size());
+        for (WindProfileLevelDto level : profileDtos) {
+            levels.add(WindProfileLevel.of(level.altitudeFt(), level.directionDeg(), level.speedKt()));
+        }
+        return PrepareOutcome.ok(List.copyOf(cells), List.copyOf(levels));
     }
 
     public ResponseEntity<Map<String, Object>> constraintViolations(

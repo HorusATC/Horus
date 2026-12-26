@@ -29,6 +29,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWindProfileStore;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -52,6 +53,9 @@ class ScenarioWeatherLoadIntegrationTest {
     @Autowired
     private ScenarioWeatherStore scenarioWeatherStore;
 
+    @Autowired
+    private ScenarioWindProfileStore scenarioWindProfileStore;
+
     private String baseUrl() {
         return "http://localhost:" + port;
     }
@@ -63,6 +67,7 @@ class ScenarioWeatherLoadIntegrationTest {
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
         scenarioWeatherStore.replaceAll(List.of());
+        scenarioWindProfileStore.replaceAll(List.of());
     }
 
     @AfterEach
@@ -72,6 +77,7 @@ class ScenarioWeatherLoadIntegrationTest {
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
         scenarioWeatherStore.replaceAll(List.of());
+        scenarioWindProfileStore.replaceAll(List.of());
     }
 
     @Test

@@ -425,7 +425,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
 - `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
-- `GET /api/scenario/weather` - シナリオ気象セル（`cellCount` / `cells[]`。RadarCanvas マウント時一回。Backend 未着時は空表示）
+- `GET /api/scenario/weather` - シナリオ気象（`cellCount` / `cells[]`。読込時のみ任意 `windProfile`。RadarCanvas はセルのみ使用。Backend 未着時は空表示）
 - `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
