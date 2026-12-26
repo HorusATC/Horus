@@ -30,6 +30,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ve
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.VerticalConstraints;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAltitudeTargetResolver;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindTriangle;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
@@ -38,6 +40,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.HorizontalWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
@@ -115,7 +118,7 @@ public abstract class AircraftBase implements Aircraft {
     protected int resumeFlightPlanIndexAfterHold;
     protected Integer instructedIndicatedAirspeedKnots;
     protected Double instructedMach;
-    private UniformWind ambientWind = UniformWind.missing();
+    private WindField windField = UniformWindField.of(UniformWind.missing());
     /**
      * When true (after {@link #assignProcedureRoute}), vertical targeting look-ahead applies.
      * Plain {@link #setFlightPlan} leaves this false so off-procedure motion stays unchanged.
@@ -239,7 +242,7 @@ public abstract class AircraftBase implements Aircraft {
         KinematicStep.State after = KinematicStep.next(
                 before,
                 guidance,
-                ambientWind,
+                windField,
                 new KinematicStep.Targets(
                         instructedVector.instructedAltitude.toDouble(),
                         instructedVector.instructedGroundSpeed.toDouble(),
@@ -663,25 +666,45 @@ public abstract class AircraftBase implements Aircraft {
                     aircraftPosition.altitude.toDouble());
         }
         double instructedGroundSpeedKnots = instructedVector.instructedGroundSpeed.toDouble();
-        if (!ambientWind.affectsMotion()) {
+        HorizontalWind wind = windAtAircraft();
+        if (!wind.affectsMotion()) {
             return instructedGroundSpeedKnots;
         }
-        return WindTriangle.trueAirspeedForGroundSpeed(headingDeg, instructedGroundSpeedKnots, ambientWind);
+        return WindTriangle.trueAirspeedForGroundSpeed(headingDeg, instructedGroundSpeedKnots, wind);
     }
 
     public UniformWind getAmbientWind() {
-        return ambientWind;
+        if (windField instanceof UniformWindField uniform) {
+            return uniform.reportedSurfaceWind();
+        }
+        return UniformWind.missing();
     }
 
     public void setAmbientWind(UniformWind wind) {
-        UniformWind next = wind != null ? wind : UniformWind.missing();
-        if (ambientWind.equals(next)) {
+        setWindField(UniformWindField.of(wind));
+    }
+
+    public void setWindField(WindField field) {
+        WindField next = field != null ? field : UniformWindField.of(UniformWind.missing());
+        if (windField.equals(next)) {
             return;
         }
-        ambientWind = next;
+        windField = next;
+        refreshGroundVelocityFromWind();
+    }
+
+    protected HorizontalWind windAtAircraft() {
+        HorizontalWind wind = windField.windAt(
+                aircraftPosition.latitude.toDouble(),
+                aircraftPosition.longitude.toDouble(),
+                aircraftPosition.altitude.toDouble());
+        return wind != null ? wind : HorizontalWind.none();
+    }
+
+    private void refreshGroundVelocityFromWind() {
         double tas = aircraftVector.trueAirspeedKnots;
         WindTriangle.GroundVelocity gv = WindTriangle.groundVelocity(
-                aircraftVector.heading.toDouble(), tas, ambientWind);
+                aircraftVector.heading.toDouble(), tas, windAtAircraft());
         aircraftVector = new AircraftVector(
                 aircraftVector.heading,
                 new GroundSpeed(gv.groundSpeedKt()),
@@ -1162,7 +1185,7 @@ public abstract class AircraftBase implements Aircraft {
                 state.altitudeFt(),
                 state.headingDeg(),
                 state.trueAirspeedKt(),
-                ambientWind);
+                windField);
         for (int second = 0; second < TOWER_HANDOFF_TRACK_HORIZON_SECONDS; second++) {
             if (previous <= TOWER_HANDOFF_REMOVAL_NM) {
                 return true;
@@ -1177,7 +1200,7 @@ public abstract class AircraftBase implements Aircraft {
                         new FixPosition(new Latitude(state.latitude()), new Longitude(state.longitude())));
             }
             state = KinematicStep.next(
-                    state, stepGuidance, ambientWind, targets, limits, TurnConstraint.SHORTEST, 1.0);
+                    state, stepGuidance, windField, targets, limits, TurnConstraint.SHORTEST, 1.0);
             targetHeading = KinematicStep.resolveGuidanceHeading(
                     stepGuidance,
                     state.latitude(),
@@ -1185,7 +1208,7 @@ public abstract class AircraftBase implements Aircraft {
                     state.altitudeFt(),
                     state.headingDeg(),
                     state.trueAirspeedKt(),
-                    ambientWind);
+                    windField);
             double distanceNm = horizontalDistanceNm(
                     state.latitude(), state.longitude(), thresholdLatitude, thresholdLongitude);
             minimum = Math.min(minimum, distanceNm);
@@ -1299,19 +1322,23 @@ public abstract class AircraftBase implements Aircraft {
                 new Longitude(startLongitude),
                 new Altitude(startAltitudeFt));
 
+        HorizontalWind windAtStart = windField.windAt(startLatitude, startLongitude, startAltitudeFt);
+        if (windAtStart == null) {
+            windAtStart = HorizontalWind.none();
+        }
         double tasKt = instructedGs.toDouble();
         if (instructedIndicatedAirspeedKnots != null) {
             tasKt = IndicatedAirspeedConverter.indicatedToTrueAirspeedKnots(
                     instructedIndicatedAirspeedKnots, startAltitudeFt);
         } else if (instructedMach != null) {
             tasKt = MachNumberConverter.machToTrueAirspeedKnots(instructedMach, startAltitudeFt);
-        } else if (ambientWind.affectsMotion()) {
+        } else if (windAtStart.affectsMotion()) {
             tasKt = WindTriangle.trueAirspeedForGroundSpeed(
-                    runwayHeading, instructedGs.toDouble(), ambientWind);
+                    runwayHeading, instructedGs.toDouble(), windAtStart);
         }
 
         WindTriangle.GroundVelocity groundVelocity =
-                WindTriangle.groundVelocity(runwayHeading, tasKt, ambientWind);
+                WindTriangle.groundVelocity(runwayHeading, tasKt, windAtStart);
         AircraftVector nextVector = new AircraftVector(
                 new Heading(runwayHeading),
                 new GroundSpeed(groundVelocity.groundSpeedKt()),

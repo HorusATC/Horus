@@ -1,5 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.HorizontalWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.MathUtils;
 
@@ -14,6 +15,11 @@ public final class WindTriangle {
     private WindTriangle() {}
 
     public static GroundVelocity groundVelocity(double headingDeg, double trueAirspeedKt, UniformWind wind) {
+        return groundVelocity(headingDeg, trueAirspeedKt, HorizontalWind.from(wind));
+    }
+
+    public static GroundVelocity groundVelocity(
+            double headingDeg, double trueAirspeedKt, HorizontalWind wind) {
         double tas = Math.max(0.0, trueAirspeedKt);
         if (wind == null || !wind.affectsMotion() || tas == 0.0 && wind.speedKnotsOrZero() == 0) {
             return new GroundVelocity(tas, MathUtils.normalizeAngle(headingDeg));
@@ -43,6 +49,11 @@ public final class WindTriangle {
      * Clamped when |Vw/TAS · sinδ| &gt; 1 (cannot hold course).
      */
     public static double windCorrectionAngleDeg(double courseDeg, double trueAirspeedKt, UniformWind wind) {
+        return windCorrectionAngleDeg(courseDeg, trueAirspeedKt, HorizontalWind.from(wind));
+    }
+
+    public static double windCorrectionAngleDeg(
+            double courseDeg, double trueAirspeedKt, HorizontalWind wind) {
         if (wind == null || !wind.affectsMotion()) {
             return 0.0;
         }
@@ -57,6 +68,11 @@ public final class WindTriangle {
     /** Heading that maintains the given course as track (course + WCA). */
     public static double headingToMaintainCourseDeg(
             double courseDeg, double trueAirspeedKt, UniformWind wind) {
+        return headingToMaintainCourseDeg(courseDeg, trueAirspeedKt, HorizontalWind.from(wind));
+    }
+
+    public static double headingToMaintainCourseDeg(
+            double courseDeg, double trueAirspeedKt, HorizontalWind wind) {
         return MathUtils.normalizeAngle(courseDeg + windCorrectionAngleDeg(courseDeg, trueAirspeedKt, wind));
     }
 
@@ -67,6 +83,11 @@ public final class WindTriangle {
      */
     public static double trueAirspeedForGroundSpeed(
             double headingDeg, double targetGroundSpeedKt, UniformWind wind) {
+        return trueAirspeedForGroundSpeed(headingDeg, targetGroundSpeedKt, HorizontalWind.from(wind));
+    }
+
+    public static double trueAirspeedForGroundSpeed(
+            double headingDeg, double targetGroundSpeedKt, HorizontalWind wind) {
         double targetGs = Math.max(0.0, targetGroundSpeedKt);
         if (wind == null || !wind.affectsMotion()) {
             return targetGs;

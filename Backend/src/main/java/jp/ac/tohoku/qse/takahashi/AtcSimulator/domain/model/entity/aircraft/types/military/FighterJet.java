@@ -83,7 +83,7 @@ public class FighterJet extends AircraftBase {
             characteristics.getMaxAcceleration() * 2.0
         );
         WindTriangle.GroundVelocity gv = WindTriangle.groundVelocity(
-                emergencyHeadingObj.toDouble(), nextTas.toDouble(), getAmbientWind());
+                emergencyHeadingObj.toDouble(), nextTas.toDouble(), windAtAircraft());
         setAircraftVector(new AircraftVector(
                 emergencyHeadingObj,
                 new GroundSpeed(gv.groundSpeedKt()),
