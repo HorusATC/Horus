@@ -346,15 +346,15 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │       └── AircraftRepositoryInMemory.java
 ├── interfaces/
 │   ├── api/
-│   │   ├── AtsRouteService.java
+│   │   ├── AtsRouteController.java
 │   │   ├── ConflictAlertController.java
-│   │   ├── ControlAircraftService.java
+│   │   ├── ControlAircraftController.java
 │   │   ├── AtcClearanceController.java
-│   │   ├── CreateAircraftService.java
-│   │   ├── LocationService.java
+│   │   ├── CreateAircraftController.java
+│   │   ├── LocationController.java
 │   │   ├── ScenarioController.java      # シナリオ一括ロード API ✅
 │   │   ├── FlightPlanController.java   # spawn-with-flightplan, flightplan CRUD, direct-to, altitude-constraint, resume-navigation
-│   │   └── SimulationService.java
+│   │   └── SimulationController.java
 │   └── dto/
 │       ├── AircraftLocationDto.java  # 位置情報 JSON レスポンス用
 │       ├── ControlAircraftDto.java
@@ -435,7 +435,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
   - 読み込み元: `fix/airports.json`（104 空港。ARP は AIP Japan AD 2.2 を小数 4 桁 HALF_UP。照合日 2026-12-13。写し: `https://nagodede.github.io/aip/japan/documents/<ICAO>_full.pdf`）。`RunwayCatalog` の滑走路と ICAO で結合して `Airport` を作る
   - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
   - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
-  - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteService` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
+  - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteController` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
@@ -448,11 +448,11 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 外部とのインターフェースを提供します。
 
 **主要クラス**:
-- `ControlAircraftService.java` - 航空機制御APIエンドポイント（パイロット操縦目標）
+- `ControlAircraftController.java` - 航空機制御APIエンドポイント（パイロット操縦目標）
 - `AtcClearanceController.java` - 管制クリアランスメモ記録API（`instructedVector` とは別）
-- `CreateAircraftService.java` - 航空機作成APIエンドポイント
-- `LocationService.java` - 位置情報取得APIエンドポイント
-- `SimulationService.java` - シミュレーション制御APIエンドポイント
+- `CreateAircraftController.java` - 航空機作成APIエンドポイント
+- `LocationController.java` - 位置情報取得APIエンドポイント
+- `SimulationController.java` - シミュレーション制御APIエンドポイント
 - **★ `ConflictAlertController.java` - コンフリクトアラートAPIエンドポイント**
 
 ## API仕様

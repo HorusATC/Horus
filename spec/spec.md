@@ -27,11 +27,11 @@
 | | `.../interfaces/api/FlightPlanController.java` | spawn-with-flightplan, direct-to, resume-navigation, flightplan CRUD |
 | | `.../interfaces/api/ConflictAlertController.java` | コンフリクト・統計 JSON API |
 | | `.../interfaces/api/AtcClearanceController.java` | 管制メモ（クリアランス） |
-| API（`*Service` 名のまま） | `.../interfaces/api/LocationService.java` | 位置一覧（Use Case 経由） |
-| | `.../interfaces/api/ControlAircraftService.java` | 管制指示 POST |
-| | `.../interfaces/api/CreateAircraftService.java` | 航空機生成 |
-| | `.../interfaces/api/SimulationService.java` | シミュレーション開始/停止等 |
-| | `.../interfaces/api/AtsRouteService.java` | ATS ルート参照 |
+| | `.../interfaces/api/LocationController.java` | 位置一覧（Use Case 経由） |
+| | `.../interfaces/api/ControlAircraftController.java` | 管制指示 POST |
+| | `.../interfaces/api/CreateAircraftController.java` | 航空機生成 |
+| | `.../interfaces/api/SimulationController.java` | シミュレーション開始/停止等 |
+| | `.../interfaces/api/AtsRouteController.java` | ATS ルート参照 |
 | Application | `.../application/ScenarioServiceImpl.java` | スポーン・Direct To・フライトプラン操作の中核 |
 | | `.../application/ConflictAlertService.java` | 検出結果 → DTO |
 | 定数 | `.../shared/constants/AtcSimulatorConstants.java` | `REFRESH_RATE`（現状 1Hz 相当）、`TICK_INTERVAL_MS` |
@@ -64,7 +64,7 @@
 | **Phase 2（レーダー）** | 履歴ドット・レンジリング・真方位目盛・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。InstructionMemo の Recorded memo は機体切替時に `atcClearance` から再水和。pending RECORD の A→B→A 復帰は選択コールサインで適用。 | **残り**: 拡張（点数・間隔の設定 UI）、2-5（Deferred）、2-6 の後回し／任意（POST 認証・不一致ハイライト・日本語ロケール）。 |
 | **Phase 4（安全 UI）** | `riskLevel` は API → `Aircraft` → ラベル色（赤/黄）と `R` 行表示。**BFF・ストリップ・シンボル**は [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**選択機ペア数値**（`selectedAircraftConflictsPanel.tsx`）と **違反バナー**（`separationViolationAlerts.tsx`）は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md) Done。加えて 2026-05 に **片側不足のみで赤張り付きしないよう H/V 同時性を反映したリスク合成へ調整**。 | **残り**: シンボル/閾値 UI の仕上げ（4-1）など。 |
 | **シミュレーション速度（5-1）** | `SimulationTiming`＋`SimulationTickScheduler`＋`GET`/`PUT /simulation/speed`（プリセット）。Frontend: `utility/api/simulation.ts`・`simulationControlButtons.tsx`。 | 子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md) Done。**残り（Should）**: 高倍率時の位置ポーリング間引き、手動 1x/2x 確認。 |
-| **命名負債（T-2）** | `interfaces/api` に `*Service` が複数残存。 | `FlightPlanController` / `ScenarioController` と混在。リネームは OpenAPI・BFF・README を一括追従。 |
+| **命名負債（T-2）** | ✅ Done（[20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)）。`interfaces/api` の 5 クラスを `*Controller` に統一。BFF パスは URL 凍結のため対象外。 | OpenAPI タグのみ追従。パス・operationId・FE 生成型は不変。 |
 
 ---
 
@@ -162,7 +162,7 @@
 | # | タスク | 優先度 | 難易度 | Issue | 状態 | コード上のフック |
 |---|--------|--------|--------|-------|------|------------------|
 | T-1 | ConflictAlert DTO 化 | 🟡 | ★☆☆ | [#74](https://github.com/Futty93/Horus/issues/74) | ✅ | `ConflictAlertDto` / `ConflictStatisticsDto` / `ConflictAlertController` |
-| T-2 | `*Service` → `*Controller` 統一 | 🟢 | ★★☆ | [#75](https://github.com/Futty93/Horus/issues/75) | - | `LocationService`, `CreateAircraftService`, `ControlAircraftService`, `SimulationService`, `AtsRouteService` 等 + BFF パス |
+| T-2 | `*Service` → `*Controller` 統一 | 🟢 | ★★☆ | [#75](https://github.com/HorusATC/Horus/issues/75) | ✅ | Done [20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)。`LocationController` ほか 5。BFF パスは URL 凍結のため除外 |
 | T-3 | テスト・サンプル・README | 🟡 | ★★☆ | [#76](https://github.com/HorusATC/Horus/issues/76) | ✅ | **Done** [20260509-t3-flight-plan-tests-docs](20260509-t3-flight-plan-tests-docs/spec.md)。マトリクス・`scenario-load-minimal.json`・MANUAL_TEST・Backend/Frontend README |
 | T-4 | API 応答時間 | 🟡 | ★★☆ | - | - | 位置一覧のペイロード・シリアライズ・キャッシュ |
 | T-5 | テスタビリティ | 🟡 | ★★☆ | - | - | [20260317-backend-testability](20260317-backend-testability/spec.md) |
