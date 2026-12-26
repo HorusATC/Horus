@@ -47,7 +47,7 @@
 | 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts` | クライアント記録・間引き表示（既定 3 点） |
 | レンジリング | `rangeRingsSettingContext.tsx`、`rangeRingsSetting.tsx`、`routeRenderer.ts`（`drawRangeRings`） | 有効化・間隔 NM、`radarCanvas` から描画 |
 | 速度ベクトル時間 | `velocityVectorLookaheadContext.tsx`、`radarCanvas.tsx` | 先読み時間（分）をベクトル長に反映 |
-| データブロック項目 | `dataBlockDisplaySettingContext.tsx`、`drawAircraft.ts` | squawk / type / ETA / メモ行の表示トグル、ETA の UTC/JST（`etaTimeZone`、既定 UTC。squawk は未連携時 `---`） |
+| データブロック項目 | `dataBlockDisplaySettingContext.tsx`、`drawAircraft.ts` | squawk / type / ETA / メモ行の表示トグル、ETA の UTC/JST（`etaTimeZone`、既定 UTC。squawk 未割当は `---`、割当後は `POST .../squawk` の実値） |
 | 位置・リスク | `Frontend/utility/api/location.ts` | `AircraftLocationDto` → `Aircraft`、`riskLevel` をラベルに反映 |
 | フライトプラン設定 | `app/flight-plan-setup/page.tsx` ほか | `page.tsx`（state・Suggest・Import/Export・開始）、`AircraftTable`（選択・削除）、`AddAircraftForm`、`InitialPositionEditor`、`utility/api/scenario.ts`（`loadScenarioAndStart` と `parseJsonMessage`） |
 | オペレーター操作 | `Frontend/components/flightPlanControl.tsx` | Direct To / Resume 等 |
@@ -60,9 +60,9 @@
 | 観点 | コード上の事実 | 計画への反映 |
 |------|----------------|-------------|
 | **Phase 1（入口）** | 上記フローは実装済み。 | 1-1〜1-5 は**コア Done**（1-5 は PR [#118](https://github.com/HorusATC/Horus/pull/118) / Issue [#48](https://github.com/HorusATC/Horus/issues/48)）。**残り**: Optional・手動 E2E・Issue #45–#47 の Close 運用。 |
-| **Phase 2（レーダー）** | 履歴ドット・レンジリング・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオーク行は **プレースホルダ**（`drawAircraft.ts`、Backend 未連携）。 | 2-1・2-2・2-4 はロードマップ上「未着手」扱いが不整合。**残りは拡張（点数・間隔の設定、子 spec の DoD との一致確認）** と 2-3 の **実データ連携（3-1 と接続）**、2-5・2-6。 |
-| **Phase 4（安全 UI）** | `riskLevel` は API → `Aircraft` → ラベル色（赤/黄）と `R` 行表示。**BFF・ストリップ・シンボル**は [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**選択機ペア数値・違反バナー**は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)。加えて 2026-05 に **片側不足のみで赤張り付きしないよう H/V 同時性を反映したリスク合成へ調整**。 | **残り**: シンボル/閾値 UI の仕上げ（4-1）など。 |
-| **シミュレーション速度（5-1）** | `AtcSimulatorConstants.REFRESH_RATE` が静的。 | 子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md): 時間倍率 API、`TaskScheduler` 再スケジュール、ドメイン dt の単一供給。 |
+| **Phase 2（レーダー）** | 履歴ドット・レンジリング・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。 | **残り**: 拡張（点数・間隔の設定 UI）、2-5（Deferred）、2-6 の InstructionMemo 再水和など仕上げ。 |
+| **Phase 4（安全 UI）** | `riskLevel` は API → `Aircraft` → ラベル色（赤/黄）と `R` 行表示。**BFF・ストリップ・シンボル**は [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**選択機ペア数値**（`selectedAircraftConflictsPanel.tsx`）と **違反バナー**（`separationViolationAlerts.tsx`）は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md) Done。加えて 2026-05 に **片側不足のみで赤張り付きしないよう H/V 同時性を反映したリスク合成へ調整**。 | **残り**: シンボル/閾値 UI の仕上げ（4-1）など。 |
+| **シミュレーション速度（5-1）** | `SimulationTiming`＋`SimulationTickScheduler`＋`GET`/`PUT /simulation/speed`（プリセット）。Frontend: `utility/api/simulation.ts`・`simulationControlButtons.tsx`。 | 子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md) Done。**残り（Should）**: 高倍率時の位置ポーリング間引き、手動 1x/2x 確認。 |
 | **命名負債（T-2）** | `interfaces/api` に `*Service` が複数残存。 | `FlightPlanController` / `ScenarioController` と混在。リネームは OpenAPI・BFF・README を一括追従。 |
 
 ---
@@ -94,10 +94,10 @@
 |---|--------|------|--------|--------|-------|---------------------------|
 | 2-1 | 履歴ドット（軌跡） | ✅ | 🔴 | ★☆☆ | [#49](https://github.com/Futty93/Horus/issues/49) | `aircraftClass.ts`（最大 120 点）、`trackHistoryDisplaySamples.ts`（表示 3 点・間隔）、`drawAircraft.ts`。**拡張**: 点数/間隔の設定 UI。位置ポーリングは `applyPolledFields` でサーバ所有フィールド（`instructedVector` 含む）を同期（[20261122-controller-stale-target-altitude](20261122-controller-stale-target-altitude/spec.md)）。 |
 | 2-2 | レンジリング | ✅ | 🔴 | ★☆☆ | [#50](https://github.com/Futty93/Horus/issues/50) | `rangeRingsSettingContext` + `rangeRingsSetting.tsx` + `radarCanvas.tsx` の `drawRangeRings`。子 spec [20260318-range-rings-display](20260318-range-rings-display/spec.md) を実装に合わせ更新。 |
-| 2-3 | データブロック項目追加 | 🔄 | 🟡 | ★☆☆ | [#51](https://github.com/Futty93/Horus/issues/51) / [#43](https://github.com/HorusATC/Horus/issues/43) / [#91](https://github.com/HorusATC/Horus/issues/91) | `dataBlockDisplaySettingContext` + `drawAircraft.ts`。**ETA は Backend 動的計算**（[20261220-dynamic-eta-api](20261220-dynamic-eta-api/spec.md)、spec-67）。**UTC/JST 切替** Done（[20261220-eta-timezone-toggle](20261220-eta-timezone-toggle/spec.md)、spec-68）。**スクオーク実値は 3-1 とセット**（現状 `---`）。 |
+| 2-3 | データブロック項目追加 | ✅ | 🟡 | ★☆☆ | [#51](https://github.com/Futty93/Horus/issues/51) / [#43](https://github.com/HorusATC/Horus/issues/43) / [#91](https://github.com/HorusATC/Horus/issues/91) | `dataBlockDisplaySettingContext` + `drawAircraft.ts`。**ETA は Backend 動的計算**（[20261220-dynamic-eta-api](20261220-dynamic-eta-api/spec.md)、spec-67 / PR [#197](https://github.com/HorusATC/Horus/pull/197)）。**UTC/JST 切替** Done（[20261220-eta-timezone-toggle](20261220-eta-timezone-toggle/spec.md)、spec-68 / PR [#198](https://github.com/HorusATC/Horus/pull/198)）。**スクオーク実値**は 3-1 Done（未割当のみ `---`）。 |
 | 2-4 | 速度ベクトル線の時間 | ✅ | 🟡 | ★☆☆ | [#52](https://github.com/Futty93/Horus/issues/52) | `velocityVectorLookaheadContext` + `radarCanvas.tsx`。子 spec [20260404-velocity-vector-line-duration](20260404-velocity-vector-line-duration/spec.md) と突合。 |
 | 2-5 | セクター境界線 | ⬜ | 🟡 | ★★☆ | [#53](https://github.com/Futty93/Horus/issues/53) | 着手用子 spec [20260509-phase2-sector-boundary-lines](20260509-phase2-sector-boundary-lines/spec.md)。**現時点は後回し（公式データ整備コストのため Deferred）**。 |
-| 2-6 | 指示メモをラベル隣 | 🔄 | 🟡 | ★★☆ | [#54](https://github.com/Futty93/Horus/issues/54) | `drawAircraft.ts` のメモ行、`LocationService` 系 DTO の `atcClearance`。子 spec [20260326-instruction-memo-radar-label](20260326-instruction-memo-radar-label/spec.md)。 |
+| 2-6 | 指示メモをラベル隣 | 🔄 | 🟡 | ★★☆ | [#54](https://github.com/Futty93/Horus/issues/54) | **コア実装済み**: `POST /api/aircraft/{callsign}/atc-clearance`、`atcClearanceMemoLine.ts`、`drawAircraft.ts`（Controller のみ）、許容内で行消去。子 spec [20260326-instruction-memo-radar-label](20260326-instruction-memo-radar-label/spec.md)。**残り**: InstructionMemo の「Recorded memo」が機体切替時に `atcClearance` から再水和されない；POST 認証は後回し；任意の不一致ハイライト／日本語ロケール。 |
 
 ---
 
@@ -105,7 +105,7 @@
 
 | # | タスク | 優先度 | 難易度 | Issue | 実装方針のフック |
 |---|--------|--------|--------|-------|------------------|
-| 3-1 | スクオーク割当・表示 | 🔴 | ★☆☆ | [#55](https://github.com/Futty93/Horus/issues/55) | 着手用子 spec [20260509-phase3-squawk-assignment-display](20260509-phase3-squawk-assignment-display/spec.md)。Backend: 航空機状態 + API。Frontend: `AircraftLocationDto` / `drawAircraft` の実値化（現プレースホルダ）。 |
+| 3-1 | スクオーク割当・表示 | ✅ | ★☆☆ | [#55](https://github.com/Futty93/Horus/issues/55) | Done: `POST /api/aircraft/{callsign}/squawk`、`AircraftLocationDto.squawk`（未割当 null → 表示 `---`）、`drawAircraft.ts`、Operator `SquawkControl`（`squawkControl.tsx`）。子 spec [20260509-phase3-squawk-assignment-display](20260509-phase3-squawk-assignment-display/spec.md)。緊急スコーク表示は #119 系と独立。強調フィルタは 3-1b。 |
 | 3-1b | 特定 Squawk 強調表示 | 🟡 | ★☆☆ | - | 着手用子 spec [20260509-phase3-squawk-highlight-filter](20260509-phase3-squawk-highlight-filter/spec.md)。完全一致フィルタとレーダー強調（STCA優先）。 |
 | 3-2 | ホールディング（`HOLD`） | 🔄 | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。Hold EFC（API + UI）は [20261220-hold-efc-api](20261220-hold-efc-api/spec.md)（spec-65）+ [20261220-hold-efc-ui](20261220-hold-efc-ui/spec.md)（spec-66）。Hold EAT（API + UI）は [20261220-hold-eat-api](20261220-hold-eat-api/spec.md)（spec-69）+ [20261220-hold-eat-ui](20261220-hold-eat-ui/spec.md)（spec-70）。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。**残り**: 公示パターン（AS PUBLISHED）、風修正。 |
 | 3-3 | 高度制限の指示 | ✅ | ★★☆ | [#57](https://github.com/HorusATC/Horus/issues/57) | Done: Backend [20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md) + Frontend [20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)（Operator `AltitudeConstraintControl` / rewrite）。 |
@@ -119,8 +119,8 @@
 | # | タスク | 状況 | 優先度 | 難易度 | Issue | 実装の所在 / 次の具体タスク |
 |---|--------|------|--------|--------|-------|---------------------------|
 | 4-1 | STCA 視覚強調 | 🔄 | 🟢 | ★☆☆ | [#60](https://github.com/Futty93/Horus/issues/60) | `riskLevel` によるラベル色・`R` 表示に加え、**シンボルリング強調・赤レベル時の点滅**（[20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)）。**残り**: 閾値の設定 UI、ペア連動強調。**現時点では優先度を下げ、当面は後回し**。 |
-| 4-2 | ペア間隔の数値表示 | ⬜ | 🟡 | ★★☆ | [#61](https://github.com/Futty93/Horus/issues/61) | 着手用子 spec [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)。BFF 済み。**新規**: ラベル横またはサイドで `fetchAircraftConflicts` 等を表示。 |
-| 4-3 | 間隔違反の明示通知 | 🔄 | 🟡 | ★★☆ | [#62](https://github.com/Futty93/Horus/issues/62) | ストリップは [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**残り（強通知）**は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)。 |
+| 4-2 | ペア間隔の数値表示 | ✅ | 🟡 | ★★☆ | [#61](https://github.com/Futty93/Horus/issues/61) | Done: `selectedAircraftConflictsPanel.tsx`（選択機の H/V・相手識別）。子 spec [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md) Done。Canvas ラベル横（option A）は未採用。 |
+| 4-3 | 間隔違反の明示通知 | ✅ | 🟡 | ★★☆ | [#62](https://github.com/Futty93/Horus/issues/62) | Done: ストリップ（[20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)）＋強通知バナー `separationViolationAlerts.tsx`（[20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)）。 |
 | 4-4 | MSAW 簡易版 | ✅ | 🟢 | ★★☆ | [#63](https://github.com/HorusATC/Horus/issues/63) | Done: [20261122-msaw](20261122-msaw/spec.md)。境界固定: [20261206-msaw-boundary-tests](20261206-msaw-boundary-tests/spec.md)（8/10/5 NM inclusive・廊抜け予測・指示解除）。交差廊は対地トラック 30° 優先: [20261206-msaw-heading-aligned-corridor](20261206-msaw-heading-aligned-corridor/spec.md)。訓練用 MSA カタログ + `MsawDetector` + `AircraftLocationDto.msawAlert`（MSA/LOW）。公式 MVA ではない。 |
 
 ---
@@ -129,10 +129,10 @@
 
 | # | タスク | 優先度 | 難易度 | Issue | 実装方針のフック |
 |---|--------|--------|--------|-------|------------------|
-| 5-1 | シミュレーション速度変更 | 🔴 | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | 着手用子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。時間倍率、`TaskScheduler` による再スケジュール、ドメインの dt 供給の単一化。 |
-| 5-2 | セッション記録 | 🟡 | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1 Done（[20261206-session-recording](20261206-session-recording/spec.md)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)） |
-| 5-3 | 採点・レポート | ✅ | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API: [20261220-session-report-api](20261220-session-report-api/spec.md)。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（`scoring` 加算・整数採点）。v2 UI: [20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)（Operator REPORT に SCORING / DEDUCTIONS）。 |
-| 5-4 | 難易度設定（段階スポーン） | ✅ | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | Backend Done: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md)。Operator キュー UI Done: [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md)。Flight Plan Setup `spawnTime` 編集 Done: [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)（`SpawnTimeEditor`・表バッジ・要約・round-trip）。 |
+| 5-1 | シミュレーション速度変更 | ✅ | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | Done: `SimulationTiming`、`GET`/`PUT /simulation/speed`、`Frontend/utility/api/simulation.ts`、`simulationControlButtons.tsx`。子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。**残り（Should）**: 高倍率時ポーリング間引き、手動 1x/2x 確認。 |
+| 5-2 | セッション記録 | ✅ | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Done: Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1（[20261206-session-recording](20261206-session-recording/spec.md)、PR [#169](https://github.com/HorusATC/Horus/pull/169)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)、PR [#179](https://github.com/HorusATC/Horus/pull/179)）。 |
+| 5-3 | 採点・レポート | ✅ | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API: [20261220-session-report-api](20261220-session-report-api/spec.md)（PR [#180](https://github.com/HorusATC/Horus/pull/180)）。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)（PR [#181](https://github.com/HorusATC/Horus/pull/181)）。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（PR [#189](https://github.com/HorusATC/Horus/pull/189)）。v2 UI: [20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)（PR [#190](https://github.com/HorusATC/Horus/pull/190)）。 |
+| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | **段階スポーン（`spawnTime`）Done**: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md) / [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md) / [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)。**残り（#67 はオープン）**: 難易度概念 UI、トラフィック量調整、自動スポーン間隔の設定。 |
 | 5-5 | 緊急事態フラグ | ✅ | ★★★ | [#68](https://github.com/HorusATC/Horus/issues/68) | Done end-to-end: Backend [20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md) + Frontend UI [20261220-emergency-flag-ui](20261220-emergency-flag-ui/spec.md)（`Aircraft.emergency`・データブロック・Operator `EMERGENCY` パネル。スコーク表示 #119 とは独立）。 |
 
 ---
@@ -180,26 +180,26 @@
 
 2. **（並行）T-3** — ✅ **完了**（[20260509-t3-flight-plan-tests-docs](20260509-t3-flight-plan-tests-docs/spec.md)）。次は **Phase 4**（Conflict UI）または Phase 2 残り。
 
-3. **Phase 4 のフロント接続（4-1 強化 → 4-2 / 4-3）**  
-   **スライス 1 完了**: BFF・統計ストリップ・シンボル強調（[20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)）。**スライス 2（着手用 spec）**: [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)（4-2 数値表示、4-3 強通知）。
+3. **Phase 4 のフロント接続（4-1 強化 → 4-2 / 4-3）** — ✅ **スライス 1・2 完了**  
+   BFF・統計ストリップ・シンボル強調（[20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)）。ペア数値・強通知（[20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md)）。**残り**: 4-1 の閾値 UI・ペア連動強調（優先度低）。
 
-4. **Phase 2 の残り（2-5、2-6 の仕上げ、2-3 のデータ連携準備）**  
-   2-1・2-2・2-4 は実装済みのため、**新規は主に 2-5 とメモ spec の仕上げ**。2-3 のスクオーク実値は **3-1 と同一スプリント**にすると二度手間が減る。
+4. **Phase 2 の残り（2-5、2-6 の仕上げ）**  
+   2-1・2-2・2-3・2-4 と 3-1（スクオーク）は実装済み。**新規は主に 2-5（Deferred）と 2-6 の InstructionMemo 再水和など仕上げ**。
 
 5. **Phase 3**  
-   ドメイン変更が大きいため、上記でレーダー・安全表示の土台を固めてから。
+   3-1 / 3-3 / 3-4 / 3-5 は Done。**残り中心は 3-2（Hold）と 3-1b**。
 
 6. **Phase 5 → 6 ∥ 7**  
-   5-1 は `AtcSimulatorConstants` とスケジューラ全体への影響が大きいので、短いスパイク（動的 tick の安全な切り替え）を先に。
+   5-1・5-2・5-3・5-5 は Done。**5-4 の難易度／トラフィック量／自動スポーン間隔（#67）は未完**（`spawnTime` 段階スポーンのみ Done）。
 
 ```text
 Phase 1 spec/Issue 整合 ──→ T-3（並行）
        │
-       ├─→ Phase 4（BFF + Conflict API + 描画強化）
+       ├─→ Phase 4（BFF + Conflict UI スライス 1・2）✅
        │
-       ├─→ Phase 2 残り（2-5, 2-6）＋ 3-1（スクオーク）で 2-3 完結
+       ├─→ Phase 2 残り（2-5 Deferred, 2-6 仕上げ）＋ 3-1 ✅
        │
-       └─→ Phase 3 → Phase 5 → Phase 6 ∥ Phase 7
+       └─→ Phase 3 残り（3-2 / 3-1b）→ Phase 5-4（#67）→ Phase 6 ∥ Phase 7
 ```
 
 ---
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | ロードマップ／子 spec の実装状況整合（[20261227-roadmap-reconciliation](20261227-roadmap-reconciliation/spec.md)、spec-74）。4-2/4-3/3-1/5-1/5-2 を実装済みに更新、2-6 は残りを明記、5-4 は #67 残りを明記。製品コード非変更。 |
 | 2026-12-27 | シナリオ任意フィールド検証（[20261227-scenario-optional-fields-validation](20261227-scenario-optional-fields-validation/spec.md)、1-2 / spec-73）。`assertDepart` / `assertProcedureRefs` / `assertAtisSeeds`。Backend 非変更。 |
 | 2026-12-26 | シナリオ `flightPlan` 詳細バリデーション + int32（[20261226-scenario-flight-plan-validation](20261226-scenario-flight-plan-validation/spec.md)、1-2 / spec-72）。`assertFlightPlan`・共有 int32・重複 callsign。Backend 非変更。 |
 | 2026-12-20 | シナリオ `initialPosition` 詳細バリデーション（[20261220-scenario-initial-position-validation](20261220-scenario-initial-position-validation/spec.md)、1-2 / spec-71 / #83）。`assertInitialPosition`・6 フィールド検証。Backend 非変更。 |

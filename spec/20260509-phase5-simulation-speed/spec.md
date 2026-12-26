@@ -2,8 +2,8 @@
 
 ## メタデータ
 
-- **Status**: Draft
-- **Date**: 2026-05-09
+- **Status**: Done（Must / UI。Should の高倍率ポーリング間引きと手動 1x/2x 確認は残り）
+- **Date**: 2026-05-09（実装反映追記: 2026-12-27 / spec-74）
 - **関連ロードマップ**: [spec/spec.md](../spec.md) フェーズ 5-1、Issue [#64](https://github.com/Futty93/Horus/issues/64)
 
 ## 概要
@@ -12,13 +12,17 @@
 
 ## 背景・課題
 
-### 現状
+### 現状（着手時）
 
-- `AtcSimulatorConstants.REFRESH_RATE`（既定 `1`）と `TICK_INTERVAL_MS`（`1000 / REFRESH_RATE`）が **コンパイル時定数**。
-- `AtcSimulatorDomainConfig.SimulationScheduler` が `@Scheduled(fixedRate = TICK_INTERVAL_MS)` で `airspaceManagement.nextStep()` を駆動。Spring の `fixedRate` は Bean 定義時に固定され、**実行中の変更に不向き**。
-- `AircraftBase` / `CommercialAircraft` / `FixedWingFlightBehavior` 等が `REFRESH_RATE`（またはそれに相当する値）を **シミュレーション1ステップあたりの経過時間（秒）** として位置・垂直速度などに利用している。
-- `GlobalVariables` には `isSimulationRunning` のみ。速度・刻みのランタイム状態がない。
-- Frontend の航空機位置ポーリング間隔（`GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL` 等）はバックエンド刻みと**独立**しており、早送り時に UI が追従しすぎ／遅れすぎしないよう別途整理の余地がある。
+- `AtcSimulatorConstants.REFRESH_RATE`（既定 `1`）と `TICK_INTERVAL_MS`（`1000 / REFRESH_RATE`）が **コンパイル時定数**だった。
+- `AtcSimulatorDomainConfig.SimulationScheduler` が `@Scheduled(fixedRate = TICK_INTERVAL_MS)` で駆動され、実行中変更に不向きだった。
+- ドメインが `REFRESH_RATE` を 1 ステップあたりの経過秒として直読みしていた。
+- `GlobalVariables` には `isSimulationRunning` のみで、速度・刻みのランタイム状態がなかった。
+
+### 実装反映（2026-12-27 / spec-74）
+
+- `SimulationTiming` + `SimulationTickScheduler` + `GET`/`PUT /simulation/speed`（プリセット）。Frontend: `utility/api/simulation.ts`、`simulationControlButtons.tsx`。
+- **残り（Should）**: 高倍率時の位置ポーリング間引き。手動 1x/2x・二重ティック確認は未チェック。
 
 ### 課題（Problem Statement）
 
