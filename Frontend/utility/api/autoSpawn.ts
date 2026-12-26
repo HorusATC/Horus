@@ -23,18 +23,8 @@ type AutoSpawnResult =
   | { ok: true; data: AutoSpawnStatusDto }
   | { ok: false; kind: AutoSpawnFailureKind; message: string; status?: number };
 
-function isNonNegativeInteger(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0;
-}
-
 function isNullableInteger(value: unknown): value is number | null | undefined {
   return value === undefined || value === null || Number.isInteger(value);
-}
-
-function isNullableNonNegativeInteger(
-  value: unknown
-): value is number | null | undefined {
-  return value === undefined || value === null || isNonNegativeInteger(value);
 }
 
 export function parseAutoSpawnStatusResponse(
@@ -47,26 +37,63 @@ export function parseAutoSpawnStatusResponse(
   if (typeof root.enabled !== "boolean") {
     return null;
   }
-  if (!isNonNegativeInteger(root.simTimeSeconds)) {
+  if (!Number.isInteger(root.simTimeSeconds)) {
     return null;
   }
-  if (!isNonNegativeInteger(root.skippedCount)) {
+  const simTimeSeconds = root.simTimeSeconds as number;
+  if (simTimeSeconds < 0) {
     return null;
   }
-  if (!isNonNegativeInteger(root.spawnedCount)) {
+  if (!Number.isInteger(root.skippedCount)) {
     return null;
   }
-  if (!isNonNegativeInteger(root.templateCount)) {
+  const skippedCount = root.skippedCount as number;
+  if (skippedCount < 0) {
     return null;
   }
-  if (!isNullableNonNegativeInteger(root.intervalSeconds)) {
+  if (!Number.isInteger(root.spawnedCount)) {
     return null;
   }
-  if (!isNullableNonNegativeInteger(root.maxAircraft)) {
+  const spawnedCount = root.spawnedCount as number;
+  if (spawnedCount < 0) {
     return null;
   }
-  if (!isNullableNonNegativeInteger(root.nextSpawnSimTimeSeconds)) {
+  if (!Number.isInteger(root.templateCount)) {
     return null;
+  }
+  const templateCount = root.templateCount as number;
+  if (templateCount < 0) {
+    return null;
+  }
+  if (!isNullableInteger(root.intervalSeconds)) {
+    return null;
+  }
+  if (root.intervalSeconds !== undefined && root.intervalSeconds !== null) {
+    const intervalSeconds = root.intervalSeconds;
+    if (intervalSeconds < 0) {
+      return null;
+    }
+  }
+  if (!isNullableInteger(root.maxAircraft)) {
+    return null;
+  }
+  if (root.maxAircraft !== undefined && root.maxAircraft !== null) {
+    const maxAircraft = root.maxAircraft;
+    if (maxAircraft < 0) {
+      return null;
+    }
+  }
+  if (!isNullableInteger(root.nextSpawnSimTimeSeconds)) {
+    return null;
+  }
+  if (
+    root.nextSpawnSimTimeSeconds !== undefined &&
+    root.nextSpawnSimTimeSeconds !== null
+  ) {
+    const nextSpawnSimTimeSeconds = root.nextSpawnSimTimeSeconds;
+    if (nextSpawnSimTimeSeconds < 0) {
+      return null;
+    }
   }
   if (!isNullableInteger(root.seed)) {
     return null;
@@ -74,10 +101,10 @@ export function parseAutoSpawnStatusResponse(
 
   return {
     enabled: root.enabled,
-    simTimeSeconds: root.simTimeSeconds,
-    skippedCount: root.skippedCount,
-    spawnedCount: root.spawnedCount,
-    templateCount: root.templateCount,
+    simTimeSeconds,
+    skippedCount,
+    spawnedCount,
+    templateCount,
     intervalSeconds: root.intervalSeconds ?? null,
     maxAircraft: root.maxAircraft ?? null,
     nextSpawnSimTimeSeconds: root.nextSpawnSimTimeSeconds ?? null,
