@@ -2,35 +2,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Aircraft } from "@/utility/aircraft/aircraftClass";
 import loadAtsRoutes from "@/utility/AtsRouteManager/atsRoutesLoader";
-import {
-  renderMap,
-  drawRangeRings,
-  drawRunways,
-  type RunwayMapGeometry,
-} from "@/utility/AtsRouteManager/routeRenderer";
-import { drawCompassRose } from "@/utility/compassRose/compassRose";
-import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
+import type { RunwayMapGeometry } from "@/utility/AtsRouteManager/routeRenderer";
 import { GLOBAL_SETTINGS } from "@/utility/globals/settings";
-import { fetchAircraftLocation } from "@/utility/api/location";
-import {
-  beginLocationPoll,
-  createLocationPollGate,
-  finishLocationPoll,
-} from "@/utility/api/locationPollGate";
-import {
-  nextPositionFeedStatus,
-  type PositionFeedStatus,
-} from "@/utility/api/locationPollStatus";
 import { fetchSimulationSpeed } from "@/utility/api/simulation";
 import PositionDataLostBanner from "@/components/positionDataLostBanner";
-import {
-  DATA_BLOCK_HIT_LEFT_PAD_PX,
-  DrawAircraft,
-} from "@/utility/aircraft/drawAircraft";
-import {
-  computeLabelPlacements,
-  type LabelPlacementAircraft,
-} from "@/utility/aircraft/labelPlacement";
+import type { PositionFeedStatus } from "@/utility/api/locationPollStatus";
 import { useRouteInfoDisplaySetting } from "@/context/routeInfoDisplaySettingContext";
 import { useCenterCoordinate } from "@/context/centerCoordinateContext";
 import { useDisplayRange } from "@/context/displayRangeContext";
@@ -45,26 +21,25 @@ import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { searchFixName } from "@/utility/AtsRouteManager/FixNameSearch";
 import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
-import type { RblEndpoint, RblLine } from "@/types/rblTool";
+import type { RblEndpoint } from "@/types/rblTool";
 import { useRblTool } from "@/context/rblToolContext";
+import { drawRadarFrame } from "@/utility/radar/drawFrame";
+import type {
+  AtsRouteMapData,
+  RadarDrawSnapshot,
+} from "@/utility/radar/drawContext";
 import {
-  formatRblLabel,
-  haversineDistanceNm,
-  horizontalCpaSeconds,
-  initialBearingDeg,
-} from "@/utility/measure/rangeBearing";
-
-function resetCanvas2dState(ctx: CanvasRenderingContext2D): void {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = "source-over";
-  ctx.lineWidth = 1;
-  ctx.lineCap = "butt";
-  ctx.lineJoin = "miter";
-  ctx.setLineDash([]);
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = "transparent";
-}
+  applyDoubleBufferDisplay,
+  nextDoubleBufferIndex,
+} from "@/utility/radar/doubleBufferIndex";
+import {
+  AIRCRAFT_HIT_RADIUS_PX,
+  canvasLocalPoint,
+} from "@/utility/radar/pointerMath";
+import { isWithinLabelBounds, isWithinRadius } from "@/utility/radar/hitTest";
+import { applyLabelPlacements } from "@/utility/radar/labelPlacementSync";
+import { startAircraftLocationPoll } from "@/utility/radar/locationPollLoop";
+import { buildSelectedAircraftDisplayUpdate } from "@/utility/radar/selectedAircraftDisplay";
 
 const RadarCanvas: React.FC = () => {
   const primaryCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -81,15 +56,14 @@ const RadarCanvas: React.FC = () => {
   const [positionFeedStatus, setPositionFeedStatus] =
     useState<PositionFeedStatus>("live");
   const selectedAircraftRef = useRef(selectedAircraft);
-  const [atsRouteData, setAtsRouteData] = useState<Awaited<
-    ReturnType<typeof loadAtsRoutes>
-  > | null>(null);
+  const [atsRouteData, setAtsRouteData] = useState<AtsRouteMapData | null>(
+    null
+  );
   const [runwayGeometries, setRunwayGeometries] = useState<RunwayMapGeometry[]>(
     []
   );
   const runwayGeometriesRef = useRef(runwayGeometries);
-  const [bg, setBg] = useState(0);
-  const bgRef = useRef(0);
+  const bufferIndexRef = useRef<0 | 1>(0);
   const draggingLabelIndexRef = useRef(-1);
   const offsetXRef = useRef(0);
   const offsetYRef = useRef(0);
@@ -145,7 +119,6 @@ const RadarCanvas: React.FC = () => {
   const squawkHighlightRef = useRef<string | null>(null);
   const simulationSpeedMultiplierRef = useRef(1);
 
-  // Refs for rAF / setInterval / event handlers: sync during render instead of mirroring in useEffect.
   isDisplayingRef.current = isDisplaying;
   centerCoordinateRef.current = centerCoordinate;
   displayRangeRef.current = displayRange;
@@ -164,7 +137,6 @@ const RadarCanvas: React.FC = () => {
   selectedAircraftRef.current = selectedAircraft;
   controllingAircraftsRef.current = controllingAircrafts;
   controllerClearanceAltitudeRowRef.current = pathname === "/controller";
-  bgRef.current = bg;
   squawkHighlightRef.current =
     squawkFilterInput.trim().length === 4 ? squawkFilterInput.trim() : null;
 
@@ -173,7 +145,6 @@ const RadarCanvas: React.FC = () => {
       "radarArea"
     )[0] as HTMLElement;
 
-    // Initialize canvas dimensions
     canvasRefs.forEach((canvasRef) => {
       const canvas = canvasRef.current;
       if (canvas) {
@@ -188,7 +159,6 @@ const RadarCanvas: React.FC = () => {
       GLOBAL_SETTINGS.canvasHeight = primaryCanvas.height;
     }
 
-    // Load ATS route data and initialize event listeners
     void initializeAtsRouteData();
 
     const onMouseDown = (event: MouseEvent) =>
@@ -306,219 +276,87 @@ const RadarCanvas: React.FC = () => {
     return unregister;
   }, [registerApplyInstructedVectorHandler]);
 
+  const buildDrawSnapshot = (nowMs: number): RadarDrawSnapshot | null => {
+    const routeData = atsRouteDataRef.current;
+    if (!routeData) {
+      return null;
+    }
+    return {
+      nowMs,
+      atsRouteData: routeData,
+      runwayGeometries: runwayGeometriesRef.current,
+      controllingAircrafts: controllingAircraftsRef.current,
+      isDisplaying: isDisplayingRef.current,
+      centerCoordinate: centerCoordinateRef.current,
+      displayRange: displayRangeRef.current,
+      rangeRingsSetting: rangeRingsSettingRef.current,
+      compassRoseEnabled: compassRoseEnabledRef.current,
+      dataBlockDisplaySetting: dataBlockDisplaySettingRef.current,
+      controllerClearanceAltitudeRow: controllerClearanceAltitudeRowRef.current,
+      velocityVectorDurationMinutes: velocityVectorDurationRef.current,
+      squawkHighlight: squawkHighlightRef.current,
+      simulationSpeedMultiplier: simulationSpeedMultiplierRef.current,
+      trackHistoryDisplaySetting: trackHistoryDisplaySettingRef.current,
+      activeRbl: activeRblRef.current,
+    };
+  };
+
   const updateCanvas = () => {
-    if (!atsRouteDataRef.current) {
+    const snapshot = buildDrawSnapshot(performance.now());
+    if (!snapshot) {
       console.error("ATS Route data is missing or incomplete.");
       return;
     }
 
-    const idx = bgRef.current;
-    const ctx = getCanvasContext(idx);
-    if (!ctx) return;
-
+    const idx = bufferIndexRef.current;
     const canvas = canvasRefs[idx]?.current;
     if (!canvas) return;
-
-    const nowMs = performance.now();
-    clearCanvas(ctx, canvas);
-    resetCanvas2dState(ctx);
-    renderMapOnCanvas(ctx);
-    renderAircraftsOnCanvas(ctx, nowMs);
-    drawRblOnCanvas(ctx);
-
-    toggleCanvasDisplay();
-  };
-
-  const getCanvasContext = (index: number): CanvasRenderingContext2D | null => {
-    const canvas = canvasRefs[index]?.current;
-    if (!canvas) {
-      console.error(`Canvas element is not found for index: ${index}`);
-      return null;
-    }
-
-    return canvas.getContext("2d");
-  };
-
-  const renderMapOnCanvas = (ctx: CanvasRenderingContext2D) => {
-    if (!atsRouteData) return;
-    renderMap(
-      atsRouteData.waypoints,
-      atsRouteData.radioNavigationAids,
-      atsRouteData.atsLowerRoutes,
-      atsRouteData.rnavRoutes,
-      ctx,
-      isDisplayingRef.current,
-      centerCoordinateRef.current,
-      displayRangeRef.current
-    );
-    drawRangeRings(
-      ctx,
-      displayRangeRef.current,
-      rangeRingsSettingRef.current,
-      compassRoseEnabledRef.current ? "northEast" : "east"
-    );
-    drawRunways(
-      ctx,
-      runwayGeometriesRef.current,
-      centerCoordinateRef.current,
-      displayRangeRef.current
-    );
-    drawCompassRose(ctx, compassRoseEnabledRef.current);
-  };
-
-  const renderAircraftsOnCanvas = (
-    ctx: CanvasRenderingContext2D,
-    nowMs: number
-  ) => {
-    controllingAircraftsRef.current.forEach((aircraft) => {
-      DrawAircraft.drawAircraft(
-        ctx,
-        aircraft,
-        displayRangeRef.current,
-        centerCoordinateRef.current,
-        dataBlockDisplaySettingRef.current,
-        controllerClearanceAltitudeRowRef.current,
-        velocityVectorDurationRef.current,
-        nowMs,
-        squawkHighlightRef.current,
-        simulationSpeedMultiplierRef.current,
-        runwayGeometriesRef.current,
-        trackHistoryDisplaySettingRef.current
-      );
-    });
-  };
-
-  const resolveRblEndpointGeo = (
-    endpoint: RblEndpoint
-  ): {
-    latitude: number;
-    longitude: number;
-    aircraft: Aircraft | null;
-  } | null => {
-    if (endpoint.kind === "geo") {
-      return {
-        latitude: endpoint.latitude,
-        longitude: endpoint.longitude,
-        aircraft: null,
-      };
-    }
-    const aircraft = controllingAircraftsRef.current.find(
-      (a) => a.callsign === endpoint.callsign
-    );
-    if (!aircraft) {
-      return null;
-    }
-    return {
-      latitude: aircraft.geoPosition.latitude,
-      longitude: aircraft.geoPosition.longitude,
-      aircraft,
-    };
-  };
-
-  const drawRblOnCanvas = (ctx: CanvasRenderingContext2D) => {
-    const line: RblLine | null = activeRblRef.current;
-    if (line == null) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      console.error(`Canvas element is not found for index: ${idx}`);
       return;
     }
-    const start = resolveRblEndpointGeo(line.start);
-    const end = resolveRblEndpointGeo(line.end);
-    if (start == null || end == null) {
-      return;
-    }
-    const startCanvas = CoordinateManager.calculateCanvasCoordinates(
-      { latitude: start.latitude, longitude: start.longitude },
-      centerCoordinateRef.current,
-      displayRangeRef.current
-    );
-    const endCanvas = CoordinateManager.calculateCanvasCoordinates(
-      { latitude: end.latitude, longitude: end.longitude },
-      centerCoordinateRef.current,
-      displayRangeRef.current
-    );
-    ctx.save();
-    ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(startCanvas.x, startCanvas.y);
-    ctx.lineTo(endCanvas.x, endCanvas.y);
-    ctx.stroke();
 
-    const startGeo = {
-      latitude: start.latitude,
-      longitude: start.longitude,
-    };
-    const endGeo = { latitude: end.latitude, longitude: end.longitude };
-    const distanceNm = haversineDistanceNm(startGeo, endGeo);
-    const bearingDeg = initialBearingDeg(startGeo, endGeo);
-    let cpaSeconds: number | null = null;
-    if (start.aircraft != null && end.aircraft != null) {
-      cpaSeconds = horizontalCpaSeconds(
-        startGeo,
-        {
-          headingDeg:
-            start.aircraft.vector.track ?? start.aircraft.vector.heading,
-          groundSpeedKt: start.aircraft.vector.groundSpeed,
-        },
-        endGeo,
-        {
-          headingDeg: end.aircraft.vector.track ?? end.aircraft.vector.heading,
-          groundSpeedKt: end.aircraft.vector.groundSpeed,
-        }
-      );
-    }
-    const label = formatRblLabel(distanceNm, bearingDeg, cpaSeconds);
-    const midX = (startCanvas.x + endCanvas.x) / 2;
-    const midY = (startCanvas.y + endCanvas.y) / 2;
-    ctx.fillStyle = "#67e8f9";
-    ctx.font = GLOBAL_CONSTANTS.FONT_STYLE_IN_CANVAS;
-    ctx.textAlign = "center";
-    ctx.fillText(label, midX, midY - 6);
-    ctx.restore();
-  };
+    drawRadarFrame({ ctx, canvas, snapshot });
 
-  const clearCanvas = (
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement
-  ) => {
-    ctx.fillStyle = "black";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  };
-
-  const toggleCanvasDisplay = () => {
-    const idx = bgRef.current;
     const back = canvasRefs[1 - idx]?.current;
-    const front = canvasRefs[idx]?.current;
-    if (back) back.style.display = "none";
-    if (front) front.style.display = "block";
-    const next = 1 - idx;
-    bgRef.current = next;
-    setBg(next);
+    applyDoubleBufferDisplay(canvas, back);
+    bufferIndexRef.current = nextDoubleBufferIndex(idx);
+  };
+
+  const syncLabelPlacements = (
+    fleet: Aircraft[],
+    forcePlaceCallsigns?: ReadonlySet<string>
+  ) => {
+    applyLabelPlacements(
+      fleet,
+      dataBlockDisplaySettingRef.current,
+      controllerClearanceAltitudeRowRef.current,
+      runwayGeometriesRef.current,
+      forcePlaceCallsigns
+    );
   };
 
   const onMouseDown = (event: MouseEvent) => {
     const canvas = event.target as HTMLCanvasElement;
-    const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const aircraftRadius = 30;
+    const { x, y } = canvasLocalPoint(event, canvas);
     console.log("Mouse down at", x, y);
 
     const currentControllingAircrafts = controllingAircraftsRef.current;
 
     if (isSelectFixModeRef.current.selectFixMode) {
-      // フィックス選択モードの場合
-      const atsRouteData = atsRouteDataRef.current;
+      const routeData = atsRouteDataRef.current;
       if (
-        !atsRouteData ||
-        !atsRouteData.waypoints ||
-        !atsRouteData.radioNavigationAids
+        !routeData ||
+        !routeData.waypoints ||
+        !routeData.radioNavigationAids
       ) {
         console.error("atsRouteData is not available");
         return;
       }
       const fixName = searchFixName(
-        atsRouteData.waypoints,
-        atsRouteData.radioNavigationAids,
+        routeData.waypoints,
+        routeData.radioNavigationAids,
         { x, y },
         centerCoordinateRef.current,
         displayRangeRef.current
@@ -526,8 +364,8 @@ const RadarCanvas: React.FC = () => {
       if (fixName) {
         setSelectedFixName(fixName);
         const allFixes = [
-          ...atsRouteData.waypoints,
-          ...atsRouteData.radioNavigationAids,
+          ...routeData.waypoints,
+          ...routeData.radioNavigationAids,
         ];
         const match = allFixes.find((f) => f.name === fixName);
         setSelectedFixGeo(
@@ -542,7 +380,7 @@ const RadarCanvas: React.FC = () => {
     if (rblToolEnabledRef.current) {
       let endpoint: RblEndpoint | null = null;
       for (const aircraft of currentControllingAircrafts) {
-        if (isWithinRadius(x, y, aircraft.position, aircraftRadius)) {
+        if (isWithinRadius(x, y, aircraft.position, AIRCRAFT_HIT_RADIUS_PX)) {
           endpoint = { kind: "aircraft", callsign: aircraft.callsign };
           break;
         }
@@ -571,14 +409,25 @@ const RadarCanvas: React.FC = () => {
       const labelX = position.x + label.x;
       const labelY = position.y - label.y;
 
-      if (isWithinRadius(x, y, position, aircraftRadius)) {
+      if (isWithinRadius(x, y, position, AIRCRAFT_HIT_RADIUS_PX)) {
         changeDisplayAircraftInfo(aircraft);
         setSelectedAircraft(aircraft);
         console.log("Clicked on aircraft", aircraft);
         break;
       }
 
-      if (isWithinLabelBounds(x, y, labelX, labelY, aircraft)) {
+      if (
+        isWithinLabelBounds(
+          x,
+          y,
+          labelX,
+          labelY,
+          aircraft,
+          dataBlockDisplaySettingRef.current,
+          controllerClearanceAltitudeRowRef.current,
+          runwayGeometriesRef.current
+        )
+      ) {
         console.log("Clicked on label", callsign);
         draggingLabelIndexRef.current = index;
         offsetXRef.current = x - labelX;
@@ -594,48 +443,31 @@ const RadarCanvas: React.FC = () => {
       return;
     }
     const canvas = event.target as HTMLCanvasElement;
-    const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const { x, y } = canvasLocalPoint(event, canvas);
     const fleet = controllingAircraftsRef.current;
     for (const aircraft of fleet) {
       const labelX = aircraft.position.x + aircraft.label.x;
       const labelY = aircraft.position.y - aircraft.label.y;
-      if (!isWithinLabelBounds(x, y, labelX, labelY, aircraft)) {
+      if (
+        !isWithinLabelBounds(
+          x,
+          y,
+          labelX,
+          labelY,
+          aircraft,
+          dataBlockDisplaySettingRef.current,
+          controllerClearanceAltitudeRowRef.current,
+          runwayGeometriesRef.current
+        )
+      ) {
         continue;
       }
       event.preventDefault();
       aircraft.labelPinned = false;
-      applyLabelPlacements(fleet, new Set([aircraft.callsign]));
+      syncLabelPlacements(fleet, new Set([aircraft.callsign]));
       setControllingAircrafts([...fleet]);
       break;
     }
-  };
-
-  const toPlacementAircraft = (aircraft: Aircraft): LabelPlacementAircraft => ({
-    callsign: aircraft.callsign,
-    position: aircraft.position,
-    label: aircraft.label,
-    labelPinned: aircraft.labelPinned,
-    hitBottomOffsetPx: DrawAircraft.labelHitBottomOffsetPx(
-      aircraft,
-      dataBlockDisplaySettingRef.current,
-      controllerClearanceAltitudeRowRef.current,
-      runwayGeometriesRef.current
-    ),
-  });
-
-  const applyLabelPlacements = (
-    fleet: Aircraft[],
-    forcePlaceCallsigns?: ReadonlySet<string>
-  ) => {
-    computeLabelPlacements(fleet.map(toPlacementAircraft), {
-      canvas: {
-        width: GLOBAL_SETTINGS.canvasWidth,
-        height: GLOBAL_SETTINGS.canvasHeight,
-      },
-      forcePlaceCallsigns,
-    });
   };
 
   const resetLabelOffsets = () => {
@@ -643,55 +475,18 @@ const RadarCanvas: React.FC = () => {
     for (const aircraft of fleet) {
       aircraft.labelPinned = false;
     }
-    applyLabelPlacements(
+    syncLabelPlacements(
       fleet,
       new Set(fleet.map((aircraft) => aircraft.callsign))
     );
     setControllingAircrafts([...fleet]);
   };
 
-  const isWithinRadius = (
-    x: number,
-    y: number,
-    position: { x: number; y: number },
-    radius: number
-  ) => {
-    return (
-      x >= position.x - radius &&
-      x <= position.x + radius &&
-      y >= position.y - radius &&
-      y <= position.y + radius
-    );
-  };
-
-  const isWithinLabelBounds = (
-    x: number,
-    y: number,
-    labelX: number,
-    labelY: number,
-    aircraft: Aircraft
-  ) => {
-    const bottom = DrawAircraft.labelHitBottomOffsetPx(
-      aircraft,
-      dataBlockDisplaySettingRef.current,
-      controllerClearanceAltitudeRowRef.current,
-      runwayGeometriesRef.current
-    );
-    return (
-      x >= labelX - DATA_BLOCK_HIT_LEFT_PAD_PX &&
-      x <= labelX + DrawAircraft.labelHitWidthPx() &&
-      y >= labelY - DrawAircraft.labelHitTopPadPx() &&
-      y <= labelY + bottom
-    );
-  };
-
   const onMouseMove = (event: MouseEvent) => {
     if (draggingLabelIndexRef.current === -1) return;
 
     const canvas = event.target as HTMLCanvasElement;
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = event.clientX - rect.left;
-    const mouseY = event.clientY - rect.top;
+    const { x: mouseX, y: mouseY } = canvasLocalPoint(event, canvas);
 
     const aircraft =
       controllingAircraftsRef.current[draggingLabelIndexRef.current];
@@ -703,7 +498,6 @@ const RadarCanvas: React.FC = () => {
     label.y = aircraftPosition.y - (mouseY - offsetYRef.current);
     aircraft.labelPinned = true;
 
-    // Update the label position
     setControllingAircrafts([...controllingAircraftsRef.current]);
   };
 
@@ -713,86 +507,28 @@ const RadarCanvas: React.FC = () => {
   };
 
   const changeDisplayAircraftInfo = (aircraft: Aircraft) => {
-    setCallsign(aircraft.callsign);
-    if (aircraft.instructedMach != null) {
-      setSpeedMode("MACH");
-      setInstructedMach(aircraft.instructedMach);
-      setInstructedVector({
-        altitude: Math.round(aircraft.instructedVector.altitude),
-        groundSpeed: Math.round(aircraft.instructedVector.groundSpeed),
-        heading: Math.round(aircraft.instructedVector.heading),
-      });
-    } else if (aircraft.indicatedAirspeedKnots != null) {
-      setSpeedMode("IAS");
-      setInstructedMach(null);
-      setInstructedVector({
-        altitude: Math.round(aircraft.instructedVector.altitude),
-        groundSpeed: Math.round(aircraft.indicatedAirspeedKnots),
-        heading: Math.round(aircraft.instructedVector.heading),
-      });
-    } else {
-      setSpeedMode("GS");
-      setInstructedMach(null);
-      setInstructedVector({
-        altitude: Math.round(aircraft.instructedVector.altitude),
-        groundSpeed: Math.round(aircraft.instructedVector.groundSpeed),
-        heading: Math.round(aircraft.instructedVector.heading),
-      });
-    }
-    setSelectedGeo({
-      latitude: aircraft.geoPosition.latitude,
-      longitude: aircraft.geoPosition.longitude,
-      altitude: aircraft.position.altitude,
+    const update = buildSelectedAircraftDisplayUpdate(aircraft);
+    setCallsign(update.callsign);
+    setSpeedMode(update.speedMode);
+    setInstructedMach(update.instructedMach);
+    setInstructedVector(update.instructedVector);
+    setSelectedGeo(update.selectedGeo);
+  };
+
+  const startUpdatingAircraftLocations = () =>
+    startAircraftLocationPoll({
+      getFleet: () => controllingAircraftsRef.current,
+      getCenterCoordinate: () => centerCoordinateRef.current,
+      getDisplayRange: () => displayRangeRef.current,
+      onSimulationSpeedMultiplier: (speedMultiplier) => {
+        simulationSpeedMultiplierRef.current = speedMultiplier;
+      },
+      onPositionFeedStatus: setPositionFeedStatus,
+      onFleetUpdated: (fleet) => {
+        setControllingAircrafts(() => fleet);
+      },
+      applyLabelPlacements: syncLabelPlacements,
     });
-  };
-
-  const startUpdatingAircraftLocations = () => {
-    const pollGate = createLocationPollGate();
-    const fetchLocationInterval = setInterval(() => {
-      void (async () => {
-        const seq = beginLocationPoll(pollGate);
-        if (seq == null) {
-          return;
-        }
-        try {
-          // Await location first so a hung speed poll cannot block lost/live UI.
-          const locationResult = await fetchAircraftLocation(
-            controllingAircraftsRef.current,
-            centerCoordinateRef.current,
-            displayRangeRef.current
-          );
-          void fetchSimulationSpeed().then((speed) => {
-            if (speed != null) {
-              simulationSpeedMultiplierRef.current = speed.speedMultiplier;
-            }
-          });
-          setPositionFeedStatus(
-            nextPositionFeedStatus(
-              locationResult.kind === "ok" ? "ok" : "error"
-            )
-          );
-          const updatedAircrafts = finishLocationPoll(
-            pollGate,
-            seq,
-            locationResult
-          );
-          if (updatedAircrafts == null) {
-            return;
-          }
-          applyLabelPlacements(updatedAircrafts);
-          setControllingAircrafts(() => {
-            return updatedAircrafts;
-          });
-        } catch (error) {
-          pollGate.inFlight = false;
-          setPositionFeedStatus("lost");
-          console.error("Error fetching or setting aircraft locations:", error);
-        }
-      })();
-    }, GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
-
-    return () => clearInterval(fetchLocationInterval);
-  };
 
   const latestRef = useRef({
     onMouseDown,

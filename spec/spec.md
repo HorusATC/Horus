@@ -169,7 +169,7 @@
 | T-6 | DDD 徹底 | 🟡 | ★★★ | - | - | 集約境界・ドメインイベント |
 | T-7 | 設定外部化 | 🟢 | ★☆☆ | - | - | `application.yml` / env |
 | T-8 | シナリオ DSL 等 | 🟢 | ★★☆ | - | - | `scenario/load` とは別 |
-| T-9 | RadarCanvas 最適化 | 🟡 | ★★☆ | - | - | `radarCanvas.tsx` の rAF ループ・依存配列 |
+| T-9 | RadarCanvas 最適化 | 🟡 | ★★☆ | - | 🔄 | レイヤー分割 Done（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)）。見た目不変の描画レジストリ化。気象セル等の次オーバーレイは後続。rAF 依存・poll 間隔は維持。 |
 | T-10 | FE 状態管理 | 🟡 | ★★☆ | - | - | Context 分割・型 |
 | T-11 | Next dev キャッシュ復旧導線 | 🟡 | ★☆☆ | - | ✅ | [20260509-nextjs-dev-cache-recovery](20260509-nextjs-dev-cache-recovery/spec.md) |
 
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
 | 2026-12-27 | AUTO SPAWN 難易度プリセット（[20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)、spec-83 / #67）。DIFFICULTY select（EASY/NORMAL/HARD/CUSTOM）で interval/cap を一括設定。 |
 | 2026-12-27 | シナリオ load の任意 `autoSpawn` ブロック（[20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)、spec-82 / #67）。load 成功時に `/start` と同ルールで ON。 |
 | 2026-12-27 | 風場抽象 `WindField`（[20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)、spec-84 / 6-1）。一様実装で挙動・API 不変。高度別・シナリオ風場・実データの下地。Frontend 非変更。 |
