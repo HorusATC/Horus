@@ -110,14 +110,13 @@ const InstructionMemo = () => {
   const recordedGenRef = useRef(0);
   // Latest selection: closure `callsign` is stale after A→B→A while RECORD awaits.
   const selectedCallsignRef = useRef<string | null>(null);
+  selectedCallsignRef.current = callsign;
 
   const applyEntryToDrafts = useCallback((entry: MemoEntry) => {
     setDrafts(draftsFromInstructedVector(entry));
   }, []);
 
   useEffect(() => {
-    selectedCallsignRef.current =
-      callsign && callsign.length >= 2 ? callsign : null;
     setFieldErrors({});
     setRecordError(null);
     rejectedDraftRef.current = false;
