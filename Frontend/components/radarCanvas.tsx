@@ -24,11 +24,7 @@ import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import type { RblEndpoint } from "@/types/rblTool";
 import { useRblTool } from "@/context/rblToolContext";
-import {
-  emptyWeatherCells,
-  fetchWeather,
-  type WeatherCell,
-} from "@/utility/api/weather";
+import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
 import { drawRadarFrame } from "@/utility/radar/drawFrame";
 import type {
   AtsRouteMapData,
@@ -87,7 +83,7 @@ const RadarCanvas: React.FC = () => {
   const compassRoseEnabledRef = useRef(compassRoseEnabled);
   const { enabled: weatherDisplayEnabled } = useWeatherDisplaySetting();
   const weatherDisplayEnabledRef = useRef(weatherDisplayEnabled);
-  const weatherCellsRef = useRef<WeatherCell[]>(emptyWeatherCells());
+  const weatherCellsRef = useRef<WeatherCell[]>([]);
   const { trackHistoryDisplaySetting } = useTrackHistoryDisplaySetting();
   const trackHistoryDisplaySettingRef = useRef(trackHistoryDisplaySetting);
   const {
@@ -173,9 +169,7 @@ const RadarCanvas: React.FC = () => {
 
     const weatherAbort = new AbortController();
     void fetchWeather(weatherAbort.signal).then((result) => {
-      weatherCellsRef.current = result.ok
-        ? result.data.cells
-        : emptyWeatherCells();
+      weatherCellsRef.current = result.ok ? result.data.cells : [];
     });
 
     const onMouseDown = (event: MouseEvent) =>

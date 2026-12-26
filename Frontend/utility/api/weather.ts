@@ -33,20 +33,20 @@ type WeatherResult =
   | { ok: true; data: WeatherResponse }
   | { ok: false; kind: WeatherFailureKind; message: string };
 
-const INTENSITY_SET = new Set<string>(WEATHER_INTENSITIES);
+const INTENSITY_SET: ReadonlySet<string> = new Set(WEATHER_INTENSITIES);
 
 function isWeatherIntensity(value: unknown): value is WeatherIntensity {
   return typeof value === "string" && INTENSITY_SET.has(value);
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 function isOptionalAltitude(
   value: unknown
 ): value is number | null | undefined {
-  return (
-    value === undefined ||
-    value === null ||
-    (typeof value === "number" && Number.isFinite(value))
-  );
+  return value === undefined || value === null || isFiniteNumber(value);
 }
 
 export function parseWeatherResponse(value: unknown): WeatherResponse | null {
@@ -58,7 +58,10 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     return null;
   }
   const cellCount = root.cellCount as number;
-  if (cellCount < 0 || root.cells.length !== cellCount) {
+  if (cellCount < 0) {
+    return null;
+  }
+  if (root.cells.length !== cellCount) {
     return null;
   }
 
@@ -69,12 +72,9 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     }
     const item = entry as Record<string, unknown>;
     if (
-      typeof item.latitude !== "number" ||
-      !Number.isFinite(item.latitude) ||
-      typeof item.longitude !== "number" ||
-      !Number.isFinite(item.longitude) ||
-      typeof item.radiusNm !== "number" ||
-      !Number.isFinite(item.radiusNm) ||
+      !isFiniteNumber(item.latitude) ||
+      !isFiniteNumber(item.longitude) ||
+      !isFiniteNumber(item.radiusNm) ||
       item.radiusNm <= 0 ||
       !isWeatherIntensity(item.intensity) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
@@ -82,26 +82,17 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     ) {
       return null;
     }
-    const cell: WeatherCell = {
+    cells.push({
       latitude: item.latitude,
       longitude: item.longitude,
       radiusNm: item.radiusNm,
       intensity: item.intensity,
-    };
-    if (item.baseAltitudeFt !== undefined) {
-      cell.baseAltitudeFt = item.baseAltitudeFt;
-    }
-    if (item.topAltitudeFt !== undefined) {
-      cell.topAltitudeFt = item.topAltitudeFt;
-    }
-    cells.push(cell);
+      baseAltitudeFt: item.baseAltitudeFt ?? null,
+      topAltitudeFt: item.topAltitudeFt ?? null,
+    });
   }
 
   return { cellCount, cells };
-}
-
-export function emptyWeatherCells(): WeatherCell[] {
-  return [];
 }
 
 export async function fetchWeather(

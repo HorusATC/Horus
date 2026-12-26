@@ -47,7 +47,7 @@ describe("parseWeatherResponse", () => {
     ).toEqual({ cellCount: 0, cells: [] });
   });
 
-  it("accepts missing optional altitude fields", () => {
+  it("normalizes omitted optional altitude fields to null", () => {
     expect(
       parseWeatherResponse({
         cellCount: 1,
@@ -68,6 +68,8 @@ describe("parseWeatherResponse", () => {
           longitude: 139,
           radiusNm: 5,
           intensity: "MODERATE",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
         },
       ],
     });
@@ -120,10 +122,119 @@ describe("parseWeatherResponse", () => {
         })
       ).toEqual({
         cellCount: 1,
-        cells: [{ latitude: 1, longitude: 2, radiusNm: 3, intensity }],
+        cells: [
+          {
+            latitude: 1,
+            longitude: 2,
+            radiusNm: 3,
+            intensity,
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+          },
+        ],
       });
     }
   );
+
+  it("rejects a negative cellCount", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: -1,
+        cells: [],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects when cellCount does not match cells length", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a non-string intensity", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 1,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: 1,
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects an unknown intensity string", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 1,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: "SEVERE",
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a non-finite latitude", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: Number.NaN,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: "LIGHT",
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a string altitude", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 1,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: "LIGHT",
+            baseAltitudeFt: "1000",
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a non-object cell entry even when it carries cell-like fields", () => {
+    const weird = Object.assign(() => undefined, {
+      latitude: 1,
+      longitude: 1,
+      radiusNm: 1,
+      intensity: "LIGHT",
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    });
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [weird],
+      })
+    ).toBeNull();
+  });
 
   it.each([
     null,
@@ -132,9 +243,7 @@ describe("parseWeatherResponse", () => {
     1,
     {},
     { cellCount: 0 },
-    { cellCount: -1, cells: [] },
     { cellCount: 1.5, cells: [] },
-    { cellCount: 1, cells: [] },
     {
       cellCount: 1,
       cells: [{ longitude: 1, radiusNm: 1, intensity: "LIGHT" }],
@@ -177,44 +286,10 @@ describe("parseWeatherResponse", () => {
       cellCount: 1,
       cells: [
         {
-          latitude: Number.NaN,
-          longitude: 1,
-          radiusNm: 1,
-          intensity: "LIGHT",
-        },
-      ],
-    },
-    {
-      cellCount: 1,
-      cells: [
-        {
           latitude: 1,
           longitude: 1,
           radiusNm: 1,
           intensity: "light",
-        },
-      ],
-    },
-    {
-      cellCount: 1,
-      cells: [
-        {
-          latitude: 1,
-          longitude: 1,
-          radiusNm: 1,
-          intensity: "SEVERE",
-        },
-      ],
-    },
-    {
-      cellCount: 1,
-      cells: [
-        {
-          latitude: 1,
-          longitude: 1,
-          radiusNm: 1,
-          intensity: "LIGHT",
-          baseAltitudeFt: "1000",
         },
       ],
     },
@@ -355,5 +430,45 @@ describe("fetchWeather", () => {
       kind: "aborted",
       message: "Request aborted",
     });
+  });
+
+  it("passes an AbortSignal into fetch when an external signal is provided", async () => {
+    const controller = new AbortController();
+    const fetchMock = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    global.fetch = fetchMock;
+    await fetchWeather(controller.signal);
+    const firstCall = fetchMock.mock.calls[0] as
+      | [string, RequestInit]
+      | undefined;
+    expect(firstCall).toBeDefined();
+    expect(firstCall![1].signal).toBeInstanceOf(AbortSignal);
+    expect(firstCall![1].signal?.aborted).toBe(false);
+  });
+
+  it("clears the fetch timeout after a successful response", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("removes the external abort listener after the request settles", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchWeather(controller.signal)).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
   });
 });
