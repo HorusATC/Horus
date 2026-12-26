@@ -160,6 +160,7 @@ Frontend/
 │   ├── controlAircraft.tsx # 航空機制御パネル（Operator 専用）
 │   ├── altitudeConstraintControl.tsx # 通過高度制限の表示・SET / CLEAR（Operator 専用、折りたたみ）
 │   ├── scheduledSpawnsPanel.tsx # 段階スポーン保留キュー（Operator 専用。scheduledCount=0 では非表示）
+│   ├── autoSpawnPanel.tsx # 定期自動スポーンの開始・停止・状態表示（Operator 専用。常時表示）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
 │   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・採点 SCORING/DEDUCTIONS・JSON 保存）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
@@ -389,11 +390,15 @@ Operator 専用（`/operator` 右パネル）。START / PAUSE に加え（Backen
 
 ### 10b. 段階スポーン保留 (ScheduledSpawnsPanel)
 
-Operator 専用（`/operator` 右パネルの SIMULATION CONTROL と SESSION RECORDING の間）。`GET /api/scenario/scheduled` を約 1 秒ごとにポーリングし、保留中スポーンのコールサイン・カウントダウン（`T-MM:SS`）・目標時刻（`@T+MM:SS`）・機種・OD・手続き ID を表示する。初回応答前と `scheduledCount === 0` では描画しない（即時シナリオでサイドバーを汚さない）。取得失敗時はコンパクトなエラー注記のみ。クライアントは `utility/api/scheduledSpawns.ts`（timeout・AbortSignal・厳格パーサ）と `utility/scenario/scheduledSpawnFormat.ts`。シナリオ JSON の `spawnTime` は `utility/api/scenario.ts` が `0..86400` の整数（または null/省略）に制限する。[spec/20261220-scheduled-scenario-spawn-ui](../spec/20261220-scheduled-scenario-spawn-ui/spec.md)。同ファイルの `parseScenarioJson` は各機の `initialPosition`（緯度・経度・高度・針路・地速・垂直速度）と `flightPlan`（callsign・空港 ICAO 形式・巡航高度/速度・route・重複 callsign）、任意の `depart` / `procedureId` / `transitionId`、およびトップレベル `atis` も検証し、空オブジェクトや型・int32・範囲不正を機体 index・callsign（または `atis[j]`）付きで拒否する（同梱テンプレートはすべて有効。滑走路・手続きの実在は load 時。[spec/20261220-scenario-initial-position-validation](../spec/20261220-scenario-initial-position-validation/spec.md)、[spec/20261226-scenario-flight-plan-validation](../spec/20261226-scenario-flight-plan-validation/spec.md)、[spec/20261227-scenario-optional-fields-validation](../spec/20261227-scenario-optional-fields-validation/spec.md)、[Issue #83](https://github.com/HorusATC/Horus/issues/83)）。
+Operator 専用（`/operator` 右パネルの SIMULATION CONTROL と AUTO SPAWN の間）。`GET /api/scenario/scheduled` を約 1 秒ごとにポーリングし、保留中スポーンのコールサイン・カウントダウン（`T-MM:SS`）・目標時刻（`@T+MM:SS`）・機種・OD・手続き ID を表示する。初回応答前と `scheduledCount === 0` では描画しない（即時シナリオでサイドバーを汚さない）。取得失敗時はコンパクトなエラー注記のみ。クライアントは `utility/api/scheduledSpawns.ts`（timeout・AbortSignal・厳格パーサ）と `utility/scenario/scheduledSpawnFormat.ts`。シナリオ JSON の `spawnTime` は `utility/api/scenario.ts` が `0..86400` の整数（または null/省略）に制限する。[spec/20261220-scheduled-scenario-spawn-ui](../spec/20261220-scheduled-scenario-spawn-ui/spec.md)。同ファイルの `parseScenarioJson` は各機の `initialPosition`（緯度・経度・高度・針路・地速・垂直速度）と `flightPlan`（callsign・空港 ICAO 形式・巡航高度/速度・route・重複 callsign）、任意の `depart` / `procedureId` / `transitionId`、およびトップレベル `atis` も検証し、空オブジェクトや型・int32・範囲不正を機体 index・callsign（または `atis[j]`）付きで拒否する（同梱テンプレートはすべて有効。滑走路・手続きの実在は load 時。[spec/20261220-scenario-initial-position-validation](../spec/20261220-scenario-initial-position-validation/spec.md)、[spec/20261226-scenario-flight-plan-validation](../spec/20261226-scenario-flight-plan-validation/spec.md)、[spec/20261227-scenario-optional-fields-validation](../spec/20261227-scenario-optional-fields-validation/spec.md)、[Issue #83](https://github.com/HorusATC/Horus/issues/83)）。
+
+### 10c. 定期自動スポーン (AutoSpawnPanel)
+
+Operator 専用（`/operator` 右パネルの SCHEDULED SPAWNS と SESSION RECORDING の間。常時表示）。間隔（sim 秒 15/30/60/120/180/300、既定 60）・上限機数（5/10/15/20/30/50、既定 10）・テンプレートセット（RJTT STAR arrivals / VAMOS departures / 両方。`SAMPLE_SCENARIOS` 由来）を `<select>` で選び、`POST /api/scenario/auto-spawn/start`（`seed` 省略）で開始・再適用、`POST .../stop` で停止する。`GET /api/scenario/auto-spawn` を約 1 秒ごとに chained `setTimeout` でポーリングし、ON/OFF・間隔・cap・テンプレ数・spawned/skipped・次スポーンまでの `T-MM:SS`・sim `T+MM:SS` を表示する。開始／停止の失敗は `role="alert"`、ポーリング失敗は `AUTO SPAWN STATUS UNAVAILABLE`（操作は継続）。クライアントは `utility/api/autoSpawn.ts` と `utility/scenario/autoSpawnTemplates.ts`。[spec/20261227-auto-spawn-operator-ui](../spec/20261227-auto-spawn-operator-ui/spec.md)。
 
 ### 11. セッション記録 (SessionRecordingPanel)
 
-Operator 専用（`/operator` 右パネルの段階スポーンパネル直下、なければ SIMULATION CONTROL 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。パネル末尾の折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）と機数・操作・STCA/MSAW の件数と継続秒を表示する（スコア／等級は API 値をそのまま表示し、クライアントでは再計算しない）。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
+Operator 専用（`/operator` 右パネルの AUTO SPAWN 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。パネル末尾の折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）と機数・操作・STCA/MSAW の件数と継続秒を表示する（スコア／等級は API 値をそのまま表示し、クライアントでは再計算しない）。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
 
 ## 状態管理
 
@@ -418,6 +423,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
 - `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
+- `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
 - `GET /api/aircraft/{callsign}/flightplan` - フライトプラン取得
