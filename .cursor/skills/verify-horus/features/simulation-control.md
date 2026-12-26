@@ -4,7 +4,7 @@ code:
   - Frontend/utility/api/simulation.ts
   - Frontend/app/api/simulation/[action]/route.ts
   - Frontend/utility/api/backendRewrites.mjs
-  - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/SimulationService.java
+  - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/SimulationController.java
 tests:
   - Frontend/components/simulationControlButtons.test.tsx
 spec:

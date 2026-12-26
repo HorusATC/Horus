@@ -24,14 +24,14 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/simulation")
 @Validated
-public class SimulationService {
+public class SimulationController {
 
-    private static final Logger logger = LoggerFactory.getLogger(SimulationService.class);
+    private static final Logger logger = LoggerFactory.getLogger(SimulationController.class);
 
     private final SimulationTiming simulationTiming;
     private final SimulationTickScheduler simulationTickScheduler;
 
-    public SimulationService(SimulationTiming simulationTiming, SimulationTickScheduler simulationTickScheduler) {
+    public SimulationController(SimulationTiming simulationTiming, SimulationTickScheduler simulationTickScheduler) {
         this.simulationTiming = simulationTiming;
         this.simulationTickScheduler = simulationTickScheduler;
     }

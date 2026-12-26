@@ -5,7 +5,7 @@ code:
   - Frontend/components/selectedCallsignDisplay.tsx
   - Frontend/utility/api/controlAircraft.ts
   - Frontend/utility/api/backendRewrites.mjs
-  - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/ControlAircraftService.java
+  - Backend/src/main/java/jp/ac/tohoku/qse/takahashi/AtcSimulator/interfaces/api/ControlAircraftController.java
 tests:
   - Frontend/components/controlAircraftApply.test.tsx
   - Frontend/utility/api/controlAircraft.test.ts

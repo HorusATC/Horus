@@ -25,14 +25,14 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/aircraft/control")
-public class ControlAircraftService {
+public class ControlAircraftController {
 
-    private static final Logger logger = LoggerFactory.getLogger(ControlAircraftService.class);
+    private static final Logger logger = LoggerFactory.getLogger(ControlAircraftController.class);
 
     private final AircraftRepository aircraftRepository;
     private final ScenarioService scenarioService;
 
-    public ControlAircraftService(AircraftRepository aircraftRepository, ScenarioService scenarioService) {
+    public ControlAircraftController(AircraftRepository aircraftRepository, ScenarioService scenarioService) {
         this.aircraftRepository = aircraftRepository;
         this.scenarioService = scenarioService;
     }

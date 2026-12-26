@@ -21,12 +21,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/api/aircraft")
-public class CreateAircraftService {
+public class CreateAircraftController {
 
     private final ScenarioService scenarioService;
     private final AircraftRepository aircraftRepository;
 
-    public CreateAircraftService(ScenarioService scenarioService, AircraftRepository aircraftRepository) {
+    public CreateAircraftController(ScenarioService scenarioService, AircraftRepository aircraftRepository) {
         this.scenarioService = scenarioService;
         this.aircraftRepository = aircraftRepository;
     }
