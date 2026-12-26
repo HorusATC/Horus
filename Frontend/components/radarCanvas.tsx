@@ -13,6 +13,7 @@ import { useDisplayRange } from "@/context/displayRangeContext";
 import { useVelocityVectorLookahead } from "@/context/velocityVectorLookaheadContext";
 import { useRangeRingsSetting } from "@/context/rangeRingsSettingContext";
 import { useCompassRoseSetting } from "@/context/compassRoseSettingContext";
+import { useWeatherDisplaySetting } from "@/context/weatherDisplaySettingContext";
 import { useTrackHistoryDisplaySetting } from "@/context/trackHistoryDisplaySettingContext";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import { useDataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
@@ -23,6 +24,7 @@ import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import type { RblEndpoint } from "@/types/rblTool";
 import { useRblTool } from "@/context/rblToolContext";
+import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
 import { drawRadarFrame } from "@/utility/radar/drawFrame";
 import type {
   AtsRouteMapData,
@@ -79,6 +81,9 @@ const RadarCanvas: React.FC = () => {
   const rangeRingsSettingRef = useRef(rangeRingsSetting);
   const { enabled: compassRoseEnabled } = useCompassRoseSetting();
   const compassRoseEnabledRef = useRef(compassRoseEnabled);
+  const { enabled: weatherDisplayEnabled } = useWeatherDisplaySetting();
+  const weatherDisplayEnabledRef = useRef(weatherDisplayEnabled);
+  const weatherCellsRef = useRef<WeatherCell[]>([]);
   const { trackHistoryDisplaySetting } = useTrackHistoryDisplaySetting();
   const trackHistoryDisplaySettingRef = useRef(trackHistoryDisplaySetting);
   const {
@@ -125,6 +130,7 @@ const RadarCanvas: React.FC = () => {
   velocityVectorDurationRef.current = durationMinutes;
   rangeRingsSettingRef.current = rangeRingsSetting;
   compassRoseEnabledRef.current = compassRoseEnabled;
+  weatherDisplayEnabledRef.current = weatherDisplayEnabled;
   trackHistoryDisplaySettingRef.current = trackHistoryDisplaySetting;
   rblToolEnabledRef.current = rblToolEnabled;
   activeRblRef.current = activeRbl;
@@ -161,6 +167,11 @@ const RadarCanvas: React.FC = () => {
 
     void initializeAtsRouteData();
 
+    const weatherAbort = new AbortController();
+    void fetchWeather(weatherAbort.signal).then((result) => {
+      weatherCellsRef.current = result.ok ? result.data.cells : [];
+    });
+
     const onMouseDown = (event: MouseEvent) =>
       latestRef.current.onMouseDown(event);
     const onMouseMove = (event: MouseEvent) =>
@@ -196,6 +207,7 @@ const RadarCanvas: React.FC = () => {
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      weatherAbort.abort();
       canvasRefs.forEach((canvasRef) => {
         const canvas = canvasRef.current;
         if (canvas) removeMouseEvents(canvas);
@@ -298,6 +310,8 @@ const RadarCanvas: React.FC = () => {
       simulationSpeedMultiplier: simulationSpeedMultiplierRef.current,
       trackHistoryDisplaySetting: trackHistoryDisplaySettingRef.current,
       activeRbl: activeRblRef.current,
+      weatherCells: weatherCellsRef.current,
+      weatherDisplayEnabled: weatherDisplayEnabledRef.current,
     };
   };
 

@@ -7,6 +7,7 @@ import { DisplayRangeProvider } from "@/context/displayRangeContext";
 import { VelocityVectorLookaheadProvider } from "@/context/velocityVectorLookaheadContext";
 import { RangeRingsSettingProvider } from "@/context/rangeRingsSettingContext";
 import { CompassRoseSettingProvider } from "@/context/compassRoseSettingContext";
+import { WeatherDisplaySettingProvider } from "@/context/weatherDisplaySettingContext";
 import { TrackHistoryDisplaySettingProvider } from "@/context/trackHistoryDisplaySettingContext";
 import { RblToolProvider } from "@/context/rblToolContext";
 import RadarViewSetting from "@/components/radarViewSetting";
@@ -46,61 +47,63 @@ export default function OperatorPage() {
           <VelocityVectorLookaheadProvider>
             <RangeRingsSettingProvider>
               <CompassRoseSettingProvider>
-                <TrackHistoryDisplaySettingProvider>
-                  <RblToolProvider>
-                    <DataBlockDisplaySettingProvider>
-                      <SelectFixModeProvider>
-                        <SelectedAircraftProvider>
-                          <div className="flex h-screen w-full overflow-hidden">
-                            <div className="flex h-full min-h-0 w-full min-w-0 flex-1">
-                              <div className="relative h-full min-h-0 min-w-0 flex-1">
-                                <ConflictSummaryStrip />
-                                <AtisPanel editable={false} />
-                                <SeparationViolationAlerts />
-                                <RadarCanvas />
-                              </div>
-                              <div
-                                className="controlPanel bg-atc-bg border-l border-atc-border text-atc-text
+                <WeatherDisplaySettingProvider>
+                  <TrackHistoryDisplaySettingProvider>
+                    <RblToolProvider>
+                      <DataBlockDisplaySettingProvider>
+                        <SelectFixModeProvider>
+                          <SelectedAircraftProvider>
+                            <div className="flex h-screen w-full overflow-hidden">
+                              <div className="flex h-full min-h-0 w-full min-w-0 flex-1">
+                                <div className="relative h-full min-h-0 min-w-0 flex-1">
+                                  <ConflictSummaryStrip />
+                                  <AtisPanel editable={false} />
+                                  <SeparationViolationAlerts />
+                                  <RadarCanvas />
+                                </div>
+                                <div
+                                  className="controlPanel bg-atc-bg border-l border-atc-border text-atc-text
                                   p-3 flex flex-col min-w-80 max-w-80
                                   h-full overflow-y-auto overflow-x-hidden
                                   scrollbar-thin scrollbar-track-atc scrollbar-thumb-atc"
-                              >
-                                <SelectedCallsignDisplay variant="operator" />
-                                <SelectedAircraftConflictsPanel />
+                                >
+                                  <SelectedCallsignDisplay variant="operator" />
+                                  <SelectedAircraftConflictsPanel />
 
-                                {/* Scrollable Content */}
-                                <div className="flex-1 space-y-4 min-h-0">
-                                  <ControlAircraft />
-                                  <SquawkControl />
-                                  <EmergencyControl />
-                                  <SectorHandoffControl />
-                                  <SelectFixMode />
-                                  <ProcedureAssignControl />
-                                  <FlightPlanDisplay />
-                                  <AltitudeConstraintControl />
-                                  <FlightPlanControl />
+                                  {/* Scrollable Content */}
+                                  <div className="flex-1 space-y-4 min-h-0">
+                                    <ControlAircraft />
+                                    <SquawkControl />
+                                    <EmergencyControl />
+                                    <SectorHandoffControl />
+                                    <SelectFixMode />
+                                    <ProcedureAssignControl />
+                                    <FlightPlanDisplay />
+                                    <AltitudeConstraintControl />
+                                    <FlightPlanControl />
 
-                                  {/* Settings Area */}
-                                  <div className="space-y-3">
-                                    <RouteInfoDisplaySetting />
-                                    <RadarViewSetting />
-                                    <DataBlockDisplaySetting variant="operator" />
+                                    {/* Settings Area */}
+                                    <div className="space-y-3">
+                                      <RouteInfoDisplaySetting />
+                                      <RadarViewSetting />
+                                      <DataBlockDisplaySetting variant="operator" />
 
-                                    {/* Control Buttons */}
-                                    <SimulationControlButtons />
-                                    <ScheduledSpawnsPanel />
-                                    <AutoSpawnPanel />
-                                    <SessionRecordingPanel />
+                                      {/* Control Buttons */}
+                                      <SimulationControlButtons />
+                                      <ScheduledSpawnsPanel />
+                                      <AutoSpawnPanel />
+                                      <SessionRecordingPanel />
+                                    </div>
                                   </div>
                                 </div>
                               </div>
                             </div>
-                          </div>
-                        </SelectedAircraftProvider>
-                      </SelectFixModeProvider>
-                    </DataBlockDisplaySettingProvider>
-                  </RblToolProvider>
-                </TrackHistoryDisplaySettingProvider>
+                          </SelectedAircraftProvider>
+                        </SelectFixModeProvider>
+                      </DataBlockDisplaySettingProvider>
+                    </RblToolProvider>
+                  </TrackHistoryDisplaySettingProvider>
+                </WeatherDisplaySettingProvider>
               </CompassRoseSettingProvider>
             </RangeRingsSettingProvider>
           </VelocityVectorLookaheadProvider>

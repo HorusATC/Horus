@@ -9,6 +9,7 @@ describe("RADAR_DRAW_LAYERS", () => {
     expect(radarDrawLayerIds()).toEqual([
       "background",
       "map",
+      "weather",
       "rangeRings",
       "runways",
       "compassRose",

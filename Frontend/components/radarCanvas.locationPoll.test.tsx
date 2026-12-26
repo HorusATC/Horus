@@ -13,6 +13,7 @@ import { DisplayRangeProvider } from "@/context/displayRangeContext";
 import { VelocityVectorLookaheadProvider } from "@/context/velocityVectorLookaheadContext";
 import { RangeRingsSettingProvider } from "@/context/rangeRingsSettingContext";
 import { CompassRoseSettingProvider } from "@/context/compassRoseSettingContext";
+import { WeatherDisplaySettingProvider } from "@/context/weatherDisplaySettingContext";
 import { TrackHistoryDisplaySettingProvider } from "@/context/trackHistoryDisplaySettingContext";
 import { RblToolProvider } from "@/context/rblToolContext";
 import { DataBlockDisplaySettingProvider } from "@/context/dataBlockDisplaySettingContext";
@@ -54,6 +55,19 @@ jest.mock("@/utility/api/simulation", () => {
   return {
     ...actual,
     fetchSimulationSpeed: jest.fn(),
+  };
+});
+
+jest.mock("@/utility/api/weather", () => {
+  const actual = jest.requireActual<typeof import("@/utility/api/weather")>(
+    "@/utility/api/weather"
+  );
+  return {
+    ...actual,
+    fetchWeather: jest.fn().mockResolvedValue({
+      ok: true,
+      data: { cellCount: 0, cells: [] },
+    }),
   };
 });
 
@@ -110,17 +124,19 @@ function renderRadarCanvas() {
           <VelocityVectorLookaheadProvider>
             <RangeRingsSettingProvider>
               <CompassRoseSettingProvider>
-                <TrackHistoryDisplaySettingProvider>
-                  <RblToolProvider>
-                    <DataBlockDisplaySettingProvider>
-                      <SelectFixModeProvider>
-                        <SelectedAircraftProvider>
-                          <RadarCanvas />
-                        </SelectedAircraftProvider>
-                      </SelectFixModeProvider>
-                    </DataBlockDisplaySettingProvider>
-                  </RblToolProvider>
-                </TrackHistoryDisplaySettingProvider>
+                <WeatherDisplaySettingProvider>
+                  <TrackHistoryDisplaySettingProvider>
+                    <RblToolProvider>
+                      <DataBlockDisplaySettingProvider>
+                        <SelectFixModeProvider>
+                          <SelectedAircraftProvider>
+                            <RadarCanvas />
+                          </SelectedAircraftProvider>
+                        </SelectFixModeProvider>
+                      </DataBlockDisplaySettingProvider>
+                    </RblToolProvider>
+                  </TrackHistoryDisplaySettingProvider>
+                </WeatherDisplaySettingProvider>
               </CompassRoseSettingProvider>
             </RangeRingsSettingProvider>
           </VelocityVectorLookaheadProvider>

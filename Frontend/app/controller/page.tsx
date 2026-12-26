@@ -6,6 +6,7 @@ import { DisplayRangeProvider } from "@/context/displayRangeContext";
 import { VelocityVectorLookaheadProvider } from "@/context/velocityVectorLookaheadContext";
 import { RangeRingsSettingProvider } from "@/context/rangeRingsSettingContext";
 import { CompassRoseSettingProvider } from "@/context/compassRoseSettingContext";
+import { WeatherDisplaySettingProvider } from "@/context/weatherDisplaySettingContext";
 import { TrackHistoryDisplaySettingProvider } from "@/context/trackHistoryDisplaySettingContext";
 import { RblToolProvider } from "@/context/rblToolContext";
 import { DataBlockDisplaySettingProvider } from "@/context/dataBlockDisplaySettingContext";
@@ -30,28 +31,30 @@ export default function ControllerPage() {
           <VelocityVectorLookaheadProvider>
             <RangeRingsSettingProvider>
               <CompassRoseSettingProvider>
-                <TrackHistoryDisplaySettingProvider>
-                  <RblToolProvider>
-                    <DataBlockDisplaySettingProvider>
-                      <SelectFixModeProvider>
-                        <SelectedAircraftProvider>
-                          <div className="flex h-screen w-full">
-                            <div className="flex min-h-0 w-full min-w-0 flex-1">
-                              <div className="relative h-full min-h-0 min-w-0 flex-1">
-                                <ConflictSummaryStrip />
-                                <AtisPanel editable />
-                                <MsawAlertBanner />
-                                <SeparationViolationAlerts />
-                                <RadarCanvas />
+                <WeatherDisplaySettingProvider>
+                  <TrackHistoryDisplaySettingProvider>
+                    <RblToolProvider>
+                      <DataBlockDisplaySettingProvider>
+                        <SelectFixModeProvider>
+                          <SelectedAircraftProvider>
+                            <div className="flex h-screen w-full">
+                              <div className="flex min-h-0 w-full min-w-0 flex-1">
+                                <div className="relative h-full min-h-0 min-w-0 flex-1">
+                                  <ConflictSummaryStrip />
+                                  <AtisPanel editable />
+                                  <MsawAlertBanner />
+                                  <SeparationViolationAlerts />
+                                  <RadarCanvas />
+                                </div>
+                                <ControllerSidePanel />
                               </div>
-                              <ControllerSidePanel />
                             </div>
-                          </div>
-                        </SelectedAircraftProvider>
-                      </SelectFixModeProvider>
-                    </DataBlockDisplaySettingProvider>
-                  </RblToolProvider>
-                </TrackHistoryDisplaySettingProvider>
+                          </SelectedAircraftProvider>
+                        </SelectFixModeProvider>
+                      </DataBlockDisplaySettingProvider>
+                    </RblToolProvider>
+                  </TrackHistoryDisplaySettingProvider>
+                </WeatherDisplaySettingProvider>
               </CompassRoseSettingProvider>
             </RangeRingsSettingProvider>
           </VelocityVectorLookaheadProvider>
