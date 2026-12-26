@@ -1781,6 +1781,63 @@ describe("InstructionMemo", () => {
       expect(recordedBlock!.textContent).not.toMatch(/\//);
     });
 
+    it("T-R5b: Recorded memo omits unset altitude when only speed/heading recorded", async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationDto({
+              altitude: 10000,
+              groundSpeed: 200,
+              heading: 180,
+              atcClearance: { altitude: 0, groundSpeed: 280, heading: 270 },
+            }),
+          ]),
+      });
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Recorded memo:/i)).toBeInTheDocument();
+      });
+      const recordedBlock = screen.getByText(/Recorded memo:/i).parentElement;
+      expect(recordedBlock).not.toBeNull();
+      expect(recordedBlock!.textContent).toBe("Recorded memo:280kts / 270°");
+      expect(recordedBlock!.textContent).not.toMatch(/ft/);
+    });
+
+    it("T-R5c: all-zero atcClearance hides Recorded memo block", async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationDto({
+              altitude: 10000,
+              groundSpeed: 200,
+              heading: 180,
+              atcClearance: { altitude: 0, groundSpeed: 0, heading: 0 },
+            }),
+          ]),
+      });
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("10000ft / 200kts / 180°")).toBeInTheDocument();
+      });
+      expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
+    });
+
     it("T-R6: 3s poll does not refresh Recorded memo from atcClearance", async () => {
       jest.useFakeTimers();
       try {

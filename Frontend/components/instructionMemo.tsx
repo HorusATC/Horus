@@ -105,8 +105,9 @@ const InstructionMemo = () => {
   const [recordError, setRecordError] = useState<string | null>(null);
   // After a rejected RECORD, keep drafts across same-callsign location refresh.
   const rejectedDraftRef = useRef(false);
-  // Successful RECORD on this selection wins over a late initial location fetch.
-  const recordedSinceSelectRef = useRef(false);
+  // Selection generation: RECORD stamps recordedGen so a late initial fetch cannot clobber it.
+  const selectGenRef = useRef(0);
+  const recordedGenRef = useRef(0);
 
   const applyEntryToDrafts = useCallback((entry: MemoEntry) => {
     setDrafts(draftsFromInstructedVector(entry));
@@ -116,7 +117,6 @@ const InstructionMemo = () => {
     setFieldErrors({});
     setRecordError(null);
     rejectedDraftRef.current = false;
-    recordedSinceSelectRef.current = false;
     // Drop previous aircraft Current state / Recorded memo so Refresh and the
     // Recorded block cannot show the prior callsign while the new fetch is in flight.
     setCurrentState(null);
@@ -125,6 +125,7 @@ const InstructionMemo = () => {
       setDrafts(EMPTY_DRAFTS);
       return;
     }
+    const gen = ++selectGenRef.current;
     let cancelled = false;
     void (async () => {
       const loc = await fetchSelectedAircraftLocation(callsign);
@@ -135,7 +136,7 @@ const InstructionMemo = () => {
       if (!rejectedDraftRef.current) {
         applyEntryToDrafts(entry);
       }
-      if (!recordedSinceSelectRef.current) {
+      if (recordedGenRef.current !== gen) {
         setMemo(
           loc.atcClearance != null
             ? memoEntryFromAtcClearance(loc.atcClearance)
@@ -239,7 +240,7 @@ const InstructionMemo = () => {
         return;
       }
       rejectedDraftRef.current = false;
-      recordedSinceSelectRef.current = true;
+      recordedGenRef.current = selectGenRef.current;
       setMemo({
         altitude: toDisplayWholeNumber(altitude),
         groundSpeed: toDisplayWholeNumber(groundSpeed),
