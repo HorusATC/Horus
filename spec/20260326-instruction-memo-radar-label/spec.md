@@ -144,7 +144,7 @@
 - [x] README・本 spec・主要 DTO / `Aircraft` で **`instructedVector` = パイロット操縦目標**、管制メモ = 別フィールドと説明されている
 - [x] `npm run lint`（Frontend）および関連テストが通る（`atcClearanceMemoLine.test.ts`。本追記は docs only）
 
-**ロードマップ上は ✅**: Recorded memo の機体切替再水和は [20261227-instruction-memo-rehydration](../20261227-instruction-memo-rehydration/spec.md)（spec-75）で Done。残るのは POST 認証・BFF（後回し）と不一致ハイライト／日本語ロケール（任意）。
+**ロードマップ上は ✅**: Recorded memo の機体切替再水和は [20261227-instruction-memo-rehydration](../20261227-instruction-memo-rehydration/spec.md)（spec-75）で Done。pending RECORD の A→B→A 復帰は [20261227-instruction-memo-pending-record-return](../20261227-instruction-memo-pending-record-return/spec.md)（spec-76）で Done。残るのは POST 認証・BFF（後回し）と不一致ハイライト／日本語ロケール（任意）。
 
 ---
 

@@ -100,6 +100,10 @@ Controller の `InstructionMemo` で「Recorded memo」が **RECORD 成功時の
 
 - なし（POST 認証・不一致ハイライト・日本語ロケールは親 2-6 の後回し／任意のまま）。
 
+### Follow-up（spec-76）
+
+A→B→A で pending RECORD の世代チェックが過剰に成功結果を捨てる問題は [20261227-instruction-memo-pending-record-return](../20261227-instruction-memo-pending-record-return/spec.md)（spec-76）で、適用判定を選択コールサインに切り替えて解消。
+
 ---
 
 ## 関連ドキュメント
