@@ -1130,6 +1130,70 @@
         "tags" : [ "procedure-controller" ]
       }
     },
+    "/api/scenario/auto-spawn" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoSpawnStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auto-spawn-controller" ]
+      }
+    },
+    "/api/scenario/auto-spawn/start" : {
+      "post" : {
+        "operationId" : "start_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutoSpawnStartRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auto-spawn-controller" ]
+      }
+    },
+    "/api/scenario/auto-spawn/stop" : {
+      "post" : {
+        "operationId" : "stop",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoSpawnStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auto-spawn-controller" ]
+      }
+    },
     "/api/scenario/load" : {
       "post" : {
         "operationId" : "loadScenario",
@@ -1697,6 +1761,81 @@
           }
         },
         "required" : [ "airportIcao", "airportName", "availableRunways", "informationIdent", "qnhAvailable", "revision", "runwayInUse", "text", "windAvailable" ]
+      },
+      "AutoSpawnStartRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "intervalSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Simulation-second interval between auto-spawn attempts",
+            "maximum" : 3600,
+            "minimum" : 5
+          },
+          "maxAircraft" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Maximum live aircraft count (all aircraft in the repository)",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "seed" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Optional RNG seed for the shuffled template cycle. When omitted, a fixed default seed is used (deterministic)."
+          },
+          "templates" : {
+            "type" : "array",
+            "description" : "Spawn templates (SpawnWithFlightPlanDto shape; spawnTime ignored). Each entry requires non-null initialPosition.",
+            "items" : {
+              "$ref" : "#/components/schemas/SpawnWithFlightPlanDto"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "intervalSeconds", "maxAircraft", "templates" ]
+      },
+      "AutoSpawnStatusDto" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "intervalSeconds" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "maxAircraft" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "nextSpawnSimTimeSeconds" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "seed" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "simTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "skippedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spawnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "templateCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "enabled", "simTimeSeconds", "skippedCount", "spawnedCount", "templateCount" ]
       },
       "ConflictAlertDto" : {
         "type" : "object",

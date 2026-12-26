@@ -1,15 +1,20 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.config;
 
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -22,6 +27,8 @@ public class SimulationTickScheduler {
     private final ThreadPoolTaskScheduler taskScheduler;
     private final SessionRecorder sessionRecorder;
     private final ScenarioSpawnScheduler scenarioSpawnScheduler;
+    private final AutoSpawnScheduler autoSpawnScheduler;
+    private final AircraftRepository aircraftRepository;
     private volatile ScheduledFuture<?> currentFuture;
 
     public SimulationTickScheduler(
@@ -29,12 +36,16 @@ public class SimulationTickScheduler {
             SimulationTiming simulationTiming,
             ThreadPoolTaskScheduler simulationTaskScheduler,
             SessionRecorder sessionRecorder,
-            ScenarioSpawnScheduler scenarioSpawnScheduler) {
+            ScenarioSpawnScheduler scenarioSpawnScheduler,
+            AutoSpawnScheduler autoSpawnScheduler,
+            AircraftRepository aircraftRepository) {
         this.airspaceManagement = airspaceManagement;
         this.simulationTiming = simulationTiming;
         this.taskScheduler = simulationTaskScheduler;
         this.sessionRecorder = sessionRecorder;
         this.scenarioSpawnScheduler = scenarioSpawnScheduler;
+        this.autoSpawnScheduler = autoSpawnScheduler;
+        this.aircraftRepository = aircraftRepository;
     }
 
     @PostConstruct
@@ -71,7 +82,23 @@ public class SimulationTickScheduler {
         // cannot release the new queue with a stale pre-reset sim time.
         scenarioSpawnScheduler.releaseDueSpawns(
                 () -> GlobalVariables.isSimulationRunning, sessionRecorder::currentSimTimeSeconds);
+        autoSpawnScheduler.releaseDue(
+                () -> GlobalVariables.isSimulationRunning,
+                sessionRecorder::currentSimTimeSeconds,
+                () -> aircraftRepository.findAll().size(),
+                this::reservedCallsigns);
         airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
         sessionRecorder.recordTick();
+    }
+
+    private Set<String> reservedCallsigns() {
+        Set<String> reserved = new HashSet<>();
+        for (Aircraft aircraft : aircraftRepository.findAll()) {
+            reserved.add(aircraft.getCallsign().toString());
+        }
+        for (ScenarioSpawnScheduler.PendingSpawn pending : scenarioSpawnScheduler.snapshot()) {
+            reserved.add(pending.callsign());
+        }
+        return reserved;
     }
 }

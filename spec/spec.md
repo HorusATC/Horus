@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | オプトイン定期自動スポーン API（既定 OFF）（[20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md)、spec-79 / #67 第1スライス）。 |
 | 2026-12-27 | 真方位コンパスローズ（方位目盛）をレーダーに追加（[20261227-compass-rose-true-bearing](20261227-compass-rose-true-bearing/spec.md)、spec-77）。 |
 | 2026-12-27 | InstructionMemo pending RECORD の A→B→A 復帰で成功結果を捨てないよう、適用判定を選択コールサインへ（[20261227-instruction-memo-pending-record-return](20261227-instruction-memo-pending-record-return/spec.md)、spec-76）。 |
 | 2026-12-27 | InstructionMemo の Recorded memo を機体切替時に `atcClearance` から再水和（[20261227-instruction-memo-rehydration](20261227-instruction-memo-rehydration/spec.md)、spec-75）。2-6 を ✅（後回し／任意のみ残す）。3-1b を実装済みに更新（`c4c2b30`）。 |

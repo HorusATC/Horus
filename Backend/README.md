@@ -236,6 +236,9 @@ npm run dev
 |----------|------|------|
 | POST | `/api/scenario/load` | シナリオ一括ロード（空域クリア＋複数機スポーン）。機体ごとの `spawnTime`（シミュレーション秒。`null`/省略/`0` = 即時、`1..86400` = 遅延。範囲外は 400 で空域・ATIS・保留キューを触らない）。応答は既存の `aircraftCount`（受理合計）に加え `spawnedCount`（即時）と `scheduledCount`（保留）。任意で機体ごとの `procedureId` / `transitionId`（`assign-procedure` と同じマッピング）と `atis` シード（例: RJTT `34L`）。省略時の ATIS 既定は 16R のまま。シミュ開始は別途 `POST /simulation/start`。遅延機は tick で `spawnTime` ちょうどにスポーン（`depart` もその時点で開始）。サンプル: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json) |
 | GET | `/api/scenario/scheduled` | 遅延スポーンの保留一覧。`simTimeSeconds`（`SessionRecorder` と同じシミュレーション時計）、`scheduledCount`、`scheduled`（`spawnTime` 昇順・シナリオ順。各要素に `callsign` / `spawnTime` / `remainingSeconds` / 任意の `procedureId`・`aircraftType`・`origin`・`destination`） |
+| GET | `/api/scenario/auto-spawn` | 定期自動スポーンの状態。既定は OFF。`enabled` / `intervalSeconds` / `maxAircraft` / `templateCount` / `spawnedCount` / `skippedCount` / `nextSpawnSimTimeSeconds`（OFF 時 null）/ `simTimeSeconds` / `seed` |
+| POST | `/api/scenario/auto-spawn/start` | 定期自動スポーンを開始（または設定置換して再開）。ボディ: `intervalSeconds`（5..3600 シミュレーション秒）、`maxAircraft`（1..100・全ライブ機数）、`templates`（1..20・`SpawnWithFlightPlanDto` 形。`spawnTime` は無視。各要素に `initialPosition` 必須）、任意 `seed`。検証はシナリオ load と同じ（不正は 400、未知 procedure は 404）で、失敗時は現状態を触らない。最初のスポーンは `startSimTime + intervalSeconds`、以降はシミュレーション秒間隔。ポーズ中は sim が進まないためスポーンしない。速度倍率は間隔に影響しない。コールサインはテンプレ先頭英字＋900..999（衝突・枯渇はスキップ計上）。上限到達もスキップ（追いつきバーストなし） |
+| POST | `/api/scenario/auto-spawn/stop` | 自動スポーンを停止（冪等）。既にスポーン済みの機体は残す。`POST /api/scenario/load` 成功時も OFF＋テンプレ／カウンタ／次回時刻をリセット |
 | POST | `/api/aircraft/spawn-with-flightplan` | 1 機スポーン＋フライトプラン。任意 `procedureId` / `transitionId`（シナリオ load と同じ） |
 | POST | `/api/aircraft/{callsign}/flightplan` | 既存機にフライトプランを付与・差し替え |
 | GET | `/api/aircraft/{callsign}/flightplan` | ナビモード・残ウェイポイント等 |
@@ -487,6 +490,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
 3. **シミュレーション・シナリオ**
    - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。`spawnTime` で遅延スポーン可。シミュレーション開始は `POST /simulation/start` で行う ✅。Swagger 用最小例: [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json)。段階スポーン例: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json)
    - `GET /api/scenario/scheduled` - 遅延スポーン保留一覧（`simTimeSeconds` / `remainingSeconds`）✅
+   - `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - オプトイン定期自動スポーン（既定 OFF。load でリセット）✅
    - `POST /simulation/start` - シミュレーションを開始
    - `POST /simulation/pause` - シミュレーションを一時停止
    - `GET /simulation/status` - シミュレーションの状態（`isSimulationRunning`、`speedMultiplier`、`tickIntervalWallMs`）
