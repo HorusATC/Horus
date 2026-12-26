@@ -3,6 +3,9 @@ import {
   ATC_GROUND_SPEED_TOLERANCE_KT,
   ATC_HEADING_TOLERANCE_DEG,
   formatAtcClearanceMemoLine,
+  isAltitudeClearanceRecorded,
+  isGroundSpeedClearanceRecorded,
+  isHeadingClearanceRecorded,
   smallestHeadingDifferenceDeg,
 } from "./atcClearanceMemoLine";
 
@@ -13,6 +16,37 @@ describe("smallestHeadingDifferenceDeg", () => {
 
   it("wraps across 0/360", () => {
     expect(smallestHeadingDifferenceDeg(359, 1)).toBe(2);
+  });
+});
+
+describe("recorded-axis predicates", () => {
+  it("treats altitude < 100 as unset and heading/speed 0 as unset", () => {
+    expect(
+      isAltitudeClearanceRecorded({ altitude: 100, heading: 0, groundSpeed: 0 })
+    ).toBe(true);
+    expect(
+      isAltitudeClearanceRecorded({ altitude: 99, heading: 1, groundSpeed: 1 })
+    ).toBe(false);
+    expect(
+      isHeadingClearanceRecorded({ altitude: 0, heading: 1, groundSpeed: 0 })
+    ).toBe(true);
+    expect(
+      isHeadingClearanceRecorded({ altitude: 0, heading: 0, groundSpeed: 0 })
+    ).toBe(false);
+    expect(
+      isGroundSpeedClearanceRecorded({
+        altitude: 0,
+        heading: 0,
+        groundSpeed: 1,
+      })
+    ).toBe(true);
+    expect(
+      isGroundSpeedClearanceRecorded({
+        altitude: 0,
+        heading: 0,
+        groundSpeed: 0,
+      })
+    ).toBe(false);
   });
 });
 

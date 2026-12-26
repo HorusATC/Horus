@@ -50,11 +50,13 @@ export function isAltitudeClearanceRecorded(c: InstructedVectorLike): boolean {
   return c.altitude >= MIN_CLEARANCE_ALTITUDE_FT;
 }
 
-function isHeadingClearanceRecorded(c: InstructedVectorLike): boolean {
+export function isHeadingClearanceRecorded(c: InstructedVectorLike): boolean {
   return c.heading > 0;
 }
 
-function isGroundSpeedClearanceRecorded(c: InstructedVectorLike): boolean {
+export function isGroundSpeedClearanceRecorded(
+  c: InstructedVectorLike
+): boolean {
   return c.groundSpeed > 0;
 }
 

@@ -2,8 +2,8 @@
 
 ## メタデータ
 
-- **Status**: Done（コア）。残り: InstructionMemo の Recorded memo 再水和、POST 認証、任意拡張
-- **Date**: 2026-03-26（実装反映追記: 2026-12-27 / spec-74）
+- **Status**: Done。後回し／任意: POST 認証・BFF、管制メモ vs `instructedVector` 不一致ハイライト、日本語ロケール
+- **Date**: 2026-03-26（実装反映追記: 2026-12-27 / spec-74・spec-75）
 - **関連 Issue**: [#54](https://github.com/Futty93/Horus/issues/54)
 - **親インデックス**: [spec/spec.md Phase 2-6](../spec.md)
 
@@ -144,7 +144,7 @@
 - [x] README・本 spec・主要 DTO / `Aircraft` で **`instructedVector` = パイロット操縦目標**、管制メモ = 別フィールドと説明されている
 - [x] `npm run lint`（Frontend）および関連テストが通る（`atcClearanceMemoLine.test.ts`。本追記は docs only）
 
-**ロードマップ上は 🔄 のまま**: InstructionMemo の「Recorded memo」ローカル state が機体切替時に `loc.atcClearance` から再水和されない。認証・不一致ハイライト・日本語ロケールは任意／後回し。
+**ロードマップ上は ✅**: Recorded memo の機体切替再水和は [20261227-instruction-memo-rehydration](../20261227-instruction-memo-rehydration/spec.md)（spec-75）で Done。残るのは POST 認証・BFF（後回し）と不一致ハイライト／日本語ロケール（任意）。
 
 ---
 

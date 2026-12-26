@@ -2,8 +2,9 @@
 
 ## メタデータ
 
-- **Status**: Draft
-- **Date**: 2026-05-09
+- **Status**: Done
+- **Date**: 2026-05-09（実装反映追記: 2026-12-27 / spec-75 ロードマップ整合）
+- **実装コミット**: `c4c2b30`（`feat(squawk): add assignment display and highlight filter`）
 
 ## 概要
 
@@ -11,20 +12,20 @@
 
 ## 背景・課題
 
-### 現状
+### 現状（実装後）
 
-- `drawAircraft.ts` はデータブロック描画と既存の強調（リスク色）を担っている。
-- Squawk表示自体は 3-1 で実値連携予定だが、値に基づくフィルタ/強調UIは未実装。
-- 安全系強調（STCA関連）が優先される前提で表示設計する必要がある。
+- RadarCanvas 上部に **SQUAWK** フィルタ入力（4桁・`inputMode="numeric"`）と **7600 / 7700** プリセットがある。
+- `drawAircraft.ts` の `isSquawkMatched` が完全一致で判定し、ラベル背景・シンボルリングを強調する。
+- 未割当（`squawk == null` / 表示 `---`）は一致対象外。STCA（リスク表示）が有効な機体では STCA 側が優先される。
 
-### 課題（Problem Statement）
+### 課題（Problem Statement）— 当時
 
 - 特定 Squawk（例: 7600/7700）を即時に視認できない。
 - 任意コード追跡のための操作がなく、運用負荷が高い。
 
 ### なぜ今か（Motivation）
 
-3-1 で Squawk実値の配信が揃うため、その直後に視認性強化を追加すると実装効率が高い。安全監視の実運用に近い操作性を低コストで追加できる。
+3-1 で Squawk 実値の配信が揃った直後に視認性強化を追加した（`c4c2b30`）。
 
 ---
 
@@ -36,7 +37,7 @@
 2. 完全一致（4桁）で対象機を判定し、ラベル背景色とシンボルリングを強調する。
 3. STCA等の安全系強調を最優先し、Squawk強調はその下位優先で重畳する。
 4. `---`（未割当）は一致対象外にする。
-5. 7600/7700 をワンクリックで指定できるプリセットボタンを追加する（任意）。
+5. 7600/7700 をワンクリックで指定できるプリセットボタンを追加する。
 
 ### 検討した他案（Alternatives Considered）
 
@@ -52,26 +53,25 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] `controller` / `operator` 画面で指定Squawk機のみ強調表示される。
-- [ ] 一致条件は完全一致のみで、部分一致はヒットしない。
-- [ ] STCA強調が有効な機体では、Squawk強調よりSTCA表示が優先される。
-- [ ] フィルタ空欄時は通常表示に戻る。
-- [ ] `npm run lint` / `npm test` / `npm run build` が通る。
+- [x] `controller` / `operator` 画面で指定Squawk機のみ強調表示される（`radarCanvas.tsx` の共通フィルタ）。
+- [x] 一致条件は完全一致のみで、部分一致はヒットしない（入力 trim 長が 4 のときだけ `squawkHighlight` を渡す）。
+- [x] STCA強調が有効な機体では、Squawk強調よりSTCA表示が優先される（`drawAircraft.ts`）。
+- [x] フィルタ空欄時は通常表示に戻る。
+- [x] `npm run lint` / `npm test` / `npm run build` が通る（実装時ゲート。本追記は docs）。
 
 ---
 
 ## 影響範囲
 
-- **Frontend/components**: フィルタ入力UI（レーダー上部または設定パネル）
-- **Frontend/context or state**: フィルタ値の状態管理
-- **Frontend/utility/aircraft/drawAircraft.ts**: 強調ロジックと優先順位適用
-- **Frontend/README.md**: 操作方法追記
+- **Frontend/components/radarCanvas.tsx**: SQUAWK 入力・7600/7700・Reset label offsets
+- **Frontend/utility/aircraft/drawAircraft.ts**: `isSquawkMatched` と優先順位
+- **Frontend/README.md**: SQUAWK 強調フィルタの操作説明
 
 ---
 
 ## 実装計画
 
-### Phase 1
+### Phase 1 — Done（`c4c2b30`）
 
 1. フィルタ入力UIと状態を追加。
 2. `drawAircraft.ts` に Squawk強調ロジックを追加（完全一致）。
@@ -82,16 +82,16 @@
 
 ## 検証
 
-- [ ] テストが通る
-- [ ] ビルドが通る
-- [ ] 手動動作確認
+- [x] テストが通る（実装時）
+- [x] ビルドが通る（実装時）
+- [x] 手動動作確認（実装時）
+- [x] 2026-12-27: コード照合（`radarCanvas.tsx` SQUAWK UI、`drawAircraft.ts` `isSquawkMatched`、`c4c2b30`）で Done を確認
 
 ---
 
 ## 未解決事項（Unresolved Questions）
 
-- 強調スタイル（背景色/リング/点滅）を既存STCA配色とどう整合させるか。
-- 7600/7700 プリセットを Must にするか Should にするか。
+- なし（強調スタイルは既存 STCA / 緊急スコーク配色と整合済み）。
 
 ---
 

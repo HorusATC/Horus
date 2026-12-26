@@ -35,9 +35,11 @@ function locationDto(overrides: {
   altitude: number;
   groundSpeed?: number;
   heading?: number;
+  callsign?: string;
+  atcClearance?: AircraftLocationDto["atcClearance"];
 }): AircraftLocationDto {
   return {
-    callsign: "JAL123",
+    callsign: overrides.callsign ?? "JAL123",
     position: {
       latitude: 35.5,
       longitude: 139.7,
@@ -54,6 +56,7 @@ function locationDto(overrides: {
       groundSpeed: 450,
       altitude: 31000,
     },
+    atcClearance: overrides.atcClearance,
     type: "B738",
     model: "B738",
     originIata: "HND",
@@ -1448,6 +1451,396 @@ describe("InstructionMemo", () => {
         expect(screen.getByText(/Enter a whole number/i)).toBeInTheDocument();
       });
       expectNothingCommitted(postAtcClearance as jest.Mock);
+    });
+  });
+
+  describe("Recorded memo rehydration from atcClearance (spec-75)", () => {
+    const jalClearance = {
+      altitude: 11000,
+      groundSpeed: 280,
+      heading: 270,
+    };
+    const anaClearance = {
+      altitude: 22000,
+      groundSpeed: 310,
+      heading: 90,
+    };
+
+    function SwitchableMemo({
+      onSwitch,
+    }: {
+      onSwitch?: (next: string) => void;
+    }) {
+      const [cs, setCs] = React.useState<string | null>("JAL123");
+      return (
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign={cs} />
+          <InstructionMemo />
+          <button
+            type="button"
+            onClick={() => {
+              const next = "ANA456";
+              onSwitch?.(next);
+              setCs(next);
+            }}
+          >
+            switch-aircraft
+          </button>
+        </SelectedAircraftProvider>
+      );
+    }
+
+    it("T-R1: switch A→B shows B's atcClearance as Recorded memo", async () => {
+      const user = userEvent.setup();
+      const jal = locationDto({
+        altitude: 10000,
+        groundSpeed: 250,
+        heading: 180,
+        atcClearance: jalClearance,
+      });
+      const ana = locationDto({
+        altitude: 15000,
+        groundSpeed: 260,
+        heading: 45,
+        callsign: "ANA456",
+        atcClearance: anaClearance,
+      });
+      expect(jalClearance.altitude).not.toBe(anaClearance.altitude);
+      expect(jalClearance.groundSpeed).not.toBe(anaClearance.groundSpeed);
+      expect(jalClearance.heading).not.toBe(anaClearance.heading);
+
+      (global.fetch as jest.Mock).mockImplementation(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([jal, ana]),
+        })
+      );
+
+      render(<SwitchableMemo />);
+      await waitFor(() => {
+        expect(screen.getByText(/Recorded memo:/i)).toBeInTheDocument();
+      });
+      expect(screen.getByText("11000ft / 280kts / 270°")).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("22000ft / 310kts / 90°")).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByText("11000ft / 280kts / 270°")
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(/Recorded memo:/i)).toBeInTheDocument();
+    });
+
+    it("T-R2: switch to aircraft with null atcClearance hides Recorded memo", async () => {
+      const user = userEvent.setup();
+      const jal = locationDto({
+        altitude: 10000,
+        groundSpeed: 250,
+        heading: 180,
+        atcClearance: jalClearance,
+      });
+      const ana = locationDto({
+        altitude: 15000,
+        groundSpeed: 260,
+        heading: 45,
+        callsign: "ANA456",
+      });
+      expect(ana.atcClearance).toBeUndefined();
+
+      (global.fetch as jest.Mock).mockImplementation(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([jal, ana]),
+        })
+      );
+
+      render(<SwitchableMemo />);
+      await waitFor(() => {
+        expect(screen.getByText("11000ft / 280kts / 270°")).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("15000");
+      });
+      expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("11000ft / 280kts / 270°")
+      ).not.toBeInTheDocument();
+    });
+
+    it("T-R3: stale initial fetch for A is ignored after switching to B", async () => {
+      const user = userEvent.setup();
+      const jal = locationDto({
+        altitude: 10000,
+        groundSpeed: 250,
+        heading: 180,
+        atcClearance: jalClearance,
+      });
+      const ana = locationDto({
+        altitude: 15000,
+        groundSpeed: 260,
+        heading: 45,
+        callsign: "ANA456",
+        atcClearance: anaClearance,
+      });
+
+      let resolveJalFetch: (() => void) | null = null;
+      let switched = false;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        if (!switched) {
+          return new Promise((resolve) => {
+            resolveJalFetch = () => {
+              resolve({
+                ok: true,
+                json: () => Promise.resolve([jal, ana]),
+              });
+            };
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([jal, ana]),
+        });
+      });
+
+      render(
+        <SwitchableMemo
+          onSwitch={() => {
+            switched = true;
+          }}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("");
+      });
+      expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
+      expect(resolveJalFetch).not.toBeNull();
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("22000ft / 310kts / 90°")).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        resolveJalFetch!();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByText("22000ft / 310kts / 90°")).toBeInTheDocument();
+      expect(
+        screen.queryByText("11000ft / 280kts / 270°")
+      ).not.toBeInTheDocument();
+    });
+
+    it("T-R4: RECORD after switch is kept over a late initial fetch", async () => {
+      const user = userEvent.setup();
+      const jal = locationDto({
+        altitude: 10000,
+        groundSpeed: 250,
+        heading: 180,
+        atcClearance: jalClearance,
+      });
+      const ana = locationDto({
+        altitude: 15000,
+        groundSpeed: 260,
+        heading: 45,
+        callsign: "ANA456",
+        atcClearance: anaClearance,
+      });
+      expect(anaClearance.altitude).not.toBe(18000);
+      expect(anaClearance.groundSpeed).not.toBe(300);
+      expect(anaClearance.heading).not.toBe(120);
+
+      let resolveAnaFetch: (() => void) | null = null;
+      let anaFetchStarted = false;
+      (global.fetch as jest.Mock).mockImplementation(() => {
+        if (!anaFetchStarted) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve([jal, ana]),
+          });
+        }
+        return new Promise((resolve) => {
+          resolveAnaFetch = () => {
+            resolve({
+              ok: true,
+              json: () => Promise.resolve([jal, ana]),
+            });
+          };
+        });
+      });
+      (postAtcClearance as jest.Mock).mockResolvedValue(true);
+      (postAtcClearance as jest.Mock).mockClear();
+
+      function SwitchHoldAnaFetch() {
+        const [cs, setCs] = React.useState<string | null>("JAL123");
+        return (
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign={cs} />
+            <InstructionMemo />
+            <button
+              type="button"
+              onClick={() => {
+                anaFetchStarted = true;
+                setCs("ANA456");
+              }}
+            >
+              switch-aircraft
+            </button>
+          </SelectedAircraftProvider>
+        );
+      }
+
+      render(<SwitchHoldAnaFetch />);
+      await waitFor(() => {
+        expect(screen.getByText("11000ft / 280kts / 270°")).toBeInTheDocument();
+      });
+
+      await user.click(
+        screen.getByRole("button", { name: /switch-aircraft/i })
+      );
+      await waitFor(() => {
+        expect(screen.queryByText(/Recorded memo:/i)).not.toBeInTheDocument();
+      });
+      expect(resolveAnaFetch).not.toBeNull();
+
+      fireEvent.change(screen.getByLabelText("Altitude"), {
+        target: { value: "18000" },
+      });
+      fireEvent.change(screen.getByLabelText("Speed"), {
+        target: { value: "300" },
+      });
+      fireEvent.change(screen.getByLabelText("Heading"), {
+        target: { value: "120" },
+      });
+      await user.click(screen.getByRole("button", { name: /RECORD/i }));
+      await waitFor(() => {
+        expect(postAtcClearance).toHaveBeenCalledWith("ANA456", {
+          instructedAltitude: 18000,
+          instructedGroundSpeed: 300,
+          instructedHeading: 120,
+        });
+      });
+      expect(screen.getByText("18000ft / 300kts / 120°")).toBeInTheDocument();
+
+      await act(async () => {
+        resolveAnaFetch!();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByText("18000ft / 300kts / 120°")).toBeInTheDocument();
+      expect(
+        screen.queryByText("22000ft / 310kts / 90°")
+      ).not.toBeInTheDocument();
+    });
+
+    it("T-R5: Recorded memo omits unset axes (altitude>=100, heading>0, speed>0)", async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationDto({
+              altitude: 10000,
+              groundSpeed: 200,
+              heading: 180,
+              atcClearance: { altitude: 12000, groundSpeed: 0, heading: 0 },
+            }),
+          ]),
+      });
+
+      render(
+        <SelectedAircraftProvider>
+          <SetCallsignEffect callsign="JAL123" />
+          <InstructionMemo />
+        </SelectedAircraftProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Recorded memo:/i)).toBeInTheDocument();
+      });
+      const recordedHeading = screen.getByText(/Recorded memo:/i);
+      const recordedBlock = recordedHeading.parentElement;
+      expect(recordedBlock).not.toBeNull();
+      expect(recordedBlock!.textContent).toContain("12000ft");
+      expect(recordedBlock!.textContent).not.toMatch(/kts/);
+      expect(recordedBlock!.textContent).not.toMatch(/°/);
+      expect(recordedBlock!.textContent).not.toMatch(/\//);
+    });
+
+    it("T-R6: 3s poll does not refresh Recorded memo from atcClearance", async () => {
+      jest.useFakeTimers();
+      try {
+        const first = locationDto({
+          altitude: 10000,
+          groundSpeed: 200,
+          heading: 180,
+          atcClearance: jalClearance,
+        });
+        const polled = locationDto({
+          altitude: 10100,
+          groundSpeed: 210,
+          heading: 185,
+          atcClearance: anaClearance,
+        });
+        expect(jalClearance.altitude).not.toBe(anaClearance.altitude);
+
+        let fetchCall = 0;
+        (global.fetch as jest.Mock).mockImplementation(() => {
+          fetchCall += 1;
+          const payload = fetchCall === 1 ? [first] : [polled];
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(payload),
+          });
+        });
+
+        render(
+          <SelectedAircraftProvider>
+            <SetCallsignEffect callsign="JAL123" />
+            <InstructionMemo />
+          </SelectedAircraftProvider>
+        );
+
+        await waitFor(() => {
+          expect(
+            screen.getByText("11000ft / 280kts / 270°")
+          ).toBeInTheDocument();
+        });
+
+        act(() => {
+          jest.advanceTimersByTime(3000);
+        });
+        await act(async () => {
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        await waitFor(() => {
+          expect(
+            screen.getByText("10100ft / 210kts / 185°")
+          ).toBeInTheDocument();
+        });
+        expect(screen.getByText("11000ft / 280kts / 270°")).toBeInTheDocument();
+        expect(
+          screen.queryByText("22000ft / 310kts / 90°")
+        ).not.toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });
