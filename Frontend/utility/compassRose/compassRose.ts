@@ -2,8 +2,8 @@ import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 import { GLOBAL_SETTINGS } from "@/utility/globals/settings";
 import { toRadians } from "@/utility/measure/rangeBearing";
 
-/** Keep ticks/labels inside the canvas edge without crowding side panels. */
-export const COMPASS_ROSE_MARGIN_PX = 24;
+/** Keep ticks/labels clear of ATIS / side chrome at the canvas edge. */
+export const COMPASS_ROSE_MARGIN_PX = 72;
 export const COMPASS_ROSE_MIN_RADIUS_PX = 40;
 export const COMPASS_ROSE_TICK_STEP_DEG = 10;
 export const COMPASS_ROSE_MAJOR_STEP_DEG = 30;
