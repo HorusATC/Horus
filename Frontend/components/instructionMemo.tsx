@@ -5,6 +5,11 @@ import { useSelectedAircraft } from "@/context/selectedAircraftContext";
 import { postAtcClearance } from "@/utility/api/atcClearance";
 import type { AircraftLocationDto } from "@/utility/api/location";
 import {
+  isAltitudeClearanceRecorded,
+  isGroundSpeedClearanceRecorded,
+  isHeadingClearanceRecorded,
+} from "@/utility/aircraft/atcClearanceMemoLine";
+import {
   formatDisplayWholeNumber,
   toDisplayWholeNumber,
 } from "@/utility/display/formatWholeNumber";
@@ -31,8 +36,40 @@ function memoEntryFromLocation(loc: AircraftLocationDto): MemoEntry {
   };
 }
 
+function memoEntryFromAtcClearance(
+  clearance: NonNullable<AircraftLocationDto["atcClearance"]>
+): MemoEntry {
+  return {
+    altitude: toDisplayWholeNumber(clearance.altitude),
+    groundSpeed: toDisplayWholeNumber(clearance.groundSpeed),
+    heading: toDisplayWholeNumber(clearance.heading),
+  };
+}
+
 function formatMemoStatusLine(entry: MemoEntry): string {
   return `${formatDisplayWholeNumber(entry.altitude)}ft / ${formatDisplayWholeNumber(entry.groundSpeed)}kts / ${formatDisplayWholeNumber(entry.heading)}°`;
+}
+
+function formatRecordedMemoLine(entry: MemoEntry): string {
+  const parts: string[] = [];
+  if (isAltitudeClearanceRecorded(entry)) {
+    parts.push(`${formatDisplayWholeNumber(entry.altitude)}ft`);
+  }
+  if (isGroundSpeedClearanceRecorded(entry)) {
+    parts.push(`${formatDisplayWholeNumber(entry.groundSpeed)}kts`);
+  }
+  if (isHeadingClearanceRecorded(entry)) {
+    parts.push(`${formatDisplayWholeNumber(entry.heading)}°`);
+  }
+  return parts.join(" / ");
+}
+
+function hasRecordedMemoAxis(entry: MemoEntry): boolean {
+  return (
+    isAltitudeClearanceRecorded(entry) ||
+    isGroundSpeedClearanceRecorded(entry) ||
+    isHeadingClearanceRecorded(entry)
+  );
 }
 
 async function fetchSelectedAircraftLocation(
@@ -68,6 +105,9 @@ const InstructionMemo = () => {
   const [recordError, setRecordError] = useState<string | null>(null);
   // After a rejected RECORD, keep drafts across same-callsign location refresh.
   const rejectedDraftRef = useRef(false);
+  // Selection generation: RECORD stamps recordedGen so a late initial fetch cannot clobber it.
+  const selectGenRef = useRef(0);
+  const recordedGenRef = useRef(0);
 
   const applyEntryToDrafts = useCallback((entry: MemoEntry) => {
     setDrafts(draftsFromInstructedVector(entry));
@@ -77,13 +117,15 @@ const InstructionMemo = () => {
     setFieldErrors({});
     setRecordError(null);
     rejectedDraftRef.current = false;
-    // Drop previous aircraft Current state so Refresh cannot copy it
-    // while the new callsign's location fetch is still in flight.
+    // Drop previous aircraft Current state / Recorded memo so Refresh and the
+    // Recorded block cannot show the prior callsign while the new fetch is in flight.
     setCurrentState(null);
+    setMemo(null);
     if (!callsign || callsign.length < 2) {
       setDrafts(EMPTY_DRAFTS);
       return;
     }
+    const gen = ++selectGenRef.current;
     let cancelled = false;
     void (async () => {
       const loc = await fetchSelectedAircraftLocation(callsign);
@@ -93,6 +135,14 @@ const InstructionMemo = () => {
       setCurrentState(entry);
       if (!rejectedDraftRef.current) {
         applyEntryToDrafts(entry);
+      }
+      // recordedGen < gen means no successful RECORD yet for this selection.
+      if (recordedGenRef.current < gen) {
+        setMemo(
+          loc.atcClearance != null
+            ? memoEntryFromAtcClearance(loc.atcClearance)
+            : null
+        );
       }
     })();
     return () => {
@@ -179,6 +229,8 @@ const InstructionMemo = () => {
     }
     setFieldErrors({});
     setRecording(true);
+    // Capture before await so a mid-flight aircraft switch cannot stamp the new selection.
+    const recordGen = selectGenRef.current;
     try {
       const { altitude, groundSpeed, heading } = parsed.value;
       const ok = await postAtcClearance(callsign, {
@@ -186,11 +238,15 @@ const InstructionMemo = () => {
         instructedGroundSpeed: groundSpeed,
         instructedHeading: heading,
       });
+      if (selectGenRef.current !== recordGen) {
+        return;
+      }
       if (!ok) {
         setRecordError("Failed to save clearance to server.");
         return;
       }
       rejectedDraftRef.current = false;
+      recordedGenRef.current = recordGen;
       setMemo({
         altitude: toDisplayWholeNumber(altitude),
         groundSpeed: toDisplayWholeNumber(groundSpeed),
@@ -326,12 +382,12 @@ const InstructionMemo = () => {
           </p>
         )}
 
-        {memo && (
+        {memo && hasRecordedMemoAxis(memo) && (
           <div className="mt-4 p-3 bg-atc-surface-elevated/80 border border-atc-border rounded text-xs font-mono text-atc-text-muted">
             <div className="font-semibold text-atc-text mb-1">
               Recorded memo:
             </div>
-            <div>{formatMemoStatusLine(memo)}</div>
+            <div>{formatRecordedMemoLine(memo)}</div>
           </div>
         )}
       </div>
