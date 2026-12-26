@@ -151,7 +151,7 @@ Frontend/
 │   ├── flight-plan-setup/ # フライトプラン一括設定画面
 │   └── layout.tsx         # 共通レイアウト
 ├── components/            # 再利用可能なコンポーネント
-│   ├── radarCanvas.tsx    # レーダー表示キャンバス
+│   ├── radarCanvas.tsx    # レーダー表示キャンバス（状態・イベント・rAF オーケストレーション）
 │   ├── positionDataLostBanner.tsx # 位置ポーリング失敗時の途絶表示（レーダー左下）
 │   ├── conflictSummaryStrip.tsx # STCA 統計をレーダー左上にポーリング表示
 │   ├── atisPanel.tsx      # 使用滑走路・ATIS 本文（Controller 編集可 / Operator 読取専用）
@@ -177,6 +177,7 @@ Frontend/
 ├── data/                 # 同梱サンプルのカタログ（types のみ import）
 ├── context/              # React Context定義（utility / types を import できる）
 ├── utility/             # ユーティリティ関数（context / components / app を import しない）
+│   ├── radar/             # レーダー描画レイヤーレジストリ・フレーム・ポーリング・ヒットテスト（T-9）
 │   └── input/             # NumericTextInput 用パーサ・numericFieldRules
 ├── tailwind.config.ts   # ATC テーマ設定
 └── public/             # 静的ファイル
@@ -186,7 +187,7 @@ Frontend/
 
 **ATIS / 使用滑走路・風・QNH BFF**: `rewrites` が `/api/atis`（GET）と `/api/atis/{airportIcao}`（PUT）を Backend `/api/atis` へ転送する（409 も透過）。クライアントは `utility/api/atis.ts`。レーダー右上の `atisPanel.tsx` が Controller（滑走路切替・**風向真方位／風速 kt**・**空港ごとの QNH hPa** の入力、CALM／欠測へ戻す）と Operator（読取専用）に ATIS 本文と使用滑走路を表示する。Controller ではサーバ状態と風・QNH の未保存下書きを分離し、ポーリングはサーバ側だけを更新する（下書きは消えない。保存成功後に入力をサーバ値へ戻す）。GET/PUT 応答はパネル内の通し番号で順序付けし、遅れた GET は捨てる。更新 PUT には直前の `revision` を `expectedRevision` として付け、409 なら「ATIS changed by another controller」を出しサーバ表示を同期する（下書きは残す）。小数の風・QNH は切り捨てず既存の範囲メッセージで拒否する（[spec/20261123-atis-revision](../spec/20261123-atis-revision/spec.md)）。風はセッション一様、QNH は空港ごと。本文は両方欠測／風のみ／QNH のみ／両方ありの 4 通り（Backend 合成）。高度・IAS・警報の垂直判定は QNH を見ない（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)）。視程・雲は未実装。選択可能滑走路は Backend カタログの調査値末端（RJTT 8・RJAA 4）。既定は各空港 16R / A・風欠測・QNH 欠測。`JOIN FINAL`／復行／`DEPART`／タワー移管の送信契約は明示フィールドのまま。RJTT 05 は着陸不可のため `JOIN FINAL` は Backend が 400 を返す（`DEPART` は 05 可）。
 
-**速度ベクトル（トラック）**: レーダーの速度ベクトル線・STCA／RBL の直線予測は、位置 API の `vector.track` があれば **トラック＋GS** を用い、無ければ従来どおり `vector.heading` を用いる（`drawAircraft.ts` / `radarCanvas.tsx`）。
+**速度ベクトル（トラック）**: レーダーの速度ベクトル線・STCA／RBL の直線予測は、位置 API の `vector.track` があれば **トラック＋GS** を用い、無ければ従来どおり `vector.heading` を用いる（`drawAircraft.ts` / `utility/radar` の `aircraft`・`rbl` レイヤー）。
 
 **STCA 距離の単位（UI と一致）**: バックエンド `RiskAssessment` に合わせ、**水平隔離 `closestHorizontalDistance` は海里（NM）**、**鉛直隔離 `closestVerticalDistance` はフィート（ft）**、**最接近までの時間 `timeToClosest` は秒**。選択機のペア一覧は `selectedAircraftConflictsPanel.tsx`（`fetchAircraftConflicts`、位置更新と同じ 1s 間隔）。API は `pairId` 文字列ではなく `callsignA` / `callsignB` を返すため、相手機表示は構造化データで解決できる。各行は実距離に加え **適用水平基準**（`requiredHorizontalSeparationNm`・`horizontalMinimumKind`・WAKE 時はカテゴリ）を `formatConflictPairLine` で表示する（例: `CPA H 4.2 NM V 800 ft / req 5.0 NM WAKE H-M · …`）。**現在の測地隔離欠如**（`currentSeparationViolation`）がある行は `CURRENT · now H … V …`（`currentHorizontalDistance` / `currentVerticalDistance`）を出し、CPA 距離は別に `CPA H … V …` と明示する。予測のみの行も同じ CPA 断片で `CPA H … V … / req …` と出す（垂直を `req` の後ろに置かない）。Sep ストリップと違反バナーは `conflictPredicted` または `currentSeparationViolation` で発火する。数値は訓練用の安全ネット近似であり、公式 STCA・管制間隔・RECAT-JP ではない。**違反・高リスクの強通知**は `separationViolationAlerts.tsx` が `/api/conflict/all` の差分から新規ペアを検知してレーダー下にバナーを出す（約 10s で自動消去。バナー文言も同じフォーマッタ）。同一ペアは **30s クールダウン**で連打を抑制。Controller / Operator でそれぞれマウントするため通知は画面ごとに独立。
 
@@ -216,7 +217,7 @@ Frontend/
 
 ### 1. レーダー表示画面 (RadarCanvas)
 
-航空機の位置情報をリアルタイムで表示するキャンバスコンポーネント。
+航空機の位置情報をリアルタイムで表示するキャンバスコンポーネント。描画は `utility/radar` の順序付きレイヤー（`background` → `map` → `rangeRings` → `runways` → `compassRose` → `aircraft` → `rbl`）が 1 フレームを構成する。新オーバーレイ（例: 気象セル）はレジストリへ挿入する（[spec/20261227-radar-canvas-layers](../spec/20261227-radar-canvas-layers/spec.md)、T-9）。
 
 **主な機能**:
 

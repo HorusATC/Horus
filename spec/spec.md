@@ -169,7 +169,7 @@
 | T-6 | DDD 徹底 | 🟡 | ★★★ | - | - | 集約境界・ドメインイベント |
 | T-7 | 設定外部化 | 🟢 | ★☆☆ | - | - | `application.yml` / env |
 | T-8 | シナリオ DSL 等 | 🟢 | ★★☆ | - | - | `scenario/load` とは別 |
-| T-9 | RadarCanvas 最適化 | 🟡 | ★★☆ | - | - | `radarCanvas.tsx` の rAF ループ・依存配列 |
+| T-9 | RadarCanvas 最適化 | 🟡 | ★★☆ | - | 🔄 | レイヤー分割 Done（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)）。見た目不変の描画レジストリ化。気象セル等の次オーバーレイは後続。rAF 依存・poll 間隔は維持。 |
 | T-10 | FE 状態管理 | 🟡 | ★★☆ | - | - | Context 分割・型 |
 | T-11 | Next dev キャッシュ復旧導線 | 🟡 | ★☆☆ | - | ✅ | [20260509-nextjs-dev-cache-recovery](20260509-nextjs-dev-cache-recovery/spec.md) |
 
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
 | 2026-12-27 | シナリオ load の任意 `autoSpawn` ブロック（[20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)、spec-82 / #67）。load 成功時に `/start` と同ルールで ON。 |
 | 2026-12-27 | Operator AUTO SPAWN パネル（[20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md)、spec-80 / #67 第2スライス）。API + UI を 5-4 に反映。 |
 | 2026-12-27 | オプトイン定期自動スポーン API（既定 OFF）（[20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md)、spec-79 / #67 第1スライス）。 |
