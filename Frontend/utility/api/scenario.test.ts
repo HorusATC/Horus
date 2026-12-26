@@ -6,6 +6,9 @@ import {
   scenarioFromUnknown,
   assertInitialPosition,
   assertFlightPlan,
+  assertDepart,
+  assertProcedureRefs,
+  assertAtisSeeds,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -797,6 +800,442 @@ describe("assertFlightPlan via scenarioFromUnknown / parseScenarioJson", () => {
     ).toThrow(
       "Invalid aircraft[1] (ANA102) flightPlan.cruiseAltitude: must be an integer"
     );
+  });
+});
+
+const validDepart = {
+  airportIcao: "RJTT",
+  runwayDesignator: "34L",
+  climbAltitudeFt: 9000,
+};
+
+function withDepart(
+  depart: unknown,
+  extras: Record<string, unknown> = {}
+): { aircraft: ScenarioAircraft[] } {
+  return {
+    aircraft: [{ ...validAircraft, ...extras, depart } as ScenarioAircraft],
+  };
+}
+
+describe("assertDepart via scenarioFromUnknown / parseScenarioJson", () => {
+  const departPrefix = "Invalid aircraft[0] (JAL101) depart";
+
+  it("accepts omitted and null depart", () => {
+    expect(scenarioFromUnknown({ aircraft: [validAircraft] })).toEqual({
+      aircraft: [validAircraft],
+    });
+    const withNull: unknown = {
+      aircraft: [{ ...validAircraft, depart: null }],
+    };
+    expect(scenarioFromUnknown(withNull)).toEqual(withNull);
+  });
+
+  it("accepts a valid depart object", () => {
+    const scenario = withDepart(validDepart);
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("accepts depart with optional initialHeadingDeg omitted", () => {
+    const scenario = withDepart({ ...validDepart });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("accepts depart with null initialHeadingDeg", () => {
+    const scenario: unknown = withDepart({
+      ...validDepart,
+      initialHeadingDeg: null,
+    });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it.each([0, 359.999] as const)(
+    "accepts initialHeadingDeg boundary %p",
+    (initialHeadingDeg) => {
+      const scenario = withDepart({ ...validDepart, initialHeadingDeg });
+      expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+    }
+  );
+
+  it.each([1000, 45000] as const)(
+    "accepts climbAltitudeFt boundary %p",
+    (climbAltitudeFt) => {
+      const scenario = withDepart({ ...validDepart, climbAltitudeFt });
+      expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+    }
+  );
+
+  it("accepts airportIcao with surrounding whitespace that trims to 4 letters", () => {
+    const scenario = withDepart({ ...validDepart, airportIcao: " rjtt " });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("rejects non-object via assertDepart directly", () => {
+    expect(() => assertDepart("x", 0, "JAL101")).toThrow(
+      `${departPrefix}: expected a non-null object`
+    );
+  });
+
+  it.each([
+    ["array", []],
+    ["string", "x"],
+    ["number", 1],
+    ["boolean", true],
+  ] as const)("rejects %s depart", (_label, depart) => {
+    expect(() => scenarioFromUnknown(withDepart(depart))).toThrow(
+      `${departPrefix}: expected a non-null object`
+    );
+  });
+
+  it("rejects empty depart object", () => {
+    expect(() => scenarioFromUnknown(withDepart({}))).toThrow(
+      `${departPrefix}.airportIcao: missing`
+    );
+  });
+
+  it.each(["", "   "] as const)(
+    "rejects blank airportIcao %j",
+    (airportIcao) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, airportIcao }))
+      ).toThrow(`${departPrefix}.airportIcao: must be a non-blank string`);
+    }
+  );
+
+  it.each(["RJ1T", "RJT", "RJTTT", "1234"] as const)(
+    "rejects malformed airportIcao %j",
+    (airportIcao) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, airportIcao }))
+      ).toThrow(`${departPrefix}.airportIcao: must be a 4-letter ICAO code`);
+    }
+  );
+
+  it("rejects non-string airportIcao", () => {
+    expect(() =>
+      scenarioFromUnknown(withDepart({ ...validDepart, airportIcao: 1 }))
+    ).toThrow(`${departPrefix}.airportIcao: expected a string (got number)`);
+  });
+
+  it.each(["", "   "] as const)(
+    "rejects blank runwayDesignator %j",
+    (runwayDesignator) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, runwayDesignator }))
+      ).toThrow(`${departPrefix}.runwayDesignator: must be a non-blank string`);
+    }
+  );
+
+  it("rejects missing runwayDesignator", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withDepart({
+          airportIcao: validDepart.airportIcao,
+          climbAltitudeFt: validDepart.climbAltitudeFt,
+        })
+      )
+    ).toThrow(`${departPrefix}.runwayDesignator: missing`);
+  });
+
+  it("rejects non-string runwayDesignator", () => {
+    expect(() =>
+      scenarioFromUnknown(withDepart({ ...validDepart, runwayDesignator: 34 }))
+    ).toThrow(
+      `${departPrefix}.runwayDesignator: expected a string (got number)`
+    );
+  });
+
+  it("rejects missing climbAltitudeFt", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withDepart({
+          airportIcao: validDepart.airportIcao,
+          runwayDesignator: validDepart.runwayDesignator,
+        })
+      )
+    ).toThrow(`${departPrefix}.climbAltitudeFt: missing`);
+  });
+
+  it.each(["9000", null, true] as const)(
+    "rejects non-number climbAltitudeFt %p",
+    (climbAltitudeFt) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, climbAltitudeFt }))
+      ).toThrow(
+        `${departPrefix}.climbAltitudeFt: expected a number (got ${typeof climbAltitudeFt})`
+      );
+    }
+  );
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY] as const)(
+    "rejects non-finite climbAltitudeFt %p",
+    (climbAltitudeFt) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, climbAltitudeFt }))
+      ).toThrow(`${departPrefix}.climbAltitudeFt: must be a finite number`);
+    }
+  );
+
+  it("rejects non-integer climbAltitudeFt", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withDepart({ ...validDepart, climbAltitudeFt: 9000.5 })
+      )
+    ).toThrow(`${departPrefix}.climbAltitudeFt: must be an integer`);
+  });
+
+  it("rejects int32 overflow climbAltitudeFt before range", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withDepart({ ...validDepart, climbAltitudeFt: 3000000000 })
+      )
+    ).toThrow(
+      `${departPrefix}.climbAltitudeFt: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+    );
+  });
+
+  it.each([999, 45001] as const)(
+    "rejects climbAltitudeFt out of range %p",
+    (climbAltitudeFt) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, climbAltitudeFt }))
+      ).toThrow(`${departPrefix}.climbAltitudeFt: must be in [1000, 45000]`);
+    }
+  );
+
+  it.each(["90", true, []] as const)(
+    "rejects non-number initialHeadingDeg %p",
+    (initialHeadingDeg) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, initialHeadingDeg }))
+      ).toThrow(
+        `${departPrefix}.initialHeadingDeg: expected a number (got ${typeof initialHeadingDeg})`
+      );
+    }
+  );
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY] as const)(
+    "rejects non-finite initialHeadingDeg %p",
+    (initialHeadingDeg) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, initialHeadingDeg }))
+      ).toThrow(`${departPrefix}.initialHeadingDeg: must be a finite number`);
+    }
+  );
+
+  it.each([-0.1, 360, 360.0, 400] as const)(
+    "rejects initialHeadingDeg out of range %p",
+    (initialHeadingDeg) => {
+      expect(() =>
+        scenarioFromUnknown(withDepart({ ...validDepart, initialHeadingDeg }))
+      ).toThrow(`${departPrefix}.initialHeadingDeg: must be in [0, 360)`);
+    }
+  );
+
+  it("includes aircraft index and callsign in depart errors", () => {
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [
+            validAircraft,
+            {
+              ...validAircraft,
+              flightPlan: { ...validAircraft.flightPlan, callsign: "ANA102" },
+              depart: { ...validDepart, climbAltitudeFt: 500 },
+            },
+          ],
+        })
+      )
+    ).toThrow(
+      "Invalid aircraft[1] (ANA102) depart.climbAltitudeFt: must be in [1000, 45000]"
+    );
+  });
+});
+
+describe("assertProcedureRefs via scenarioFromUnknown / parseScenarioJson", () => {
+  const procPrefix = "Invalid aircraft[0] (JAL101)";
+
+  it("accepts omitted and null procedureId / transitionId", () => {
+    const withNullIds: unknown = {
+      aircraft: [
+        {
+          ...validAircraft,
+          procedureId: null,
+          transitionId: null,
+        },
+      ],
+    };
+    expect(scenarioFromUnknown(withNullIds)).toEqual(withNullIds);
+  });
+
+  it("accepts string procedureId and transitionId including blank", () => {
+    const scenario = {
+      aircraft: [
+        {
+          ...validAircraft,
+          procedureId: "OSHIMA1A",
+          transitionId: "",
+        },
+      ],
+    };
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it.each(["procedureId", "transitionId"] as const)(
+    "rejects non-string %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown({
+          aircraft: [{ ...validAircraft, [field]: 123 }],
+        })
+      ).toThrow(`${procPrefix} ${field}: expected a string (got number)`);
+    }
+  );
+
+  it("rejects non-string via assertProcedureRefs directly", () => {
+    expect(() =>
+      assertProcedureRefs({ procedureId: true }, 0, "JAL101")
+    ).toThrow(`${procPrefix} procedureId: expected a string (got boolean)`);
+  });
+});
+
+describe("assertAtisSeeds via scenarioFromUnknown / parseScenarioJson", () => {
+  it("accepts omitted and null atis", () => {
+    expect(scenarioFromUnknown({ aircraft: [validAircraft] })).toEqual({
+      aircraft: [validAircraft],
+    });
+    const withNull: unknown = { aircraft: [validAircraft], atis: null };
+    expect(scenarioFromUnknown(withNull)).toEqual(withNull);
+  });
+
+  it("accepts empty atis array", () => {
+    const scenario = { aircraft: [validAircraft], atis: [] };
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("accepts valid atis seeds", () => {
+    const scenario = {
+      aircraft: [validAircraft],
+      atis: [{ icao: "RJTT", runwayInUse: "34L" }],
+    };
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("accepts icao with surrounding whitespace that trims to 4 letters", () => {
+    const scenario = {
+      aircraft: [validAircraft],
+      atis: [{ icao: " rjaa ", runwayInUse: "16L" }],
+    };
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it.each([
+    ["object", {}],
+    ["string", "x"],
+    ["number", 1],
+    ["boolean", false],
+  ] as const)("rejects non-array atis %s", (_label, atis) => {
+    expect(() =>
+      scenarioFromUnknown({ aircraft: [validAircraft], atis })
+    ).toThrow(`Invalid atis: expected an array (got ${typeof atis})`);
+  });
+
+  it("rejects non-array via assertAtisSeeds directly", () => {
+    expect(() => assertAtisSeeds("x")).toThrow(
+      "Invalid atis: expected an array (got string)"
+    );
+  });
+
+  it.each([
+    ["null", null],
+    ["array", []],
+    ["string", "x"],
+    ["number", 1],
+  ] as const)("rejects %s atis element", (_label, seed) => {
+    expect(() =>
+      scenarioFromUnknown({ aircraft: [validAircraft], atis: [seed] })
+    ).toThrow("Invalid atis[0]: expected a non-null object");
+  });
+
+  it("rejects missing icao", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [{ runwayInUse: "34L" }],
+      })
+    ).toThrow("Invalid atis[0].icao: missing");
+  });
+
+  it.each(["", "   "] as const)("rejects blank icao %j", (icao) => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [{ icao, runwayInUse: "34L" }],
+      })
+    ).toThrow("Invalid atis[0].icao: must be a non-blank string");
+  });
+
+  it.each(["RJ1T", "RJT", "RJTTT"] as const)(
+    "rejects malformed icao %j",
+    (icao) => {
+      expect(() =>
+        scenarioFromUnknown({
+          aircraft: [validAircraft],
+          atis: [{ icao, runwayInUse: "34L" }],
+        })
+      ).toThrow("Invalid atis[0].icao: must be a 4-letter ICAO code");
+    }
+  );
+
+  it("rejects non-string icao", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [{ icao: 1, runwayInUse: "34L" }],
+      })
+    ).toThrow("Invalid atis[0].icao: expected a string (got number)");
+  });
+
+  it("rejects missing runwayInUse", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [{ icao: "RJTT" }],
+      })
+    ).toThrow("Invalid atis[0].runwayInUse: missing");
+  });
+
+  it.each(["", "   "] as const)(
+    "rejects blank runwayInUse %j",
+    (runwayInUse) => {
+      expect(() =>
+        scenarioFromUnknown({
+          aircraft: [validAircraft],
+          atis: [{ icao: "RJTT", runwayInUse }],
+        })
+      ).toThrow("Invalid atis[0].runwayInUse: must be a non-blank string");
+    }
+  );
+
+  it("rejects non-string runwayInUse", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [{ icao: "RJTT", runwayInUse: 34 }],
+      })
+    ).toThrow("Invalid atis[0].runwayInUse: expected a string (got number)");
+  });
+
+  it("indexes atis errors from zero", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [validAircraft],
+        atis: [
+          { icao: "RJTT", runwayInUse: "34L" },
+          { icao: "BAD", runwayInUse: "16R" },
+        ],
+      })
+    ).toThrow("Invalid atis[1].icao: must be a 4-letter ICAO code");
   });
 });
 

@@ -207,6 +207,98 @@ export function assertFlightPlan(
   assertRouteWaypoints(fp.route, prefix);
 }
 
+function assertRequiredFourLetterIcao(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string
+): void {
+  const value = assertNonBlankStringField(record, field, prefix);
+  if (!/^[A-Za-z]{4}$/.test(value.trim())) {
+    throw new Error(`${prefix}.${field}: must be a 4-letter ICAO code`);
+  }
+}
+
+/** OpenAPI ScenarioDepartDto shape (catalog existence left to Backend load). */
+export function assertDepart(
+  value: unknown,
+  index: number,
+  callsign?: string
+): void {
+  if (value === undefined || value === null) {
+    return;
+  }
+  const prefix = `Invalid ${aircraftContext(index, callsign)} depart`;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${prefix}: expected a non-null object`);
+  }
+  const depart = value as Record<string, unknown>;
+  assertRequiredFourLetterIcao(depart, "airportIcao", prefix);
+  assertNonBlankStringField(depart, "runwayDesignator", prefix);
+  const climb = assertFiniteNumberField(depart, "climbAltitudeFt", prefix);
+  assertInt32Number(climb, `${prefix}.climbAltitudeFt`);
+  if (climb < 1000 || climb > 45000) {
+    throw new Error(`${prefix}.climbAltitudeFt: must be in [1000, 45000]`);
+  }
+  if (
+    depart.initialHeadingDeg === undefined ||
+    depart.initialHeadingDeg === null
+  ) {
+    return;
+  }
+  if (typeof depart.initialHeadingDeg !== "number") {
+    throw new Error(
+      `${prefix}.initialHeadingDeg: expected a number (got ${typeof depart.initialHeadingDeg})`
+    );
+  }
+  if (!Number.isFinite(depart.initialHeadingDeg)) {
+    throw new Error(`${prefix}.initialHeadingDeg: must be a finite number`);
+  }
+  if (depart.initialHeadingDeg < 0 || depart.initialHeadingDeg >= 360) {
+    throw new Error(`${prefix}.initialHeadingDeg: must be in [0, 360)`);
+  }
+}
+
+/** OpenAPI SpawnWithFlightPlanDto procedureId / transitionId type checks. */
+export function assertProcedureRefs(
+  aircraft: Record<string, unknown>,
+  index: number,
+  callsign?: string
+): void {
+  const prefix = `Invalid ${aircraftContext(index, callsign)}`;
+  for (const field of ["procedureId", "transitionId"] as const) {
+    const value = aircraft[field];
+    if (value === undefined || value === null) {
+      continue;
+    }
+    if (typeof value !== "string") {
+      throw new Error(
+        `${prefix} ${field}: expected a string (got ${typeof value})`
+      );
+    }
+  }
+}
+
+/** OpenAPI ScenarioAtisSeedDto list (runway catalog existence left to Backend load). */
+export function assertAtisSeeds(value: unknown): void {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error(`Invalid atis: expected an array (got ${typeof value})`);
+  }
+  const seeds: unknown[] = value;
+  for (let j = 0; j < seeds.length; j++) {
+    const seed = seeds[j];
+    const prefix = `Invalid atis[${j}]`;
+    if (seed === null || typeof seed !== "object" || Array.isArray(seed)) {
+      throw new Error(`${prefix}: expected a non-null object`);
+    }
+    const record = seed as Record<string, unknown>;
+    assertRequiredFourLetterIcao(record, "icao", prefix);
+    assertNonBlankStringField(record, "runwayInUse", prefix);
+  }
+}
+
 function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
   if (!isScenarioLike(value)) {
     throw new Error("Invalid scenario: missing aircraft array");
@@ -238,7 +330,10 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
     seenCallsigns.add(callsign);
     assertInitialPosition(ac.initialPosition, i, callsign);
     assertSpawnTime(ac.spawnTime);
+    assertDepart(ac.depart, i, callsign);
+    assertProcedureRefs(ac, i, callsign);
   }
+  assertAtisSeeds((value as Record<string, unknown>).atis);
 }
 
 export function scenarioFromUnknown(value: unknown): ScenarioJson {

@@ -54,9 +54,10 @@
 | `flightPlan.callsign` が string | ✅ | 検証済み |
 | `initialPosition` の各フィールド（lat, lon, alt 等） | ✅ | [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83 / spec-71）。整数欄は int32（[20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md) / spec-72） |
 | `flightPlan` の departureAirport, arrivalAirport 等 | ✅ | [20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)（spec-72） |
+| 任意 `depart` / `procedureId` / `transitionId` / `atis` | ✅ | [20261227-scenario-optional-fields-validation](../20261227-scenario-optional-fields-validation/spec.md)（spec-73）。カタログ存在は load 時。Jackson 3 スカラー強制はミラーせず OpenAPI 型を厳守（spec-71/72 と同じ） |
 | JSON 構文エラー | ✅ | `JSON.parse` が throw。catch で status 表示 |
 
-**結論**: `aircraft` 構造に加え、`initialPosition` と `flightPlan` の詳細バリデーション（int32・ICAO 形式・route・重複 callsign）を Import 時点で行う。fix 存在や `procedureId` 等は load 時の Backend に委ねる。
+**結論**: `aircraft` 構造に加え、`initialPosition`・`flightPlan`・任意フィールド（`depart` / `atis` / 手続き ID）の詳細バリデーションを Import 時点で行う。fix・滑走路・手続きの実在確認は load 時の Backend に委ねる。Backend Jackson 3 のスカラー強制はミラーせず、OpenAPI 契約型を厳守する（spec-71 / spec-72 / spec-73）。
 
 ### 親 spec Phase 2 との対応
 
@@ -111,6 +112,7 @@
 
 - [x] インポート時の詳細バリデーション（initialPosition 数値チェック等）を強化する — [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83）
 - [x] インポート時の `flightPlan` 詳細バリデーション（空港・巡航・route・重複 callsign）と整数 int32 — [20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)（spec-72）
+- [x] インポート時の任意フィールド検証（`depart` / `atis` / `procedureId` / `transitionId`）— [20261227-scenario-optional-fields-validation](../20261227-scenario-optional-fields-validation/spec.md)（spec-73）
 - [ ] エラー表示の UX 改善（トースト、モーダル等）
 
 ---
@@ -169,6 +171,7 @@
 |------|------|
 | **Done** | `initialPosition` 厳密バリデーション（[20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)） |
 | **Done** | `flightPlan` 厳密バリデーション + int32（[20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)） |
+| **Done** | 任意フィールド検証 `depart` / `atis` / 手続き ID（[20261227-scenario-optional-fields-validation](../20261227-scenario-optional-fields-validation/spec.md)） |
 | **Optional** | エラー表示のトースト / モーダル化（現状は `status` テキスト） |
 | **Optional** | `exportScenario` のブラウザ API をモックした単体テスト |
 | **別タスク** | 20260308-flight-plan-setup-page Phase 2 チェックリストのメンテ |
@@ -185,6 +188,8 @@
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | spec-73: Jackson 3 スカラー強制をミラーしない方針を親バリデーション節に追記。 |
+| 2026-12-27 | Optional の任意フィールド（`depart` / `atis` / 手続き ID）検証を Done（spec-73）。 |
 | 2026-12-26 | Optional の `flightPlan` 詳細バリデーションと int32 を Done（spec-72）。 |
 | 2026-12-20 | Optional の `initialPosition` 詳細バリデーションを Done（spec-71 / #83）。 |
 | 2026-05-09 | Status Done。`scenario.test.ts` の存在を反映。残タスク節を追加。 |
