@@ -13,6 +13,12 @@ import {
   formatSimTime,
 } from "@/utility/scenario/scheduledSpawnFormat";
 import {
+  AUTO_SPAWN_DIFFICULTY_IDS,
+  AUTO_SPAWN_DIFFICULTY_PRESETS,
+  DEFAULT_AUTO_SPAWN_DIFFICULTY_ID,
+  type AutoSpawnDifficultyId,
+} from "@/utility/scenario/autoSpawnDifficultyPresets";
+import {
   AUTO_SPAWN_INTERVAL_SECONDS_OPTIONS,
   AUTO_SPAWN_MAX_AIRCRAFT_OPTIONS,
   AUTO_SPAWN_TEMPLATE_SET_OPTIONS,
@@ -52,6 +58,9 @@ const AutoSpawnPanel: React.FC = () => {
   const [pollError, setPollError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [requestInFlight, setRequestInFlight] = useState(false);
+  const [difficultyId, setDifficultyId] = useState<AutoSpawnDifficultyId>(
+    DEFAULT_AUTO_SPAWN_DIFFICULTY_ID
+  );
   const [intervalSeconds, setIntervalSeconds] =
     useState<AutoSpawnIntervalSeconds>(DEFAULT_AUTO_SPAWN_INTERVAL_SECONDS);
   const [maxAircraft, setMaxAircraft] = useState<AutoSpawnMaxAircraft>(
@@ -254,16 +263,41 @@ const AutoSpawnPanel: React.FC = () => {
 
       <div className="flex flex-col space-y-2 mb-3">
         <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
+          DIFFICULTY
+          <select
+            data-testid="auto-spawn-difficulty-select"
+            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text focus:outline-none focus:border-atc-accent"
+            value={difficultyId}
+            onChange={(e) => {
+              const next = e.target.value as AutoSpawnDifficultyId;
+              setDifficultyId(next);
+              if (next === "CUSTOM") {
+                return;
+              }
+              const preset = AUTO_SPAWN_DIFFICULTY_PRESETS[next];
+              setIntervalSeconds(preset.intervalSeconds);
+              setMaxAircraft(preset.maxAircraft);
+            }}
+          >
+            {AUTO_SPAWN_DIFFICULTY_IDS.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
           INTERVAL (SIM S)
           <select
             data-testid="auto-spawn-interval-select"
             className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
             value={intervalSeconds}
-            onChange={(e) =>
+            onChange={(e) => {
               setIntervalSeconds(
                 Number(e.target.value) as AutoSpawnIntervalSeconds
-              )
-            }
+              );
+              setDifficultyId("CUSTOM");
+            }}
           >
             {AUTO_SPAWN_INTERVAL_SECONDS_OPTIONS.map((seconds) => (
               <option key={seconds} value={seconds}>
@@ -278,9 +312,10 @@ const AutoSpawnPanel: React.FC = () => {
             data-testid="auto-spawn-max-aircraft-select"
             className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
             value={maxAircraft}
-            onChange={(e) =>
-              setMaxAircraft(Number(e.target.value) as AutoSpawnMaxAircraft)
-            }
+            onChange={(e) => {
+              setMaxAircraft(Number(e.target.value) as AutoSpawnMaxAircraft);
+              setDifficultyId("CUSTOM");
+            }}
           >
             {AUTO_SPAWN_MAX_AIRCRAFT_OPTIONS.map((count) => (
               <option key={count} value={count}>
