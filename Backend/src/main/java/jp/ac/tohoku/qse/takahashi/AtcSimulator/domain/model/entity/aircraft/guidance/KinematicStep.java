@@ -1,6 +1,8 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.guidance;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldingPatternGeometry;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindTriangle;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.GroundSpeed;
@@ -8,6 +10,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Latitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Longitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.VerticalSpeed;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.HorizontalWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
@@ -82,6 +85,25 @@ public final class KinematicStep {
             double currentHeadingDeg,
             double trueAirspeedKt,
             UniformWind wind) {
+        return resolveGuidanceHeading(
+                guidance,
+                latitude,
+                longitude,
+                altitudeFt,
+                currentHeadingDeg,
+                trueAirspeedKt,
+                UniformWindField.of(wind));
+    }
+
+    public static double resolveGuidanceHeading(
+            Guidance guidance,
+            double latitude,
+            double longitude,
+            double altitudeFt,
+            double currentHeadingDeg,
+            double trueAirspeedKt,
+            WindField windField) {
+        HorizontalWind wind = sampleWind(windField, latitude, longitude, altitudeFt);
         return switch (guidance) {
             case Guidance.FlyHeading fly -> MathUtils.normalizeAngle(fly.headingDeg());
             case Guidance.SteerTo steer -> PositionUtils.calculateBearingToTarget(
@@ -151,6 +173,19 @@ public final class KinematicStep {
             Limits limits,
             TurnConstraint turnConstraint,
             double dtSeconds) {
+        return next(state, guidance, UniformWindField.of(wind), targets, limits, turnConstraint, dtSeconds);
+    }
+
+    public static State next(
+            State state,
+            Guidance guidance,
+            WindField windField,
+            Targets targets,
+            Limits limits,
+            TurnConstraint turnConstraint,
+            double dtSeconds) {
+        HorizontalWind wind =
+                sampleWind(windField, state.latitude(), state.longitude(), state.altitudeFt());
         double guidanceHeading = resolveGuidanceHeading(
                 guidance,
                 state.latitude(),
@@ -158,7 +193,7 @@ public final class KinematicStep {
                 state.altitudeFt(),
                 state.headingDeg(),
                 state.trueAirspeedKt(),
-                wind);
+                windField);
         // Limits are per-second; scale by dt so 1 s ticks match the legacy call sites.
         double turnBudget = limits.maxTurnRateDegPerSec() * Math.max(0.0, dtSeconds);
         double nextHeading = nextHeading(
@@ -219,6 +254,22 @@ public final class KinematicStep {
             Integer indicatedAirspeedKnots,
             Double instructedMach,
             UniformWind wind) {
+        return resolveTargetTrueAirspeed(
+                headingDeg,
+                altitudeFt,
+                instructedGroundSpeedKt,
+                indicatedAirspeedKnots,
+                instructedMach,
+                HorizontalWind.from(wind));
+    }
+
+    public static double resolveTargetTrueAirspeed(
+            double headingDeg,
+            double altitudeFt,
+            double instructedGroundSpeedKt,
+            Integer indicatedAirspeedKnots,
+            Double instructedMach,
+            HorizontalWind wind) {
         if (indicatedAirspeedKnots != null) {
             return IndicatedAirspeedConverter.indicatedToTrueAirspeedKnots(
                     indicatedAirspeedKnots, altitudeFt);
@@ -230,5 +281,14 @@ public final class KinematicStep {
             return instructedGroundSpeedKt;
         }
         return WindTriangle.trueAirspeedForGroundSpeed(headingDeg, instructedGroundSpeedKt, wind);
+    }
+
+    private static HorizontalWind sampleWind(
+            WindField windField, double latitudeDeg, double longitudeDeg, double altitudeFt) {
+        if (windField == null) {
+            return HorizontalWind.none();
+        }
+        HorizontalWind wind = windField.windAt(latitudeDeg, longitudeDeg, altitudeFt);
+        return wind != null ? wind : HorizontalWind.none();
     }
 }
