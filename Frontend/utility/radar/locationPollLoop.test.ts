@@ -47,9 +47,11 @@ describe("startAircraftLocationPoll", () => {
     jest.useFakeTimers();
     (locationApi.fetchAircraftLocation as jest.Mock).mockReset();
     (simulationApi.fetchSimulationSpeed as jest.Mock).mockReset();
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     jest.useRealTimers();
   });
 
@@ -117,18 +119,20 @@ describe("startAircraftLocationPoll", () => {
     stop();
   });
 
-  it("marks the feed lost when the poll throws", async () => {
-    (locationApi.fetchAircraftLocation as jest.Mock).mockRejectedValue(
-      new Error("network")
-    );
+  it("marks the feed lost when the poll throws and clears inFlight", async () => {
+    (locationApi.fetchAircraftLocation as jest.Mock)
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({ kind: "ok", data: fleet() });
+    (simulationApi.fetchSimulationSpeed as jest.Mock).mockResolvedValue(null);
     const onPositionFeedStatus = jest.fn();
+    const onFleetUpdated = jest.fn();
     const stop = startAircraftLocationPoll({
       getFleet: () => fleet(),
       getCenterCoordinate: () => ({ latitude: 35, longitude: 139 }),
       getDisplayRange: () => ({ range: 100 }),
       onSimulationSpeedMultiplier: jest.fn(),
       onPositionFeedStatus,
-      onFleetUpdated: jest.fn(),
+      onFleetUpdated,
       applyLabelPlacements: jest.fn(),
       intervalMs: 5,
     });
@@ -136,6 +140,16 @@ describe("startAircraftLocationPoll", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(onPositionFeedStatus).toHaveBeenCalledWith("lost");
+    expect(console.error).toHaveBeenCalledWith(
+      "Error fetching or setting aircraft locations:",
+      expect.any(Error)
+    );
+
+    await jest.advanceTimersByTimeAsync(5);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(locationApi.fetchAircraftLocation).toHaveBeenCalledTimes(2);
+    expect(onFleetUpdated).toHaveBeenCalled();
     stop();
   });
 
@@ -145,12 +159,13 @@ describe("startAircraftLocationPoll", () => {
     });
     (simulationApi.fetchSimulationSpeed as jest.Mock).mockResolvedValue(null);
     const onFleetUpdated = jest.fn();
+    const onPositionFeedStatus = jest.fn();
     const stop = startAircraftLocationPoll({
       getFleet: () => fleet(),
       getCenterCoordinate: () => ({ latitude: 35, longitude: 139 }),
       getDisplayRange: () => ({ range: 100 }),
       onSimulationSpeedMultiplier: jest.fn(),
-      onPositionFeedStatus: jest.fn(),
+      onPositionFeedStatus,
       onFleetUpdated,
       applyLabelPlacements: jest.fn(),
       intervalMs: 5,
@@ -159,6 +174,28 @@ describe("startAircraftLocationPoll", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(onFleetUpdated).not.toHaveBeenCalled();
+    expect(onPositionFeedStatus).toHaveBeenCalledWith("lost");
     stop();
+  });
+
+  it("stop clears the interval so further ticks do not fetch", async () => {
+    (locationApi.fetchAircraftLocation as jest.Mock).mockResolvedValue({
+      kind: "ok",
+      data: fleet(),
+    });
+    (simulationApi.fetchSimulationSpeed as jest.Mock).mockResolvedValue(null);
+    const stop = startAircraftLocationPoll({
+      getFleet: () => fleet(),
+      getCenterCoordinate: () => ({ latitude: 35, longitude: 139 }),
+      getDisplayRange: () => ({ range: 100 }),
+      onSimulationSpeedMultiplier: jest.fn(),
+      onPositionFeedStatus: jest.fn(),
+      onFleetUpdated: jest.fn(),
+      applyLabelPlacements: jest.fn(),
+      intervalMs: 5,
+    });
+    stop();
+    await jest.advanceTimersByTimeAsync(50);
+    expect(locationApi.fetchAircraftLocation).not.toHaveBeenCalled();
   });
 });

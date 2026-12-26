@@ -2,6 +2,7 @@ import { isWithinLabelBounds, isWithinRadius } from "./hitTest";
 import { Aircraft } from "@/utility/aircraft/aircraftClass";
 import { DrawAircraft } from "@/utility/aircraft/drawAircraft";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
+import { DATA_BLOCK_HIT_LEFT_PAD_PX } from "@/utility/aircraft/drawAircraft";
 
 jest.mock("@/utility/aircraft/drawAircraft", () => {
   const actual = jest.requireActual<
@@ -49,26 +50,107 @@ const setting: DataBlockDisplaySetting = {
 };
 
 describe("isWithinRadius", () => {
-  it("accepts points inside the square hit box", () => {
-    expect(isWithinRadius(100, 200, { x: 100, y: 200 }, 30)).toBe(true);
-    expect(isWithinRadius(130, 230, { x: 100, y: 200 }, 30)).toBe(true);
+  const position = { x: 100, y: 200 };
+  const radius = 30;
+
+  it("includes the inclusive square edges", () => {
+    expect(isWithinRadius(70, 200, position, radius)).toBe(true);
+    expect(isWithinRadius(130, 200, position, radius)).toBe(true);
+    expect(isWithinRadius(100, 170, position, radius)).toBe(true);
+    expect(isWithinRadius(100, 230, position, radius)).toBe(true);
   });
 
-  it("rejects points outside the square hit box", () => {
-    expect(isWithinRadius(131, 200, { x: 100, y: 200 }, 30)).toBe(false);
-    expect(isWithinRadius(100, 231, { x: 100, y: 200 }, 30)).toBe(false);
+  it("rejects just outside each edge", () => {
+    expect(isWithinRadius(69, 200, position, radius)).toBe(false);
+    expect(isWithinRadius(131, 200, position, radius)).toBe(false);
+    expect(isWithinRadius(100, 169, position, radius)).toBe(false);
+    expect(isWithinRadius(100, 231, position, radius)).toBe(false);
   });
 });
 
 describe("isWithinLabelBounds", () => {
-  it("uses the data-block hit padding helpers", () => {
+  const labelX = 10;
+  const labelY = 20;
+
+  it("includes the inclusive hit rectangle edges", () => {
     const ac = aircraft();
-    expect(isWithinLabelBounds(10, 20, 10, 20, ac, setting, true, [])).toBe(
-      true
+    const left = labelX - DATA_BLOCK_HIT_LEFT_PAD_PX;
+    const right = labelX + 80;
+    const top = labelY - 5;
+    const bottom = labelY + 40;
+    expect(
+      isWithinLabelBounds(left, labelY, labelX, labelY, ac, setting, true, [])
+    ).toBe(true);
+    expect(
+      isWithinLabelBounds(right, labelY, labelX, labelY, ac, setting, true, [])
+    ).toBe(true);
+    expect(
+      isWithinLabelBounds(labelX, top, labelX, labelY, ac, setting, true, [])
+    ).toBe(true);
+    expect(
+      isWithinLabelBounds(labelX, bottom, labelX, labelY, ac, setting, true, [])
+    ).toBe(true);
+    expect(DrawAircraft.labelHitBottomOffsetPx).toHaveBeenCalledWith(
+      ac,
+      setting,
+      true,
+      []
     );
-    expect(DrawAircraft.labelHitBottomOffsetPx).toHaveBeenCalled();
-    expect(isWithinLabelBounds(200, 20, 10, 20, ac, setting, false, [])).toBe(
-      false
-    );
+  });
+
+  it("rejects just outside each edge", () => {
+    const ac = aircraft();
+    const left = labelX - DATA_BLOCK_HIT_LEFT_PAD_PX;
+    const right = labelX + 80;
+    const top = labelY - 5;
+    const bottom = labelY + 40;
+    expect(
+      isWithinLabelBounds(
+        left - 1,
+        labelY,
+        labelX,
+        labelY,
+        ac,
+        setting,
+        false,
+        []
+      )
+    ).toBe(false);
+    expect(
+      isWithinLabelBounds(
+        right + 1,
+        labelY,
+        labelX,
+        labelY,
+        ac,
+        setting,
+        false,
+        []
+      )
+    ).toBe(false);
+    expect(
+      isWithinLabelBounds(
+        labelX,
+        top - 1,
+        labelX,
+        labelY,
+        ac,
+        setting,
+        false,
+        []
+      )
+    ).toBe(false);
+    expect(
+      isWithinLabelBounds(
+        labelX,
+        bottom + 1,
+        labelX,
+        labelY,
+        ac,
+        setting,
+        false,
+        []
+      )
+    ).toBe(false);
   });
 });

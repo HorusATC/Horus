@@ -49,7 +49,7 @@ export function startAircraftLocationPoll(
           }
         });
         handlers.onPositionFeedStatus(
-          nextPositionFeedStatus(locationResult.kind === "ok" ? "ok" : "error")
+          nextPositionFeedStatus(locationResult.kind)
         );
         const updatedAircrafts = finishLocationPoll(
           pollGate,
