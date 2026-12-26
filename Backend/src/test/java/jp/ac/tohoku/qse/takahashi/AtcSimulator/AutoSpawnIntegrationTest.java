@@ -209,7 +209,7 @@ class AutoSpawnIntegrationTest {
                     throw new IllegalStateException("should not spawn");
                 })),
                 0,
-                0L);
+                () -> 0L);
         autoSpawnScheduler.releaseDue(() -> true, () -> 5L, () -> 0, () -> reserved);
         assertThat(autoSpawnScheduler.snapshot().skippedCount()).isEqualTo(1);
         assertThat(autoSpawnScheduler.snapshot().spawnedCount()).isZero();
@@ -342,6 +342,72 @@ class AutoSpawnIntegrationTest {
         assertThat(after).containsEntry("maxAircraft", before.get("maxAircraft"));
         assertThat(after).containsEntry("seed", before.get("seed"));
         assertThat(after).containsEntry("templateCount", before.get("templateCount"));
+    }
+
+    @Test
+    @DisplayName("template spawnTime is ignored; first spawn follows interval from start")
+    void templateSpawnTimeIgnored() {
+        loadMinimalScenario();
+        Map<String, Object> delayedLooking = aircraftWithSpawnTime("IGN1", 2, 35.0, 139.0);
+        startAutoSpawn(5, 100, List.of(delayedLooking), 0);
+
+        GlobalVariables.isSimulationRunning = true;
+        for (int i = 0; i < 3; i++) {
+            simulationTickScheduler.tick();
+            assertThat(autoCallsigns()).isEmpty();
+        }
+        for (int i = 0; i < 2; i++) {
+            simulationTickScheduler.tick();
+            assertThat(autoCallsigns()).isEmpty();
+        }
+        simulationTickScheduler.tick();
+        assertThat(autoCallsigns()).containsExactly("IGN900");
+        assertThat(sessionRecorder.currentSimTimeSeconds()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("template callsign with no leading letters uses AUT prefix")
+    void noLeadingLettersUsesAutPrefix() {
+        loadMinimalScenario();
+        startAutoSpawn(5, 100, List.of(template("9AIR", 35.0, 139.0)), 0);
+        GlobalVariables.isSimulationRunning = true;
+        for (int i = 0; i < 6; i++) {
+            simulationTickScheduler.tick();
+        }
+        assertThat(autoCallsigns()).containsExactly("AUT900");
+    }
+
+    @Test
+    @DisplayName("start while enabled replaces config and restarts schedule from current sim time")
+    void startWhileEnabledReplacesConfig() {
+        loadMinimalScenario();
+        startAutoSpawn(5, 100, List.of(template("OLD1", 35.0, 139.0)), 0);
+        GlobalVariables.isSimulationRunning = true;
+        for (int i = 0; i < 6; i++) {
+            simulationTickScheduler.tick();
+        }
+        assertThat(autoCallsigns()).contains("OLD900");
+        GlobalVariables.isSimulationRunning = false;
+        long simAtReplace = sessionRecorder.currentSimTimeSeconds();
+
+        startAutoSpawn(5, 40, List.of(template("NEW1", 35.2, 139.2)), 9);
+        ResponseEntity<Map> status = restTemplate.getForEntity(
+                baseUrl() + "/api/scenario/auto-spawn", Map.class);
+        assertThat(status.getBody()).containsEntry("enabled", true);
+        assertThat(status.getBody()).containsEntry("maxAircraft", 40);
+        assertThat(status.getBody()).containsEntry("seed", 9);
+        assertThat(status.getBody()).containsEntry("spawnedCount", 0);
+        assertThat(status.getBody()).containsEntry("skippedCount", 0);
+        assertThat(((Number) status.getBody().get("nextSpawnSimTimeSeconds")).longValue())
+                .isEqualTo(simAtReplace + 5);
+
+        GlobalVariables.isSimulationRunning = true;
+        for (int i = 0; i < 5; i++) {
+            simulationTickScheduler.tick();
+            assertThat(autoCallsigns()).doesNotContain("NEW900");
+        }
+        simulationTickScheduler.tick();
+        assertThat(autoCallsigns()).contains("NEW900");
     }
 
     @Test

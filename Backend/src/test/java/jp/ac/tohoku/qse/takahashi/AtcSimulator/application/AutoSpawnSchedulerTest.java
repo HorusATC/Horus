@@ -1,6 +1,7 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -8,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,8 +50,7 @@ class AutoSpawnSchedulerTest {
 
     @Test
     void shuffledCycleIsReproducibleForSameSeed() {
-        List<TemplateSlot> templates = List.of(
-                slot("A"), slot("B"), slot("C"), slot("D"), slot("E"));
+        List<TemplateSlot> templates = List.of(slot("A"), slot("B"), slot("C"), slot("D"), slot("E"));
         List<String> first = AutoSpawnScheduler.shuffledCycle(templates, 42).stream()
                 .map(TemplateSlot::templateCallsign)
                 .toList();
@@ -59,9 +61,9 @@ class AutoSpawnSchedulerTest {
                 .map(TemplateSlot::templateCallsign)
                 .toList();
         assertThat(first).isEqualTo(second);
-        assertThat(first).containsExactlyInAnyOrderElementsOf(templates.stream()
-                .map(TemplateSlot::templateCallsign)
-                .toList());
+        assertThat(first)
+                .containsExactlyInAnyOrderElementsOf(
+                        templates.stream().map(TemplateSlot::templateCallsign).toList());
         assertThat(otherSeed).isNotEqualTo(first);
     }
 
@@ -72,7 +74,7 @@ class AutoSpawnSchedulerTest {
                 new TemplateSlot("AAA1", spawned::add),
                 new TemplateSlot("BBB1", spawned::add),
                 new TemplateSlot("CCC1", spawned::add));
-        scheduler.start(5, 100, templates, 1, 0L);
+        scheduler.start(5, 100, templates, 1, () -> 0L);
 
         for (int t = 0; t <= 15; t++) {
             final long sim = t;
@@ -89,14 +91,32 @@ class AutoSpawnSchedulerTest {
     }
 
     @Test
+    void templateCycleWrapsReproduciblyAcrossFullCycles() {
+        List<String> spawned = new ArrayList<>();
+        List<TemplateSlot> templates = List.of(
+                new TemplateSlot("AAA1", spawned::add),
+                new TemplateSlot("BBB1", spawned::add),
+                new TemplateSlot("CCC1", spawned::add));
+        scheduler.start(5, 100, templates, 11, () -> 0L);
+
+        for (int t = 0; t <= 30; t++) {
+            final long sim = t;
+            scheduler.releaseDue(() -> true, () -> sim, () -> 0, Set::of);
+        }
+
+        List<String> expected = AutoSpawnScheduler.shuffledCycle(templates, 11).stream()
+                .map(s -> AutoSpawnScheduler.callsignPrefix(s.templateCallsign()) + "900")
+                .toList();
+        assertThat(spawned).hasSize(6);
+        assertThat(spawned.subList(0, 3)).isEqualTo(expected);
+        assertThat(spawned.subList(3, 6)).isEqualTo(expected);
+    }
+
+    @Test
     void capSkipDoesNotCatchUp() {
         AtomicInteger spawnAttempts = new AtomicInteger();
         scheduler.start(
-                5,
-                1,
-                List.of(new TemplateSlot("JAL1", cs -> spawnAttempts.incrementAndGet())),
-                0,
-                0L);
+                5, 1, List.of(new TemplateSlot("JAL1", cs -> spawnAttempts.incrementAndGet())), 0, () -> 0L);
 
         scheduler.releaseDue(() -> true, () -> 5L, () -> 1, Set::of);
         scheduler.releaseDue(() -> true, () -> 10L, () -> 1, Set::of);
@@ -106,6 +126,72 @@ class AutoSpawnSchedulerTest {
         assertThat(scheduler.snapshot().skippedCount()).isEqualTo(2);
         assertThat(scheduler.snapshot().spawnedCount()).isEqualTo(1);
         assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(20L);
+    }
+
+    @Test
+    void spawnExceptionCountsAsSkippedAndContinues() {
+        AtomicInteger attempts = new AtomicInteger();
+        scheduler.start(
+                5,
+                100,
+                List.of(new TemplateSlot("JAL1", cs -> {
+                    attempts.incrementAndGet();
+                    throw new IllegalStateException("boom");
+                })),
+                0,
+                () -> 0L);
+
+        assertThatCode(() -> scheduler.releaseDue(() -> true, () -> 5L, () -> 0, Set::of))
+                .doesNotThrowAnyException();
+        assertThat(attempts.get()).isEqualTo(1);
+        assertThat(scheduler.snapshot().skippedCount()).isEqualTo(1);
+        assertThat(scheduler.snapshot().spawnedCount()).isZero();
+        assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(10L);
+
+        assertThatCode(() -> scheduler.releaseDue(() -> true, () -> 10L, () -> 0, Set::of))
+                .doesNotThrowAnyException();
+        assertThat(attempts.get()).isEqualTo(2);
+        assertThat(scheduler.snapshot().skippedCount()).isEqualTo(2);
+        assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(15L);
+    }
+
+    @Test
+    void noLeadingLetterTemplateUsesAutPrefix() {
+        List<String> spawned = new ArrayList<>();
+        scheduler.start(5, 100, List.of(new TemplateSlot("9AIR", spawned::add)), 0, () -> 0L);
+        scheduler.releaseDue(() -> true, () -> 5L, () -> 0, Set::of);
+        assertThat(spawned).containsExactly("AUT900");
+    }
+
+    @Test
+    void startReadsSimTimeInsideLockAgainstOverlappingTick() {
+        AtomicLong sim = new AtomicLong(10L);
+        AtomicInteger phase = new AtomicInteger();
+        LongSupplier simUnderLock = () -> {
+            if (phase.getAndIncrement() == 0) {
+                sim.set(11L);
+            }
+            return sim.get();
+        };
+        scheduler.start(5, 100, List.of(slot("JAL1")), 0, simUnderLock);
+        assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(16L);
+    }
+
+    @Test
+    void startWhileEnabledReplacesConfigAndRestartsSchedule() {
+        scheduler.start(5, 100, List.of(slot("OLD1")), 0, () -> 0L);
+        scheduler.releaseDue(() -> true, () -> 5L, () -> 0, Set::of);
+        assertThat(scheduler.snapshot().spawnedCount()).isEqualTo(1);
+
+        scheduler.start(7, 40, List.of(slot("NEW1"), slot("NEW2")), 3, () -> 12L);
+        assertThat(scheduler.snapshot().enabled()).isTrue();
+        assertThat(scheduler.snapshot().intervalSeconds()).isEqualTo(7);
+        assertThat(scheduler.snapshot().maxAircraft()).isEqualTo(40);
+        assertThat(scheduler.snapshot().templateCount()).isEqualTo(2);
+        assertThat(scheduler.snapshot().seed()).isEqualTo(3);
+        assertThat(scheduler.snapshot().spawnedCount()).isZero();
+        assertThat(scheduler.snapshot().skippedCount()).isZero();
+        assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(19L);
     }
 
     private static TemplateSlot slot(String callsign) {

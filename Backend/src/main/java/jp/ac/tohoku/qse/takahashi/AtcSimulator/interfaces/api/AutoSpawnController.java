@@ -114,13 +114,12 @@ public class AutoSpawnController {
             }));
         }
 
-        long simTime = sessionRecorder.currentSimTimeSeconds();
         autoSpawnScheduler.start(
                 request.intervalSeconds(),
                 request.maxAircraft(),
                 slots,
                 request.seed(),
-                simTime);
+                sessionRecorder::currentSimTimeSeconds);
         return ResponseEntity.ok(status());
     }
 

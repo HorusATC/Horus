@@ -16,11 +16,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * Opt-in periodic auto-spawn driven by simulation seconds. Shares callsign reservation checks
- * with {@link ScenarioSpawnScheduler}; disable/reset must run under that scheduler's reset lock
- * so a tick cannot release into a cleared airspace with a stale enabled flag.
- */
 @Component
 public class AutoSpawnScheduler {
 
@@ -61,20 +56,25 @@ public class AutoSpawnScheduler {
     private int skippedCount;
 
     public void start(
-            int intervalSeconds, int maxAircraft, List<TemplateSlot> templates, Integer seedOrNull, long currentSimTimeSeconds) {
+            int intervalSeconds,
+            int maxAircraft,
+            List<TemplateSlot> templates,
+            Integer seedOrNull,
+            LongSupplier currentSimTimeSeconds) {
         if (templates == null || templates.isEmpty()) {
             throw new IllegalArgumentException("templates must not be empty");
         }
         int effectiveSeed = seedOrNull != null ? seedOrNull : DEFAULT_SEED;
         List<TemplateSlot> shuffled = shuffledCycle(templates, effectiveSeed);
         synchronized (lock) {
+            long simTime = currentSimTimeSeconds.getAsLong();
             this.enabled = true;
             this.intervalSeconds = intervalSeconds;
             this.maxAircraft = maxAircraft;
             this.seed = effectiveSeed;
             this.cycle = List.copyOf(shuffled);
             this.cycleIndex = 0;
-            this.nextSpawnSimTimeSeconds = currentSimTimeSeconds + intervalSeconds;
+            this.nextSpawnSimTimeSeconds = simTime + intervalSeconds;
             this.spawnedCount = 0;
             this.skippedCount = 0;
         }
@@ -105,6 +105,10 @@ public class AutoSpawnScheduler {
             LongSupplier simTimeSecondsSupplier,
             IntSupplier liveAircraftCount,
             Supplier<Set<String>> reservedCallsigns) {
+        // Snapshot reserved callsigns (may take ScenarioSpawnScheduler's lock) before this lock
+        // so load's SS→AS order and tick's reserved→AS order never deadlock.
+        Set<String> reserved = reservedCallsigns.get();
+        int liveCount = liveAircraftCount.getAsInt();
         synchronized (lock) {
             if (!enabled || !isRunning.getAsBoolean()) {
                 return;
@@ -113,7 +117,7 @@ public class AutoSpawnScheduler {
             if (simTime < nextSpawnSimTimeSeconds) {
                 return;
             }
-            attemptSpawnUnderLock(liveAircraftCount.getAsInt(), reservedCallsigns.get());
+            attemptSpawnUnderLock(liveCount, reserved);
             nextSpawnSimTimeSeconds += intervalSeconds;
         }
     }
@@ -200,7 +204,11 @@ public class AutoSpawnScheduler {
             slot.action().spawn(callsign.get());
             spawnedCount++;
         } catch (RuntimeException ex) {
-            logger.warn("Skipping auto-spawn for prefix {} at next t={}: {}", prefix, nextSpawnSimTimeSeconds, ex.toString());
+            logger.warn(
+                    "Skipping auto-spawn for prefix {} at next t={}: {}",
+                    prefix,
+                    nextSpawnSimTimeSeconds,
+                    ex.toString());
             skippedCount++;
         }
     }
