@@ -4,6 +4,9 @@ import hanedaTemplateJson from "@/data/haneda-template.json";
 /** Matches Backend ScenarioController MAX_SPAWN_TIME_SECONDS. */
 export const MAX_SPAWN_TIME_SECONDS = 86400;
 
+export const INT32_MIN = -2147483648;
+export const INT32_MAX = 2147483647;
+
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
   if (x === null || typeof x !== "object") {
     return false;
@@ -54,6 +57,38 @@ function assertFiniteNumberField(
   return value;
 }
 
+function assertInt32Number(value: number, label: string): void {
+  if (!Number.isInteger(value)) {
+    throw new Error(`${label}: must be an integer`);
+  }
+  if (value < INT32_MIN || value > INT32_MAX) {
+    throw new Error(
+      `${label}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+    );
+  }
+}
+
+function assertRequiredInt32Field(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string
+): void {
+  const value = assertFiniteNumberField(record, field, prefix);
+  assertInt32Number(value, `${prefix}.${field}`);
+}
+
+function assertOptionalInt32Field(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string
+): void {
+  if (record[field] === undefined) {
+    return;
+  }
+  const value = assertFiniteNumberField(record, field, prefix);
+  assertInt32Number(value, `${prefix}.${field}`);
+}
+
 function assertLatLonField(
   record: Record<string, unknown>,
   field: "latitude" | "longitude",
@@ -67,14 +102,66 @@ function assertLatLonField(
   }
 }
 
-function assertInt32Field(
+function assertNonBlankStringField(
   record: Record<string, unknown>,
-  field: "altitude" | "heading" | "groundSpeed" | "verticalSpeed",
+  field: string,
+  prefix: string
+): string {
+  const value = record[field];
+  if (value === undefined) {
+    throw new Error(`${prefix}.${field}: missing`);
+  }
+  if (typeof value !== "string") {
+    throw new Error(
+      `${prefix}.${field}: expected a string (got ${typeof value})`
+    );
+  }
+  if (value.trim() === "") {
+    throw new Error(`${prefix}.${field}: must be a non-blank string`);
+  }
+  return value;
+}
+
+function assertAirportCodeField(
+  record: Record<string, unknown>,
+  field: string,
   prefix: string
 ): void {
-  const value = assertFiniteNumberField(record, field, prefix);
-  if (!Number.isInteger(value)) {
-    throw new Error(`${prefix}.${field}: must be an integer`);
+  const value = record[field];
+  if (value === undefined) {
+    throw new Error(`${prefix}.${field}: missing`);
+  }
+  if (typeof value !== "string") {
+    throw new Error(
+      `${prefix}.${field}: expected a string (got ${typeof value})`
+    );
+  }
+  if (value.trim() === "") {
+    return;
+  }
+  const stripped = value.trim();
+  if (!/^[A-Za-z]{4}$/.test(stripped)) {
+    throw new Error(`${prefix}.${field}: must be a 4-letter ICAO code`);
+  }
+}
+
+function assertRouteWaypoints(route: unknown, prefix: string): void {
+  if (!Array.isArray(route)) {
+    throw new Error(
+      `${prefix}.route: expected an array (got ${route === null ? "null" : typeof route})`
+    );
+  }
+  const waypoints: unknown[] = route;
+  for (let i = 0; i < waypoints.length; i++) {
+    const wp = waypoints[i];
+    const wpPrefix = `${prefix}.route[${i}]`;
+    if (wp === null || typeof wp !== "object" || Array.isArray(wp)) {
+      throw new Error(`${wpPrefix}: expected a non-null object`);
+    }
+    const record = wp as Record<string, unknown>;
+    assertNonBlankStringField(record, "fix", wpPrefix);
+    assertOptionalInt32Field(record, "altitude", wpPrefix);
+    assertOptionalInt32Field(record, "speed", wpPrefix);
   }
 }
 
@@ -91,16 +178,40 @@ export function assertInitialPosition(
   const pos = value as Record<string, unknown>;
   assertLatLonField(pos, "latitude", -90, 90, prefix);
   assertLatLonField(pos, "longitude", -180, 180, prefix);
-  assertInt32Field(pos, "altitude", prefix);
-  assertInt32Field(pos, "heading", prefix);
-  assertInt32Field(pos, "groundSpeed", prefix);
-  assertInt32Field(pos, "verticalSpeed", prefix);
+  assertRequiredInt32Field(pos, "altitude", prefix);
+  assertRequiredInt32Field(pos, "heading", prefix);
+  assertRequiredInt32Field(pos, "groundSpeed", prefix);
+  assertRequiredInt32Field(pos, "verticalSpeed", prefix);
+}
+
+/** OpenAPI FlightPlanDto shape for scenario import (fail before POST /scenario/load). */
+export function assertFlightPlan(
+  value: unknown,
+  index: number,
+  callsign?: string
+): void {
+  let prefix = `Invalid ${aircraftContext(index, callsign)} flightPlan`;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${prefix}: expected a non-null object`);
+  }
+  const fp = value as Record<string, unknown>;
+  const resolvedCallsign = assertNonBlankStringField(fp, "callsign", prefix);
+  prefix = `Invalid ${aircraftContext(index, resolvedCallsign)} flightPlan`;
+  assertAirportCodeField(fp, "departureAirport", prefix);
+  assertAirportCodeField(fp, "arrivalAirport", prefix);
+  assertRequiredInt32Field(fp, "cruiseAltitude", prefix);
+  assertRequiredInt32Field(fp, "cruiseSpeed", prefix);
+  if (fp.route === undefined) {
+    throw new Error(`${prefix}.route: missing`);
+  }
+  assertRouteWaypoints(fp.route, prefix);
 }
 
 function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
   if (!isScenarioLike(value)) {
     throw new Error("Invalid scenario: missing aircraft array");
   }
+  const seenCallsigns = new Set<string>();
   for (let i = 0; i < value.aircraft.length; i++) {
     const a = value.aircraft[i];
     if (a === null || typeof a !== "object") {
@@ -109,11 +220,8 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
       );
     }
     const ac = a as Record<string, unknown>;
-    const fp = ac.flightPlan;
     if (
-      fp === null ||
-      typeof fp !== "object" ||
-      typeof (fp as Record<string, unknown>).callsign !== "string" ||
+      ac.flightPlan === undefined ||
       ac.initialPosition === undefined ||
       ac.initialPosition === null
     ) {
@@ -121,7 +229,13 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
         "Invalid aircraft: each must have flightPlan and initialPosition"
       );
     }
-    const callsign = (fp as Record<string, unknown>).callsign as string;
+    assertFlightPlan(ac.flightPlan, i);
+    const callsign = (ac.flightPlan as Record<string, unknown>)
+      .callsign as string;
+    if (seenCallsigns.has(callsign)) {
+      throw new Error(`Duplicate callsign: ${callsign}`);
+    }
+    seenCallsigns.add(callsign);
     assertInitialPosition(ac.initialPosition, i, callsign);
     assertSpawnTime(ac.spawnTime);
   }

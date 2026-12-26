@@ -1,8 +1,11 @@
 import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   parseScenarioJson,
   scenarioFromUnknown,
   assertInitialPosition,
+  assertFlightPlan,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -10,7 +13,19 @@ import {
   parseLoadSuccessBody,
   loadCountsFromSuccessBody,
   MAX_SPAWN_TIME_SECONDS,
+  INT32_MIN,
+  INT32_MAX,
 } from "./scenario";
+
+const BUNDLED_SCENARIO_PATHS = [
+  "data/haneda-template.json",
+  "data/quickstart-arrival-open-vector.json",
+  "data/quickstart-arrival-sample.json",
+  "data/quickstart-departure-sample.json",
+  "public/samples/quickstart-arrival-open-vector.json",
+  "public/samples/tokyo-approach-scenario.json",
+  "public/samples/tokyo-staggered-arrival.json",
+] as const;
 
 const validAircraft: ScenarioAircraft = {
   flightPlan: {
@@ -79,7 +94,7 @@ describe("scenarioFromUnknown", () => {
     );
   });
 
-  it("rejects null flightPlan", () => {
+  it("rejects null flightPlan via assertFlightPlan", () => {
     expect(() =>
       scenarioFromUnknown({
         aircraft: [
@@ -89,9 +104,7 @@ describe("scenarioFromUnknown", () => {
           },
         ],
       })
-    ).toThrow(
-      "Invalid aircraft: each must have flightPlan and initialPosition"
-    );
+    ).toThrow("Invalid aircraft[0] flightPlan: expected a non-null object");
   });
 
   it("rejects null initialPosition", () => {
@@ -120,7 +133,7 @@ describe("scenarioFromUnknown", () => {
         ],
       })
     ).toThrow(
-      "Invalid aircraft: each must have flightPlan and initialPosition"
+      "Invalid aircraft[0] flightPlan.callsign: expected a string (got number)"
     );
   });
 
@@ -303,6 +316,51 @@ describe("assertInitialPosition via scenarioFromUnknown / parseScenarioJson", ()
     }
   );
 
+  it.each(["altitude", "heading", "groundSpeed", "verticalSpeed"] as const)(
+    "rejects int32 overflow %s (e.g. 3000000000)",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPosition({
+            ...validAircraft.initialPosition,
+            [field]: 3000000000,
+          })
+        )
+      ).toThrow(
+        `${fieldPrefix}.${field}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+      );
+    }
+  );
+
+  it.each(["altitude", "heading", "groundSpeed", "verticalSpeed"] as const)(
+    "rejects int32 underflow %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPosition({
+            ...validAircraft.initialPosition,
+            [field]: INT32_MIN - 1,
+          })
+        )
+      ).toThrow(
+        `${fieldPrefix}.${field}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+      );
+    }
+  );
+
+  it.each(["altitude", "heading", "groundSpeed", "verticalSpeed"] as const)(
+    "accepts int32 boundary %s",
+    (field) => {
+      for (const value of [INT32_MIN, INT32_MAX] as const) {
+        const scenario = withPosition({
+          ...validAircraft.initialPosition,
+          [field]: value,
+        });
+        expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+      }
+    }
+  );
+
   it.each([
     [-90.1, "latitude"],
     [90.1, "latitude"],
@@ -347,7 +405,7 @@ describe("assertInitialPosition via scenarioFromUnknown / parseScenarioJson", ()
     ).toThrow("Invalid aircraft[1] (ANA102) initialPosition.latitude: missing");
   });
 
-  it("omits empty callsign from the error label", () => {
+  it("rejects blank callsign before initialPosition checks", () => {
     expect(() =>
       scenarioFromUnknown({
         aircraft: [
@@ -357,7 +415,388 @@ describe("assertInitialPosition via scenarioFromUnknown / parseScenarioJson", ()
           },
         ],
       })
-    ).toThrow("Invalid aircraft[0] initialPosition.latitude: missing");
+    ).toThrow(
+      "Invalid aircraft[0] flightPlan.callsign: must be a non-blank string"
+    );
+  });
+});
+
+describe("assertFlightPlan via scenarioFromUnknown / parseScenarioJson", () => {
+  const withPlan = (flightPlan: unknown) => ({
+    aircraft: [
+      {
+        flightPlan,
+        initialPosition: validAircraft.initialPosition,
+      },
+    ],
+  });
+
+  const fieldPrefix = "Invalid aircraft[0] (JAL101) flightPlan";
+
+  it("rejects null via assertFlightPlan directly", () => {
+    expect(() => assertFlightPlan(null, 0, "JAL101")).toThrow(
+      "Invalid aircraft[0] (JAL101) flightPlan: expected a non-null object"
+    );
+  });
+
+  it("formats the label without callsign when omitted", () => {
+    expect(() => assertFlightPlan({}, 2)).toThrow(
+      "Invalid aircraft[2] flightPlan.callsign: missing"
+    );
+  });
+
+  it.each([
+    ["array", []],
+    ["string", "x"],
+    ["number", 1],
+    ["boolean", true],
+  ] as const)("rejects %s flightPlan", (_label, value) => {
+    expect(() => scenarioFromUnknown(withPlan(value))).toThrow(
+      "Invalid aircraft[0] flightPlan: expected a non-null object"
+    );
+  });
+
+  it("rejects empty object flightPlan on first missing field", () => {
+    expect(() => scenarioFromUnknown(withPlan({}))).toThrow(
+      "Invalid aircraft[0] flightPlan.callsign: missing"
+    );
+  });
+
+  it.each([
+    "callsign",
+    "departureAirport",
+    "arrivalAirport",
+    "cruiseAltitude",
+    "cruiseSpeed",
+    "route",
+  ] as const)("rejects when %s is missing", (field) => {
+    const plan = { ...validAircraft.flightPlan } as Record<string, unknown>;
+    delete plan[field];
+    const expectedCallsign =
+      field === "callsign" ? undefined : validAircraft.flightPlan.callsign;
+    const prefix = expectedCallsign
+      ? `Invalid aircraft[0] (${expectedCallsign}) flightPlan`
+      : "Invalid aircraft[0] flightPlan";
+    expect(() => scenarioFromUnknown(withPlan(plan))).toThrow(
+      `${prefix}.${field}: missing`
+    );
+  });
+
+  it.each([
+    "callsign",
+    "departureAirport",
+    "arrivalAirport",
+    "cruiseAltitude",
+    "cruiseSpeed",
+    "route",
+  ] as const)("rejects when %s is explicitly undefined", (field) => {
+    const expectedCallsign =
+      field === "callsign" ? undefined : validAircraft.flightPlan.callsign;
+    const prefix = expectedCallsign
+      ? `Invalid aircraft[0] (${expectedCallsign}) flightPlan`
+      : "Invalid aircraft[0] flightPlan";
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, [field]: undefined })
+      )
+    ).toThrow(`${prefix}.${field}: missing`);
+  });
+
+  it.each(["", "   ", "\t"] as const)(
+    "rejects blank callsign %j",
+    (callsign) => {
+      expect(() =>
+        scenarioFromUnknown(withPlan({ ...validAircraft.flightPlan, callsign }))
+      ).toThrow(
+        "Invalid aircraft[0] flightPlan.callsign: must be a non-blank string"
+      );
+    }
+  );
+
+  it.each(["departureAirport", "arrivalAirport"] as const)(
+    "accepts blank %s",
+    (field) => {
+      for (const blank of ["", "   "] as const) {
+        const scenario = withPlan({
+          ...validAircraft.flightPlan,
+          [field]: blank,
+        });
+        expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+      }
+    }
+  );
+
+  it.each(["departureAirport", "arrivalAirport"] as const)(
+    "accepts lowercase and padded 4-letter %s",
+    (field) => {
+      for (const code of ["rjtt", " RJAA ", "AbCd"] as const) {
+        const scenario = withPlan({
+          ...validAircraft.flightPlan,
+          [field]: code,
+        });
+        expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+      }
+    }
+  );
+
+  it.each(["departureAirport", "arrivalAirport"] as const)(
+    "rejects malformed ICAO %s",
+    (field) => {
+      for (const bad of ["RJ", "RJTTT", "RJ1T", "1234", "rj tı"] as const) {
+        expect(() =>
+          scenarioFromUnknown(
+            withPlan({ ...validAircraft.flightPlan, [field]: bad })
+          )
+        ).toThrow(`${fieldPrefix}.${field}: must be a 4-letter ICAO code`);
+      }
+    }
+  );
+
+  it.each(["departureAirport", "arrivalAirport"] as const)(
+    "rejects non-string %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({ ...validAircraft.flightPlan, [field]: 123 })
+        )
+      ).toThrow(`${fieldPrefix}.${field}: expected a string (got number)`);
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "rejects non-number %s",
+    (field) => {
+      for (const bad of ["35000", null, true] as const) {
+        expect(() =>
+          scenarioFromUnknown(
+            withPlan({ ...validAircraft.flightPlan, [field]: bad })
+          )
+        ).toThrow(
+          `${fieldPrefix}.${field}: expected a number (got ${typeof bad})`
+        );
+      }
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "rejects non-finite %s",
+    (field) => {
+      for (const bad of [Number.NaN, Number.POSITIVE_INFINITY] as const) {
+        expect(() =>
+          scenarioFromUnknown(
+            withPlan({ ...validAircraft.flightPlan, [field]: bad })
+          )
+        ).toThrow(`${fieldPrefix}.${field}: must be a finite number`);
+      }
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "rejects non-integer %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({ ...validAircraft.flightPlan, [field]: 1.5 })
+        )
+      ).toThrow(`${fieldPrefix}.${field}: must be an integer`);
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "rejects int32 overflow %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({ ...validAircraft.flightPlan, [field]: 3000000000 })
+        )
+      ).toThrow(
+        `${fieldPrefix}.${field}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+      );
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "rejects int32 underflow %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({ ...validAircraft.flightPlan, [field]: INT32_MIN - 1 })
+        )
+      ).toThrow(
+        `${fieldPrefix}.${field}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+      );
+    }
+  );
+
+  it.each(["cruiseAltitude", "cruiseSpeed"] as const)(
+    "accepts int32 boundary %s",
+    (field) => {
+      for (const value of [INT32_MIN, INT32_MAX] as const) {
+        const scenario = withPlan({
+          ...validAircraft.flightPlan,
+          [field]: value,
+        });
+        expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+      }
+    }
+  );
+
+  it("rejects non-array route", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: "KOITO" })
+      )
+    ).toThrow(`${fieldPrefix}.route: expected an array (got string)`);
+  });
+
+  it("rejects null route", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: null })
+      )
+    ).toThrow(`${fieldPrefix}.route: expected an array (got null)`);
+  });
+
+  it("accepts empty route array", () => {
+    const scenario = withPlan({ ...validAircraft.flightPlan, route: [] });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it.each([
+    ["null", null],
+    ["array", []],
+    ["string", "x"],
+    ["number", 1],
+  ] as const)("rejects %s waypoint", (_label, waypoint) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: [waypoint] })
+      )
+    ).toThrow(`${fieldPrefix}.route[0]: expected a non-null object`);
+  });
+
+  it("rejects missing waypoint fix", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: [{}] })
+      )
+    ).toThrow(`${fieldPrefix}.route[0].fix: missing`);
+  });
+
+  it.each(["", "   "] as const)("rejects blank waypoint fix %j", (fix) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: [{ fix }] })
+      )
+    ).toThrow(`${fieldPrefix}.route[0].fix: must be a non-blank string`);
+  });
+
+  it("rejects non-string waypoint fix", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPlan({ ...validAircraft.flightPlan, route: [{ fix: 1 }] })
+      )
+    ).toThrow(`${fieldPrefix}.route[0].fix: expected a string (got number)`);
+  });
+
+  it("accepts route waypoints that omit optional altitude and speed", () => {
+    const scenario = withPlan({
+      ...validAircraft.flightPlan,
+      route: [{ fix: "KOITO" }],
+    });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it.each(["altitude", "speed"] as const)(
+    "rejects non-integer optional waypoint %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({
+            ...validAircraft.flightPlan,
+            route: [{ fix: "KOITO", [field]: 1.5 }],
+          })
+        )
+      ).toThrow(`${fieldPrefix}.route[0].${field}: must be an integer`);
+    }
+  );
+
+  it.each(["altitude", "speed"] as const)(
+    "rejects int32 overflow optional waypoint %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPlan({
+            ...validAircraft.flightPlan,
+            route: [{ fix: "KOITO", [field]: 3000000000 }],
+          })
+        )
+      ).toThrow(
+        `${fieldPrefix}.route[0].${field}: must be within int32 [${INT32_MIN}, ${INT32_MAX}]`
+      );
+    }
+  );
+
+  it.each(["altitude", "speed"] as const)(
+    "accepts int32 boundary optional waypoint %s",
+    (field) => {
+      for (const value of [INT32_MIN, INT32_MAX] as const) {
+        const scenario = withPlan({
+          ...validAircraft.flightPlan,
+          route: [{ fix: "KOITO", [field]: value }],
+        });
+        expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+      }
+    }
+  );
+
+  it("rejects duplicate callsigns across aircraft", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          validAircraft,
+          {
+            ...validAircraft,
+            flightPlan: { ...validAircraft.flightPlan, callsign: "JAL101" },
+          },
+        ],
+      })
+    ).toThrow("Duplicate callsign: JAL101");
+  });
+
+  it("accepts distinct callsigns across aircraft", () => {
+    const scenario = {
+      aircraft: [
+        validAircraft,
+        {
+          ...validAircraft,
+          flightPlan: { ...validAircraft.flightPlan, callsign: "ANA102" },
+        },
+      ],
+    };
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("includes aircraft index and callsign in flightPlan errors", () => {
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [
+            validAircraft,
+            {
+              flightPlan: {
+                ...validAircraft.flightPlan,
+                callsign: "ANA102",
+                cruiseAltitude: 1.5,
+              },
+              initialPosition: validAircraft.initialPosition,
+            },
+          ],
+        })
+      )
+    ).toThrow(
+      "Invalid aircraft[1] (ANA102) flightPlan.cruiseAltitude: must be an integer"
+    );
   });
 });
 
@@ -454,7 +893,7 @@ describe("parseScenarioJson", () => {
           },
         ],
       }),
-      "Invalid aircraft: each must have flightPlan and initialPosition",
+      "Invalid aircraft[0] flightPlan.callsign: expected a string (got number)",
     ],
     ["invalid JSON syntax", "{ invalid }", "JSON"],
   ])("throws for %s", (_, json, expectedMessage) => {
@@ -522,6 +961,17 @@ describe("hanedaTemplate", () => {
     expect(parsed.aircraft).toHaveLength(hanedaTemplate.aircraft.length);
     expect(parsed.scenarioName).toBe(hanedaTemplate.scenarioName);
     expect(parsed.createdAt).toBe(hanedaTemplate.createdAt);
+  });
+});
+
+describe("bundled scenario JSON round-trip", () => {
+  it.each(BUNDLED_SCENARIO_PATHS)("parses and round-trips %s", (relative) => {
+    const raw = readFileSync(join(__dirname, "../..", relative), "utf8");
+    const parsed = parseScenarioJson(raw);
+    expect(Array.isArray(parsed.aircraft)).toBe(true);
+    expect(parsed.aircraft.length).toBeGreaterThan(0);
+    const again = parseScenarioJson(toScenarioJsonString(parsed));
+    expect(again).toEqual(parsed);
   });
 });
 
