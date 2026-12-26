@@ -111,7 +111,7 @@ Horus を進入・出発のターミナルレーダーとして使うときに�
 
 レーダー画面の残り。
 
-- 測距線と滑走路までの距離・時間 → Done（[20261122-runway-distance-rbl](../20261122-runway-distance-rbl/spec.md)）。ATIS・使用滑走路 → Done（[20261122-atis-runway-in-use](../20261122-atis-runway-in-use/spec.md)）。一様風・GS／トラック → Done（[20261122-uniform-wind](../20261122-uniform-wind/spec.md)。シアー・待機時間補正は残る）。ATIS QNH（空港ごと hPa）→ Done（[20261122-atis-qnh](../20261122-atis-qnh/spec.md)。高度換算・視程は残る）。滑走路カタログ拡張（羽田 A/B/C/D・成田 A/B）→ Done（[20261122-runway-catalog](../20261122-runway-catalog/spec.md)）。リーダー線の自動配置 → Done（[20261122-leader-line-auto-placement](../20261122-leader-line-auto-placement/spec.md)）。方位目盛、セクター境界（ロードマップ 2-5、Deferred）は残課題。
+- 測距線と滑走路までの距離・時間 → Done（[20261122-runway-distance-rbl](../20261122-runway-distance-rbl/spec.md)）。ATIS・使用滑走路 → Done（[20261122-atis-runway-in-use](../20261122-atis-runway-in-use/spec.md)）。一様風・GS／トラック → Done（[20261122-uniform-wind](../20261122-uniform-wind/spec.md)。シアー・待機時間補正は残る）。ATIS QNH（空港ごと hPa）→ Done（[20261122-atis-qnh](../20261122-atis-qnh/spec.md)。高度換算・視程は残る）。滑走路カタログ拡張（羽田 A/B/C/D・成田 A/B）→ Done（[20261122-runway-catalog](../20261122-runway-catalog/spec.md)）。リーダー線の自動配置 → Done（[20261122-leader-line-auto-placement](../20261122-leader-line-auto-placement/spec.md)）。方位目盛（真方位コンパスローズ）→ Done（[20261227-compass-rose-true-bearing](../20261227-compass-rose-true-bearing/spec.md)）。セクター境界（ロードマップ 2-5、Deferred）は残課題。
 
 訓練運用の残り。
 

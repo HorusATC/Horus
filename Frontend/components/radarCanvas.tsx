@@ -8,6 +8,7 @@ import {
   drawRunways,
   type RunwayMapGeometry,
 } from "@/utility/AtsRouteManager/routeRenderer";
+import { drawCompassRose } from "@/utility/compassRose/compassRose";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 import { GLOBAL_SETTINGS } from "@/utility/globals/settings";
 import { fetchAircraftLocation } from "@/utility/api/location";
@@ -35,6 +36,7 @@ import { useCenterCoordinate } from "@/context/centerCoordinateContext";
 import { useDisplayRange } from "@/context/displayRangeContext";
 import { useVelocityVectorLookahead } from "@/context/velocityVectorLookaheadContext";
 import { useRangeRingsSetting } from "@/context/rangeRingsSettingContext";
+import { useCompassRoseSetting } from "@/context/compassRoseSettingContext";
 import type { DataBlockDisplaySetting } from "@/types/dataBlockDisplaySetting";
 import { useDataBlockDisplaySetting } from "@/context/dataBlockDisplaySettingContext";
 import { useSelectFixMode } from "@/context/selectFixModeContext";
@@ -100,6 +102,8 @@ const RadarCanvas: React.FC = () => {
   const velocityVectorDurationRef = useRef(durationMinutes);
   const { rangeRingsSetting } = useRangeRingsSetting();
   const rangeRingsSettingRef = useRef(rangeRingsSetting);
+  const { enabled: compassRoseEnabled } = useCompassRoseSetting();
+  const compassRoseEnabledRef = useRef(compassRoseEnabled);
   const {
     toolEnabled: rblToolEnabled,
     activeRbl,
@@ -144,6 +148,7 @@ const RadarCanvas: React.FC = () => {
   displayRangeRef.current = displayRange;
   velocityVectorDurationRef.current = durationMinutes;
   rangeRingsSettingRef.current = rangeRingsSetting;
+  compassRoseEnabledRef.current = compassRoseEnabled;
   rblToolEnabledRef.current = rblToolEnabled;
   activeRblRef.current = activeRbl;
   beginOrCompleteEndpointRef.current = beginOrCompleteEndpoint;
@@ -349,6 +354,7 @@ const RadarCanvas: React.FC = () => {
       centerCoordinateRef.current,
       displayRangeRef.current
     );
+    drawCompassRose(ctx, compassRoseEnabledRef.current);
   };
 
   const renderAircraftsOnCanvas = (

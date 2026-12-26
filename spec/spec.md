@@ -43,9 +43,10 @@
 
 | 領域 | 代表パス | 内容 |
 |------|-----------|------|
-| レーダー | `Frontend/components/radarCanvas.tsx` | ポーリング、`drawRangeRings`、速度ベクトル、`DrawAircraft` |
+| レーダー | `Frontend/components/radarCanvas.tsx` | ポーリング、`drawRangeRings`、方位目盛、速度ベクトル、`DrawAircraft` |
 | 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts` | クライアント記録・間引き表示（既定 3 点） |
 | レンジリング | `rangeRingsSettingContext.tsx`、`rangeRingsSetting.tsx`、`routeRenderer.ts`（`drawRangeRings`） | 有効化・間隔 NM、`radarCanvas` から描画 |
+| 方位目盛 | `compassRoseSettingContext.tsx`、`compassRoseSetting.tsx`、`compassRose/compassRose.ts` | 真方位ティック／ラベル（north-up）、`radarCanvas` から描画 |
 | 速度ベクトル時間 | `velocityVectorLookaheadContext.tsx`、`radarCanvas.tsx` | 先読み時間（分）をベクトル長に反映 |
 | データブロック項目 | `dataBlockDisplaySettingContext.tsx`、`drawAircraft.ts` | squawk / type / ETA / メモ行の表示トグル、ETA の UTC/JST（`etaTimeZone`、既定 UTC。squawk 未割当は `---`、割当後は `POST .../squawk` の実値） |
 | 位置・リスク | `Frontend/utility/api/location.ts` | `AircraftLocationDto` → `Aircraft`、`riskLevel` をラベルに反映 |
@@ -60,7 +61,7 @@
 | 観点 | コード上の事実 | 計画への反映 |
 |------|----------------|-------------|
 | **Phase 1（入口）** | 上記フローは実装済み。 | 1-1〜1-5 は**コア Done**（1-5 は PR [#118](https://github.com/HorusATC/Horus/pull/118) / Issue [#48](https://github.com/HorusATC/Horus/issues/48)）。**残り**: Optional・手動 E2E・Issue #45–#47 の Close 運用。 |
-| **Phase 2（レーダー）** | 履歴ドット・レンジリング・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。InstructionMemo の Recorded memo は機体切替時に `atcClearance` から再水和。pending RECORD の A→B→A 復帰は選択コールサインで適用。 | **残り**: 拡張（点数・間隔の設定 UI）、2-5（Deferred）、2-6 の後回し／任意（POST 認証・不一致ハイライト・日本語ロケール）。 |
+| **Phase 2（レーダー）** | 履歴ドット・レンジリング・真方位目盛・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。InstructionMemo の Recorded memo は機体切替時に `atcClearance` から再水和。pending RECORD の A→B→A 復帰は選択コールサインで適用。 | **残り**: 拡張（点数・間隔の設定 UI）、2-5（Deferred）、2-6 の後回し／任意（POST 認証・不一致ハイライト・日本語ロケール）。 |
 | **Phase 4（安全 UI）** | `riskLevel` は API → `Aircraft` → ラベル色（赤/黄）と `R` 行表示。**BFF・ストリップ・シンボル**は [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**選択機ペア数値**（`selectedAircraftConflictsPanel.tsx`）と **違反バナー**（`separationViolationAlerts.tsx`）は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md) Done。加えて 2026-05 に **片側不足のみで赤張り付きしないよう H/V 同時性を反映したリスク合成へ調整**。 | **残り**: シンボル/閾値 UI の仕上げ（4-1）など。 |
 | **シミュレーション速度（5-1）** | `SimulationTiming`＋`SimulationTickScheduler`＋`GET`/`PUT /simulation/speed`（プリセット）。Frontend: `utility/api/simulation.ts`・`simulationControlButtons.tsx`。 | 子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md) Done。**残り（Should）**: 高倍率時の位置ポーリング間引き、手動 1x/2x 確認。 |
 | **命名負債（T-2）** | `interfaces/api` に `*Service` が複数残存。 | `FlightPlanController` / `ScenarioController` と混在。リネームは OpenAPI・BFF・README を一括追従。 |
@@ -208,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | 真方位コンパスローズ（方位目盛）をレーダーに追加（[20261227-compass-rose-true-bearing](20261227-compass-rose-true-bearing/spec.md)、spec-77）。 |
 | 2026-12-27 | InstructionMemo pending RECORD の A→B→A 復帰で成功結果を捨てないよう、適用判定を選択コールサインへ（[20261227-instruction-memo-pending-record-return](20261227-instruction-memo-pending-record-return/spec.md)、spec-76）。 |
 | 2026-12-27 | InstructionMemo の Recorded memo を機体切替時に `atcClearance` から再水和（[20261227-instruction-memo-rehydration](20261227-instruction-memo-rehydration/spec.md)、spec-75）。2-6 を ✅（後回し／任意のみ残す）。3-1b を実装済みに更新（`c4c2b30`）。 |
 | 2026-12-27 | ロードマップ／子 spec の実装状況整合（[20261227-roadmap-reconciliation](20261227-roadmap-reconciliation/spec.md)、spec-74）。4-2/4-3/3-1/5-1/5-2 を実装済みに更新、2-6 は残りを明記、5-4 は #67 残りを明記。製品コード非変更。 |
