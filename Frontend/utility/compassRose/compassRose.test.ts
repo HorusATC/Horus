@@ -90,13 +90,25 @@ describe("drawCompassRose", () => {
   });
 
   it("draws nothing when radius is below the minimum", () => {
-    GLOBAL_SETTINGS.canvasWidth = COMPASS_ROSE_MIN_RADIUS_PX;
-    GLOBAL_SETTINGS.canvasHeight = COMPASS_ROSE_MIN_RADIUS_PX;
+    const side = (COMPASS_ROSE_MIN_RADIUS_PX - 1 + COMPASS_ROSE_MARGIN_PX) * 2;
+    GLOBAL_SETTINGS.canvasWidth = side;
+    GLOBAL_SETTINGS.canvasHeight = side;
     const ctx = createMockContext();
     drawCompassRose(ctx, true);
     expect(ctx.save).not.toHaveBeenCalled();
     expect(ctx.stroke).not.toHaveBeenCalled();
     expect(ctx.fillText).not.toHaveBeenCalled();
+  });
+
+  it("still draws when radius equals the minimum", () => {
+    const side = (COMPASS_ROSE_MIN_RADIUS_PX + COMPASS_ROSE_MARGIN_PX) * 2;
+    GLOBAL_SETTINGS.canvasWidth = side;
+    GLOBAL_SETTINGS.canvasHeight = side;
+    const ctx = createMockContext();
+    drawCompassRose(ctx, true);
+    expect(ctx.save).toHaveBeenCalled();
+    expect(ctx.stroke).toHaveBeenCalled();
+    expect(ctx.fillText).toHaveBeenCalled();
   });
 
   it("draws 36 ticks and 12 major labels plus a T marker", () => {
@@ -212,7 +224,7 @@ describe("drawCompassRose", () => {
     );
     const labelR =
       radius - COMPASS_ROSE_MAJOR_TICK_LEN_PX - COMPASS_ROSE_LABEL_INSET_PX;
-    const trueR = labelR - COMPASS_ROSE_TRUE_MARKER_INSET_PX;
+    const trueY = centerY - (labelR - COMPASS_ROSE_TRUE_MARKER_INSET_PX);
 
     const texts = fillTextCalls(ctx);
     const zero = texts.find((c) => c[0] === "000");
@@ -223,7 +235,8 @@ describe("drawCompassRose", () => {
     const tee = texts.find((c) => c[0] === COMPASS_ROSE_TRUE_MARKER);
     expect(tee).toBeDefined();
     expect(tee![1]).toBeCloseTo(centerX, 5);
-    expect(tee![2]).toBeCloseTo(centerY - trueR, 5);
+    expect(tee![2]).toBeCloseTo(trueY, 5);
+    expect(tee![2]).toBeGreaterThan(zero![2]);
 
     const east = texts.find((c) => c[0] === "090");
     expect(east).toBeDefined();

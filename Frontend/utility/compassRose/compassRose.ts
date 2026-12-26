@@ -75,12 +75,9 @@ export function drawCompassRose(
       ctx.fillText(formatCompassBearingLabel(deg), labelX, labelY);
 
       if (deg === 0) {
-        const trueR = labelR - COMPASS_ROSE_TRUE_MARKER_INSET_PX;
-        ctx.fillText(
-          COMPASS_ROSE_TRUE_MARKER,
-          centerX + trueR * sin,
-          centerY - trueR * cos
-        );
+        // Screen offset (not sin/cos of 0°) so true-marker placement stays mutation-visible.
+        const trueY = centerY - (labelR - COMPASS_ROSE_TRUE_MARKER_INSET_PX);
+        ctx.fillText(COMPASS_ROSE_TRUE_MARKER, centerX, trueY);
       }
       ctx.globalAlpha = 0.6;
     }
