@@ -52,11 +52,11 @@
 | `aircraft` 配列の存在 | ✅ | `isScenarioLike()` で検証 |
 | 各要素に `flightPlan` と `initialPosition` | ✅ | 型ガードで検証 |
 | `flightPlan.callsign` が string | ✅ | 検証済み |
-| `initialPosition` の各フィールド（lat, lon, alt 等） | ✅ | [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83 / spec-71） |
-| `flightPlan` の departureAirport, arrivalAirport 等 | ❌ | 未検証 |
+| `initialPosition` の各フィールド（lat, lon, alt 等） | ✅ | [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83 / spec-71）。整数欄は int32（[20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md) / spec-72） |
+| `flightPlan` の departureAirport, arrivalAirport 等 | ✅ | [20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)（spec-72） |
 | JSON 構文エラー | ✅ | `JSON.parse` が throw。catch で status 表示 |
 
-**結論**: 最小限の構造チェックはあるが、`initialPosition` や `flightPlan` の詳細は未検証。不正データは「これで始める」送信時にバックエンドで 400 になる。
+**結論**: `aircraft` 構造に加え、`initialPosition` と `flightPlan` の詳細バリデーション（int32・ICAO 形式・route・重複 callsign）を Import 時点で行う。fix 存在や `procedureId` 等は load 時の Backend に委ねる。
 
 ### 親 spec Phase 2 との対応
 
@@ -110,6 +110,7 @@
 ### Optional
 
 - [x] インポート時の詳細バリデーション（initialPosition 数値チェック等）を強化する — [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83）
+- [x] インポート時の `flightPlan` 詳細バリデーション（空港・巡航・route・重複 callsign）と整数 int32 — [20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)（spec-72）
 - [ ] エラー表示の UX 改善（トースト、モーダル等）
 
 ---
@@ -167,6 +168,7 @@
 | 分類 | 内容 |
 |------|------|
 | **Done** | `initialPosition` 厳密バリデーション（[20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)） |
+| **Done** | `flightPlan` 厳密バリデーション + int32（[20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)） |
 | **Optional** | エラー表示のトースト / モーダル化（現状は `status` テキスト） |
 | **Optional** | `exportScenario` のブラウザ API をモックした単体テスト |
 | **別タスク** | 20260308-flight-plan-setup-page Phase 2 チェックリストのメンテ |
@@ -183,6 +185,7 @@
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-26 | Optional の `flightPlan` 詳細バリデーションと int32 を Done（spec-72）。 |
 | 2026-12-20 | Optional の `initialPosition` 詳細バリデーションを Done（spec-71 / #83）。 |
 | 2026-05-09 | Status Done。`scenario.test.ts` の存在を反映。残タスク節を追加。 |
 

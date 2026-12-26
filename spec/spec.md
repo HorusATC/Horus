@@ -81,7 +81,7 @@
 | # | タスク | 状態 | 優先度 | 難易度 | Issue | 実装の所在 / 次の具体タスク |
 |---|--------|------|--------|--------|-------|---------------------------|
 | 1-1 | `POST /api/scenario/load` | ✅ | 🔴 | ★★☆ | [#44](https://github.com/Futty93/Horus/issues/44) | `ScenarioController` + `FlightPlanApiIntegrationTest`。子 spec [20260315-scenario-load-api](20260315-scenario-load-api/spec.md)。 |
-| 1-2 | JSON エクスポート/インポート | ✅ | 🔴 | ★☆☆ | [#45](https://github.com/Futty93/Horus/issues/45) / [#83](https://github.com/HorusATC/Horus/issues/83) | コア Done（[20260308-json-export-import](20260308-json-export-import/spec.md)）。`initialPosition` 厳密バリデーション Done（[20261220-scenario-initial-position-validation](20261220-scenario-initial-position-validation/spec.md)、spec-71）。**残り**: Optional（トースト）、`exportScenario` の直接テスト。 |
+| 1-2 | JSON エクスポート/インポート | ✅ | 🔴 | ★☆☆ | [#45](https://github.com/Futty93/Horus/issues/45) / [#83](https://github.com/HorusATC/Horus/issues/83) | コア Done（[20260308-json-export-import](20260308-json-export-import/spec.md)）。`initialPosition` Done（[20261220-scenario-initial-position-validation](20261220-scenario-initial-position-validation/spec.md)、spec-71）。`flightPlan` + int32 Done（[20261226-scenario-flight-plan-validation](20261226-scenario-flight-plan-validation/spec.md)、spec-72）。**残り**: Optional（トースト）、`exportScenario` の直接テスト。 |
 | 1-3 | 「これで始める」 | ✅ | 🔴 | ★★☆ | [#46](https://github.com/Futty93/Horus/issues/46) | Must/Should 完了（[20260315-start-with-this-button](20260315-start-with-this-button/spec.md)、`scenario.test.ts`）。**残り**: 手動 E2E、ネットワーク文言 Optional。 |
 | 1-4 | 航空機テーブル編集 | ✅ | 🔴 | ★★☆ | [#47](https://github.com/Futty93/Horus/issues/47) | コア Done（[20260315-aircraft-table-edit](20260315-aircraft-table-edit/spec.md)）。**残り**: 手動 E2E、行内 FP 編集は Optional。 |
 | 1-5 | トップ等から JSON アップロード起動 | ✅ | 🟡 | ★☆☆ | [#48](https://github.com/HorusATC/Horus/issues/48) | Done（PR [#118](https://github.com/HorusATC/Horus/pull/118)）。`app/page.tsx` でファイル選択 → `parseScenarioJson` → `loadScenarioAndStart`。 |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-26 | シナリオ `flightPlan` 詳細バリデーション + int32（[20261226-scenario-flight-plan-validation](20261226-scenario-flight-plan-validation/spec.md)、1-2 / spec-72）。`assertFlightPlan`・共有 int32・重複 callsign。Backend 非変更。 |
 | 2026-12-20 | シナリオ `initialPosition` 詳細バリデーション（[20261220-scenario-initial-position-validation](20261220-scenario-initial-position-validation/spec.md)、1-2 / spec-71 / #83）。`assertInitialPosition`・6 フィールド検証。Backend 非変更。 |
 | 2026-12-20 | Holding EAT UI（[20261220-hold-eat-ui](20261220-hold-eat-ui/spec.md)、3-2 Frontend / spec-70）。SelectFixMode `EAT (HHMM)` 入力とレーダー `HLD ... EAT HHMM`。Hold EAT（API + UI）完了。 |
 | 2026-12-20 | Holding EAT API（[20261220-hold-eat-api](20261220-hold-eat-api/spec.md)、3-2 Backend / spec-69）。`HoldRequestDto.eatTime`（HHMM）と位置 API `holding.eatTime`。`efcTime` と独立。Frontend EAT UI は spec-70。 |
