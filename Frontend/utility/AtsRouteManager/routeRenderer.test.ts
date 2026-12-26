@@ -130,13 +130,15 @@ describe("drawRangeRings", () => {
     expect(ctx.textAlign).toBe("start");
   });
 
-  it("rejects a non east/northEast labelPlacement", () => {
+  it("rejects a non east/northEast labelPlacement before save", () => {
     const ctx = createMockContext();
     const displayRange: DisplayRange = { range: 400 };
     const settings: RangeRingsSetting = { enabled: true, intervalNm: 50 };
     expect(() =>
       drawRangeRings(ctx, displayRange, settings, "" as unknown as "east")
     ).toThrow(/invalid range-ring labelPlacement/);
+    expect(ctx.save).not.toHaveBeenCalled();
+    expect(ctx.restore).not.toHaveBeenCalled();
   });
 
   it("places east labels at the same coordinates when labelPlacement is east", () => {
