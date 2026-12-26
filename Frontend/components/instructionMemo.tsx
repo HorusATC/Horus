@@ -136,7 +136,8 @@ const InstructionMemo = () => {
       if (!rejectedDraftRef.current) {
         applyEntryToDrafts(entry);
       }
-      if (recordedGenRef.current !== gen) {
+      // recordedGen < gen means no successful RECORD yet for this selection.
+      if (recordedGenRef.current < gen) {
         setMemo(
           loc.atcClearance != null
             ? memoEntryFromAtcClearance(loc.atcClearance)
