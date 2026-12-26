@@ -234,8 +234,9 @@ npm run dev
 
 | メソッド | パス | 説明 |
 |----------|------|------|
-| POST | `/api/scenario/load` | シナリオ一括ロード（空域クリア＋複数機スポーン）。機体ごとの `spawnTime`（シミュレーション秒。`null`/省略/`0` = 即時、`1..86400` = 遅延。範囲外は 400 で空域・ATIS・保留キューを触らない）。応答は既存の `aircraftCount`（受理合計）に加え `spawnedCount`（即時）と `scheduledCount`（保留）。任意で機体ごとの `procedureId` / `transitionId`（`assign-procedure` と同じマッピング）と `atis` シード（例: RJTT `34L`）。省略時の ATIS 既定は 16R のまま。任意の `autoSpawn`（`AutoSpawnStartRequestDto` 同形: interval / maxAircraft / templates / 任意 seed）があるとき、既存 load 検証のあと・pause 前に検証し、`replacePendingDuringReset` 成功後に `/auto-spawn/start` と同ルールで ON（最初のスポーンは load sim 時刻 + interval）。欠如または `null` のときは従来どおり OFF＋リセットのみ。不正ブロックは空域・ATIS・auto-spawn 状態を触らない。シミュ開始は別途 `POST /simulation/start`。遅延機は tick で `spawnTime` ちょうどにスポーン（`depart` もその時点で開始）。サンプル: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json) |
+| POST | `/api/scenario/load` | シナリオ一括ロード（空域クリア＋複数機スポーン）。機体ごとの `spawnTime`（シミュレーション秒。`null`/省略/`0` = 即時、`1..86400` = 遅延。範囲外は 400 で空域・ATIS・保留キューを触らない）。応答は既存の `aircraftCount`（受理合計）に加え `spawnedCount`（即時）と `scheduledCount`（保留）。任意で機体ごとの `procedureId` / `transitionId`（`assign-procedure` と同じマッピング）と `atis` シード（例: RJTT `34L`）。省略時の ATIS 既定は 16R のまま。任意の `autoSpawn`（`AutoSpawnStartRequestDto` 同形: interval / maxAircraft / templates / 任意 seed）があるとき、既存 load 検証のあと・pause 前に検証し、`replacePendingDuringReset` 成功後に `/auto-spawn/start` と同ルールで ON（最初のスポーンは load sim 時刻 + interval）。欠如または `null` のときは従来どおり OFF＋リセットのみ。任意の `weather`（`{ cells: [...] }`・最大 20 円セル。各セルは `latitude` / `longitude` / `radiusNm` / `intensity` 必須、任意 `baseAltitudeFt` / `topAltitudeFt`）は autoSpawn 検証のあと・pause 前に検証し、成功 reset 内で置換（欠如／null／空配列はクリア）。不正ブロックは空域・ATIS・auto-spawn・前回気象セルを触らない。セルは本スライスでは機体運動に影響しない（[spec/20261227-weather-cells-api](../spec/20261227-weather-cells-api/spec.md)）。シミュ開始は別途 `POST /simulation/start`。遅延機は tick で `spawnTime` ちょうどにスポーン（`depart` もその時点で開始）。サンプル: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json) |
 | GET | `/api/scenario/scheduled` | 遅延スポーンの保留一覧。`simTimeSeconds`（`SessionRecorder` と同じシミュレーション時計）、`scheduledCount`、`scheduled`（`spawnTime` 昇順・シナリオ順。各要素に `callsign` / `spawnTime` / `remainingSeconds` / 任意の `procedureId`・`aircraftType`・`origin`・`destination`） |
+| GET | `/api/scenario/weather` | シナリオ合成気象セル。常に 200。`cellCount` と `cells`（シナリオ順。各要素は `latitude` / `longitude` / `radiusNm` / `intensity`、任意高度は null のときキー省略）。気象なしは `0` / `[]`。リアルタイムフィードなし |
 | GET | `/api/scenario/auto-spawn` | 定期自動スポーンの状態。既定は OFF。`enabled` / `intervalSeconds` / `maxAircraft` / `templateCount` / `spawnedCount` / `skippedCount` / `nextSpawnSimTimeSeconds`（OFF 時 null）/ `simTimeSeconds` / `seed` |
 | POST | `/api/scenario/auto-spawn/start` | 定期自動スポーンを開始（または設定置換して再開）。ボディ: `intervalSeconds`（5..3600 シミュレーション秒）、`maxAircraft`（1..100・全ライブ機数）、`templates`（1..20・`SpawnWithFlightPlanDto` 形。`spawnTime` は無視。各要素に `initialPosition` 必須）、任意 `seed`。検証はシナリオ load と同じ（不正は 400、未知 procedure は 404）で、失敗時は現状態を触らない。最初のスポーンは `startSimTime + intervalSeconds`、以降はシミュレーション秒間隔。ポーズ中は sim が進まないためスポーンしない。速度倍率は間隔に影響しない。コールサインはテンプレ先頭英字＋900..999（衝突・枯渇はスキップ計上）。上限到達もスキップ（追いつきバーストなし） |
 | POST | `/api/scenario/auto-spawn/stop` | 自動スポーンを停止（冪等）。既にスポーン済みの機体は残す。`POST /api/scenario/load` 成功時はいったん OFF＋リセットし、リクエストに有効な `autoSpawn` があればその設定で再 ON |
@@ -301,6 +302,7 @@ npm run dev
 - ATIS 本文（風×QNH の 4 通り）: 両方欠測 `WIND AND WEATHER NOT AVAILABLE.`／風のみ（または `WIND CALM.`）+ `WEATHER NOT AVAILABLE.`／QNH のみ `WIND NOT AVAILABLE.` + `QNH NNNN.`（4 桁ゼロ埋め）／両方あり 風行 + `QNH NNNN.`（`WEATHER NOT AVAILABLE.` は置かない）。QNH は空港ごと（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)、気象庁 航空気象通報式・FAA 2-9-3 / 3-10-1）。位置 API は任意 `vector.track`（無風では `heading` と一致）。
 - PHAK 例の独立対照: `scripts/wind_triangle_reference.py`（Java `WindTriangleTest` と突合）。
 - **風場抽象（挙動不変）** — [spec/20261227-wind-field-abstraction](../spec/20261227-wind-field-abstraction/spec.md): 機体運動は `WindField.windAt(lat, lon, altitudeFt)` → `HorizontalWind` を読む。本番実装は `UniformWindField`（セッション `UniformWind` をどこでも同じ値で返す）。ATIS の報告風は従来どおり `UniformWind`（`AtisService.getSessionWind` / `UniformWindField.reportedSurfaceWind`）。高度別・シナリオ定義・実データの差し替え口であり、本スライスではリアルタイム気象は入れない。
+- **シナリオ合成気象セル（機体影響なし）** — [spec/20261227-weather-cells-api](../spec/20261227-weather-cells-api/spec.md): `POST /api/scenario/load` の任意 `weather.cells` と `GET /api/scenario/weather`。ドメイン口は `WeatherCellProvider`（実装 `ScenarioWeatherStore`）。合成・シナリオ設定のみ。リアルタイムフィードなし。セルはまだ機体運動に使わない。
 
 統合テスト: `src/test/java/.../FlightPlanApiIntegrationTest.java`、`SimulationSpeedIntegrationTest.java`（`fixtures/scenario-load-minimal.json` は [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json) と同一内容）、`WakeHeavyMediumIntrailScenarioIntegrationTest.java`（[docs/test-data/wake-heavy-medium-intrail.json](docs/test-data/wake-heavy-medium-intrail.json) の WAKE H-M）。境界・検出器一致は `WakeDetectorApiAgreementTest.java`。200 機 `nextStep` 計測は `NextStepTwoHundredAircraftPerformanceTest.java`（1 ティック平均 100ms 超で失敗。多くの環境で 1ms 未満）。200 機 `getAllConflictAlerts` 計測は `ConflictDetectionTwoHundredAircraftPerformanceTest.java`（API と同経路、平均 100ms 超で失敗。README のコンフリクト目安と整合）。
 
@@ -346,15 +348,15 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │       └── AircraftRepositoryInMemory.java
 ├── interfaces/
 │   ├── api/
-│   │   ├── AtsRouteService.java
+│   │   ├── AtsRouteController.java
 │   │   ├── ConflictAlertController.java
-│   │   ├── ControlAircraftService.java
+│   │   ├── ControlAircraftController.java
 │   │   ├── AtcClearanceController.java
-│   │   ├── CreateAircraftService.java
-│   │   ├── LocationService.java
+│   │   ├── CreateAircraftController.java
+│   │   ├── LocationController.java
 │   │   ├── ScenarioController.java      # シナリオ一括ロード API ✅
 │   │   ├── FlightPlanController.java   # spawn-with-flightplan, flightplan CRUD, direct-to, altitude-constraint, resume-navigation
-│   │   └── SimulationService.java
+│   │   └── SimulationController.java
 │   └── dto/
 │       ├── AircraftLocationDto.java  # 位置情報 JSON レスポンス用
 │       ├── ControlAircraftDto.java
@@ -435,7 +437,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
   - 読み込み元: `fix/airports.json`（104 空港。ARP は AIP Japan AD 2.2 を小数 4 桁 HALF_UP。照合日 2026-12-13。写し: `https://nagodede.github.io/aip/japan/documents/<ICAO>_full.pdf`）。`RunwayCatalog` の滑走路と ICAO で結合して `Airport` を作る
   - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
   - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
-  - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteService` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
+  - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteController` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
@@ -448,11 +450,11 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 外部とのインターフェースを提供します。
 
 **主要クラス**:
-- `ControlAircraftService.java` - 航空機制御APIエンドポイント（パイロット操縦目標）
+- `ControlAircraftController.java` - 航空機制御APIエンドポイント（パイロット操縦目標）
 - `AtcClearanceController.java` - 管制クリアランスメモ記録API（`instructedVector` とは別）
-- `CreateAircraftService.java` - 航空機作成APIエンドポイント
-- `LocationService.java` - 位置情報取得APIエンドポイント
-- `SimulationService.java` - シミュレーション制御APIエンドポイント
+- `CreateAircraftController.java` - 航空機作成APIエンドポイント
+- `LocationController.java` - 位置情報取得APIエンドポイント
+- `SimulationController.java` - シミュレーション制御APIエンドポイント
 - **★ `ConflictAlertController.java` - コンフリクトアラートAPIエンドポイント**
 
 ## API仕様
@@ -489,8 +491,9 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
 - 境界の固定は [spec/20261206-msaw-boundary-tests/spec.md](../spec/20261206-msaw-boundary-tests/spec.md)。交差廊のトラック優先は [spec/20261206-msaw-heading-aligned-corridor/spec.md](../spec/20261206-msaw-heading-aligned-corridor/spec.md)。詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md)、[spec/20261122-initial-climb/spec.md](../spec/20261122-initial-climb/spec.md)、[spec/20261129-vamos-runway-depart/spec.md](../spec/20261129-vamos-runway-depart/spec.md)。
 
 3. **シミュレーション・シナリオ**
-   - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。`spawnTime` で遅延スポーン可。任意 `autoSpawn` で load 成功時に定期自動スポーンを ON にできる。シミュレーション開始は `POST /simulation/start` で行う ✅。Swagger 用最小例: [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json)。段階スポーン例: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json)
+   - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。`spawnTime` で遅延スポーン可。任意 `autoSpawn` で load 成功時に定期自動スポーンを ON にできる。任意 `weather.cells` で合成気象セルを載せる（機体影響は後続）。シミュレーション開始は `POST /simulation/start` で行う ✅。Swagger 用最小例: [docs/test-data/scenario-load-minimal.json](docs/test-data/scenario-load-minimal.json)。段階スポーン例: [docs/test-data/scenario-load-staggered.json](docs/test-data/scenario-load-staggered.json)
    - `GET /api/scenario/scheduled` - 遅延スポーン保留一覧（`simTimeSeconds` / `remainingSeconds`）✅
+   - `GET /api/scenario/weather` - シナリオ合成気象セル（`cellCount` / `cells`。高度 null は省略）✅
    - `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - オプトイン定期自動スポーン（既定 OFF。load でリセット、または load の `autoSpawn` で ON）✅
    - `POST /simulation/start` - シミュレーションを開始
    - `POST /simulation/pause` - シミュレーションを一時停止

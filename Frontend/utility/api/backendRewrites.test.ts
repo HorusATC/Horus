@@ -117,9 +117,6 @@ describe("backendRewrites", () => {
       .map((r) => specPathOf(r.destination))
       .filter((p) => !specPaths.has(p));
 
-    const expectedMissing = specPaths.has("/api/scenario/weather")
-      ? []
-      : ["/api/scenario/weather"];
-    expect(missing).toEqual(expectedMissing);
+    expect(missing).toEqual([]);
   });
 });

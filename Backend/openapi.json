@@ -32,7 +32,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "location-service" ]
+        "tags" : [ "location-controller" ]
       }
     },
     "/aircraft/location/all" : {
@@ -53,7 +53,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "location-service" ]
+        "tags" : [ "location-controller" ]
       }
     },
     "/api/aircraft/control/{callsign}" : {
@@ -89,7 +89,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "control-aircraft-service" ]
+        "tags" : [ "control-aircraft-controller" ]
       }
     },
     "/api/aircraft/control/{callsign}/direct/{fixName}" : {
@@ -122,7 +122,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "control-aircraft-service" ]
+        "tags" : [ "control-aircraft-controller" ]
       }
     },
     "/api/aircraft/create-haneda-samples" : {
@@ -140,7 +140,7 @@
           }
         },
         "summary" : "Create sample aircraft for T09 sector conflict testing",
-        "tags" : [ "create-aircraft-service" ]
+        "tags" : [ "create-aircraft-controller" ]
       }
     },
     "/api/aircraft/create-multiple" : {
@@ -208,7 +208,7 @@
           }
         },
         "summary" : "Create multiple new aircraft",
-        "tags" : [ "create-aircraft-service" ]
+        "tags" : [ "create-aircraft-controller" ]
       }
     },
     "/api/aircraft/spawn-with-flightplan" : {
@@ -1248,6 +1248,24 @@
         "tags" : [ "scenario-controller" ]
       }
     },
+    "/api/scenario/weather" : {
+      "get" : {
+        "operationId" : "weather",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScenarioWeatherResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      }
+    },
     "/api/session/events.jsonl" : {
       "get" : {
         "operationId" : "eventsJsonl",
@@ -1339,7 +1357,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "ats-route-service" ]
+        "tags" : [ "ats-route-controller" ]
       }
     },
     "/ats/route/all" : {
@@ -1357,7 +1375,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "ats-route-service" ]
+        "tags" : [ "ats-route-controller" ]
       }
     },
     "/ats/route/suggest" : {
@@ -1390,7 +1408,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "ats-route-service" ]
+        "tags" : [ "ats-route-controller" ]
       }
     },
     "/ats/runways" : {
@@ -1420,7 +1438,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "ats-route-service" ]
+        "tags" : [ "ats-route-controller" ]
       }
     },
     "/simulation/pause" : {
@@ -1431,7 +1449,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "simulation-service" ]
+        "tags" : [ "simulation-controller" ]
       }
     },
     "/simulation/speed" : {
@@ -1449,7 +1467,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "simulation-service" ]
+        "tags" : [ "simulation-controller" ]
       },
       "put" : {
         "operationId" : "putSpeed",
@@ -1475,7 +1493,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "simulation-service" ]
+        "tags" : [ "simulation-controller" ]
       }
     },
     "/simulation/start" : {
@@ -1486,7 +1504,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "simulation-service" ]
+        "tags" : [ "simulation-controller" ]
       }
     },
     "/simulation/status" : {
@@ -1504,7 +1522,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "simulation-service" ]
+        "tags" : [ "simulation-controller" ]
       }
     }
   },
@@ -2728,9 +2746,40 @@
           },
           "scenarioName" : {
             "type" : "string"
+          },
+          "weather" : {
+            "$ref" : "#/components/schemas/ScenarioWeatherBlockDto"
           }
         },
         "required" : [ "aircraft" ]
+      },
+      "ScenarioWeatherBlockDto" : {
+        "type" : "object",
+        "properties" : {
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          }
+        },
+        "required" : [ "cells" ]
+      },
+      "ScenarioWeatherResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "cellCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          }
+        },
+        "required" : [ "cellCount", "cells" ]
       },
       "ScheduledSpawnItemDto" : {
         "type" : "object",
@@ -3196,6 +3245,46 @@
           }
         },
         "required" : [ "groundSpeed", "heading", "track", "verticalSpeed" ]
+      },
+      "WeatherCellDto" : {
+        "type" : "object",
+        "properties" : {
+          "baseAltitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 60000,
+            "minimum" : 0
+          },
+          "intensity" : {
+            "type" : "string",
+            "enum" : [ "LIGHT", "MODERATE", "HEAVY", "EXTREME" ]
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          },
+          "radiusNm" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 200.0,
+            "minimum" : 0.5
+          },
+          "topAltitudeFt" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 60000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "intensity", "latitude", "longitude", "radiusNm" ]
       },
       "WindDto" : {
         "type" : "object",

@@ -619,6 +619,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scenario/weather": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["weather"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session/events.jsonl": {
     parameters: {
       query?: never;
@@ -1285,6 +1301,15 @@ export interface components {
       createdAt?: string;
       description?: string;
       scenarioName?: string;
+      weather?: components["schemas"]["ScenarioWeatherBlockDto"];
+    };
+    ScenarioWeatherBlockDto: {
+      cells: components["schemas"]["WeatherCellDto"][];
+    };
+    ScenarioWeatherResponseDto: {
+      /** Format: int32 */
+      cellCount: number;
+      cells: components["schemas"]["WeatherCellDto"][];
     };
     ScheduledSpawnItemDto: {
       aircraftType?: string | null;
@@ -1478,6 +1503,20 @@ export interface components {
       track: number;
       /** Format: double */
       verticalSpeed: number;
+    };
+    WeatherCellDto: {
+      /** Format: int32 */
+      baseAltitudeFt?: number | null;
+      /** @enum {string} */
+      intensity: "LIGHT" | "MODERATE" | "HEAVY" | "EXTREME";
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+      /** Format: double */
+      radiusNm: number;
+      /** Format: int32 */
+      topAltitudeFt?: number | null;
     };
     WindDto: {
       /** Format: int32 */
@@ -2456,6 +2495,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScheduledSpawnsResponseDto"];
+        };
+      };
+    };
+  };
+  weather: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScenarioWeatherResponseDto"];
         };
       };
     };

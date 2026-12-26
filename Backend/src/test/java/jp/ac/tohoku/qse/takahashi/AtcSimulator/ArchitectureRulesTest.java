@@ -46,7 +46,7 @@ class ArchitectureRulesTest {
 
     /** {@code @RequestBody} parameters without {@code @Valid} today (frozen): "<file>#<parameter type>". */
     static final Set<String> VALID_ALLOW_LIST = Set.of(
-            BASE + "interfaces/api/CreateAircraftService.java#List<CreateAircraftDto>");
+            BASE + "interfaces/api/CreateAircraftController.java#List<CreateAircraftDto>");
 
     private static final Pattern IMPORT_INFRA_OR_INTERFACES =
             Pattern.compile("(?m)^import\\s+(static\\s+)?jp\\.ac\\.tohoku\\.qse\\.takahashi\\.AtcSimulator\\.(infrastructure|interfaces)\\.");
