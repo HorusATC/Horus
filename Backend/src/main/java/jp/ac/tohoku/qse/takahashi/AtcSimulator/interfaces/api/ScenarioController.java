@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AtisService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler.TemplateSlot;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
@@ -27,6 +28,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnSchedule
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AutoSpawnStartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItemDto;
@@ -41,6 +43,7 @@ public class ScenarioController {
 
     private static final Logger logger = LoggerFactory.getLogger(ScenarioController.class);
     private static final int MAX_SPAWN_TIME_SECONDS = 86400;
+    private static final String LOAD_INSTANCE = "uri=/api/scenario/load";
 
     private final AircraftRepository aircraftRepository;
     private final FlightPlanFromDtoConverter flightPlanConverter;
@@ -50,6 +53,7 @@ public class ScenarioController {
     private final ScenarioSpawnScheduler scenarioSpawnScheduler;
     private final AutoSpawnScheduler autoSpawnScheduler;
     private final ScenarioAircraftSpawnSupport spawnSupport;
+    private final AutoSpawnRequestSupport autoSpawnRequestSupport;
 
     public ScenarioController(
             AircraftRepository aircraftRepository,
@@ -59,7 +63,8 @@ public class ScenarioController {
             SessionRecorder sessionRecorder,
             ScenarioSpawnScheduler scenarioSpawnScheduler,
             AutoSpawnScheduler autoSpawnScheduler,
-            ScenarioAircraftSpawnSupport spawnSupport) {
+            ScenarioAircraftSpawnSupport spawnSupport,
+            AutoSpawnRequestSupport autoSpawnRequestSupport) {
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
         this.atisService = atisService;
@@ -68,11 +73,11 @@ public class ScenarioController {
         this.scenarioSpawnScheduler = scenarioSpawnScheduler;
         this.autoSpawnScheduler = autoSpawnScheduler;
         this.spawnSupport = spawnSupport;
+        this.autoSpawnRequestSupport = autoSpawnRequestSupport;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
-    public ResponseEntity<Map<String, Object>> loadScenario(
-            @Valid @RequestBody ScenarioLoadDto dto) {
+    public ResponseEntity<Map<String, Object>> loadScenario(@Valid @RequestBody ScenarioLoadDto dto) {
         if (dto.aircraft() == null || dto.aircraft().isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("success", false, "message", "aircraft array is required and must not be empty"));
@@ -139,6 +144,27 @@ public class ScenarioController {
             return departError;
         }
 
+        AutoSpawnStartRequestDto autoSpawn = dto.autoSpawn();
+        Integer autoIntervalSeconds = null;
+        Integer autoMaxAircraft = null;
+        Integer autoSeed = null;
+        List<TemplateSlot> autoSlots = null;
+        if (autoSpawn != null) {
+            ResponseEntity<Map<String, Object>> constraintError =
+                    autoSpawnRequestSupport.constraintViolations(autoSpawn, "autoSpawn.", LOAD_INSTANCE);
+            if (constraintError != null) {
+                return constraintError;
+            }
+            AutoSpawnRequestSupport.PrepareOutcome autoSpawnPrepare = autoSpawnRequestSupport.prepare(autoSpawn);
+            if (autoSpawnPrepare.failed()) {
+                return autoSpawnPrepare.error();
+            }
+            autoIntervalSeconds = autoSpawn.intervalSeconds();
+            autoMaxAircraft = autoSpawn.maxAircraft();
+            autoSeed = autoSpawn.seed();
+            autoSlots = autoSpawnPrepare.slots();
+        }
+
         GlobalVariables.isSimulationRunning = false;
 
         record ImmediateSpawn(SpawnWithFlightPlanDto aircraft, ProcedureSpawnSupport.ResolveResult result) {}
@@ -182,6 +208,15 @@ public class ScenarioController {
                 return spawnError.get();
             }
             throw ex;
+        }
+
+        if (autoSlots != null) {
+            autoSpawnScheduler.start(
+                    autoIntervalSeconds,
+                    autoMaxAircraft,
+                    autoSlots,
+                    autoSeed,
+                    sessionRecorder::currentSimTimeSeconds);
         }
 
         int aircraftCount = spawnedCount.get() + scheduled.size();

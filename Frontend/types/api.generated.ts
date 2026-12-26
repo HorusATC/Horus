@@ -1281,6 +1281,7 @@ export interface components {
     ScenarioLoadDto: {
       aircraft: components["schemas"]["SpawnWithFlightPlanDto"][];
       atis?: components["schemas"]["ScenarioAtisSeedDto"][];
+      autoSpawn?: components["schemas"]["AutoSpawnStartRequestDto"];
       createdAt?: string;
       description?: string;
       scenarioName?: string;

@@ -79,6 +79,63 @@ class AutoSpawnLockOrderTest {
     }
 
     @Test
+    void loadWithBlockStartsAutoSpawnAfterResetWithoutDeadlockAgainstTick() throws Exception {
+        AtomicLong sim = new AtomicLong();
+        AtomicBoolean running = new AtomicBoolean(true);
+        int rounds = 200;
+        CountDownLatch done = new CountDownLatch(2);
+        AtomicBoolean failed = new AtomicBoolean(false);
+
+        Thread loader = new Thread(
+                () -> {
+                    try {
+                        for (int i = 0; i < rounds; i++) {
+                            scenario.replacePendingDuringReset(List.of(), auto::disableAndReset);
+                            auto.start(
+                                    5,
+                                    50,
+                                    List.of(new TemplateSlot("BLK" + (i % 2), cs -> {})),
+                                    i,
+                                    sim::get);
+                        }
+                    } catch (RuntimeException ex) {
+                        failed.set(true);
+                    } finally {
+                        done.countDown();
+                    }
+                },
+                "load-with-block");
+        Thread ticker = new Thread(
+                () -> {
+                    try {
+                        for (int i = 0; i < rounds; i++) {
+                            running.set(true);
+                            auto.releaseDue(
+                                    running::get,
+                                    () -> sim.getAndIncrement(),
+                                    () -> 0,
+                                    this::reservedViaScenarioSnapshot);
+                        }
+                    } catch (RuntimeException ex) {
+                        failed.set(true);
+                    } finally {
+                        done.countDown();
+                    }
+                },
+                "tick");
+
+        loader.start();
+        ticker.start();
+        assertThat(done.await(10, TimeUnit.SECONDS))
+                .as("load-with-block start-after-reset vs tick must finish; hang indicates deadlock")
+                .isTrue();
+        assertThat(failed.get()).isFalse();
+        loader.join(TimeUnit.SECONDS.toMillis(1));
+        ticker.join(TimeUnit.SECONDS.toMillis(1));
+        assertThat(loader.isAlive() || ticker.isAlive()).isFalse();
+    }
+
+    @Test
     void concurrentTickLoadStartStopCompleteWithoutDeadlock() throws Exception {
         AtomicLong sim = new AtomicLong();
         AtomicBoolean running = new AtomicBoolean(true);

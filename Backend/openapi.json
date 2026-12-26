@@ -2717,6 +2717,9 @@
               "$ref" : "#/components/schemas/ScenarioAtisSeedDto"
             }
           },
+          "autoSpawn" : {
+            "$ref" : "#/components/schemas/AutoSpawnStartRequestDto"
+          },
           "createdAt" : {
             "type" : "string"
           },
