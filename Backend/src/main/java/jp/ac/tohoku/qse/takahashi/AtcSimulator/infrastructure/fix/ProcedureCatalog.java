@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.core.io.ClassPathResource;
@@ -16,11 +17,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureAltitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedurePathDescriptor;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureType;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.PublishedHold;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 
 /**
@@ -42,12 +45,16 @@ public final class ProcedureCatalog {
 
     private final String sourceNotice;
     private final Map<String, InstrumentProcedure> proceduresById;
+    private final List<PublishedHold> publishedHolds;
+    private final Map<String, PublishedHold> publishedHoldByFix;
 
     public ProcedureCatalog() {
         try {
             Loaded loaded = loadAll(CLASS_PATH_RESOURCES);
             this.sourceNotice = loaded.sourceNotice();
             this.proceduresById = Collections.unmodifiableMap(loaded.proceduresById());
+            this.publishedHolds = List.copyOf(loaded.publishedHolds());
+            this.publishedHoldByFix = Collections.unmodifiableMap(loaded.publishedHoldByFix());
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Failed to load procedure catalog from " + CLASS_PATH_RESOURCES, e);
@@ -56,8 +63,21 @@ public final class ProcedureCatalog {
 
     /** Test constructor. */
     ProcedureCatalog(String sourceNotice, Map<String, InstrumentProcedure> proceduresById) {
+        this(sourceNotice, proceduresById, List.of());
+    }
+
+    ProcedureCatalog(
+            String sourceNotice,
+            Map<String, InstrumentProcedure> proceduresById,
+            List<PublishedHold> publishedHolds) {
         this.sourceNotice = sourceNotice;
         this.proceduresById = Collections.unmodifiableMap(new LinkedHashMap<>(proceduresById));
+        this.publishedHolds = List.copyOf(publishedHolds);
+        Map<String, PublishedHold> byFix = new LinkedHashMap<>();
+        for (PublishedHold hold : publishedHolds) {
+            byFix.putIfAbsent(hold.fixName().toUpperCase(Locale.ROOT), hold);
+        }
+        this.publishedHoldByFix = Collections.unmodifiableMap(byFix);
     }
 
     public String getSourceNotice() {
@@ -69,6 +89,17 @@ public final class ProcedureCatalog {
             return Optional.empty();
         }
         return Optional.ofNullable(proceduresById.get(id.trim()));
+    }
+
+    public Optional<PublishedHold> findPublishedHoldByFix(String fixName) {
+        if (fixName == null || fixName.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(publishedHoldByFix.get(fixName.trim().toUpperCase(Locale.ROOT)));
+    }
+
+    public List<PublishedHold> allPublishedHolds() {
+        return publishedHolds;
     }
 
     public List<InstrumentProcedure> listByAirport(AirportIcao airportIcao) {
@@ -91,6 +122,8 @@ public final class ProcedureCatalog {
     private static Loaded loadAll(List<String> resourcePaths) throws IOException {
         String notice = "";
         Map<String, InstrumentProcedure> byId = new LinkedHashMap<>();
+        List<PublishedHold> holds = new ArrayList<>();
+        Map<String, PublishedHold> holdByFix = new LinkedHashMap<>();
         for (String resourcePath : resourcePaths) {
             Loaded part = load(resourcePath);
             if (notice.isBlank() && !part.sourceNotice().isBlank()) {
@@ -103,8 +136,23 @@ public final class ProcedureCatalog {
                             "Duplicate procedure id across catalog resources: " + entry.getKey());
                 }
             }
+            for (PublishedHold hold : part.publishedHolds()) {
+                holds.add(hold);
+                String key = hold.fixName().toUpperCase(Locale.ROOT);
+                PublishedHold existing = holdByFix.putIfAbsent(key, hold);
+                if (existing != null && !samePublishedPattern(existing, hold)) {
+                    throw new IllegalStateException(
+                            "Inconsistent published hold pattern for fix: " + hold.fixName());
+                }
+            }
         }
-        return new Loaded(notice, attachSidTransitions(byId));
+        return new Loaded(notice, attachSidTransitions(byId), holds, holdByFix);
+    }
+
+    private static boolean samePublishedPattern(PublishedHold a, PublishedHold b) {
+        return Double.compare(a.inboundCourseTrueDeg(), b.inboundCourseTrueDeg()) == 0
+                && a.turnDirection() == b.turnDirection()
+                && Objects.equals(a.outboundTimeBands(), b.outboundTimeBands());
     }
 
     private static Loaded load(String resourcePath) throws IOException {
@@ -112,14 +160,20 @@ public final class ProcedureCatalog {
             JsonNode root = OBJECT_MAPPER.readTree(is);
             String notice = textOrEmpty(root.get("sourceNotice"));
             Map<String, InstrumentProcedure> byId = new LinkedHashMap<>();
+            List<PublishedHold> holds = new ArrayList<>();
             JsonNode procedures = root.get("procedures");
             if (procedures != null && procedures.isArray()) {
                 for (JsonNode node : procedures) {
                     InstrumentProcedure procedure = parseProcedure(node);
                     byId.put(procedure.id(), procedure);
+                    holds.addAll(parseHolds(node));
                 }
             }
-            return new Loaded(notice, byId);
+            Map<String, PublishedHold> holdByFix = new LinkedHashMap<>();
+            for (PublishedHold hold : holds) {
+                holdByFix.putIfAbsent(hold.fixName().toUpperCase(Locale.ROOT), hold);
+            }
+            return new Loaded(notice, byId, holds, holdByFix);
         }
     }
 
@@ -203,6 +257,65 @@ public final class ProcedureCatalog {
                 List.copyOf(legs),
                 transitions,
                 connectsAt);
+    }
+
+    private static List<PublishedHold> parseHolds(JsonNode procedureNode) {
+        JsonNode holdsNode = procedureNode.get("holds");
+        if (holdsNode == null || !holdsNode.isArray() || holdsNode.isEmpty()) {
+            return List.of();
+        }
+        List<PublishedHold> holds = new ArrayList<>();
+        for (JsonNode holdNode : holdsNode) {
+            holds.add(parseHold(holdNode));
+        }
+        return List.copyOf(holds);
+    }
+
+    private static PublishedHold parseHold(JsonNode node) {
+        String fixName = requiredText(node, "waypointIdentifier");
+        Double inboundTrue = readNullableDouble(node.get("inboundCourseTrueDeg"));
+        if (inboundTrue == null) {
+            throw new IllegalStateException(
+                    "Published hold missing inboundCourseTrueDeg for fix: " + fixName);
+        }
+        HoldTurnDirection turnDirection = parseHoldTurnDirection(textOrEmpty(node.get("turnDirection")), fixName);
+        List<PublishedHold.OutboundTimeBand> bands = parseOutboundTimeBands(node.get("outboundTimeMin"), fixName);
+        return new PublishedHold(fixName, inboundTrue, turnDirection, bands);
+    }
+
+    private static HoldTurnDirection parseHoldTurnDirection(String raw, String fixName) {
+        if ("R".equalsIgnoreCase(raw)) {
+            return HoldTurnDirection.RIGHT;
+        }
+        if ("L".equalsIgnoreCase(raw)) {
+            return HoldTurnDirection.LEFT;
+        }
+        throw new IllegalStateException(
+                "Published hold has unknown turnDirection '" + raw + "' for fix: " + fixName);
+    }
+
+    private static List<PublishedHold.OutboundTimeBand> parseOutboundTimeBands(
+            JsonNode bandsNode, String fixName) {
+        if (bandsNode == null || !bandsNode.isArray() || bandsNode.isEmpty()) {
+            throw new IllegalStateException(
+                    "Published hold missing outboundTimeMin for fix: " + fixName);
+        }
+        List<PublishedHold.OutboundTimeBand> bands = new ArrayList<>();
+        for (JsonNode bandNode : bandsNode) {
+            if (bandNode == null || bandNode.isNull() || !bandNode.hasNonNull("timeMin")) {
+                throw new IllegalStateException(
+                        "Published hold outboundTimeMin entry missing timeMin for fix: " + fixName);
+            }
+            double timeMin = bandNode.get("timeMin").asDouble();
+            ProcedureAltitude altitude = parseAltitude(bandNode.get("altitude"));
+            if (altitude == null || altitude.feet() == null) {
+                throw new IllegalStateException(
+                        "Published hold outboundTimeMin entry missing altitude ft for fix: " + fixName);
+            }
+            bands.add(new PublishedHold.OutboundTimeBand(
+                    timeMin, altitude.constraint(), altitude.feet()));
+        }
+        return List.copyOf(bands);
     }
 
     private static ProcedureLeg parseLeg(JsonNode node) {
@@ -296,6 +409,10 @@ public final class ProcedureCatalog {
         return text != null ? text.trim() : "";
     }
 
-    private record Loaded(String sourceNotice, Map<String, InstrumentProcedure> proceduresById) {
+    private record Loaded(
+            String sourceNotice,
+            Map<String, InstrumentProcedure> proceduresById,
+            List<PublishedHold> publishedHolds,
+            Map<String, PublishedHold> publishedHoldByFix) {
     }
 }

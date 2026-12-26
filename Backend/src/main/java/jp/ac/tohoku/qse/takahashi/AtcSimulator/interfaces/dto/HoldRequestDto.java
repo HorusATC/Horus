@@ -17,7 +17,8 @@ public record HoldRequestDto(
         Double legMinutes,
         Double legNm,
         String efcTime,
-        String eatTime
+        String eatTime,
+        Boolean asPublished
 ) {
     public static final double INBOUND_COURSE_MIN_INCLUSIVE = 0.0;
     public static final double INBOUND_COURSE_MAX_EXCLUSIVE = 360.0;
@@ -31,7 +32,7 @@ public record HoldRequestDto(
             Double inboundCourseDeg,
             Double legMinutes,
             Double legNm) {
-        this(fixName, turnDirection, inboundCourseDeg, legMinutes, legNm, null, null);
+        this(fixName, turnDirection, inboundCourseDeg, legMinutes, legNm, null, null, null);
     }
 
     public HoldRequestDto(
@@ -41,7 +42,30 @@ public record HoldRequestDto(
             Double legMinutes,
             Double legNm,
             String efcTime) {
-        this(fixName, turnDirection, inboundCourseDeg, legMinutes, legNm, efcTime, null);
+        this(fixName, turnDirection, inboundCourseDeg, legMinutes, legNm, efcTime, null, null);
+    }
+
+    public HoldRequestDto(
+            String fixName,
+            String turnDirection,
+            Double inboundCourseDeg,
+            Double legMinutes,
+            Double legNm,
+            String efcTime,
+            String eatTime) {
+        this(fixName, turnDirection, inboundCourseDeg, legMinutes, legNm, efcTime, eatTime, null);
+    }
+
+    public boolean requestsAsPublished() {
+        return Boolean.TRUE.equals(asPublished);
+    }
+
+    public boolean hasExplicitTurnDirection() {
+        return turnDirection != null && !turnDirection.isBlank();
+    }
+
+    public boolean hasExplicitLeg() {
+        return legMinutes != null || legNm != null;
     }
 
     public HoldTurnDirection resolvedTurnDirection() {
