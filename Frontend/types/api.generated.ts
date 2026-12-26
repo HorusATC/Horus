@@ -619,6 +619,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scenario/weather": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["weather"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session/events.jsonl": {
     parameters: {
       query?: never;
@@ -1285,6 +1301,16 @@ export interface components {
       createdAt?: string;
       description?: string;
       scenarioName?: string;
+      weather?: components["schemas"]["ScenarioWeatherBlockDto"];
+    };
+    ScenarioWeatherBlockDto: {
+      /** @description Circular weather cells in scenario order (at most 20). Empty array clears weather. Future weather.wind may be added beside cells. */
+      cells: components["schemas"]["WeatherCellDto"][];
+    };
+    ScenarioWeatherResponseDto: {
+      /** Format: int32 */
+      cellCount: number;
+      cells: components["schemas"]["WeatherCellDto"][];
     };
     ScheduledSpawnItemDto: {
       aircraftType?: string | null;
@@ -1478,6 +1504,38 @@ export interface components {
       track: number;
       /** Format: double */
       verticalSpeed: number;
+    };
+    WeatherCellDto: {
+      /**
+       * Format: int32
+       * @description Optional base altitude in feet. Omitted from GET when null.
+       */
+      baseAltitudeFt?: number | null;
+      /**
+       * @description Synthetic weather intensity
+       * @enum {string}
+       */
+      intensity: "LIGHT" | "MODERATE" | "HEAVY" | "EXTREME";
+      /**
+       * Format: double
+       * @description Cell center latitude in degrees
+       */
+      latitude: number;
+      /**
+       * Format: double
+       * @description Cell center longitude in degrees
+       */
+      longitude: number;
+      /**
+       * Format: double
+       * @description Circular cell radius in nautical miles
+       */
+      radiusNm: number;
+      /**
+       * Format: int32
+       * @description Optional top altitude in feet. Omitted from GET when null.
+       */
+      topAltitudeFt?: number | null;
     };
     WindDto: {
       /** Format: int32 */
@@ -2456,6 +2514,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScheduledSpawnsResponseDto"];
+        };
+      };
+    };
+  };
+  weather: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScenarioWeatherResponseDto"];
         };
       };
     };
