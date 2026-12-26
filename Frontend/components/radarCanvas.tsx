@@ -41,6 +41,7 @@ import {
 import { isWithinLabelBounds, isWithinRadius } from "@/utility/radar/hitTest";
 import { applyLabelPlacements } from "@/utility/radar/labelPlacementSync";
 import { startAircraftLocationPoll } from "@/utility/radar/locationPollLoop";
+import { startWeatherPoll } from "@/utility/radar/weatherPollLoop";
 import { buildSelectedAircraftDisplayUpdate } from "@/utility/radar/selectedAircraftDisplay";
 
 const RadarCanvas: React.FC = () => {
@@ -171,6 +172,11 @@ const RadarCanvas: React.FC = () => {
     void fetchWeather(weatherAbort.signal).then((result) => {
       weatherCellsRef.current = result.ok ? result.data.cells : [];
     });
+    const stopWeatherPoll = startWeatherPoll({
+      onCellsUpdated: (cells) => {
+        weatherCellsRef.current = cells;
+      },
+    });
 
     const onMouseDown = (event: MouseEvent) =>
       latestRef.current.onMouseDown(event);
@@ -207,6 +213,7 @@ const RadarCanvas: React.FC = () => {
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      stopWeatherPoll();
       weatherAbort.abort();
       canvasRefs.forEach((canvasRef) => {
         const canvas = canvasRef.current;
