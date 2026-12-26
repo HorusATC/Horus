@@ -247,6 +247,7 @@ class ProcedureCatalogGoldenTest {
         assertThat(elgar.turnDirection()).isEqualTo(HoldTurnDirection.RIGHT);
         assertThat(elgar.inboundCourseTrueDeg()).isEqualTo(215.7);
         assertThat(elgar.legMinutesAtAltitudeFt(14000).orElseThrow()).isEqualTo(1.0);
+        assertThat(elgar.legMinutesAtAltitudeFt(14000.5).orElseThrow()).isEqualTo(1.5);
         assertThat(elgar.legMinutesAtAltitudeFt(14001).orElseThrow()).isEqualTo(1.5);
 
         PublishedHold wedge = catalog.findPublishedHoldByFix("wedge").orElseThrow();

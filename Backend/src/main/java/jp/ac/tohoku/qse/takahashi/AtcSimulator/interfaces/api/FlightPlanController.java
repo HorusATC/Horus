@@ -403,6 +403,15 @@ public class FlightPlanController {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
         }
+        final HoldTurnDirection requestedTurnDirection;
+        try {
+            requestedTurnDirection = request.resolvedTurnDirection();
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "turnDirection must be LEFT or RIGHT"
+            ));
+        }
         var fieldError = request.validationMessage();
         if (fieldError.isPresent()) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -414,15 +423,9 @@ public class FlightPlanController {
         Optional<PublishedHold> published = request.requestsAsPublished()
                 ? procedureCatalog.findPublishedHoldByFix(request.fixName())
                 : Optional.empty();
-        final HoldTurnDirection turnDirection;
-        try {
-            turnDirection = resolveHoldTurnDirection(request, published);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", "turnDirection must be LEFT or RIGHT"
-            ));
-        }
+        HoldTurnDirection turnDirection = request.hasExplicitTurnDirection()
+                ? requestedTurnDirection
+                : published.map(PublishedHold::turnDirection).orElse(requestedTurnDirection);
         Double inboundCourseDeg = resolveHoldInboundCourseDeg(request, published);
         HoldLeg leg = resolveHoldLeg(
                 request,
@@ -480,14 +483,6 @@ public class FlightPlanController {
             body.put("eatTime", eatTime);
         }
         return ResponseEntity.ok(body);
-    }
-
-    private static HoldTurnDirection resolveHoldTurnDirection(
-            HoldRequestDto request, Optional<PublishedHold> published) {
-        if (request.hasExplicitTurnDirection()) {
-            return request.resolvedTurnDirection();
-        }
-        return published.map(PublishedHold::turnDirection).orElse(HoldTurnDirection.RIGHT);
     }
 
     private static Double resolveHoldInboundCourseDeg(

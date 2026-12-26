@@ -33,10 +33,10 @@
 
 ### 決定方針（Decision）— PdM D1–D5
 
-1. **D1 挙動**: `HoldRequestDto` に任意 `Boolean asPublished`。`true` かつ `fixName` に公示があるとき、省略フィールドのみ埋める（入方向 = `inboundCourseTrueDeg`、旋回 R/L → RIGHT/LEFT、レグ = 公示 `outboundTimeMin` 帯に合う分。指示受信時高度で判定）。明示フィールドは常に勝つ。速度制限・最低高度は適用しない。公示なしは現行既定。
-2. **D2 互換**: 欠落 / null / false は同一挙動。応答 shape 不変。位置 API の `holding` が実使用値。時間レグで対地速度 < 1 kt は従来どおり 400。同一 fix の複数 STAR はパターン一致をカタログ試験で断言し、決定的に 1 件を選ぶ。
+1. **D1 挙動**: `HoldRequestDto` に任意 `Boolean asPublished`。`true` かつ `fixName` に公示があるとき、省略フィールドのみ埋める（入方向 = `inboundCourseTrueDeg`、旋回 R/L → RIGHT/LEFT、レグ = 公示 `outboundTimeMin`。`AT_OR_BELOW` 上限以下ならその帯、それより上は `AT_OR_ABOVE` 帯。14000 超 14001 未満の隙間は作らない）。明示フィールドは常に勝つ。速度制限・最低高度は適用しない。公示なしは現行既定。
+2. **D2 互換**: 欠落 / null / false は同一挙動。応答 shape 不変。`turnDirection` が与えられたときはその検証を `validationMessage()` より先に行う（不正 turn とその他不正の同時指定は従来どおり `"turnDirection must be LEFT or RIGHT"`）。位置 API の `holding` が実使用値。時間レグで対地速度 < 1 kt は従来どおり 400。同一 fix の複数 STAR はパターン一致をカタログ試験で断言し、決定的に 1 件を選ぶ。
 3. **D3 範囲**: DTO・`FlightPlanController` hold のみ・`ProcedureCatalog` の holds 読込と fix 照会・`PublishedHold`・OpenAPI / 生成型・契約件数・README。`ProcedureFlightPlanMapper` / `AircraftBase` / `InstrumentProcedure` / Frontend 本体は触らない（生成型のみ可）。
-4. **D4 試験**: カタログ 113 / 31 fix / 83R / 30L・一貫性。API: 省略互換・ELGAR・左旋回（WEDGE）・14001 ft 以上 1.5 分・明示勝ち・未公示フォールバック。既存 hold/EFC/EAT 不変。
+4. **D4 試験**: カタログ 113 / 31 fix / 83R / 30L・一貫性。API: 省略 / false / null 互換・ELGAR・左旋回（WEDGE）・14001 ft 以上と 14000.5 ft で 1.5 分・明示勝ち・未公示フォールバック・不正 turnDirection の先行 400。既存 hold/EFC/EAT 不変。
 5. **D5 文書**: 本 spec（implemented）、`spec/spec.md` 3-2、Backend / root README。wiki は bot store のみ。
 
 ### 検討した他案（Alternatives Considered）
@@ -56,7 +56,8 @@
 - [x] `asPublished` 省略 / null / false は現行と同一
 - [x] ELGAR で右旋回・真方位 215.7・≤14000 ft で 1.0 分
 - [x] WEDGE で左旋回
-- [x] ≥14001 ft で 1.5 分（公示帯）
+- [x] ≥14001 ft および 14000 超 14001 未満で 1.5 分（公示帯、隙間なし）
+- [x] 不正 `turnDirection` とその他不正の同時指定は turnDirection メッセージ
 - [x] 明示フィールドが公示より優先
 - [x] 未公示 fix はハッシュ / RIGHT / 4.0 NM
 - [x] カタログ 113 holds・31 fix・一貫性

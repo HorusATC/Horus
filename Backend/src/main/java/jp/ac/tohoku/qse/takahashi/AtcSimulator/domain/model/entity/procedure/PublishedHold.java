@@ -26,10 +26,20 @@ public record PublishedHold(
     }
 
     public OptionalDouble legMinutesAtAltitudeFt(double altitudeFt) {
+        OutboundTimeBand atOrBelow = null;
+        OutboundTimeBand atOrAbove = null;
         for (OutboundTimeBand band : outboundTimeBands) {
             if (band.matches(altitudeFt)) {
                 return OptionalDouble.of(band.timeMin());
             }
+            if (band.constraint() == AltitudeConstraint.AT_OR_BELOW) {
+                atOrBelow = band;
+            } else if (band.constraint() == AltitudeConstraint.AT_OR_ABOVE) {
+                atOrAbove = band;
+            }
+        }
+        if (atOrBelow != null && atOrAbove != null && altitudeFt > atOrBelow.altitudeFt()) {
+            return OptionalDouble.of(atOrAbove.timeMin());
         }
         return OptionalDouble.empty();
     }

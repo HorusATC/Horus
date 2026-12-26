@@ -22,8 +22,11 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.*;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -946,13 +949,16 @@ class FlightPlanApiIntegrationTest {
         );
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> holdingFor(String callsign) {
+    private Map<?, ?> holdingFor(String callsign) {
         ResponseEntity<List> locations = restTemplate.getForEntity(
                 baseUrl() + "/aircraft/location/all", List.class);
         Map<String, Object> location = findLocationByCallsign(locations.getBody(), callsign);
-        assertThat(location).containsKey("holding");
-        return (Map<String, Object>) location.get("holding");
+        Object holding = location.get("holding");
+        assertThat(holding).isInstanceOf(Map.class);
+        if (holding instanceof Map<?, ?> holdingMap) {
+            return holdingMap;
+        }
+        throw new AssertionError("holding is not a map");
     }
 
     @Test
@@ -972,8 +978,8 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getBody()).doesNotContainKey("legNm");
         assertThat(holdResp.getBody()).doesNotContainKey("asPublished");
 
-        Map<String, Object> holding = holdingFor("HOLDAP0");
-        assertThat(holding).containsEntry("turnDirection", "RIGHT");
+        Map<?, ?> holding = holdingFor("HOLDAP0");
+        assertThat(holding.get("turnDirection")).isEqualTo("RIGHT");
         assertThat(holding.get("legNm")).isEqualTo(4.0);
         assertThat(holding.get("legMinutes")).isNull();
         double expectedInbound = Math.floorMod("ABENO".hashCode(), 360);
@@ -994,9 +1000,9 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getBody()).doesNotContainKey("inboundCourseDeg");
         assertThat(holdResp.getBody()).doesNotContainKey("legMinutes");
 
-        Map<String, Object> holding = holdingFor("HOLDAP1");
-        assertThat(holding).containsEntry("fixName", "ELGAR");
-        assertThat(holding).containsEntry("turnDirection", "RIGHT");
+        Map<?, ?> holding = holdingFor("HOLDAP1");
+        assertThat(holding.get("fixName")).isEqualTo("ELGAR");
+        assertThat(holding.get("turnDirection")).isEqualTo("RIGHT");
         assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(215.7);
         assertThat(holding.get("legMinutes")).isEqualTo(1.0);
         assertThat(holding.get("legNm")).isNull();
@@ -1014,8 +1020,8 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(holdResp.getBody()).containsEntry("turnDirection", "LEFT");
 
-        Map<String, Object> holding = holdingFor("HOLDAP2");
-        assertThat(holding).containsEntry("turnDirection", "LEFT");
+        Map<?, ?> holding = holdingFor("HOLDAP2");
+        assertThat(holding.get("turnDirection")).isEqualTo("LEFT");
         assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(292.4);
         assertThat(holding.get("legMinutes")).isEqualTo(1.0);
     }
@@ -1031,7 +1037,7 @@ class FlightPlanApiIntegrationTest {
                 Map.class);
         assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-        Map<String, Object> holding = holdingFor("HOLDAP3");
+        Map<?, ?> holding = holdingFor("HOLDAP3");
         assertThat(holding.get("legMinutes")).isEqualTo(1.5);
         assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(215.7);
     }
@@ -1057,8 +1063,8 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getBody()).containsEntry("inboundCourseDeg", 90.0);
         assertThat(holdResp.getBody()).containsEntry("legNm", 7.0);
 
-        Map<String, Object> holding = holdingFor("HOLDAP4");
-        assertThat(holding).containsEntry("turnDirection", "LEFT");
+        Map<?, ?> holding = holdingFor("HOLDAP4");
+        assertThat(holding.get("turnDirection")).isEqualTo("LEFT");
         assertThat(holding.get("inboundCourseDeg")).isEqualTo(90.0);
         assertThat(holding.get("legNm")).isEqualTo(7.0);
         assertThat(holding.get("legMinutes")).isNull();
@@ -1077,8 +1083,8 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getBody()).containsEntry("turnDirection", "RIGHT");
         assertThat(holdResp.getBody()).doesNotContainKey("inboundCourseDeg");
 
-        Map<String, Object> holding = holdingFor("HOLDAP5");
-        assertThat(holding).containsEntry("turnDirection", "RIGHT");
+        Map<?, ?> holding = holdingFor("HOLDAP5");
+        assertThat(holding.get("turnDirection")).isEqualTo("RIGHT");
         assertThat(holding.get("legNm")).isEqualTo(4.0);
         double expectedInbound = Math.floorMod("ABENO".hashCode(), 360);
         assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(expectedInbound);
@@ -1097,6 +1103,125 @@ class FlightPlanApiIntegrationTest {
         assertThat(holdResp.getBody()).containsEntry("success", false);
         assertThat(String.valueOf(holdResp.getBody().get("message")))
                 .containsIgnoringCase("ground speed");
+    }
+
+    @Test
+    @DisplayName("POST hold invalid turnDirection wins over inboundCourseDeg error")
+    void holdAtFix_invalidTurnDirectionWinsOverInboundCourseError() {
+        spawnWithAltitude("HOLDAP7", "ELGAR", 5000, 250);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ELGAR");
+        body.put("turnDirection", "UP");
+        body.put("inboundCourseDeg", 400);
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDAP7/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(holdResp.getBody()).containsEntry("success", false);
+        assertThat(holdResp.getBody().get("message")).isEqualTo("turnDirection must be LEFT or RIGHT");
+    }
+
+    @Test
+    @DisplayName("POST hold invalid turnDirection wins over both-leg error when asPublished is false")
+    void holdAtFix_asPublishedFalse_invalidTurnDirectionWinsOverBothLegs() {
+        spawnWithSingleWaypointFlightPlan("HOLDAP8", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("turnDirection", "UP");
+        body.put("legMinutes", 1.0);
+        body.put("legNm", 4.0);
+        body.put("asPublished", false);
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDAP8/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(holdResp.getBody()).containsEntry("success", false);
+        assertThat(holdResp.getBody().get("message")).isEqualTo("turnDirection must be LEFT or RIGHT");
+    }
+
+    @Test
+    @DisplayName("POST hold asPublished false preserves legacy defaults")
+    void holdAtFix_asPublishedFalse_preservesLegacyDefaults() {
+        spawnWithSingleWaypointFlightPlan("HOLDAP9", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("asPublished", false);
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDAP9/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).containsEntry("success", true);
+        assertThat(holdResp.getBody()).containsEntry("turnDirection", "RIGHT");
+        assertThat(holdResp.getBody()).doesNotContainKey("inboundCourseDeg");
+        assertThat(holdResp.getBody()).doesNotContainKey("legMinutes");
+        assertThat(holdResp.getBody()).doesNotContainKey("legNm");
+        assertThat(holdResp.getBody()).doesNotContainKey("asPublished");
+
+        Map<?, ?> holding = holdingFor("HOLDAP9");
+        assertThat(holding.get("turnDirection")).isEqualTo("RIGHT");
+        assertThat(holding.get("legNm")).isEqualTo(4.0);
+        assertThat(holding.get("legMinutes")).isNull();
+        double expectedInbound = Math.floorMod("ABENO".hashCode(), 360);
+        assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(expectedInbound);
+    }
+
+    @Test
+    @DisplayName("POST hold asPublished null preserves legacy defaults")
+    void holdAtFix_asPublishedNull_preservesLegacyDefaults() {
+        spawnWithSingleWaypointFlightPlan("HOLDAPA", "ABENO");
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("fixName", "ABENO");
+        body.put("asPublished", null);
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDAPA/hold",
+                body,
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(holdResp.getBody()).containsEntry("success", true);
+        assertThat(holdResp.getBody()).containsEntry("turnDirection", "RIGHT");
+        assertThat(holdResp.getBody()).doesNotContainKey("inboundCourseDeg");
+        assertThat(holdResp.getBody()).doesNotContainKey("legMinutes");
+        assertThat(holdResp.getBody()).doesNotContainKey("legNm");
+        assertThat(holdResp.getBody()).doesNotContainKey("asPublished");
+
+        Map<?, ?> holding = holdingFor("HOLDAPA");
+        assertThat(holding.get("turnDirection")).isEqualTo("RIGHT");
+        assertThat(holding.get("legNm")).isEqualTo(4.0);
+        assertThat(holding.get("legMinutes")).isNull();
+        double expectedInbound = Math.floorMod("ABENO".hashCode(), 360);
+        assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(expectedInbound);
+    }
+
+    @Test
+    @DisplayName("POST hold asPublished at 14000.5 ft uses 1.5 min upper band")
+    void holdAtFix_asPublished_fractionalAltitudeBetweenBandsUsesUpperTimedLeg() {
+        spawnWithAltitude("HOLDAPB", "ELGAR", 14000, 250);
+        AircraftBase spawned = (AircraftBase) aircraftRepository.findByCallsign(new Callsign("HOLDAPB"));
+        AircraftPosition current = spawned.getAircraftPosition();
+        spawned.setAircraftPosition(
+                new AircraftPosition(current.latitude, current.longitude, new Altitude(14000.5)));
+
+        ResponseEntity<Map> holdResp = restTemplate.postForEntity(
+                baseUrl() + "/api/aircraft/HOLDAPB/hold",
+                Map.of("fixName", "ELGAR", "asPublished", true),
+                Map.class);
+        assertThat(holdResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        Map<?, ?> holding = holdingFor("HOLDAPB");
+        assertThat(holding.get("legMinutes")).isEqualTo(1.5);
+        assertThat(holding.get("legNm")).isNull();
+        assertThat(((Number) holding.get("inboundCourseDeg")).doubleValue()).isEqualTo(215.7);
     }
 
     @SuppressWarnings("unchecked")
