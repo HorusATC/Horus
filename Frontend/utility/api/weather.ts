@@ -35,18 +35,10 @@ type WeatherResult =
 
 const INTENSITY_SET: ReadonlySet<string> = new Set(WEATHER_INTENSITIES);
 
-function isWeatherIntensity(value: unknown): value is WeatherIntensity {
-  return typeof value === "string" && INTENSITY_SET.has(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
-function isOptionalAltitude(
-  value: unknown
-): value is number | null | undefined {
-  return value === undefined || value === null || isFiniteNumber(value);
+function isOptionalAltitude(value: unknown): boolean {
+  return (
+    value === undefined || value === null || Number.isFinite(value as number)
+  );
 }
 
 export function parseWeatherResponse(value: unknown): WeatherResponse | null {
@@ -58,9 +50,6 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     return null;
   }
   const cellCount = root.cellCount as number;
-  if (cellCount < 0) {
-    return null;
-  }
   if (root.cells.length !== cellCount) {
     return null;
   }
@@ -72,23 +61,29 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     }
     const item = entry as Record<string, unknown>;
     if (
-      !isFiniteNumber(item.latitude) ||
-      !isFiniteNumber(item.longitude) ||
-      !isFiniteNumber(item.radiusNm) ||
-      item.radiusNm <= 0 ||
-      !isWeatherIntensity(item.intensity) ||
+      !Number.isFinite(item.latitude as number) ||
+      !Number.isFinite(item.longitude as number) ||
+      !Number.isFinite(item.radiusNm as number) ||
+      (item.radiusNm as number) <= 0 ||
+      !INTENSITY_SET.has(item.intensity as string) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
       !isOptionalAltitude(item.topAltitudeFt)
     ) {
       return null;
     }
     cells.push({
-      latitude: item.latitude,
-      longitude: item.longitude,
-      radiusNm: item.radiusNm,
-      intensity: item.intensity,
-      baseAltitudeFt: item.baseAltitudeFt ?? null,
-      topAltitudeFt: item.topAltitudeFt ?? null,
+      latitude: item.latitude as number,
+      longitude: item.longitude as number,
+      radiusNm: item.radiusNm as number,
+      intensity: item.intensity as WeatherIntensity,
+      baseAltitudeFt:
+        item.baseAltitudeFt === undefined
+          ? null
+          : (item.baseAltitudeFt as number | null),
+      topAltitudeFt:
+        item.topAltitudeFt === undefined
+          ? null
+          : (item.topAltitudeFt as number | null),
     });
   }
 
