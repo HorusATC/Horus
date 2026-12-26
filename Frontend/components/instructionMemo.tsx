@@ -108,6 +108,9 @@ const InstructionMemo = () => {
   // Selection generation: RECORD stamps recordedGen so a late initial fetch cannot clobber it.
   const selectGenRef = useRef(0);
   const recordedGenRef = useRef(0);
+  // Latest selection: closure `callsign` is stale after A→B→A while RECORD awaits.
+  const selectedCallsignRef = useRef<string | null>(null);
+  selectedCallsignRef.current = callsign;
 
   const applyEntryToDrafts = useCallback((entry: MemoEntry) => {
     setDrafts(draftsFromInstructedVector(entry));
@@ -229,16 +232,16 @@ const InstructionMemo = () => {
     }
     setFieldErrors({});
     setRecording(true);
-    // Capture before await so a mid-flight aircraft switch cannot stamp the new selection.
-    const recordGen = selectGenRef.current;
+    // Apply finished RECORD by selected callsign (not generation): A→B→A keeps A's result.
+    const recordCallsign = callsign;
     try {
       const { altitude, groundSpeed, heading } = parsed.value;
-      const ok = await postAtcClearance(callsign, {
+      const ok = await postAtcClearance(recordCallsign, {
         instructedAltitude: altitude,
         instructedGroundSpeed: groundSpeed,
         instructedHeading: heading,
       });
-      if (selectGenRef.current !== recordGen) {
+      if (selectedCallsignRef.current !== recordCallsign) {
         return;
       }
       if (!ok) {
@@ -246,7 +249,7 @@ const InstructionMemo = () => {
         return;
       }
       rejectedDraftRef.current = false;
-      recordedGenRef.current = recordGen;
+      recordedGenRef.current = selectGenRef.current;
       setMemo({
         altitude: toDisplayWholeNumber(altitude),
         groundSpeed: toDisplayWholeNumber(groundSpeed),
