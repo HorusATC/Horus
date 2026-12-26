@@ -105,8 +105,7 @@ public class AutoSpawnScheduler {
             LongSupplier simTimeSecondsSupplier,
             IntSupplier liveAircraftCount,
             Supplier<Set<String>> reservedCallsigns) {
-        // Snapshot reserved callsigns (may take ScenarioSpawnScheduler's lock) before this lock
-        // so load's SS→AS order and tick's reserved→AS order never deadlock.
+        // Snapshot before the auto-spawn lock to keep the scenario-then-auto-spawn lock order.
         Set<String> reserved = reservedCallsigns.get();
         int liveCount = liveAircraftCount.getAsInt();
         synchronized (lock) {
