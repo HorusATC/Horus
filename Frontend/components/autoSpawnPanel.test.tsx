@@ -336,6 +336,40 @@ describe("AutoSpawnPanel", () => {
     expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
       "20"
     );
+
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "EASY" },
+    });
+    fireEvent.change(screen.getByTestId("auto-spawn-max-aircraft-select"), {
+      target: { value: "15" },
+    });
+    expect(screen.getByTestId("auto-spawn-difficulty-select")).toHaveValue(
+      "CUSTOM"
+    );
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("120");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "15"
+    );
+  });
+
+  it("CUSTOM difficulty keeps the current interval and cap", async () => {
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "HARD" },
+    });
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "CUSTOM" },
+    });
+    expect(screen.getByTestId("auto-spawn-difficulty-select")).toHaveValue(
+      "CUSTOM"
+    );
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("30");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "20"
+    );
+    expect(startAutoSpawn).not.toHaveBeenCalled();
   });
 
   it("EASY START posts 120/5 with STAR templates", async () => {
