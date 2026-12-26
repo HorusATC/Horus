@@ -3,6 +3,7 @@ import { GLOBAL_SETTINGS } from "../globals/settings";
 import type { RangeRingsSetting } from "@/types/rangeRingsSetting";
 import type { DisplayRange } from "@/types/displayRange";
 import { NM_TO_KM } from "@/utility/measure/rangeBearing";
+import { nmToCanvasRadiusPx } from "@/utility/rangeRings/rangeRingsUtils";
 
 function createMockContext() {
   return {
@@ -17,6 +18,8 @@ function createMockContext() {
     globalAlpha: 1,
     lineWidth: 1,
     font: "",
+    textAlign: "start",
+    textBaseline: "alphabetic",
   } as unknown as CanvasRenderingContext2D;
 }
 
@@ -107,5 +110,60 @@ describe("drawRangeRings", () => {
 
     expect(ctx.save).toHaveBeenCalled();
     expect(ctx.restore).toHaveBeenCalled();
+  });
+
+  it("places east labels at centerX+radiusPx+4, centerY+4 by default", () => {
+    const ctx = createMockContext();
+    const displayRange: DisplayRange = { range: 400 };
+    const settings: RangeRingsSetting = { enabled: true, intervalNm: 50 };
+    const centerX = GLOBAL_SETTINGS.canvasWidth / 2;
+    const centerY = GLOBAL_SETTINGS.canvasHeight / 2;
+    const radiusPx = nmToCanvasRadiusPx(50, GLOBAL_SETTINGS.canvasWidth, 400);
+
+    drawRangeRings(ctx, displayRange, settings);
+
+    expect(ctx.fillText).toHaveBeenCalledWith(
+      "50 NM",
+      centerX + radiusPx + 4,
+      centerY + 4
+    );
+    expect(ctx.textAlign).toBe("start");
+  });
+
+  it("places east labels at the same coordinates when labelPlacement is east", () => {
+    const ctx = createMockContext();
+    const displayRange: DisplayRange = { range: 400 };
+    const settings: RangeRingsSetting = { enabled: true, intervalNm: 50 };
+    const centerX = GLOBAL_SETTINGS.canvasWidth / 2;
+    const centerY = GLOBAL_SETTINGS.canvasHeight / 2;
+    const radiusPx = nmToCanvasRadiusPx(50, GLOBAL_SETTINGS.canvasWidth, 400);
+
+    drawRangeRings(ctx, displayRange, settings, "east");
+
+    expect(ctx.fillText).toHaveBeenCalledWith(
+      "50 NM",
+      centerX + radiusPx + 4,
+      centerY + 4
+    );
+  });
+
+  it("places northEast labels at center + (radiusPx+4)/√2 per axis", () => {
+    const ctx = createMockContext();
+    const displayRange: DisplayRange = { range: 400 };
+    const settings: RangeRingsSetting = { enabled: true, intervalNm: 50 };
+    const centerX = GLOBAL_SETTINGS.canvasWidth / 2;
+    const centerY = GLOBAL_SETTINGS.canvasHeight / 2;
+    const radiusPx = nmToCanvasRadiusPx(50, GLOBAL_SETTINGS.canvasWidth, 400);
+    const offset = (radiusPx + 4) / Math.SQRT2;
+
+    drawRangeRings(ctx, displayRange, settings, "northEast");
+
+    expect(ctx.textAlign).toBe("center");
+    expect(ctx.textBaseline).toBe("middle");
+    expect(ctx.fillText).toHaveBeenCalledWith(
+      "50 NM",
+      centerX + offset,
+      centerY - offset
+    );
   });
 });

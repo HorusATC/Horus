@@ -131,10 +131,13 @@ export function drawRunways(
   ctx.restore();
 }
 
+export type RangeRingLabelPlacement = "east" | "northEast";
+
 export function drawRangeRings(
   ctx: CanvasRenderingContext2D,
   displayRange: DisplayRange,
-  settings: RangeRingsSetting
+  settings: RangeRingsSetting,
+  labelPlacement: RangeRingLabelPlacement = "east"
 ): void {
   if (!settings.enabled) return;
 
@@ -166,6 +169,10 @@ export function drawRangeRings(
   ctx.globalAlpha = 0.8;
   ctx.fillStyle = "#8b949e";
   ctx.font = GLOBAL_CONSTANTS.FONT_STYLE_IN_CANVAS;
+  if (labelPlacement === "northEast") {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+  }
 
   for (
     let rNm = settings.intervalNm;
@@ -173,7 +180,14 @@ export function drawRangeRings(
     rNm += settings.intervalNm
   ) {
     const radiusPx = nmToCanvasRadiusPx(rNm, canvasWidth, rangeKm);
-    ctx.fillText(`${rNm} NM`, centerX + radiusPx + 4, centerY + 4);
+    if (labelPlacement === "northEast") {
+      // 45° true (NE): avoid overlapping compass-rose "090" on the east radial.
+      const labelR = radiusPx + 4;
+      const offset = labelR / Math.SQRT2;
+      ctx.fillText(`${rNm} NM`, centerX + offset, centerY - offset);
+    } else {
+      ctx.fillText(`${rNm} NM`, centerX + radiusPx + 4, centerY + 4);
+    }
   }
 
   ctx.restore();

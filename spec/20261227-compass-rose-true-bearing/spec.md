@@ -93,6 +93,10 @@
 
 - なし（磁方位・地理連動は後続の別スライス）。
 
+## フォローアップ
+
+- **レンジリング距離ラベルと 090 の重なり**: 東ラジアル上の `"N NM"` とローズの `090` が重なる。回避は [20261227-radar-ring-label-and-track-history-setting](../20261227-radar-ring-label-and-track-history-setting/spec.md)（spec-78）で、ローズ enabled 時にラベルを 45° へ移す。
+
 ---
 
 ## 関連ドキュメント
@@ -101,3 +105,4 @@
 - [20261017-terminal-radar-gaps](../20261017-terminal-radar-gaps/spec.md)
 - [20261122-atis-qnh](../20261122-atis-qnh/spec.md)
 - [20260318-range-rings-display](../20260318-range-rings-display/spec.md)
+- [20261227-radar-ring-label-and-track-history-setting](../20261227-radar-ring-label-and-track-history-setting/spec.md)
