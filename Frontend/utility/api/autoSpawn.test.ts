@@ -80,6 +80,44 @@ describe("parseAutoSpawnStatusResponse", () => {
     ).toEqual(offBody);
   });
 
+  it("accepts zero for required and nullable integer fields", () => {
+    expect(
+      parseAutoSpawnStatusResponse({
+        enabled: true,
+        simTimeSeconds: 0,
+        skippedCount: 0,
+        spawnedCount: 0,
+        templateCount: 0,
+        intervalSeconds: 0,
+        maxAircraft: 0,
+        nextSpawnSimTimeSeconds: 0,
+        seed: 0,
+      })
+    ).toEqual({
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      intervalSeconds: 0,
+      maxAircraft: 0,
+      nextSpawnSimTimeSeconds: 0,
+      seed: 0,
+    });
+  });
+
+  it("accepts a negative seed", () => {
+    expect(
+      parseAutoSpawnStatusResponse({
+        ...onBody,
+        seed: -42,
+      })
+    ).toEqual({
+      ...onBody,
+      seed: -42,
+    });
+  });
+
   it.each([
     null,
     undefined,
@@ -103,6 +141,13 @@ describe("parseAutoSpawnStatusResponse", () => {
     {
       enabled: true,
       simTimeSeconds: 1.5,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: "0",
       skippedCount: 0,
       spawnedCount: 0,
       templateCount: 0,
@@ -142,6 +187,30 @@ describe("parseAutoSpawnStatusResponse", () => {
       skippedCount: 0,
       spawnedCount: 0,
       templateCount: 0,
+      intervalSeconds: 1.5,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      intervalSeconds: "60",
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      maxAircraft: -1,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
       maxAircraft: 1.5,
     },
     {
@@ -150,7 +219,39 @@ describe("parseAutoSpawnStatusResponse", () => {
       skippedCount: 0,
       spawnedCount: 0,
       templateCount: 0,
+      maxAircraft: "10",
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      nextSpawnSimTimeSeconds: -1,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      nextSpawnSimTimeSeconds: 1.5,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
       nextSpawnSimTimeSeconds: "soon",
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      seed: 1.5,
     },
     {
       enabled: true,
@@ -279,6 +380,33 @@ describe("fetchAutoSpawnStatus", () => {
       message: "Request aborted",
     });
   });
+
+  it("clears the fetch timeout after a successful response", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(onBody));
+    await expect(fetchAutoSpawnStatus()).resolves.toEqual({
+      ok: true,
+      data: onBody,
+    });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("removes the external abort listener after the request settles", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(onBody));
+    await expect(fetchAutoSpawnStatus(controller.signal)).resolves.toEqual({
+      ok: true,
+      data: onBody,
+    });
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
+  });
 });
 
 describe("startAutoSpawn", () => {
@@ -357,6 +485,21 @@ describe("startAutoSpawn", () => {
       message: "HTTP 404",
     });
   });
+
+  it("maps schema failure to the start-specific invalid-response message", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ enabled: true }));
+    await expect(
+      startAutoSpawn({
+        intervalSeconds: 60,
+        maxAircraft: 10,
+        templates: [sampleTemplate],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid auto-spawn start response schema",
+    });
+  });
 });
 
 describe("stopAutoSpawn", () => {
@@ -377,5 +520,16 @@ describe("stopAutoSpawn", () => {
         headers: { Accept: "application/json" },
       })
     );
+  });
+
+  it("maps schema failure to the stop-specific invalid-response message", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ enabled: false }));
+    await expect(stopAutoSpawn()).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid auto-spawn stop response schema",
+    });
   });
 });

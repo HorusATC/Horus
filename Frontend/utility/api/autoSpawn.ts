@@ -23,16 +23,18 @@ type AutoSpawnResult =
   | { ok: true; data: AutoSpawnStatusDto }
   | { ok: false; kind: AutoSpawnFailureKind; message: string; status?: number };
 
-function isNullableInteger(value: unknown): value is number | null | undefined {
-  return (
-    value === undefined ||
-    value === null ||
-    (typeof value === "number" && Number.isInteger(value))
-  );
+function isNonNegativeInteger(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
 }
 
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+function isNullableInteger(value: unknown): value is number | null | undefined {
+  return value === undefined || value === null || Number.isInteger(value);
+}
+
+function isNullableNonNegativeInteger(
+  value: unknown
+): value is number | null | undefined {
+  return value === undefined || value === null || isNonNegativeInteger(value);
 }
 
 export function parseAutoSpawnStatusResponse(
@@ -57,34 +59,13 @@ export function parseAutoSpawnStatusResponse(
   if (!isNonNegativeInteger(root.templateCount)) {
     return null;
   }
-  if (!isNullableInteger(root.intervalSeconds)) {
+  if (!isNullableNonNegativeInteger(root.intervalSeconds)) {
     return null;
   }
-  if (
-    root.intervalSeconds !== undefined &&
-    root.intervalSeconds !== null &&
-    root.intervalSeconds < 0
-  ) {
+  if (!isNullableNonNegativeInteger(root.maxAircraft)) {
     return null;
   }
-  if (!isNullableInteger(root.maxAircraft)) {
-    return null;
-  }
-  if (
-    root.maxAircraft !== undefined &&
-    root.maxAircraft !== null &&
-    root.maxAircraft < 0
-  ) {
-    return null;
-  }
-  if (!isNullableInteger(root.nextSpawnSimTimeSeconds)) {
-    return null;
-  }
-  if (
-    root.nextSpawnSimTimeSeconds !== undefined &&
-    root.nextSpawnSimTimeSeconds !== null &&
-    root.nextSpawnSimTimeSeconds < 0
-  ) {
+  if (!isNullableNonNegativeInteger(root.nextSpawnSimTimeSeconds)) {
     return null;
   }
   if (!isNullableInteger(root.seed)) {
