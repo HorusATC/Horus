@@ -229,6 +229,8 @@ const InstructionMemo = () => {
     }
     setFieldErrors({});
     setRecording(true);
+    // Capture before await so a mid-flight aircraft switch cannot stamp the new selection.
+    const recordGen = selectGenRef.current;
     try {
       const { altitude, groundSpeed, heading } = parsed.value;
       const ok = await postAtcClearance(callsign, {
@@ -236,12 +238,15 @@ const InstructionMemo = () => {
         instructedGroundSpeed: groundSpeed,
         instructedHeading: heading,
       });
+      if (selectGenRef.current !== recordGen) {
+        return;
+      }
       if (!ok) {
         setRecordError("Failed to save clearance to server.");
         return;
       }
       rejectedDraftRef.current = false;
-      recordedGenRef.current = selectGenRef.current;
+      recordedGenRef.current = recordGen;
       setMemo({
         altitude: toDisplayWholeNumber(altitude),
         groundSpeed: toDisplayWholeNumber(groundSpeed),
