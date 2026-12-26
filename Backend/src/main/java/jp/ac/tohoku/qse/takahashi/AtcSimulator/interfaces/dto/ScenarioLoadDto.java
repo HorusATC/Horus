@@ -13,6 +13,5 @@ public record ScenarioLoadDto(
         String description,
         String createdAt,
         @Valid @NotNull List<SpawnWithFlightPlanDto> aircraft,
-        @Valid List<ScenarioAtisSeedDto> atis
-) {
-}
+        @Valid List<ScenarioAtisSeedDto> atis,
+        AutoSpawnStartRequestDto autoSpawn) {}
