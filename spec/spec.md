@@ -133,7 +133,7 @@
 | 5-1 | シミュレーション速度変更 | ✅ | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | Done: `SimulationTiming`、`GET`/`PUT /simulation/speed`、`Frontend/utility/api/simulation.ts`、`simulationControlButtons.tsx`。子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。**残り（Should）**: 高倍率時ポーリング間引き、手動 1x/2x 確認。 |
 | 5-2 | セッション記録 | ✅ | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Done: Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1（[20261206-session-recording](20261206-session-recording/spec.md)、PR [#169](https://github.com/HorusATC/Horus/pull/169)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)、PR [#179](https://github.com/HorusATC/Horus/pull/179)）。 |
 | 5-3 | 採点・レポート | ✅ | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API: [20261220-session-report-api](20261220-session-report-api/spec.md)（PR [#180](https://github.com/HorusATC/Horus/pull/180)）。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)（PR [#181](https://github.com/HorusATC/Horus/pull/181)）。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（PR [#189](https://github.com/HorusATC/Horus/pull/189)）。v2 UI: [20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)（PR [#190](https://github.com/HorusATC/Horus/pull/190)）。 |
-| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | **段階スポーン（`spawnTime`）Done**: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md) / [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md) / [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)。**定期自動スポーン API + Operator UI + シナリオ `autoSpawn` ブロック Done**: [20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md) / [20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md) / [20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)。**残り（#67 はオープン）**: 難易度概念 UI、プリセット／難易度ラベルでのトラフィック量調整。 |
+| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | **段階スポーン（`spawnTime`）Done**: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md) / [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md) / [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)。**定期自動スポーン API + Operator UI + シナリオ `autoSpawn` ブロック + 難易度プリセット Done**: [20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md) / [20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md) / [20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md) / [20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)。**残り（#67 はオープン）**: さらなる難易度概念の拡張があれば別途。 |
 | 5-5 | 緊急事態フラグ | ✅ | ★★★ | [#68](https://github.com/HorusATC/Horus/issues/68) | Done end-to-end: Backend [20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md) + Frontend UI [20261220-emergency-flag-ui](20261220-emergency-flag-ui/spec.md)（`Aircraft.emergency`・データブロック・Operator `EMERGENCY` パネル。スコーク表示 #119 とは独立）。 |
 
 ---
@@ -191,7 +191,7 @@
    3-1 / 3-1b / 3-3 / 3-4 / 3-5 は Done。**残り中心は 3-2（Hold）**。
 
 6. **Phase 5 → 6 ∥ 7**  
-   5-1・5-2・5-3・5-5 は Done。**5-4** は段階スポーンと定期自動スポーン（API + Operator UI + シナリオ `autoSpawn` ブロック）まで Done。**残りは難易度概念 UI／プリセット（#67）**。
+   5-1・5-2・5-3・5-5 は Done。**5-4** は段階スポーン・定期自動スポーン（API + Operator UI + シナリオ `autoSpawn` ブロック）・難易度プリセットまで Done。**残りは #67 のさらなる拡張があれば別途**。
 
 ```text
 Phase 1 spec/Issue 整合 ──→ T-3（並行）
@@ -210,6 +210,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 日付 | 内容 |
 |------|------|
 | 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
+| 2026-12-27 | AUTO SPAWN 難易度プリセット（[20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)、spec-83 / #67）。DIFFICULTY select（EASY/NORMAL/HARD/CUSTOM）で interval/cap を一括設定。 |
 | 2026-12-27 | シナリオ load の任意 `autoSpawn` ブロック（[20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)、spec-82 / #67）。load 成功時に `/start` と同ルールで ON。 |
 | 2026-12-27 | Operator AUTO SPAWN パネル（[20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md)、spec-80 / #67 第2スライス）。API + UI を 5-4 に反映。 |
 | 2026-12-27 | オプトイン定期自動スポーン API（既定 OFF）（[20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md)、spec-79 / #67 第1スライス）。 |
