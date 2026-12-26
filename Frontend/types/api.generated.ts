@@ -290,7 +290,7 @@ export interface paths {
     put?: never;
     /**
      * Hold at fix
-     * @description Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and optional efcTime / eatTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime.
+     * @description Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), optional efcTime / eatTime as strict HHMM (0000–2359), and optional asPublished (when true, omitted inbound/turn/leg are filled from the published hold at fixName if present; otherwise historical defaults). Absent/null/false asPublished preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime.
      */
     post: operations["holdAtFix"];
     delete?: never;
@@ -1103,6 +1103,7 @@ export interface components {
       totalConflicts: number;
     };
     HoldRequestDto: {
+      asPublished?: boolean;
       eatTime?: string;
       efcTime?: string;
       fixName: string;

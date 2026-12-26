@@ -86,6 +86,7 @@ docker compose up --build
 - **セクターハンドオフ**: `POST /api/aircraft/{callsign}/sector-handoff` で `sectorHandoff` を設定・解除でき、飛行計画の `HANDOFF` ウェイポイント通過でも自動で立つ。位置 API の `sectorHandoff` がレーダーデータブロック（`H/O`）と Operator の `SECTOR HANDOFF` パネルに反映される。`towerHandoff` / `emergency` とは独立で、機体は削除しない
 - **待機 EFC（Expect Further Clearance）**: `POST /api/aircraft/{callsign}/hold` の任意 `efcTime`（厳密 HHMM）を位置 API の `holding.efcTime` に配信する。省略時は従来どおり。RESUME / DIRECT 等で自動クリア。Operator の HOLD フォームで `EFC (HHMM)` を入力でき、レーダーデータブロックに `HLD ... EFC HHMM` を表示する
 - **待機 EAT（Expected Approach Time）**: 同じく Hold の任意 `eatTime`（厳密 HHMM）を位置 API の `holding.eatTime` に配信する。`efcTime` と独立（両方・片方・どちらもなし可）。省略時は従来どおり。RESUME / DIRECT 等で自動クリア。Operator の HOLD フォームで `EAT (HHMM)` を入力でき、レーダーデータブロックに `HLD ... EAT HHMM`（EFC があるときはその後）を表示する
+- **待機 AS PUBLISHED**: Hold の任意 `asPublished: true` で、省略した入方向・旋回・レグだけを STAR 公示ホールディングから埋める（明示フィールド優先。速度制限・最低高度は未適用）。欠落 / null / false と未公示 fix は従来既定。手続き航法では公示 hold を自動飛行しない。Operator UI は別スライス
 - **動的 ETA**: 位置 API の `eta`（ISO-8601 UTC）はフライトプラン残距離と対地速度から毎ポーリング再計算する（シミュレーション時刻はセッションの `startedAtUtc + simTimeSeconds`）。`HOLDING`・無プラン・低速時はスポーン時の格納値にフォールバック。Frontend のデータブロックでは UTC / JST（固定 UTC+9）を設定パネルで切替表示できる（既定 UTC。[spec/20261220-dynamic-eta-api](spec/20261220-dynamic-eta-api/spec.md)、[spec/20261220-eta-timezone-toggle](spec/20261220-eta-timezone-toggle/spec.md)）
 
 ## 開発環境のセットアップ
