@@ -52,7 +52,7 @@
 | `aircraft` 配列の存在 | ✅ | `isScenarioLike()` で検証 |
 | 各要素に `flightPlan` と `initialPosition` | ✅ | 型ガードで検証 |
 | `flightPlan.callsign` が string | ✅ | 検証済み |
-| `initialPosition` の各フィールド（lat, lon, alt 等） | ❌ | 未検証。空オブジェクト `{}` も通過 |
+| `initialPosition` の各フィールド（lat, lon, alt 等） | ✅ | [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83 / spec-71） |
 | `flightPlan` の departureAirport, arrivalAirport 等 | ❌ | 未検証 |
 | JSON 構文エラー | ✅ | `JSON.parse` が throw。catch で status 表示 |
 
@@ -109,7 +109,7 @@
 
 ### Optional
 
-- [ ] インポート時の詳細バリデーション（initialPosition 数値チェック等）を強化する
+- [x] インポート時の詳細バリデーション（initialPosition 数値チェック等）を強化する — [20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（Issue #83）
 - [ ] エラー表示の UX 改善（トースト、モーダル等）
 
 ---
@@ -166,7 +166,7 @@
 
 | 分類 | 内容 |
 |------|------|
-| **Optional** | インポート時の数値・必須フィールドの厳密バリデーション（現状はバックエンドが load 時に検証） |
+| **Done** | `initialPosition` 厳密バリデーション（[20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)） |
 | **Optional** | エラー表示のトースト / モーダル化（現状は `status` テキスト） |
 | **Optional** | `exportScenario` のブラウザ API をモックした単体テスト |
 | **別タスク** | 20260308-flight-plan-setup-page Phase 2 チェックリストのメンテ |
@@ -183,6 +183,7 @@
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-20 | Optional の `initialPosition` 詳細バリデーションを Done（spec-71 / #83）。 |
 | 2026-05-09 | Status Done。`scenario.test.ts` の存在を反映。残タスク節を追加。 |
 
 ---

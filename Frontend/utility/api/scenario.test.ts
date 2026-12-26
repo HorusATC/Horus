@@ -2,6 +2,7 @@ import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
 import {
   parseScenarioJson,
   scenarioFromUnknown,
+  assertInitialPosition,
   toScenarioJsonString,
   getExportFilename,
   hanedaTemplate,
@@ -175,6 +176,188 @@ describe("scenarioFromUnknown", () => {
         aircraft: [{ ...validAircraft, spawnTime: "5" as unknown as number }],
       })
     ).toThrow(/Invalid spawnTime: expected a number/);
+  });
+});
+
+describe("assertInitialPosition via scenarioFromUnknown / parseScenarioJson", () => {
+  const withPosition = (initialPosition: unknown) => ({
+    aircraft: [
+      {
+        flightPlan: validAircraft.flightPlan,
+        initialPosition,
+      },
+    ],
+  });
+
+  const fieldPrefix = "Invalid aircraft[0] (JAL101) initialPosition";
+
+  it("rejects empty object initialPosition on first missing field", () => {
+    expect(() => scenarioFromUnknown(withPosition({}))).toThrow(
+      `${fieldPrefix}.latitude: missing`
+    );
+  });
+
+  it("rejects null initialPosition with the structural message", () => {
+    expect(() => scenarioFromUnknown(withPosition(null))).toThrow(
+      "Invalid aircraft: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it.each([
+    ["array", []],
+    ["string", "x"],
+    ["number", 1],
+    ["boolean", true],
+  ] as const)("rejects %s initialPosition", (_label, value) => {
+    expect(() => scenarioFromUnknown(withPosition(value))).toThrow(
+      `${fieldPrefix}: expected a non-null object`
+    );
+  });
+
+  it.each([
+    "latitude",
+    "longitude",
+    "altitude",
+    "heading",
+    "groundSpeed",
+    "verticalSpeed",
+  ] as const)("rejects when %s is missing", (field) => {
+    const pos = { ...validAircraft.initialPosition } as Record<string, unknown>;
+    delete pos[field];
+    expect(() => scenarioFromUnknown(withPosition(pos))).toThrow(
+      `${fieldPrefix}.${field}: missing`
+    );
+  });
+
+  it.each([
+    "latitude",
+    "longitude",
+    "altitude",
+    "heading",
+    "groundSpeed",
+    "verticalSpeed",
+  ] as const)("rejects when %s is explicitly undefined", (field) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withPosition({ ...validAircraft.initialPosition, [field]: undefined })
+      )
+    ).toThrow(`${fieldPrefix}.${field}: missing`);
+  });
+
+  it("rejects null via assertInitialPosition directly", () => {
+    expect(() => assertInitialPosition(null, 0, "JAL101")).toThrow(
+      `${fieldPrefix}: expected a non-null object`
+    );
+  });
+
+  it("formats the label without callsign when omitted", () => {
+    expect(() => assertInitialPosition({}, 2)).toThrow(
+      "Invalid aircraft[2] initialPosition.latitude: missing"
+    );
+  });
+
+  it.each([
+    "latitude",
+    "longitude",
+    "altitude",
+    "heading",
+    "groundSpeed",
+    "verticalSpeed",
+  ] as const)("rejects non-number %s (string / null / boolean)", (field) => {
+    for (const bad of ["35", null, true] as const) {
+      expect(() =>
+        scenarioFromUnknown(
+          withPosition({ ...validAircraft.initialPosition, [field]: bad })
+        )
+      ).toThrow(
+        `${fieldPrefix}.${field}: expected a number (got ${typeof bad})`
+      );
+    }
+  });
+
+  it.each([
+    "latitude",
+    "longitude",
+    "altitude",
+    "heading",
+    "groundSpeed",
+    "verticalSpeed",
+  ] as const)("rejects non-finite %s (NaN / Infinity)", (field) => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY] as const) {
+      expect(() =>
+        scenarioFromUnknown(
+          withPosition({ ...validAircraft.initialPosition, [field]: bad })
+        )
+      ).toThrow(`${fieldPrefix}.${field}: must be a finite number`);
+    }
+  });
+
+  it.each(["altitude", "heading", "groundSpeed", "verticalSpeed"] as const)(
+    "rejects non-integer %s",
+    (field) => {
+      expect(() =>
+        scenarioFromUnknown(
+          withPosition({ ...validAircraft.initialPosition, [field]: 1.5 })
+        )
+      ).toThrow(`${fieldPrefix}.${field}: must be an integer`);
+    }
+  );
+
+  it.each([
+    [-90.1, "latitude"],
+    [90.1, "latitude"],
+    [-180.1, "longitude"],
+    [180.1, "longitude"],
+  ] as const)("rejects out-of-range %s=%s", (value, field) => {
+    const min = field === "latitude" ? -90 : -180;
+    const max = field === "latitude" ? 90 : 180;
+    expect(() =>
+      scenarioFromUnknown(
+        withPosition({ ...validAircraft.initialPosition, [field]: value })
+      )
+    ).toThrow(`${fieldPrefix}.${field}: must be in [${min}, ${max}]`);
+  });
+
+  it.each([
+    ["latitude", -90],
+    ["latitude", 90],
+    ["longitude", -180],
+    ["longitude", 180],
+  ] as const)("accepts boundary %s=%s", (field, value) => {
+    const scenario = withPosition({
+      ...validAircraft.initialPosition,
+      [field]: value,
+    });
+    expect(scenarioFromUnknown(scenario)).toEqual(scenario);
+  });
+
+  it("includes aircraft index and callsign in parseScenarioJson errors", () => {
+    expect(() =>
+      parseScenarioJson(
+        JSON.stringify({
+          aircraft: [
+            validAircraft,
+            {
+              flightPlan: { ...validAircraft.flightPlan, callsign: "ANA102" },
+              initialPosition: {},
+            },
+          ],
+        })
+      )
+    ).toThrow("Invalid aircraft[1] (ANA102) initialPosition.latitude: missing");
+  });
+
+  it("omits empty callsign from the error label", () => {
+    expect(() =>
+      scenarioFromUnknown({
+        aircraft: [
+          {
+            flightPlan: { ...validAircraft.flightPlan, callsign: "" },
+            initialPosition: {},
+          },
+        ],
+      })
+    ).toThrow("Invalid aircraft[0] initialPosition.latitude: missing");
   });
 });
 
