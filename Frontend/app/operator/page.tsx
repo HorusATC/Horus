@@ -26,6 +26,7 @@ import FlightPlanDisplay from "@/components/flightPlanDisplay";
 import AltitudeConstraintControl from "@/components/altitudeConstraintControl";
 import SimulationControlButtons from "@/components/simulationControlButtons";
 import ScheduledSpawnsPanel from "@/components/scheduledSpawnsPanel";
+import AutoSpawnPanel from "@/components/autoSpawnPanel";
 import SessionRecordingPanel from "@/components/sessionRecordingPanel";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
 import AtisPanel from "@/components/atisPanel";
@@ -88,6 +89,7 @@ export default function OperatorPage() {
                                     {/* Control Buttons */}
                                     <SimulationControlButtons />
                                     <ScheduledSpawnsPanel />
+                                    <AutoSpawnPanel />
                                     <SessionRecordingPanel />
                                   </div>
                                 </div>
