@@ -209,7 +209,8 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 日付 | 内容 |
 |------|------|
 | 2026-12-27 | 気象レーダー Frontend スライス 1（[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)、spec-87 / 6-3 / #70）。`weather` レイヤー・マウント時一回取得・表示トグル。 |
-| 2026-12-27 | シナリオ合成気象セル API（[20261227-weather-cells-api](20261227-weather-cells-api/spec.md)、spec-86 / 6-3 / #70）。`weather.cells` on load + `GET /api/scenario/weather`。機体影響なし。実データ差し替え口 `WeatherCellProvider`。 || 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
+| 2026-12-27 | シナリオ合成気象セル API（[20261227-weather-cells-api](20261227-weather-cells-api/spec.md)、spec-86 / 6-3 / #70）。`weather.cells` on load + `GET /api/scenario/weather`。機体影響なし。実データ差し替え口 `WeatherCellProvider`。 |
+| 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
 | 2026-12-27 | AUTO SPAWN 難易度プリセット（[20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)、spec-83 / #67）。DIFFICULTY select（EASY/NORMAL/HARD/CUSTOM）で interval/cap を一括設定。 |
 | 2026-12-27 | シナリオ load の任意 `autoSpawn` ブロック（[20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)、spec-82 / #67）。load 成功時に `/start` と同ルールで ON。 |
 | 2026-12-27 | 風場抽象 `WindField`（[20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)、spec-84 / 6-1）。一様実装で挙動・API 不変。高度別・シナリオ風場・実データの下地。Frontend 非変更。 |
