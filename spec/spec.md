@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | オプトイン定期自動スポーン API（既定 OFF）（[20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md)、spec-79 / #67 第1スライス）。 |
 | 2026-12-27 | レンジリング距離ラベルを方位目盛 ON 時に北東へ移し、履歴ドットの点数・間隔 UI を追加（[20261227-radar-ring-label-and-track-history-setting](20261227-radar-ring-label-and-track-history-setting/spec.md)、spec-78）。2-1 拡張 Done。 |
 | 2026-12-27 | 真方位コンパスローズ（方位目盛）をレーダーに追加（[20261227-compass-rose-true-bearing](20261227-compass-rose-true-bearing/spec.md)、spec-77）。 |
 | 2026-12-27 | InstructionMemo pending RECORD の A→B→A 復帰で成功結果を捨てないよう、適用判定を選択コールサインへ（[20261227-instruction-memo-pending-record-return](20261227-instruction-memo-pending-record-return/spec.md)、spec-76）。 |
