@@ -12,6 +12,7 @@ import { CenterCoordinateProvider } from "@/context/centerCoordinateContext";
 import { DisplayRangeProvider } from "@/context/displayRangeContext";
 import { VelocityVectorLookaheadProvider } from "@/context/velocityVectorLookaheadContext";
 import { RangeRingsSettingProvider } from "@/context/rangeRingsSettingContext";
+import { CompassRoseSettingProvider } from "@/context/compassRoseSettingContext";
 import { RblToolProvider } from "@/context/rblToolContext";
 import { DataBlockDisplaySettingProvider } from "@/context/dataBlockDisplaySettingContext";
 import { SelectFixModeProvider } from "@/context/selectFixModeContext";
@@ -107,15 +108,17 @@ function renderRadarCanvas() {
         <DisplayRangeProvider>
           <VelocityVectorLookaheadProvider>
             <RangeRingsSettingProvider>
-              <RblToolProvider>
-                <DataBlockDisplaySettingProvider>
-                  <SelectFixModeProvider>
-                    <SelectedAircraftProvider>
-                      <RadarCanvas />
-                    </SelectedAircraftProvider>
-                  </SelectFixModeProvider>
-                </DataBlockDisplaySettingProvider>
-              </RblToolProvider>
+              <CompassRoseSettingProvider>
+                <RblToolProvider>
+                  <DataBlockDisplaySettingProvider>
+                    <SelectFixModeProvider>
+                      <SelectedAircraftProvider>
+                        <RadarCanvas />
+                      </SelectedAircraftProvider>
+                    </SelectFixModeProvider>
+                  </DataBlockDisplaySettingProvider>
+                </RblToolProvider>
+              </CompassRoseSettingProvider>
             </RangeRingsSettingProvider>
           </VelocityVectorLookaheadProvider>
         </DisplayRangeProvider>

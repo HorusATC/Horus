@@ -4,10 +4,12 @@ import CollapsiblePanel from "@/components/ui/collapsiblePanel";
 import SectorSelector from "@/components/sectorSelector";
 import DisplayRangeSetting from "@/components/displayRangeSetting";
 import RangeRingsSetting from "@/components/rangeRingsSetting";
+import CompassRoseSetting from "@/components/compassRoseSetting";
 import RblToolSetting from "@/components/rblToolSetting";
 import VelocityVectorLookaheadSetting from "@/components/velocityVectorLookaheadSetting";
 import { useDisplayRange } from "@/context/displayRangeContext";
 import { useRangeRingsSetting } from "@/context/rangeRingsSettingContext";
+import { useCompassRoseSetting } from "@/context/compassRoseSettingContext";
 import { useRblTool } from "@/context/rblToolContext";
 import { useVelocityVectorLookahead } from "@/context/velocityVectorLookaheadContext";
 
@@ -16,14 +18,16 @@ const RadarViewSetting = () => {
   const [selectedSector, setSelectedSector] = useState("RJTT");
   const { displayRange } = useDisplayRange();
   const { rangeRingsSetting } = useRangeRingsSetting();
+  const { enabled: compassRoseEnabled } = useCompassRoseSetting();
   const { toolEnabled: rblToolEnabled } = useRblTool();
   const { durationMinutes } = useVelocityVectorLookahead();
 
   const rangeSummary = rangeRingsSetting.enabled
     ? `${rangeRingsSetting.intervalNm}NM`
     : "オフ";
+  const compassSummary = compassRoseEnabled ? "方位オン" : "方位オフ";
   const rblSummary = rblToolEnabled ? "RBLオン" : "RBLオフ";
-  const summary = `${selectedSector}, ${displayRange.range}km, レンジ${rangeSummary}, 予測時間${durationMinutes}分, ${rblSummary}`;
+  const summary = `${selectedSector}, ${displayRange.range}km, レンジ${rangeSummary}, ${compassSummary}, 予測時間${durationMinutes}分, ${rblSummary}`;
 
   return (
     <CollapsiblePanel title="レーダー表示" summary={summary}>
@@ -36,6 +40,7 @@ const RadarViewSetting = () => {
         <DisplayRangeSetting embedded />
         <VelocityVectorLookaheadSetting embedded />
         <RangeRingsSetting embedded />
+        <CompassRoseSetting embedded />
         <RblToolSetting embedded />
       </div>
     </CollapsiblePanel>
