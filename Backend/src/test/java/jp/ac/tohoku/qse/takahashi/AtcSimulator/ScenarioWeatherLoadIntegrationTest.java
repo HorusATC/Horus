@@ -164,12 +164,101 @@ class ScenarioWeatherLoadIntegrationTest {
     @DisplayName("pause keeps stored weather cells")
     void pauseKeepsCells() {
         seedWeatherCells();
-        GlobalVariables.isSimulationRunning = false;
+        ResponseEntity<Void> start =
+                restTemplate.postForEntity(baseUrl() + "/simulation/start", null, Void.class);
+        assertThat(start.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(GlobalVariables.isSimulationRunning).isTrue();
         assertThat(snapshotWeather()).containsEntry("cellCount", 1);
-        GlobalVariables.isSimulationRunning = true;
+
+        ResponseEntity<Void> pause =
+                restTemplate.postForEntity(baseUrl() + "/simulation/pause", null, Void.class);
+        assertThat(pause.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(GlobalVariables.isSimulationRunning).isFalse();
         assertThat(snapshotWeather()).containsEntry("cellCount", 1);
-        GlobalVariables.isSimulationRunning = false;
-        assertThat(snapshotWeather()).containsEntry("cellCount", 1);
+    }
+
+    @Test
+    @DisplayName("boundary radiusNm 0.5 and 200, 20 cells, altitude 0/60000, base==top are accepted")
+    void acceptedBoundariesStored() {
+        ResponseEntity<Map> minRadius = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather(
+                        "min-radius",
+                        aircraft("BASE0", 34.0, 138.0),
+                        List.of(cell(35.0, 139.0, 0.5, "LIGHT", null, null))),
+                Map.class);
+        assertThat(minRadius.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map minWeather = snapshotWeather();
+        assertThat(minWeather).containsEntry("cellCount", 1);
+        List<Map<String, Object>> minCells = (List<Map<String, Object>>) minWeather.get("cells");
+        assertThat(((Number) minCells.get(0).get("radiusNm")).doubleValue()).isEqualTo(0.5);
+
+        ResponseEntity<Map> maxRadius = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather(
+                        "max-radius",
+                        aircraft("BASE1", 34.0, 138.0),
+                        List.of(cell(35.0, 139.0, 200.0, "LIGHT", null, null))),
+                Map.class);
+        assertThat(maxRadius.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map maxWeather = snapshotWeather();
+        List<Map<String, Object>> maxCells = (List<Map<String, Object>>) maxWeather.get("cells");
+        assertThat(((Number) maxCells.get(0).get("radiusNm")).doubleValue()).isEqualTo(200.0);
+
+        ResponseEntity<Map> twenty = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("twenty", aircraft("BASE2", 34.0, 138.0), manyCells(20)),
+                Map.class);
+        assertThat(twenty.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(snapshotWeather()).containsEntry("cellCount", 20);
+
+        ResponseEntity<Map> altitudes = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather(
+                        "alt-bounds",
+                        aircraft("BASE3", 34.0, 138.0),
+                        List.of(
+                                cell(35.0, 139.0, 5.0, "MODERATE", 0, 0),
+                                cell(36.0, 140.0, 5.0, "HEAVY", 60000, 60000))),
+                Map.class);
+        assertThat(altitudes.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map altWeather = snapshotWeather();
+        assertThat(altWeather).containsEntry("cellCount", 2);
+        List<Map<String, Object>> altCells = (List<Map<String, Object>>) altWeather.get("cells");
+        assertThat(altCells.get(0)).containsEntry("baseAltitudeFt", 0);
+        assertThat(altCells.get(0)).containsEntry("topAltitudeFt", 0);
+        assertThat(altCells.get(1)).containsEntry("baseAltitudeFt", 60000);
+        assertThat(altCells.get(1)).containsEntry("topAltitudeFt", 60000);
+    }
+
+    @Test
+    @DisplayName("radiusNm 0.49 and 200.01 are rejected as VALIDATION_ERROR")
+    void rejectedRadiusJustOutsideBounds() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        assertRejectedConstraint(
+                List.of(cell(35.0, 139.0, 0.49, "LIGHT", null, null)),
+                "weather.cells[0].radiusNm",
+                beforeWeather);
+        assertRejectedConstraint(
+                List.of(cell(35.0, 139.0, 200.01, "LIGHT", null, null)),
+                "weather.cells[0].radiusNm",
+                beforeWeather);
+    }
+
+    @Test
+    @DisplayName("baseAltitudeFt or topAltitudeFt -1 and 60001 are rejected as VALIDATION_ERROR")
+    void rejectedAltitudeJustOutsideBounds() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        assertRejectedConstraint(
+                List.of(cell(35.0, 139.0, 5.0, "LIGHT", -1, 1000)),
+                "weather.cells[0].baseAltitudeFt",
+                beforeWeather);
+        assertRejectedConstraint(
+                List.of(cell(35.0, 139.0, 5.0, "LIGHT", 0, 60001)),
+                "weather.cells[0].topAltitudeFt",
+                beforeWeather);
     }
 
     @Test
@@ -312,6 +401,21 @@ class ScenarioWeatherLoadIntegrationTest {
         assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(snapshotWeather()).containsEntry("cellCount", 0);
         assertThat(snapshotWeather().get("cells")).isEqualTo(List.of());
+    }
+
+    private void assertRejectedConstraint(
+            List<Map<String, Object>> cells, String errorKey, Map beforeWeather) {
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("boundary-reject", aircraft("OTHER", 34.1, 138.1), cells),
+                Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).containsEntry("errorCode", "VALIDATION_ERROR");
+        Object errorsObj = response.getBody().get("errors");
+        assertThat(errorsObj).isInstanceOf(Map.class);
+        assertThat(((Map<?, ?>) errorsObj).containsKey(errorKey)).isTrue();
+        assertThat(snapshotWeather()).isEqualTo(beforeWeather);
+        assertThat(aircraftRepository.isAircraftExist(new Callsign("OTHER"))).isFalse();
     }
 
     private void seedWeatherCells() {

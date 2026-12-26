@@ -1304,7 +1304,6 @@ export interface components {
       weather?: components["schemas"]["ScenarioWeatherBlockDto"];
     };
     ScenarioWeatherBlockDto: {
-      /** @description Circular weather cells in scenario order (at most 20). Empty array clears weather. Future weather.wind may be added beside cells. */
       cells: components["schemas"]["WeatherCellDto"][];
     };
     ScenarioWeatherResponseDto: {
@@ -1506,35 +1505,17 @@ export interface components {
       verticalSpeed: number;
     };
     WeatherCellDto: {
-      /**
-       * Format: int32
-       * @description Optional base altitude in feet. Omitted from GET when null.
-       */
+      /** Format: int32 */
       baseAltitudeFt?: number | null;
-      /**
-       * @description Synthetic weather intensity
-       * @enum {string}
-       */
+      /** @enum {string} */
       intensity: "LIGHT" | "MODERATE" | "HEAVY" | "EXTREME";
-      /**
-       * Format: double
-       * @description Cell center latitude in degrees
-       */
+      /** Format: double */
       latitude: number;
-      /**
-       * Format: double
-       * @description Cell center longitude in degrees
-       */
+      /** Format: double */
       longitude: number;
-      /**
-       * Format: double
-       * @description Circular cell radius in nautical miles
-       */
+      /** Format: double */
       radiusNm: number;
-      /**
-       * Format: int32
-       * @description Optional top altitude in feet. Omitted from GET when null.
-       */
+      /** Format: int32 */
       topAltitudeFt?: number | null;
     };
     WindDto: {

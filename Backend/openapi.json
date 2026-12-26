@@ -2758,7 +2758,6 @@
         "properties" : {
           "cells" : {
             "type" : "array",
-            "description" : "Circular weather cells in scenario order (at most 20). Empty array clears weather. Future weather.wind may be added beside cells.",
             "items" : {
               "$ref" : "#/components/schemas/WeatherCellDto"
             }
@@ -3253,40 +3252,34 @@
           "baseAltitudeFt" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
-            "description" : "Optional base altitude in feet. Omitted from GET when null.",
             "maximum" : 60000,
             "minimum" : 0
           },
           "intensity" : {
             "type" : "string",
-            "description" : "Synthetic weather intensity",
             "enum" : [ "LIGHT", "MODERATE", "HEAVY", "EXTREME" ]
           },
           "latitude" : {
             "type" : "number",
             "format" : "double",
-            "description" : "Cell center latitude in degrees",
             "maximum" : 90.0,
             "minimum" : -90.0
           },
           "longitude" : {
             "type" : "number",
             "format" : "double",
-            "description" : "Cell center longitude in degrees",
             "maximum" : 180.0,
             "minimum" : -180.0
           },
           "radiusNm" : {
             "type" : "number",
             "format" : "double",
-            "description" : "Circular cell radius in nautical miles",
             "maximum" : 200.0,
             "minimum" : 0.5
           },
           "topAltitudeFt" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
-            "description" : "Optional top altitude in feet. Omitted from GET when null.",
             "maximum" : 60000,
             "minimum" : 0
           }
