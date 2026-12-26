@@ -38,7 +38,9 @@ spec-71/72 と同じ utility へ薄いスライスで足せる。同梱 7 JSON �
    - `depart`: 省略・`null` 可。非 null 時は非配列 object。`airportIcao` 非空白・trim 後 4 英字、`runwayDesignator` 非空白 string、`climbAltitudeFt` 必須 int32 かつ `[1000, 45000]`、`initialHeadingDeg` 任意（省略・`null` 可）有限 number かつ `[0, 360)`
    - `procedureId` / `transitionId`: 省略・`null` 可。非 null 時は string（空白可。カタログ存在は対象外）
    - `atis`: 省略・`null` 可。非 null 時は配列。各要素は非 null object、`icao` 非空白・trim 後 4 英字、`runwayInUse` 非空白 string
-   - **Backend との差分**: Bean Validation は `icao` / `airportIcao` を `@NotBlank` のみとするが、load 時の `AirportIcao.parse` 相当として Frontend でも 4 英字形式を要求する（存在確認は load 側）。滑走路・手続きのカタログ照合は対象外
+   - **Backend との差分**:
+     - Bean Validation は `icao` / `airportIcao` を `@NotBlank` のみとするが、load 時の `AirportIcao.parse` 相当として Frontend でも 4 英字形式を要求する（存在確認は load 側）。滑走路・手続きのカタログ照合は対象外
+     - Backend（Spring Boot 4 / Jackson 3 既定）のスカラー強制（string→number・小数切り捨て・空文字→null・number→string）は意図的にミラーしない。Frontend Import は OpenAPI の契約型を厳守し、spec-71 / spec-72 と同じ方針とする。Horus export はこうした値を出さない。手編集の異常例として Frontend が拒否し Backend が受け得るもの: `depart.climbAltitudeFt: "5000"` または `5000.7`、`initialHeadingDeg: "90"` または `""`、`runwayDesignator: 22`、数値の `atis[].runwayInUse`、数値の `procedureId` / `transitionId`
 3. **D3 Scope**: Frontend のみ。公開シグネチャ不変。`Backend/**` ゼロ変更。API 振る舞い不変。
 4. **D4 Tests**: Jest で形状・型・範囲・境界・null vs 省略・同梱 7 JSON round-trip。品質ゲート: `npm test` / `lint` / `tsc --noEmit` / `build` / `test:mutation:changed`（utility 0 Survived / 0 NoCoverage。disable / `@ts-ignore` / allow-list / `<input type="number">` 禁止）。
 5. **D5 Docs**: 本 spec・親 json-export-import・`spec/spec.md`・Frontend/root README・session wiki・PR 本文ゲート。
@@ -51,7 +53,7 @@ spec-71/72 と同じ utility へ薄いスライスで足せる。同梱 7 JSON �
 ### トレードオフ（Trade-offs）
 
 - **メリット**: load 前に分かりやすい拒否。テンプレート互換を維持。
-- **デメリット / 受容する制約**: 滑走路・手続き・空港の実在確認は load 時のまま。
+- **デメリット / 受容する制約**: 滑走路・手続き・空港の実在確認は load 時のまま。Jackson が強制する string/小数/空文字などのスカラーは Import で拒否する（意図的）。
 
 ---
 
