@@ -281,4 +281,84 @@ describe("AutoSpawnPanel", () => {
     });
     expect(fetchAutoSpawnStatus).toHaveBeenCalledTimes(1);
   });
+
+  it("defaults to NORMAL with interval 60 and cap 10", async () => {
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+    expect(screen.getByTestId("auto-spawn-difficulty-select")).toHaveValue(
+      "NORMAL"
+    );
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("60");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "10"
+    );
+  });
+
+  it("HARD sets 30/20 and START posts STAR templates", async () => {
+    startAutoSpawn.mockResolvedValue({ ok: true, data: onStatus });
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "HARD" },
+    });
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("30");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "20"
+    );
+    expect(startAutoSpawn).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("auto-spawn-start-button"));
+    await waitFor(() => {
+      expect(startAutoSpawn).toHaveBeenCalledTimes(1);
+    });
+    expect(startAutoSpawn).toHaveBeenCalledWith({
+      intervalSeconds: 30,
+      maxAircraft: 20,
+      templates: templatesForAutoSpawnSet("rjtt-star-arrivals"),
+    });
+  });
+
+  it("manual interval or cap change selects CUSTOM", async () => {
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "HARD" },
+    });
+    fireEvent.change(screen.getByTestId("auto-spawn-interval-select"), {
+      target: { value: "15" },
+    });
+    expect(screen.getByTestId("auto-spawn-difficulty-select")).toHaveValue(
+      "CUSTOM"
+    );
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("15");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "20"
+    );
+  });
+
+  it("EASY START posts 120/5 with STAR templates", async () => {
+    startAutoSpawn.mockResolvedValue({ ok: true, data: onStatus });
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(screen.getByTestId("auto-spawn-difficulty-select"), {
+      target: { value: "EASY" },
+    });
+    expect(screen.getByTestId("auto-spawn-interval-select")).toHaveValue("120");
+    expect(screen.getByTestId("auto-spawn-max-aircraft-select")).toHaveValue(
+      "5"
+    );
+
+    fireEvent.click(screen.getByTestId("auto-spawn-start-button"));
+    await waitFor(() => {
+      expect(startAutoSpawn).toHaveBeenCalledTimes(1);
+    });
+    expect(startAutoSpawn).toHaveBeenCalledWith({
+      intervalSeconds: 120,
+      maxAircraft: 5,
+      templates: templatesForAutoSpawnSet("rjtt-star-arrivals"),
+    });
+  });
 });
