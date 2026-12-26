@@ -1,0 +1,359 @@
+import {
+  WEATHER_TIMEOUT_MS,
+  fetchWeather,
+  parseWeatherResponse,
+} from "./weather";
+
+const validBody = {
+  cellCount: 2,
+  cells: [
+    {
+      latitude: 35.5,
+      longitude: 139.7,
+      radiusNm: 12.5,
+      intensity: "LIGHT",
+      baseAltitudeFt: 1000,
+      topAltitudeFt: 25000,
+    },
+    {
+      latitude: 35.2,
+      longitude: 139.4,
+      radiusNm: 8,
+      intensity: "HEAVY",
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    },
+  ],
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("parseWeatherResponse", () => {
+  it("accepts a valid payload", () => {
+    expect(parseWeatherResponse(validBody)).toEqual(validBody);
+  });
+
+  it("accepts an empty cell list", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+      })
+    ).toEqual({ cellCount: 0, cells: [] });
+  });
+
+  it("accepts missing optional altitude fields", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 5,
+            intensity: "MODERATE",
+          },
+        ],
+      })
+    ).toEqual({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "MODERATE",
+        },
+      ],
+    });
+  });
+
+  it("accepts null optional altitude fields", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 5,
+            intensity: "EXTREME",
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+          },
+        ],
+      })
+    ).toEqual({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "EXTREME",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+        },
+      ],
+    });
+  });
+
+  it.each(["LIGHT", "MODERATE", "HEAVY", "EXTREME"] as const)(
+    "accepts intensity %s",
+    (intensity) => {
+      expect(
+        parseWeatherResponse({
+          cellCount: 1,
+          cells: [
+            {
+              latitude: 1,
+              longitude: 2,
+              radiusNm: 3,
+              intensity,
+            },
+          ],
+        })
+      ).toEqual({
+        cellCount: 1,
+        cells: [{ latitude: 1, longitude: 2, radiusNm: 3, intensity }],
+      });
+    }
+  );
+
+  it.each([
+    null,
+    undefined,
+    "x",
+    1,
+    {},
+    { cellCount: 0 },
+    { cellCount: -1, cells: [] },
+    { cellCount: 1.5, cells: [] },
+    { cellCount: 1, cells: [] },
+    {
+      cellCount: 1,
+      cells: [{ longitude: 1, radiusNm: 1, intensity: "LIGHT" }],
+    },
+    {
+      cellCount: 1,
+      cells: [{ latitude: 1, radiusNm: 1, intensity: "LIGHT" }],
+    },
+    {
+      cellCount: 1,
+      cells: [{ latitude: 1, longitude: 1, intensity: "LIGHT" }],
+    },
+    {
+      cellCount: 1,
+      cells: [{ latitude: 1, longitude: 1, radiusNm: 1 }],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: 0,
+          intensity: "LIGHT",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: -1,
+          intensity: "LIGHT",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: Number.NaN,
+          longitude: 1,
+          radiusNm: 1,
+          intensity: "LIGHT",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: 1,
+          intensity: "light",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: 1,
+          intensity: "SEVERE",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: 1,
+          intensity: "LIGHT",
+          baseAltitudeFt: "1000",
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 1,
+          longitude: 1,
+          radiusNm: 1,
+          intensity: "LIGHT",
+          topAltitudeFt: Number.NaN,
+        },
+      ],
+    },
+    {
+      cellCount: 1,
+      cells: [null],
+    },
+    {
+      cellCount: 1,
+      cells: ["storm"],
+    },
+  ])("rejects invalid payload %#", (value) => {
+    expect(parseWeatherResponse(value)).toBeNull();
+  });
+});
+
+describe("fetchWeather", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("returns ok with parsed data", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/scenario/weather",
+      expect.objectContaining({
+        method: "GET",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      })
+    );
+  });
+
+  it("maps non-OK HTTP including 404 to http-error", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ error: "missing" }, 404));
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "HTTP 404",
+    });
+  });
+
+  it("maps invalid JSON to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response("not-json", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid JSON",
+    });
+  });
+
+  it("maps schema failure to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ cellCount: 0 }));
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid weather schema",
+    });
+  });
+
+  it("maps network throw to network", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
+    await expect(fetchWeather()).resolves.toEqual({
+      ok: false,
+      kind: "network",
+      message: "Request timed out or failed",
+    });
+  });
+
+  it("maps timeout abort to network", async () => {
+    jest.useFakeTimers();
+    global.fetch = jest.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = fetchWeather();
+    await jest.advanceTimersByTimeAsync(WEATHER_TIMEOUT_MS);
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      kind: "network",
+      message: "Request timed out or failed",
+    });
+  });
+
+  it("returns aborted when the external signal is already aborted", async () => {
+    global.fetch = jest.fn();
+    const signal = AbortSignal.abort();
+    await expect(fetchWeather(signal)).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns aborted when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    global.fetch = jest.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = fetchWeather(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+  });
+});

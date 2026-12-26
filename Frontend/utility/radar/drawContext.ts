@@ -10,6 +10,7 @@ import type { RblLine } from "@/types/rblTool";
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
+import type { WeatherCell } from "@/utility/api/weather";
 
 export type AtsRouteMapData = {
   waypoints: Waypoint[];
@@ -35,6 +36,8 @@ export type RadarDrawSnapshot = {
   simulationSpeedMultiplier: number;
   trackHistoryDisplaySetting: TrackHistoryDisplaySetting;
   activeRbl: RblLine | null;
+  weatherCells: readonly WeatherCell[];
+  weatherDisplayEnabled: boolean;
 };
 
 export type RadarDrawContext = {
@@ -46,6 +49,7 @@ export type RadarDrawContext = {
 export type RadarDrawLayerId =
   | "background"
   | "map"
+  | "weather"
   | "rangeRings"
   | "runways"
   | "compassRose"

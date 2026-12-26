@@ -144,7 +144,7 @@
 |---|--------|--------|--------|-------|------------------|
 | 6-1 | 風と対地速度 | ✅ | ★★☆ | [#69](https://github.com/Futty93/Horus/issues/69) | 一様水平風・GS／トラック・ATIS 風欄・最終進入／待機レグ WCA。[20261122-uniform-wind](20261122-uniform-wind/spec.md)。風下 Hold 維持と移管予測の共有運動は [20261123-hold-handoff-wind](20261123-hold-handoff-wind/spec.md)。運動側の差し替え口 `WindField`（一様実装・挙動不変）は [20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)（spec-84）。**残り**: 高度別風・シナリオ定義風場・シアー・待機時間公式補正・磁方位表示。 |
 | 6-2 | ATIS 表示 | ✅ | ★☆☆ | [#71](https://github.com/Futty93/Horus/issues/71) | 使用滑走路 + 一様風 + 空港ごと QNH（hPa）を ATIS 本文・パネルに載せる。[20261122-atis-runway-in-use](20261122-atis-runway-in-use/spec.md)、[20261122-uniform-wind](20261122-uniform-wind/spec.md)、[20261122-atis-qnh](20261122-atis-qnh/spec.md)。**残り**: 高度換算（移行高度／FL・指示高度と真高度）、視程・雲・inHg 併記。 |
-| 6-3 | 気象レーダー | 🟢 | ★★★ | [#70](https://github.com/Futty93/Horus/issues/70) | 外部データ・タイル。 |
+| 6-3 | 気象レーダー | 🟢 | ★★★ | [#70](https://github.com/Futty93/Horus/issues/70) | 外部データ・タイル。**進捗**: Frontend スライス 1（シナリオ weather セル・レイヤー・トグル）[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)（spec-87）。Backend API は spec-86 並行。 |
 
 ---
 
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | 気象レーダー Frontend スライス 1（[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)、spec-87 / 6-3 / #70）。`weather` レイヤー・マウント時一回取得・表示トグル。Backend API は spec-86 並行。 |
 | 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
 | 2026-12-27 | AUTO SPAWN 難易度プリセット（[20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)、spec-83 / #67）。DIFFICULTY select（EASY/NORMAL/HARD/CUSTOM）で interval/cap を一括設定。 |
 | 2026-12-27 | シナリオ load の任意 `autoSpawn` ブロック（[20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md)、spec-82 / #67）。load 成功時に `/start` と同ルールで ON。 |

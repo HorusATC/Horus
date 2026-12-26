@@ -1,0 +1,244 @@
+import {
+  WEATHER_CELL_FILL_ALPHA,
+  WEATHER_INTENSITY_COLORS,
+  drawWeatherCells,
+  drawWeatherLayer,
+  weatherCellFillStyle,
+} from "./weatherLayer";
+import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
+import { nmToCanvasRadiusPx } from "@/utility/rangeRings/rangeRingsUtils";
+import type { WeatherCell } from "@/utility/api/weather";
+import type { RadarDrawContext } from "../drawContext";
+
+jest.mock("@/utility/coordinateManager/CoordinateManager", () => ({
+  __esModule: true,
+  default: {
+    calculateCanvasCoordinates: jest.fn(
+      (geo: { latitude: number; longitude: number }) => ({
+        x: geo.longitude * 10,
+        y: geo.latitude * 10,
+      })
+    ),
+  },
+}));
+
+jest.mock("@/utility/rangeRings/rangeRingsUtils", () => ({
+  nmToCanvasRadiusPx: jest.fn((nm: number) => nm * 2),
+}));
+
+function mockCtx() {
+  return {
+    save: jest.fn(),
+    restore: jest.fn(),
+    beginPath: jest.fn(),
+    arc: jest.fn(),
+    fill: jest.fn(),
+    stroke: jest.fn(),
+    globalAlpha: 1,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 0,
+  } as unknown as CanvasRenderingContext2D;
+}
+
+const center = { latitude: 35.5, longitude: 139.7 };
+const displayRange = { range: 400 };
+
+function cell(
+  intensity: WeatherCell["intensity"],
+  overrides: Partial<WeatherCell> = {}
+): WeatherCell {
+  return {
+    latitude: 35.5,
+    longitude: 139.8,
+    radiusNm: 10,
+    intensity,
+    ...overrides,
+  };
+}
+
+describe("weatherCellFillStyle", () => {
+  it.each([
+    ["LIGHT", "#2ea043"],
+    ["MODERATE", "#d29922"],
+    ["HEAVY", "#f85149"],
+    ["EXTREME", "#bc8cff"],
+  ] as const)("maps %s to %s", (intensity, color) => {
+    expect(weatherCellFillStyle(intensity)).toBe(color);
+    expect(WEATHER_INTENSITY_COLORS[intensity]).toBe(color);
+  });
+});
+
+describe("drawWeatherCells", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (
+      CoordinateManager.calculateCanvasCoordinates as jest.Mock
+    ).mockImplementation((geo: { latitude: number; longitude: number }) => ({
+      x: geo.longitude * 10,
+      y: geo.latitude * 10,
+    }));
+    (nmToCanvasRadiusPx as jest.Mock).mockImplementation(
+      (nm: number) => nm * 2
+    );
+  });
+
+  it("draws nothing when disabled", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [cell("LIGHT")],
+      center,
+      displayRange,
+      false
+    );
+    expect(ctx.save).not.toHaveBeenCalled();
+    expect(ctx.beginPath).not.toHaveBeenCalled();
+  });
+
+  it("draws nothing when the cell list is empty", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [],
+      center,
+      displayRange,
+      true
+    );
+    expect(ctx.save).not.toHaveBeenCalled();
+    expect(ctx.beginPath).not.toHaveBeenCalled();
+  });
+
+  it("projects radius with canvas width and display range", () => {
+    const ctx = mockCtx();
+    const canvas = { width: 1200 } as HTMLCanvasElement;
+    drawWeatherCells(
+      ctx,
+      canvas,
+      [cell("HEAVY", { radiusNm: 15 })],
+      center,
+      displayRange,
+      true
+    );
+    expect(nmToCanvasRadiusPx).toHaveBeenCalledWith(15, 1200, 400);
+    expect(ctx.arc).toHaveBeenCalledWith(1398, 355, 30, 0, 2 * Math.PI);
+  });
+
+  it("uses intensity colour for fill and stroke at fill alpha", () => {
+    const alphasAtFill: number[] = [];
+    const alphasAtStroke: number[] = [];
+    const ctx = mockCtx();
+    (ctx.fill as jest.Mock).mockImplementation(() => {
+      alphasAtFill.push(ctx.globalAlpha);
+    });
+    (ctx.stroke as jest.Mock).mockImplementation(() => {
+      alphasAtStroke.push(ctx.globalAlpha);
+    });
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [cell("EXTREME")],
+      center,
+      displayRange,
+      true
+    );
+    expect(alphasAtFill).toEqual([WEATHER_CELL_FILL_ALPHA]);
+    expect(alphasAtStroke).toEqual([1]);
+    expect(ctx.fillStyle).toBe("#bc8cff");
+    expect(ctx.strokeStyle).toBe("#bc8cff");
+  });
+
+  it("colours each intensity distinctly", () => {
+    const fillStyles: string[] = [];
+    const ctx = mockCtx();
+    (ctx.fill as jest.Mock).mockImplementation(() => {
+      fillStyles.push(String(ctx.fillStyle));
+    });
+    const cells = [
+      cell("LIGHT", { longitude: 139.1 }),
+      cell("MODERATE", { longitude: 139.2 }),
+      cell("HEAVY", { longitude: 139.3 }),
+      cell("EXTREME", { longitude: 139.4 }),
+    ];
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      cells,
+      center,
+      displayRange,
+      true
+    );
+    expect(fillStyles).toEqual(["#2ea043", "#d29922", "#f85149", "#bc8cff"]);
+  });
+
+  it("wraps drawing in save and restore", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [cell("LIGHT")],
+      center,
+      displayRange,
+      true
+    );
+    expect(ctx.save).toHaveBeenCalledTimes(1);
+    expect(ctx.restore).toHaveBeenCalledTimes(1);
+    const saveOrder = (ctx.save as jest.Mock).mock.invocationCallOrder[0];
+    const restoreOrder = (ctx.restore as jest.Mock).mock.invocationCallOrder[0];
+    expect(saveOrder).toBeLessThan(restoreOrder!);
+  });
+
+  it("projects each cell through CoordinateManager", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [cell("MODERATE", { latitude: 36, longitude: 140 })],
+      center,
+      displayRange,
+      true
+    );
+    expect(CoordinateManager.calculateCanvasCoordinates).toHaveBeenCalledWith(
+      { latitude: 36, longitude: 140 },
+      center,
+      displayRange
+    );
+  });
+});
+
+describe("drawWeatherLayer", () => {
+  it("forwards snapshot fields into drawWeatherCells", () => {
+    const ctx = mockCtx();
+    const canvas = { width: 900 } as HTMLCanvasElement;
+    const cells = [cell("LIGHT")];
+    drawWeatherLayer({
+      ctx,
+      canvas,
+      snapshot: {
+        weatherCells: cells,
+        weatherDisplayEnabled: true,
+        centerCoordinate: center,
+        displayRange,
+      },
+    } as unknown as RadarDrawContext);
+    expect(ctx.save).toHaveBeenCalled();
+    expect(nmToCanvasRadiusPx).toHaveBeenCalledWith(10, 900, 400);
+  });
+
+  it("draws nothing when the snapshot toggle is off", () => {
+    const ctx = mockCtx();
+    drawWeatherLayer({
+      ctx,
+      canvas: { width: 900 } as HTMLCanvasElement,
+      snapshot: {
+        weatherCells: [cell("HEAVY")],
+        weatherDisplayEnabled: false,
+        centerCoordinate: center,
+        displayRange,
+      },
+    } as unknown as RadarDrawContext);
+    expect(ctx.save).not.toHaveBeenCalled();
+  });
+});
