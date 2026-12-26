@@ -5,6 +5,8 @@ import static jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.AtcSimula
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -35,6 +37,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ho
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldingPatternGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.PublishedHold;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
@@ -363,7 +366,7 @@ public class FlightPlanController {
 
     @Operation(
             summary = "Hold at fix",
-            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), and optional efcTime / eatTime as strict HHMM (0000–2359). Omitting the new fields preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime."
+            description = "Instructs the aircraft to hold at the specified fix. Optional inboundCourseDeg (0 ≤ deg < 360), legMinutes or legNm (mutually exclusive; default 4.0 NM), turnDirection LEFT/RIGHT (default RIGHT), optional efcTime / eatTime as strict HHMM (0000–2359), and optional asPublished (when true, omitted inbound/turn/leg are filled from the published hold at fixName if present; otherwise historical defaults). Absent/null/false asPublished preserves historical RIGHT / 4.0 NM / fix-name-hash inbound without efcTime or eatTime."
     )
     @PostMapping(path = "/{callsign}/hold", consumes = "application/json")
     public ResponseEntity<Map<String, Object>> holdAtFix(
@@ -389,22 +392,16 @@ public class FlightPlanController {
                                             value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"eatTime\":\"1445\"}"),
                                     @ExampleObject(
                                             name = "WithEfcAndEatTime",
-                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\",\"eatTime\":\"1445\"}")
+                                            value = "{\"fixName\":\"ABENO\",\"turnDirection\":\"RIGHT\",\"efcTime\":\"1430\",\"eatTime\":\"1445\"}"),
+                                    @ExampleObject(
+                                            name = "AsPublished",
+                                            value = "{\"fixName\":\"ELGAR\",\"asPublished\":true}")
                             }
                     )
             )
             @Valid @RequestBody HoldRequestDto request) {
         if (!aircraftRepository.isAircraftExist(new Callsign(callsign))) {
             throw new AircraftNotFoundException(callsign);
-        }
-        final HoldTurnDirection turnDirection;
-        try {
-            turnDirection = request.resolvedTurnDirection();
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", "turnDirection must be LEFT or RIGHT"
-            ));
         }
         var fieldError = request.validationMessage();
         if (fieldError.isPresent()) {
@@ -413,17 +410,34 @@ public class FlightPlanController {
                     "message", fieldError.get()
             ));
         }
+        Aircraft aircraft = aircraftRepository.findByCallsign(new Callsign(callsign));
+        Optional<PublishedHold> published = request.requestsAsPublished()
+                ? procedureCatalog.findPublishedHoldByFix(request.fixName())
+                : Optional.empty();
+        final HoldTurnDirection turnDirection;
+        try {
+            turnDirection = resolveHoldTurnDirection(request, published);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "turnDirection must be LEFT or RIGHT"
+            ));
+        }
+        Double inboundCourseDeg = resolveHoldInboundCourseDeg(request, published);
+        HoldLeg leg = resolveHoldLeg(
+                request,
+                published,
+                aircraft.getAircraftPosition().altitude.toDouble());
         String efcTime = request.resolvedEfcTime();
         String eatTime = request.resolvedEatTime();
         var instruction = new HoldInstruction(
                 request.fixName(),
                 turnDirection,
-                request.inboundCourseDeg(),
-                request.resolvedLeg(),
+                inboundCourseDeg,
+                leg,
                 efcTime,
                 eatTime
         );
-        Aircraft aircraft = aircraftRepository.findByCallsign(new Callsign(callsign));
         double groundSpeedKt = aircraft.getAircraftVector().groundSpeed.toDouble();
         if (instruction.leg() instanceof HoldLeg.TimedMinutes
                 && groundSpeedKt < HoldingPatternGeometry.MIN_GROUND_SPEED_KT_FOR_TIMED_LEG) {
@@ -434,15 +448,16 @@ public class FlightPlanController {
         }
         scenarioService.holdAtFix(new Callsign(callsign), instruction);
         logger.info(
-                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={}, efcTime={}, eatTime={})",
+                "Hold at {} for {} (turnDirection={}, inboundCourseDeg={}, legMinutes={}, legNm={}, efcTime={}, eatTime={}, asPublished={})",
                 request.fixName(),
                 callsign,
                 turnDirection,
-                request.inboundCourseDeg(),
+                inboundCourseDeg,
                 request.legMinutes(),
                 request.legNm(),
                 efcTime,
-                eatTime);
+                eatTime,
+                request.asPublished());
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
         body.put("callsign", callsign);
@@ -465,6 +480,36 @@ public class FlightPlanController {
             body.put("eatTime", eatTime);
         }
         return ResponseEntity.ok(body);
+    }
+
+    private static HoldTurnDirection resolveHoldTurnDirection(
+            HoldRequestDto request, Optional<PublishedHold> published) {
+        if (request.hasExplicitTurnDirection()) {
+            return request.resolvedTurnDirection();
+        }
+        return published.map(PublishedHold::turnDirection).orElse(HoldTurnDirection.RIGHT);
+    }
+
+    private static Double resolveHoldInboundCourseDeg(
+            HoldRequestDto request, Optional<PublishedHold> published) {
+        if (request.inboundCourseDeg() != null) {
+            return request.inboundCourseDeg();
+        }
+        return published.map(PublishedHold::inboundCourseTrueDeg).orElse(null);
+    }
+
+    private static HoldLeg resolveHoldLeg(
+            HoldRequestDto request, Optional<PublishedHold> published, double altitudeFt) {
+        if (request.hasExplicitLeg()) {
+            return HoldLeg.fromRequest(request.legMinutes(), request.legNm());
+        }
+        if (published.isPresent()) {
+            OptionalDouble minutes = published.get().legMinutesAtAltitudeFt(altitudeFt);
+            if (minutes.isPresent()) {
+                return new HoldLeg.TimedMinutes(minutes.getAsDouble());
+            }
+        }
+        return HoldLeg.fromRequest(null, null);
     }
 
     @PostMapping(path = "/{callsign}/final-approach", consumes = "application/json")

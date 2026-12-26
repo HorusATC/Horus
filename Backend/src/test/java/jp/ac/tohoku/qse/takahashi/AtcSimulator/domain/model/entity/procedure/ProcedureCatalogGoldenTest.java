@@ -2,7 +2,10 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +15,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureFlightPlanMa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.AltitudeConstraint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlanWaypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
@@ -213,5 +217,42 @@ class ProcedureCatalogGoldenTest {
         assertThat(mapped.vaConstraint().courseTrueDeg()).isEqualTo(149.6);
         assertThat(mapped.waypointNames())
                 .containsExactly("ASPEN", "A6R11", "A6R13", "A6R14", "TETRA", "RADIX", "WHARF", "AGRIS");
+    }
+
+    @Test
+    void publishedHoldsLoadWithConsistentPatternsPerFix() {
+        List<PublishedHold> holds = catalog.allPublishedHolds();
+        assertThat(holds).hasSize(113);
+
+        long rightTurns = holds.stream().filter(h -> h.turnDirection() == HoldTurnDirection.RIGHT).count();
+        long leftTurns = holds.stream().filter(h -> h.turnDirection() == HoldTurnDirection.LEFT).count();
+        assertThat(rightTurns).isEqualTo(83);
+        assertThat(leftTurns).isEqualTo(30);
+
+        Map<String, PublishedHold> firstByFix = new HashMap<>();
+        for (PublishedHold hold : holds) {
+            String key = hold.fixName().toUpperCase(Locale.ROOT);
+            PublishedHold previous = firstByFix.putIfAbsent(key, hold);
+            if (previous != null) {
+                assertThat(hold.inboundCourseTrueDeg())
+                        .as(key)
+                        .isEqualTo(previous.inboundCourseTrueDeg());
+                assertThat(hold.turnDirection()).as(key).isEqualTo(previous.turnDirection());
+                assertThat(hold.outboundTimeBands()).as(key).isEqualTo(previous.outboundTimeBands());
+            }
+        }
+        assertThat(firstByFix).hasSize(31);
+
+        PublishedHold elgar = catalog.findPublishedHoldByFix("ELGAR").orElseThrow();
+        assertThat(elgar.turnDirection()).isEqualTo(HoldTurnDirection.RIGHT);
+        assertThat(elgar.inboundCourseTrueDeg()).isEqualTo(215.7);
+        assertThat(elgar.legMinutesAtAltitudeFt(14000).orElseThrow()).isEqualTo(1.0);
+        assertThat(elgar.legMinutesAtAltitudeFt(14001).orElseThrow()).isEqualTo(1.5);
+
+        PublishedHold wedge = catalog.findPublishedHoldByFix("wedge").orElseThrow();
+        assertThat(wedge.turnDirection()).isEqualTo(HoldTurnDirection.LEFT);
+        assertThat(wedge.inboundCourseTrueDeg()).isEqualTo(292.4);
+
+        assertThat(catalog.findPublishedHoldByFix("ABENO")).isEmpty();
     }
 }
