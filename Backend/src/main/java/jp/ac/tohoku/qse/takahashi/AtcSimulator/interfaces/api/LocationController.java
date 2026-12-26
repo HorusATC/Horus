@@ -20,13 +20,13 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AircraftLocationDt
  */
 @RestController
 @RequestMapping("/aircraft")
-public class LocationService {
+public class LocationController {
 
-    private static final Logger logger = LoggerFactory.getLogger(LocationService.class);
+    private static final Logger logger = LoggerFactory.getLogger(LocationController.class);
 
     private final GetAllAircraftLocationsWithRiskUseCase getAllAircraftLocationsWithRiskUseCase;
 
-    public LocationService(GetAllAircraftLocationsWithRiskUseCase getAllAircraftLocationsWithRiskUseCase) {
+    public LocationController(GetAllAircraftLocationsWithRiskUseCase getAllAircraftLocationsWithRiskUseCase) {
         this.getAllAircraftLocationsWithRiskUseCase = getAllAircraftLocationsWithRiskUseCase;
     }
 

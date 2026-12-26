@@ -22,13 +22,13 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 
 @RestController
 @RequestMapping("/ats")
-public class AtsRouteService {
+public class AtsRouteController {
     private final AtsRouteFixPositionRepository atsRouteFixPositionRepository;
     private final RouteSuggestionService routeSuggestionService;
     private final RunwayCatalog runwayCatalog;
     private final AirportCatalog airportCatalog;
 
-    public AtsRouteService(
+    public AtsRouteController(
             AtsRouteFixPositionRepository atsRouteFixPositionRepository,
             RouteSuggestionService routeSuggestionService,
             RunwayCatalog runwayCatalog,
