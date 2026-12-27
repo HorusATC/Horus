@@ -557,6 +557,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
 2. 統合テスト
    - APIエンドポイントのテスト
    - シナリオのテスト
+   - 手動 `tick()` 駆動の auto-spawn / 段階スポーン統合テスト（`ScheduledScenarioSpawnIntegrationTest` / `AutoSpawnIntegrationTest` / `ScenarioAutoSpawnLoadIntegrationTest`）は `@BeforeEach` で背景 `SimulationTickScheduler` を shutdown＋drainし、`@AfterEach` で `reschedule()` する（[spec/20261227-deflake-tick-scheduler-tests](../spec/20261227-deflake-tick-scheduler-tests/spec.md)）
 
 ### ★ コンフリクト検出機能のテスト実行
 
