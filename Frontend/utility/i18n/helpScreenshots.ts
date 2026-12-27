@@ -3,6 +3,7 @@ import type { MessageKey } from "./messages";
 import helpScreenshotDimensions from "./helpScreenshotDimensions.json";
 
 const HELP_SCREENSHOT_DIR = "/help";
+export const HELP_SCREENSHOT_DEVICE_SCALE = 2;
 
 export type HelpScreenshotSrc =
   | { readonly kind: "shared"; readonly file: string }
@@ -13,6 +14,8 @@ export type HelpScreenshot = {
   readonly altKey: MessageKey;
   readonly width: number;
   readonly height: number;
+  readonly cssWidth: number;
+  readonly cssHeight: number;
 };
 
 type DimensionMap = {
@@ -35,7 +38,14 @@ export function helpScreenshot(
 ): HelpScreenshot {
   const probe = src.kind === "shared" ? src.file : src.ja;
   const { width, height } = dimensionsFor(probe);
-  return { src, altKey, width, height };
+  return {
+    src,
+    altKey,
+    width,
+    height,
+    cssWidth: width / HELP_SCREENSHOT_DEVICE_SCALE,
+    cssHeight: height / HELP_SCREENSHOT_DEVICE_SCALE,
+  };
 }
 
 export function resolveHelpScreenshotSrc(

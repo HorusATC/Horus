@@ -97,6 +97,13 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       {
         kind: "screenshot",
         shot: helpScreenshot(
+          { kind: "shared", file: "operator-controls.webp" },
+          "help.operator.imgAltControls"
+        ),
+      },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
           { kind: "shared", file: "operator-panel.webp" },
           "help.operator.imgAlt"
         ),

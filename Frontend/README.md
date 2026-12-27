@@ -227,7 +227,7 @@ Frontend/
 
 アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録、オープンソースと改変についてを ja/en で表示する（9 トピック）。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。言語切替の対象はトップ・`/help`・Flight Plan Setup（[spec/20261227-i18n-flight-plan-setup](../spec/20261227-i18n-flight-plan-setup/spec.md)）。Controller / Operator は実際の管制卓に合わせて意図的に英語のままとする。
 
-該当セクションには `public/help/*.webp` のスクリーンショットを埋め込む（トップと Flight Plan Setup は ja/en 別画像、Controller / Operator / レーダー系は共有画像）。再生成はリポジトリルートで Backend/Frontend を起動した状態（またはスクリプトにスタック起動を任せる）で:
+該当セクションには `public/help/*.webp` のスクリーンショットを埋め込む（トップと Flight Plan Setup は ja/en 別画像、Controller / Operator / レーダー系は共有画像。Operator は操縦入力と AUTO SPAWN の 2 枚）。再生成はリポジトリルートで Backend/Frontend を起動した状態（またはスクリプトにスタック起動を任せる）で:
 
 ```bash
 cd Frontend

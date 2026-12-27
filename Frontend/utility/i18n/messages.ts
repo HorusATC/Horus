@@ -87,7 +87,9 @@ export const jaMessages = {
   "help.operator.li12": "段階スポーン保留の表示（SCHEDULED SPAWNS）",
   "help.operator.li13": "定期自動スポーン（AUTO SPAWN）",
   "help.operator.li14": "セッション記録と REPORT（SESSION RECORDING）",
-  "help.operator.imgAlt": "Operator サイドパネル（操縦入力と AUTO SPAWN）",
+  "help.operator.imgAltControls":
+    "Operator の高度・速度・針路入力と EXECUTE COMMAND",
+  "help.operator.imgAlt": "Operator の AUTO SPAWN パネル",
   "help.radar.id": "reading-radar",
   "help.radar.title": "レーダーの読み方",
   "help.radar.p1":
@@ -373,7 +375,9 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.operator.li12": "Scheduled spawn queue (SCHEDULED SPAWNS)",
   "help.operator.li13": "Auto spawn (AUTO SPAWN)",
   "help.operator.li14": "Session recording and REPORT (SESSION RECORDING)",
-  "help.operator.imgAlt": "Operator side panel (control inputs and AUTO SPAWN)",
+  "help.operator.imgAltControls":
+    "Operator altitude, speed, and heading inputs with EXECUTE COMMAND",
+  "help.operator.imgAlt": "Operator AUTO SPAWN panel",
   "help.radar.id": "reading-radar",
   "help.radar.title": "Reading the radar",
   "help.radar.p1":

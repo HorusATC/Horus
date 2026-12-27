@@ -1,7 +1,7 @@
 import React from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HelpGuide } from "./helpGuide";
 import { LocaleProvider } from "@/context/localeContext";
@@ -88,11 +88,9 @@ function expectListBlocksAndRepoLink(locale: Locale) {
 
 function expectSectionScreenshots(locale: Locale) {
   const shots = screenshotBlocks();
-  expect(shots.length).toBe(7);
-  for (const { section, shot } of shots) {
-    const sectionId = translate(locale, section.idKey);
-    const figure = screen.getByTestId(`help-screenshot-${sectionId}`);
-    const image = within(figure).getByRole("img", {
+  expect(shots.length).toBe(8);
+  for (const { shot } of shots) {
+    const image = screen.getByRole("img", {
       name: translate(locale, shot.altKey),
     });
     const expectedFile =
@@ -103,8 +101,11 @@ function expectSectionScreenshots(locale: Locale) {
       renderedSrc.includes(expectedSrc) ||
         decodeURIComponent(renderedSrc).includes(expectedSrc)
     ).toBe(true);
-    expect(image).toHaveAttribute("width", String(shot.width));
-    expect(image).toHaveAttribute("height", String(shot.height));
+    expect(image).toHaveAttribute("width", String(shot.cssWidth));
+    expect(image).toHaveAttribute("height", String(shot.cssHeight));
+    expect(image).toHaveStyle({
+      maxWidth: `min(100%, ${shot.cssWidth}px)`,
+    });
   }
 }
 
@@ -182,6 +183,7 @@ describe("HelpGuide", () => {
       "home-en.webp",
       "home-ja.webp",
       "instruction-memo.webp",
+      "operator-controls.webp",
       "operator-panel.webp",
       "session-recording.webp",
       "weather-radar.webp",

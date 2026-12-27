@@ -100,10 +100,13 @@ export function HelpGuide() {
                         <Image
                           src={src}
                           alt={t(block.shot.altKey)}
-                          width={block.shot.width}
-                          height={block.shot.height}
-                          className="h-auto w-full max-w-full border border-atc-border"
-                          sizes="(max-width: 768px) 100vw, 48rem"
+                          width={block.shot.cssWidth}
+                          height={block.shot.cssHeight}
+                          className="mx-auto h-auto max-w-full border border-atc-border"
+                          style={{
+                            maxWidth: `min(100%, ${block.shot.cssWidth}px)`,
+                          }}
+                          sizes={`${block.shot.cssWidth}px`}
                         />
                       </figure>
                     );
