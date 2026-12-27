@@ -513,6 +513,27 @@ describe("WeatherCellsPanel", () => {
     expect(fetchWeather.mock.calls.length).toBe(callsAfterMount);
   });
 
+  it("keeps the list and shows an English error when REMOVE PUT fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather });
+    updateWeather.mockResolvedValue({
+      ok: false,
+      kind: "http-error",
+      message: "weather.cells must contain at most 20 elements",
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "weather.cells must contain at most 20 elements"
+    );
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
   it("REMOVE of the edited row closes the editor", async () => {
     const second = {
       latitude: 35.6,
@@ -807,6 +828,43 @@ describe("WeatherCellsPanel", () => {
     ).not.toBeDisabled();
     fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
     expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+  });
+
+  it("styles draft field labels and inputs for operator readability", async () => {
+    fetchWeather.mockResolvedValue({ ok: true, data: emptyWeather });
+    mountPanel();
+    await settle();
+    const latitudeInput = screen.getByTestId("weather-cells-latitude-input");
+    expect(latitudeInput.className).toContain("font-mono");
+    expect(latitudeInput.className).toContain("text-center");
+    expect(latitudeInput.className).toContain("bg-atc-surface-elevated");
+    expect(latitudeInput.parentElement?.className).toContain("tracking-wider");
+    expect(latitudeInput.parentElement?.className).toContain(
+      "text-atc-text-muted"
+    );
+  });
+
+  it("clears a SAVE action error when REFRESH replaces the list", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather });
+    updateWeather.mockResolvedValue({
+      ok: false,
+      kind: "http-error",
+      message: "weather.cells must contain at most 20 elements",
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    fireEvent.click(screen.getByTestId("weather-cells-edit-save-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "weather.cells must contain at most 20 elements"
+    );
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
   });
 
   it("does not reset typed edit fields when EDIT is clicked again on the open row", async () => {

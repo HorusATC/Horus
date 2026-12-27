@@ -150,20 +150,16 @@ export function weatherEditKeepsFreshCoordinate(
 }
 
 export function reconcileWeatherEditingIndex(
-  editingIndex: number | null,
+  editingIndex: number,
   nextCellCount: number,
-  removedIndex?: number
+  removal?: { removedIndex: number }
 ): number | null {
-  if (editingIndex === null) {
-    return null;
-  }
   let nextEditingIndex = editingIndex;
-  if (removedIndex !== undefined) {
-    if (removedIndex === editingIndex) {
-      return null;
-    }
-    if (removedIndex < editingIndex) {
+  if (removal) {
+    if (removal.removedIndex < editingIndex) {
       nextEditingIndex = editingIndex - 1;
+    } else if (removal.removedIndex === editingIndex) {
+      return null;
     }
   }
   if (nextCellCount <= nextEditingIndex) {

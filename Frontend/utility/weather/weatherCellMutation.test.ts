@@ -227,40 +227,39 @@ describe("weatherEditKeepsFreshCoordinate", () => {
 });
 
 describe("reconcileWeatherEditingIndex", () => {
-  it("stays null when no editor is open", () => {
-    expect(reconcileWeatherEditingIndex(null, 3)).toBeNull();
-    expect(reconcileWeatherEditingIndex(null, 0, 0)).toBeNull();
-    expect(reconcileWeatherEditingIndex(null, 2, 1)).toBeNull();
-  });
-
   it("closes when the removed index is the open editor", () => {
-    expect(reconcileWeatherEditingIndex(0, 2, 0)).toBeNull();
-    expect(reconcileWeatherEditingIndex(1, 2, 1)).toBeNull();
-    expect(reconcileWeatherEditingIndex(2, 2, 2)).toBeNull();
+    expect(reconcileWeatherEditingIndex(0, 2, { removedIndex: 0 })).toBeNull();
+    expect(reconcileWeatherEditingIndex(1, 2, { removedIndex: 1 })).toBeNull();
+    expect(reconcileWeatherEditingIndex(2, 2, { removedIndex: 2 })).toBeNull();
   });
 
   it("decrements when a lower index is removed", () => {
-    expect(reconcileWeatherEditingIndex(1, 2, 0)).toBe(0);
-    expect(reconcileWeatherEditingIndex(2, 2, 0)).toBe(1);
-    expect(reconcileWeatherEditingIndex(2, 2, 1)).toBe(1);
+    expect(reconcileWeatherEditingIndex(1, 2, { removedIndex: 0 })).toBe(0);
+    expect(reconcileWeatherEditingIndex(2, 2, { removedIndex: 0 })).toBe(1);
+    expect(reconcileWeatherEditingIndex(2, 2, { removedIndex: 1 })).toBe(1);
   });
 
   it("keeps the index when a higher index is removed", () => {
-    expect(reconcileWeatherEditingIndex(0, 2, 1)).toBe(0);
-    expect(reconcileWeatherEditingIndex(1, 2, 2)).toBe(1);
+    expect(reconcileWeatherEditingIndex(0, 2, { removedIndex: 1 })).toBe(0);
+    expect(reconcileWeatherEditingIndex(1, 2, { removedIndex: 2 })).toBe(1);
   });
 
   it("closes when the next list length no longer covers the editing index", () => {
     expect(reconcileWeatherEditingIndex(2, 2)).toBeNull();
     expect(reconcileWeatherEditingIndex(1, 1)).toBeNull();
     expect(reconcileWeatherEditingIndex(0, 0)).toBeNull();
-    expect(reconcileWeatherEditingIndex(2, 1, 0)).toBeNull();
+    expect(reconcileWeatherEditingIndex(2, 1, { removedIndex: 0 })).toBeNull();
   });
 
   it("keeps a still-valid index when the list is only replaced", () => {
     expect(reconcileWeatherEditingIndex(0, 1)).toBe(0);
     expect(reconcileWeatherEditingIndex(1, 3)).toBe(1);
-    expect(reconcileWeatherEditingIndex(0, 3, 2)).toBe(0);
+    expect(reconcileWeatherEditingIndex(0, 3, { removedIndex: 2 })).toBe(0);
+  });
+
+  it("does not treat a missing removal as removing index 0", () => {
+    expect(reconcileWeatherEditingIndex(0, 3)).toBe(0);
+    expect(reconcileWeatherEditingIndex(1, 3)).toBe(1);
   });
 });
 
