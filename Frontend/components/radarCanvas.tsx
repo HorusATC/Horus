@@ -82,8 +82,10 @@ const RadarCanvas: React.FC = () => {
   const rangeRingsSettingRef = useRef(rangeRingsSetting);
   const { enabled: compassRoseEnabled } = useCompassRoseSetting();
   const compassRoseEnabledRef = useRef(compassRoseEnabled);
-  const { enabled: weatherDisplayEnabled } = useWeatherDisplaySetting();
+  const { enabled: weatherDisplayEnabled, setWindProfile } =
+    useWeatherDisplaySetting();
   const weatherDisplayEnabledRef = useRef(weatherDisplayEnabled);
+  const setWindProfileRef = useRef(setWindProfile);
   const weatherCellsRef = useRef<WeatherCell[]>([]);
   const { trackHistoryDisplaySetting } = useTrackHistoryDisplaySetting();
   const trackHistoryDisplaySettingRef = useRef(trackHistoryDisplaySetting);
@@ -132,6 +134,7 @@ const RadarCanvas: React.FC = () => {
   rangeRingsSettingRef.current = rangeRingsSetting;
   compassRoseEnabledRef.current = compassRoseEnabled;
   weatherDisplayEnabledRef.current = weatherDisplayEnabled;
+  setWindProfileRef.current = setWindProfile;
   trackHistoryDisplaySettingRef.current = trackHistoryDisplaySetting;
   rblToolEnabledRef.current = rblToolEnabled;
   activeRblRef.current = activeRbl;
@@ -171,6 +174,9 @@ const RadarCanvas: React.FC = () => {
     const stopWeatherPoll = startWeatherPoll({
       onCellsUpdated: (cells) => {
         weatherCellsRef.current = cells;
+      },
+      onWindProfileUpdated: (levels) => {
+        setWindProfileRef.current(levels);
       },
     });
 

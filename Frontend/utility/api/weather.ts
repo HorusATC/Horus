@@ -1,3 +1,9 @@
+import {
+  formatWindProfileLevelLine,
+  parseWindProfileLevels,
+  type WindProfileLevel,
+} from "@/utility/api/windProfile";
+
 export const WEATHER_TIMEOUT_MS = 5000;
 
 export const WEATHER_INTENSITIES = [
@@ -18,9 +24,13 @@ export type WeatherCell = {
   topAltitudeFt?: number | null;
 };
 
+export type { WindProfileLevel };
+export { formatWindProfileLevelLine };
+
 type WeatherResponse = {
   cellCount: number;
   cells: WeatherCell[];
+  windProfile?: WindProfileLevel[];
 };
 
 type WeatherFailureKind =
@@ -60,11 +70,14 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       return null;
     }
     const item = entry as Record<string, unknown>;
+    const latitude = item.latitude as number;
+    const longitude = item.longitude as number;
+    const radiusNm = item.radiusNm as number;
     if (
-      !Number.isFinite(item.latitude as number) ||
-      !Number.isFinite(item.longitude as number) ||
-      !Number.isFinite(item.radiusNm as number) ||
-      (item.radiusNm as number) <= 0 ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      !Number.isFinite(radiusNm) ||
+      radiusNm <= 0 ||
       !INTENSITY_SET.has(item.intensity as string) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
       !isOptionalAltitude(item.topAltitudeFt)
@@ -72,9 +85,9 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       return null;
     }
     cells.push({
-      latitude: item.latitude as number,
-      longitude: item.longitude as number,
-      radiusNm: item.radiusNm as number,
+      latitude,
+      longitude,
+      radiusNm,
       intensity: item.intensity as WeatherIntensity,
       baseAltitudeFt:
         item.baseAltitudeFt === undefined
@@ -87,7 +100,11 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     });
   }
 
-  return { cellCount, cells };
+  const windProfile = parseWindProfileLevels(root.windProfile);
+  if (windProfile === null) {
+    return { cellCount, cells };
+  }
+  return { cellCount, cells, windProfile };
 }
 
 export async function fetchWeather(

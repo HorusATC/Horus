@@ -316,6 +316,99 @@ describe("parseWeatherResponse", () => {
   ])("rejects invalid payload %#", (value) => {
     expect(parseWeatherResponse(value)).toBeNull();
   });
+
+  it("includes a present windProfile sorted by ascending altitude", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+        windProfile: [
+          { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+          { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+        ],
+      })
+    ).toEqual({
+      cellCount: 0,
+      cells: [],
+      windProfile: [
+        { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+        { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+      ],
+    });
+  });
+
+  it("omits windProfile when the key is absent", () => {
+    const parsed = parseWeatherResponse({
+      cellCount: 0,
+      cells: [],
+    });
+    expect(parsed).toEqual({ cellCount: 0, cells: [] });
+    expect(parsed && "windProfile" in parsed).toBe(false);
+  });
+
+  it("omits windProfile when the value is null", () => {
+    const parsed = parseWeatherResponse({
+      cellCount: 0,
+      cells: [],
+      windProfile: null,
+    });
+    expect(parsed).toEqual({ cellCount: 0, cells: [] });
+    expect(parsed && "windProfile" in parsed).toBe(false);
+  });
+
+  it("omits windProfile when the array is empty", () => {
+    const parsed = parseWeatherResponse({
+      cellCount: 0,
+      cells: [],
+      windProfile: [],
+    });
+    expect(parsed).toEqual({ cellCount: 0, cells: [] });
+    expect(parsed && "windProfile" in parsed).toBe(false);
+  });
+
+  it("ignores a malformed windProfile without failing valid cells", () => {
+    const parsed = parseWeatherResponse({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "LIGHT",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+        },
+      ],
+      windProfile: [
+        { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+        { altitudeFt: "bad", directionDeg: 270, speedKt: 20 },
+      ],
+    });
+    expect(parsed).toEqual({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "LIGHT",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+        },
+      ],
+    });
+    expect(parsed && "windProfile" in parsed).toBe(false);
+  });
+
+  it("ignores a non-array windProfile without failing valid cells", () => {
+    const parsed = parseWeatherResponse({
+      cellCount: 0,
+      cells: [],
+      windProfile: "not-an-array",
+    });
+    expect(parsed).toEqual({ cellCount: 0, cells: [] });
+    expect(parsed && "windProfile" in parsed).toBe(false);
+  });
 });
 
 describe("fetchWeather", () => {

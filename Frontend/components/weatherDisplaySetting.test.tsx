@@ -1,3 +1,4 @@
+import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WeatherDisplaySetting from "@/components/weatherDisplaySetting";
@@ -39,5 +40,77 @@ describe("WeatherDisplaySetting", () => {
     });
     expect(screen.getByRole("checkbox")).not.toBeChecked();
     expect(screen.getByTestId("enabled-state")).toHaveTextContent("off");
+  });
+
+  it("hides the wind profile readout when levels are empty", () => {
+    render(
+      <WeatherDisplaySettingProvider>
+        <WeatherDisplaySetting />
+      </WeatherDisplaySettingProvider>
+    );
+    expect(
+      screen.queryByTestId("wind-profile-readout")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("風プロファイル:")).not.toBeInTheDocument();
+  });
+
+  it("renders ascending wind profile lines when levels are present", () => {
+    function SeedWindProfile() {
+      const { setWindProfile } = useWeatherDisplaySetting();
+      React.useEffect(() => {
+        setWindProfile([
+          { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+          { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+        ]);
+      }, [setWindProfile]);
+      return null;
+    }
+    render(
+      <WeatherDisplaySettingProvider>
+        <SeedWindProfile />
+        <WeatherDisplaySetting embedded />
+      </WeatherDisplaySettingProvider>
+    );
+    const readout = screen.getByTestId("wind-profile-readout");
+    expect(readout).toHaveTextContent("風プロファイル:");
+    expect(readout).toHaveTextContent("3000ft 240° 15kt");
+    expect(readout).toHaveTextContent("10000ft 270° 40kt");
+    expect(screen.queryByDisplayValue(/3000/)).not.toBeInTheDocument();
+    const lines = readout.querySelectorAll("div");
+    expect(lines[1]).toHaveTextContent("3000ft 240° 15kt");
+    expect(lines[2]).toHaveTextContent("10000ft 270° 40kt");
+  });
+
+  it("keeps the same wind profile reference when content is unchanged", () => {
+    const held: { current: unknown } = { current: null };
+    function Probe() {
+      const { windProfile, setWindProfile } = useWeatherDisplaySetting();
+      held.current = windProfile;
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            setWindProfile([
+              { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+            ])
+          }
+        >
+          seed
+        </button>
+      );
+    }
+    render(
+      <WeatherDisplaySettingProvider>
+        <Probe />
+      </WeatherDisplaySettingProvider>
+    );
+    act(() => {
+      screen.getByRole("button", { name: "seed" }).click();
+    });
+    const first = held.current;
+    act(() => {
+      screen.getByRole("button", { name: "seed" }).click();
+    });
+    expect(held.current).toBe(first);
   });
 });

@@ -1,7 +1,7 @@
 import { startWeatherPoll } from "./weatherPollLoop";
 import * as weatherApi from "@/utility/api/weather";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
-import type { WeatherCell } from "@/utility/api/weather";
+import type { WeatherCell, WindProfileLevel } from "@/utility/api/weather";
 
 jest.mock("@/utility/api/weather", () => {
   const actual = jest.requireActual<typeof import("@/utility/api/weather")>(
@@ -37,13 +37,30 @@ async function advanceOneInterval() {
 }
 
 describe("startWeatherPoll", () => {
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+
+  beforeAll(() => {
+    process.on("unhandledRejection", onUnhandled);
+  });
+
   beforeEach(() => {
+    unhandled.length = 0;
     jest.useFakeTimers();
     (weatherApi.fetchWeather as jest.Mock).mockReset();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(unhandled).toEqual([]);
     jest.useRealTimers();
+  });
+
+  afterAll(() => {
+    process.off("unhandledRejection", onUnhandled);
   });
 
   it("fetches immediately on start as the mount pull", async () => {
@@ -52,7 +69,10 @@ describe("startWeatherPoll", () => {
       data: { cellCount: sampleCells.length, cells: sampleCells },
     });
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
 
     await Promise.resolve();
     await Promise.resolve();
@@ -73,7 +93,10 @@ describe("startWeatherPoll", () => {
         data: { cellCount: otherCells.length, cells: otherCells },
       });
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
 
     await Promise.resolve();
     await Promise.resolve();
@@ -97,7 +120,10 @@ describe("startWeatherPoll", () => {
         data: { cellCount: 0, cells: [] },
       });
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
 
     await Promise.resolve();
     await Promise.resolve();
@@ -123,6 +149,7 @@ describe("startWeatherPoll", () => {
       onCellsUpdated: (cells) => {
         held = cells;
       },
+      onWindProfileUpdated: jest.fn(),
     });
 
     await Promise.resolve();
@@ -152,6 +179,7 @@ describe("startWeatherPoll", () => {
       onCellsUpdated: (cells) => {
         held = cells;
       },
+      onWindProfileUpdated: jest.fn(),
     });
 
     await Promise.resolve();
@@ -178,6 +206,7 @@ describe("startWeatherPoll", () => {
       onCellsUpdated: (cells) => {
         held = cells;
       },
+      onWindProfileUpdated: jest.fn(),
     });
 
     await Promise.resolve();
@@ -198,6 +227,7 @@ describe("startWeatherPoll", () => {
     );
     const stop = startWeatherPoll({
       onCellsUpdated: jest.fn(),
+      onWindProfileUpdated: jest.fn(),
     });
 
     await Promise.resolve();
@@ -226,7 +256,10 @@ describe("startWeatherPoll", () => {
         })
     );
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
 
     await Promise.resolve();
     expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
@@ -257,6 +290,7 @@ describe("startWeatherPoll", () => {
     });
     const stop = startWeatherPoll({
       onCellsUpdated: jest.fn(),
+      onWindProfileUpdated: jest.fn(),
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -281,7 +315,10 @@ describe("startWeatherPoll", () => {
       }
     );
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
     await Promise.resolve();
     expect(seenSignal?.aborted).toBe(false);
     stop();
@@ -296,6 +333,95 @@ describe("startWeatherPoll", () => {
     expect(onCellsUpdated).not.toHaveBeenCalled();
   });
 
+  it("notifies wind profile levels on a successful response and clears on absence", async () => {
+    const sampleProfile: WindProfileLevel[] = [
+      { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+    ];
+    (weatherApi.fetchWeather as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: sampleCells.length,
+          cells: sampleCells,
+          windProfile: sampleProfile,
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 0, cells: [] },
+      });
+    const onWindProfileUpdated = jest.fn();
+    const stop = startWeatherPoll({
+      onCellsUpdated: jest.fn(),
+      onWindProfileUpdated,
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onWindProfileUpdated).toHaveBeenLastCalledWith(sampleProfile);
+
+    await advanceOneInterval();
+    expect(onWindProfileUpdated).toHaveBeenLastCalledWith([]);
+    stop();
+  });
+
+  it("keeps the previous wind profile when a poll fails", async () => {
+    const sampleProfile: WindProfileLevel[] = [
+      { altitudeFt: 5000, directionDeg: 180, speedKt: 20 },
+    ];
+    let held: WindProfileLevel[] = [];
+    (weatherApi.fetchWeather as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 0,
+          cells: [],
+          windProfile: sampleProfile,
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 500",
+      });
+    const stop = startWeatherPoll({
+      onCellsUpdated: jest.fn(),
+      onWindProfileUpdated: (levels) => {
+        held = levels;
+      },
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(held).toEqual(sampleProfile);
+
+    await advanceOneInterval();
+    expect(held).toEqual(sampleProfile);
+    stop();
+  });
+
+  it("does not throw when onWindProfileUpdated is omitted", async () => {
+    (weatherApi.fetchWeather as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: sampleCells.length,
+        cells: sampleCells,
+        windProfile: [{ altitudeFt: 3000, directionDeg: 240, speedKt: 15 }],
+      },
+    });
+    const onCellsUpdated = jest.fn();
+    jest.useRealTimers();
+    const stop = startWeatherPoll({ onCellsUpdated });
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(unhandled).toEqual([]);
+    expect(onCellsUpdated).toHaveBeenCalledWith(sampleCells);
+    stop();
+  });
+
   it("does not let a slow first pull overwrite a later poll result", async () => {
     const resolvers: Array<(value: unknown) => void> = [];
     (weatherApi.fetchWeather as jest.Mock).mockImplementation(
@@ -305,7 +431,10 @@ describe("startWeatherPoll", () => {
         })
     );
     const onCellsUpdated = jest.fn();
-    const stop = startWeatherPoll({ onCellsUpdated });
+    const stop = startWeatherPoll({
+      onCellsUpdated,
+      onWindProfileUpdated: jest.fn(),
+    });
 
     await Promise.resolve();
     expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
