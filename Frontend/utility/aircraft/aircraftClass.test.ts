@@ -746,4 +746,102 @@ describe("Aircraft", () => {
     expect(aircraft.sectorHandoff).toBe(false);
     expect(aircraft.emergency).toBe("MAYDAY");
   });
+
+  it("defaults weatherAlert to null and copies it via applyPolledFields", () => {
+    const aircraft = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0
+    );
+    expect(aircraft.weatherAlert).toBeNull();
+
+    const withAlert = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "NONE",
+      false,
+      { intensity: "EXTREME", trigger: "PREDICTED" }
+    );
+    aircraft.applyPolledFields(withAlert);
+    expect(aircraft.weatherAlert).toEqual({
+      intensity: "EXTREME",
+      trigger: "PREDICTED",
+    });
+
+    const cleared = new Aircraft(
+      "JAL123",
+      basePosition,
+      baseGeo,
+      baseVector,
+      baseInstructedVector,
+      null,
+      "Commercial",
+      "B738",
+      "HND",
+      "RJTT",
+      "NRT",
+      "RJAA",
+      "1200",
+      "12:00",
+      50,
+      50,
+      0,
+      "HEADING",
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      "NONE",
+      false,
+      null
+    );
+    aircraft.applyPolledFields(cleared);
+    expect(aircraft.weatherAlert).toBeNull();
+  });
 });

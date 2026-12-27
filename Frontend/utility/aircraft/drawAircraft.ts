@@ -31,6 +31,11 @@ import {
 import { emergencyFlagDisplay } from "./emergencyFlag";
 import { MSAW_ALERTS, type MsawAlertDto } from "./msawAlert";
 import {
+  weatherAlertColor,
+  weatherAlertLabel,
+  type WeatherAlertDto,
+} from "./weatherAlert";
+import {
   findThresholdDistance,
   formatThresholdReadout,
   isInboundToApproachCourse,
@@ -115,6 +120,7 @@ class DrawAircraft {
       const emergencySquawk: EmergencySquawkCode | null =
         this.getEmergencySquawk(aircraft.squawk);
       const msawAlert = aircraft.msawAlert;
+      const weatherAlert = aircraft.weatherAlert;
       this.drawAircraftMarker(
         ctx,
         aircraft.position,
@@ -122,7 +128,8 @@ class DrawAircraft {
         nowMs,
         isSquawkMatched,
         emergencySquawk,
-        msawAlert
+        msawAlert,
+        weatherAlert
       );
       this.drawHeadingLine(
         ctx,
@@ -142,6 +149,7 @@ class DrawAircraft {
         isSquawkMatched,
         emergencySquawk,
         msawAlert,
+        weatherAlert,
         runways
       );
     } finally {
@@ -357,6 +365,9 @@ class DrawAircraft {
     if (aircraft.msawAlert !== null) {
       lines += 1;
     }
+    if (aircraft.weatherAlert !== null) {
+      lines += 1;
+    }
     if (
       aircraft.unreachableAltitudeConstraints != null &&
       aircraft.unreachableAltitudeConstraints.length > 0
@@ -410,7 +421,8 @@ class DrawAircraft {
     nowMs: number,
     isSquawkMatched: boolean,
     emergencySquawk: EmergencySquawkCode | null,
-    msawAlert: MsawAlertDto | null
+    msawAlert: MsawAlertDto | null,
+    weatherAlert: WeatherAlertDto | null
   ) {
     const radius: number = AIRCRAFT_SYMBOL_RADIUS_PX;
     const flashOn = Math.floor(nowMs / 450) % 2 === 0;
@@ -447,6 +459,12 @@ class DrawAircraft {
       ctx.beginPath();
       ctx.arc(position.x, position.y, radius + 4, 0, 2 * Math.PI);
       ctx.strokeStyle = "rgba(56, 189, 248, 0.95)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (weatherAlert !== null) {
+      ctx.beginPath();
+      ctx.arc(position.x, position.y, radius + 5, 0, 2 * Math.PI);
+      ctx.strokeStyle = weatherAlertColor(weatherAlert.intensity);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -498,6 +516,7 @@ class DrawAircraft {
     isSquawkMatched: boolean,
     emergencySquawk: EmergencySquawkCode | null,
     msawAlert: MsawAlertDto | null,
+    weatherAlert: WeatherAlertDto | null,
     runways: readonly RunwayApproachGeometry[]
   ) {
     const airplanePosition = aircraft.position;
@@ -675,6 +694,12 @@ class DrawAircraft {
       const config = MSAW_ALERTS[msawAlert.type];
       ctx.fillStyle = config.color;
       ctx.fillText(config.label, labelX, lineY);
+      lineY += lineHeight;
+    }
+
+    if (weatherAlert !== null) {
+      ctx.fillStyle = weatherAlertColor(weatherAlert.intensity);
+      ctx.fillText(weatherAlertLabel(weatherAlert.trigger), labelX, lineY);
       lineY += lineHeight;
     }
 

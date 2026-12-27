@@ -1,6 +1,7 @@
 import type { components } from "@/types/api.generated";
 import type { HoldingPatternDto } from "./holdingPattern";
 import type { MsawAlertDto } from "./msawAlert";
+import type { WeatherAlertDto } from "./weatherAlert";
 
 export type EmergencyStatus =
   components["schemas"]["AircraftLocationDto"]["emergency"];
@@ -87,6 +88,7 @@ export const AIRCRAFT_FIELD_PARTITION = {
   flightPlanRoute: "polled",
   emergency: "polled",
   sectorHandoff: "polled",
+  weatherAlert: "polled",
 } as const satisfies Record<AircraftDataKey, AircraftFieldKind>;
 
 type AircraftPartitionKey = keyof typeof AIRCRAFT_FIELD_PARTITION;
@@ -144,6 +146,7 @@ const POLLED_AIRCRAFT_SERVER_FIELD_KEYS = {
   flightPlanRoute: true,
   emergency: true,
   sectorHandoff: true,
+  weatherAlert: true,
 } as const satisfies Record<keyof PolledAircraftServerFields, true>;
 
 export class Aircraft {
@@ -209,6 +212,7 @@ export class Aircraft {
    * Sector handoff display flag from location poll; independent of towerHandoff / emergency.
    */
   sectorHandoff: boolean;
+  weatherAlert: WeatherAlertDto | null;
   positionHistory: PositionHistoryPoint[];
 
   constructor(
@@ -245,7 +249,8 @@ export class Aircraft {
     labelPinned: boolean = false,
     instructedMach: number | null = null,
     emergency: EmergencyStatus = "NONE",
-    sectorHandoff: boolean = false
+    sectorHandoff: boolean = false,
+    weatherAlert: WeatherAlertDto | null = null
   ) {
     this.callsign = callsign;
     this.position = position;
@@ -276,6 +281,7 @@ export class Aircraft {
     this.flightPlanRoute = flightPlanRoute;
     this.emergency = emergency;
     this.sectorHandoff = sectorHandoff;
+    this.weatherAlert = weatherAlert;
     this.positionHistory = [];
   }
 
@@ -323,6 +329,7 @@ export class Aircraft {
       flightPlanRoute: source.flightPlanRoute,
       emergency: source.emergency,
       sectorHandoff: source.sectorHandoff,
+      weatherAlert: source.weatherAlert,
     } satisfies PolledAircraftServerFields;
     const _keysMatchChecklist: Record<keyof typeof next, true> =
       POLLED_AIRCRAFT_SERVER_FIELD_KEYS;
