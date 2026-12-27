@@ -21,10 +21,6 @@ export type WeatherAlertChangeEvent = {
 
 const WEATHER_ALERT_CHANGE_KIND = "WEATHER_ALERT_CHANGE";
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Object.prototype.toString.call(value) === "[object Object]";
-}
-
 function parseAlertSide(
   intensity: unknown,
   trigger: unknown
@@ -44,32 +40,31 @@ function parseAlertSide(
 function coerceWeatherAlertChange(
   value: unknown
 ): WeatherAlertChangeEvent | null {
-  if (!isPlainObject(value)) {
+  const kind = (value as { kind?: unknown } | null)?.kind;
+  if (kind !== WEATHER_ALERT_CHANGE_KIND) {
     return null;
   }
-  if (value.kind !== WEATHER_ALERT_CHANGE_KIND) {
-    return null;
-  }
-  const simTimeSeconds = value.simTimeSeconds;
+  const record = value as Record<string, unknown>;
+  const simTimeSeconds = record.simTimeSeconds;
   if (!Number.isSafeInteger(simTimeSeconds) || Number(simTimeSeconds) < 0) {
     return null;
   }
-  const wallTime = value.wallTime;
+  const wallTime = record.wallTime;
   if (typeof wallTime !== "string") {
     return null;
   }
   if (wallTime === "") {
     return null;
   }
-  const callsign = value.callsign;
+  const callsign = record.callsign;
   if (typeof callsign !== "string") {
     return null;
   }
   if (callsign === "") {
     return null;
   }
-  const from = parseAlertSide(value.fromIntensity, value.fromTrigger);
-  const to = parseAlertSide(value.toIntensity, value.toTrigger);
+  const from = parseAlertSide(record.fromIntensity, record.fromTrigger);
+  const to = parseAlertSide(record.toIntensity, record.toTrigger);
   if (from === undefined || to === undefined) {
     return null;
   }
