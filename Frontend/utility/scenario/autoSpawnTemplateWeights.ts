@@ -19,13 +19,12 @@ export function remappedTemplateWeights(
   previousWeights: readonly number[],
   nextCallsigns: readonly string[]
 ): number[] {
-  const weightByCallsign = new Map<string, number>();
-  for (let index = 0; index < previousCallsigns.length; index += 1) {
-    weightByCallsign.set(
-      previousCallsigns[index]!,
-      previousWeights[index] ?? DEFAULT_AUTO_SPAWN_TEMPLATE_WEIGHT
-    );
-  }
+  const weightByCallsign = new Map(
+    previousCallsigns.map((callsign, index) => [
+      callsign,
+      previousWeights[index] ?? DEFAULT_AUTO_SPAWN_TEMPLATE_WEIGHT,
+    ])
+  );
   return nextCallsigns.map(
     (callsign) =>
       weightByCallsign.get(callsign) ?? DEFAULT_AUTO_SPAWN_TEMPLATE_WEIGHT

@@ -351,6 +351,22 @@ describe("parseAutoSpawnStatusResponse", () => {
       skippedCount: 0,
       spawnedCount: 0,
       templateCount: 0,
+      templateWeights: 42,
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      templateWeights: { 0: 1 },
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
       templateWeights: [1.5],
     },
     {

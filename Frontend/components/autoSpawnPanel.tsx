@@ -155,20 +155,20 @@ const AutoSpawnPanel: React.FC = () => {
     setRequestInFlight(true);
     setActionError(null);
     const weightsForRequest = templateWeightsForStartRequest(templateWeights);
-    const result = await startAutoSpawn(
-      weightsForRequest === undefined
-        ? {
-            intervalSeconds,
-            maxAircraft,
-            templates: selectedTemplates,
-          }
-        : {
-            intervalSeconds,
-            maxAircraft,
-            templates: selectedTemplates,
-            templateWeights: weightsForRequest,
-          }
-    );
+    const startBody: {
+      intervalSeconds: number;
+      maxAircraft: number;
+      templates: typeof selectedTemplates;
+      templateWeights?: number[];
+    } = {
+      intervalSeconds,
+      maxAircraft,
+      templates: selectedTemplates,
+    };
+    if (weightsForRequest !== undefined) {
+      startBody.templateWeights = weightsForRequest;
+    }
+    const result = await startAutoSpawn(startBody);
     if (!aliveRef.current) {
       return;
     }
