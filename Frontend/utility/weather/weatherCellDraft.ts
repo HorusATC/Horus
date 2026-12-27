@@ -185,12 +185,12 @@ export function canAddWeatherCell(cellCount: number): boolean {
 }
 
 export function formatDriftHeadingDeg(headingDeg: number): string {
-  const text = String(headingDeg);
-  const decimalIndex = text.indexOf(".");
-  if (decimalIndex < 0) {
-    return text.padStart(3, "0");
+  const [integerPart, fractionPart] = String(headingDeg).split(".");
+  const paddedInteger = integerPart.padStart(3, "0");
+  if (fractionPart === undefined) {
+    return paddedInteger;
   }
-  return `${text.slice(0, decimalIndex).padStart(3, "0")}${text.slice(decimalIndex)}`;
+  return `${paddedInteger}.${fractionPart}`;
 }
 
 function formatWeatherCellCoordinate(value: number): string {
