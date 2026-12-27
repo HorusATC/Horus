@@ -2,6 +2,7 @@ import {
   formatWindProfileLevelLine,
   parseWindProfileLevels,
   windProfileLevelsEqual,
+  type WindProfileLevel,
 } from "./windProfile";
 
 describe("parseWindProfileLevels", () => {
@@ -124,6 +125,24 @@ describe("windProfileLevelsEqual", () => {
         { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
       ])
     ).toBe(false);
+  });
+
+  it("rejects sparse lists that share a length", () => {
+    const sparseLeft: WindProfileLevel[] = [];
+    sparseLeft[1] = { altitudeFt: 3000, directionDeg: 240, speedKt: 15 };
+    const denseRight: WindProfileLevel[] = [
+      { altitudeFt: 0, directionDeg: 0, speedKt: 0 },
+      { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+    ];
+    expect(windProfileLevelsEqual(sparseLeft, denseRight)).toBe(false);
+
+    const denseLeft: WindProfileLevel[] = [
+      { altitudeFt: 0, directionDeg: 0, speedKt: 0 },
+      { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+    ];
+    const sparseRight: WindProfileLevel[] = [];
+    sparseRight[1] = { altitudeFt: 3000, directionDeg: 240, speedKt: 15 };
+    expect(windProfileLevelsEqual(denseLeft, sparseRight)).toBe(false);
   });
 
   it("rejects a changed speed", () => {

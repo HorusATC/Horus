@@ -7,7 +7,10 @@ function isPlainLevelRecord(entry: unknown): entry is Record<string, unknown> {
 }
 
 function isIntegerNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value);
+  if (typeof value !== "number") {
+    return false;
+  }
+  return Number.isInteger(value);
 }
 
 export function parseWindProfileLevels(

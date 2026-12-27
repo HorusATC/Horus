@@ -26,10 +26,7 @@ export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
         }
         if (result.ok) {
           handlers.onCellsUpdated(result.data.cells);
-          const notifyWindProfile = handlers.onWindProfileUpdated;
-          if (notifyWindProfile !== undefined) {
-            notifyWindProfile(result.data.windProfile ?? []);
-          }
+          handlers.onWindProfileUpdated?.(result.data.windProfile ?? []);
         }
       })
       .finally(() => {
