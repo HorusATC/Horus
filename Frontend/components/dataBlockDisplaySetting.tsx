@@ -18,19 +18,18 @@ const DataBlockDisplaySetting = ({
     useDataBlockDisplaySetting();
 
   const activeItems: string[] = [];
-  if (dataBlockDisplaySetting.aircraftType) activeItems.push("機種");
+  if (dataBlockDisplaySetting.aircraftType) activeItems.push("TYPE");
   if (dataBlockDisplaySetting.eta) {
     activeItems.push(`ETA (${dataBlockDisplaySetting.etaTimeZone})`);
   }
   if (variant === "controller" && dataBlockDisplaySetting.atcClearanceMemo)
-    activeItems.push("管制メモ");
-  if (dataBlockDisplaySetting.squawk) activeItems.push("スクオーク");
+    activeItems.push("ATC MEMO");
+  if (dataBlockDisplaySetting.squawk) activeItems.push("SQUAWK");
 
-  const summary =
-    activeItems.length > 0 ? activeItems.join(", ") : "追加項目なし";
+  const summary = activeItems.length > 0 ? activeItems.join(", ") : "NONE";
 
   return (
-    <CollapsiblePanel title="データブロック" summary={summary}>
+    <CollapsiblePanel title="DATA BLOCK" summary={summary}>
       <div className="space-y-2">
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -44,7 +43,7 @@ const DataBlockDisplaySetting = ({
             }
             className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
           />
-          <span className="text-atc-text text-xs">機種</span>
+          <span className="text-atc-text text-xs">TYPE</span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -62,7 +61,7 @@ const DataBlockDisplaySetting = ({
         </label>
         <div
           role="radiogroup"
-          aria-label="ETA タイムゾーン"
+          aria-label="ETA TIME ZONE"
           className="ml-6 flex gap-1 rounded border border-atc-border p-0.5"
         >
           {ETA_TIME_ZONES.map((tz) => {
@@ -105,9 +104,7 @@ const DataBlockDisplaySetting = ({
               }
               className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
             />
-            <span className="text-atc-text text-xs">
-              管制クリアランスメモ行
-            </span>
+            <span className="text-atc-text text-xs">ATC CLEARANCE MEMO</span>
           </label>
         )}
         <label className="flex items-center gap-2 cursor-pointer">
@@ -122,7 +119,7 @@ const DataBlockDisplaySetting = ({
             }
             className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
           />
-          <span className="text-atc-text text-xs">スクオーク</span>
+          <span className="text-atc-text text-xs">SQUAWK</span>
         </label>
       </div>
     </CollapsiblePanel>

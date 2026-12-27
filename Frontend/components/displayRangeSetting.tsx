@@ -18,7 +18,7 @@ const DisplayRangeSetting = ({ embedded = false }: { embedded?: boolean }) => {
             htmlFor="displayRange"
             className="shrink-0 font-bold text-atc-text font-mono tracking-wider text-xs"
           >
-            表示範囲:
+            DISPLAY RANGE:
           </label>
           <div className="flex items-center space-x-2">
             <NumericTextInput

@@ -29,12 +29,12 @@ jest.mock("@/components/routeInfoDisplaySetting", () => ({
 
 jest.mock("@/components/radarViewSetting", () => ({
   __esModule: true,
-  default: () => <div data-testid="radar-settings">レーダー表示</div>,
+  default: () => <div data-testid="radar-settings">RADAR DISPLAY</div>,
 }));
 
 jest.mock("@/components/dataBlockDisplaySetting", () => ({
   __esModule: true,
-  default: () => <div data-testid="datablock-settings">データブロック</div>,
+  default: () => <div data-testid="datablock-settings">DATA BLOCK</div>,
 }));
 
 describe("ControllerSidePanel layout contract", () => {

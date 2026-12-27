@@ -20,7 +20,7 @@ const RouteInfoDisplaySetting = () => {
   const activeItems = (Object.keys(isDisplaying) as (keyof DisplaySettings)[])
     .filter((k) => isDisplaying[k])
     .map((k) => SETTING_LABELS[k]);
-  const summary = activeItems.length > 0 ? activeItems.join(", ") : "なし";
+  const summary = activeItems.length > 0 ? activeItems.join(", ") : "NONE";
 
   const handleCheckboxChange = (settingKey: keyof DisplaySettings) => {
     return (event: React.ChangeEvent<HTMLInputElement>) => {

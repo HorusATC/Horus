@@ -145,7 +145,7 @@ describe("numericFieldSites", () => {
         <RangeProbe />
       </DisplayRangeProvider>
     );
-    const input = () => screen.getByLabelText(/表示範囲/i);
+    const input = () => screen.getByLabelText(/DISPLAY RANGE/i);
     let last = Number(screen.getByTestId("range-value").textContent);
     await expectStandardBounds({
       user,
