@@ -80,7 +80,7 @@ Operator の SESSION RECORDING パネルに折りたたみ **WEATHER ALERTS** �
 - [x] `cd Frontend && npm test && npm run lint && npm run typecheck && npm run build && npm run format:check && npm run knip && npm run api:check`
 - [x] `cd Frontend && npm run test:mutation:changed -- --base origin/main`（utility 100%、Stryker disable なし）
 - [x] `cd Backend && ./gradlew test`（非変更の回帰・1005 passed / 1 skipped）
-- [ ] 1440×900 スクリーンショット（WEATHER ALERTS 展開・少なくとも 1 行）
+- [x] 1440×900 スクリーンショット（WEATHER ALERTS 展開・ANA101 / JAL512 行）
 
 ---
 
