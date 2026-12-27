@@ -76,6 +76,16 @@ describe("parseWindProfileLevels", () => {
     ).toBeNull();
     expect(
       parseWindProfileLevels([
+        { altitudeFt: "3000", directionDeg: 240, speedKt: 15 },
+      ])
+    ).toBeNull();
+    expect(
+      parseWindProfileLevels([
+        { altitudeFt: 3000, directionDeg: 240, speedKt: "15" },
+      ])
+    ).toBeNull();
+    expect(
+      parseWindProfileLevels([
         { altitudeFt: 3000, directionDeg: 240, speedKt: Number.NaN },
       ])
     ).toBeNull();

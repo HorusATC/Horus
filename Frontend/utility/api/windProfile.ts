@@ -10,7 +10,7 @@ function isIntegerNumber(value: unknown): value is number {
   if (typeof value !== "number") {
     return false;
   }
-  return Number.isInteger(value);
+  return Number.isInteger(Number(value));
 }
 
 export function parseWindProfileLevels(
