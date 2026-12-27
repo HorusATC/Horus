@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/languageSwitcher";
 import { useLocale } from "@/context/localeContext";
-import { HELP_SECTIONS } from "@/utility/i18n";
+import { HELP_SECTIONS, resolveHelpScreenshotSrc } from "@/utility/i18n";
 
 export function HelpGuide() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   return (
     <div className="min-h-screen bg-atc-bg text-atc-text">
@@ -83,6 +84,31 @@ export function HelpGuide() {
                           {t(block.textKey)}
                         </a>
                       </p>
+                    );
+                  }
+                  if (block.kind === "screenshot") {
+                    const src = resolveHelpScreenshotSrc(
+                      block.shot.src,
+                      locale
+                    );
+                    return (
+                      <figure
+                        key={`${id}-img-${index}`}
+                        className="space-y-2"
+                        data-testid={`help-screenshot-${id}`}
+                      >
+                        <Image
+                          src={src}
+                          alt={t(block.shot.altKey)}
+                          width={block.shot.cssWidth}
+                          height={block.shot.cssHeight}
+                          className="mx-auto h-auto max-w-full border border-atc-border"
+                          style={{
+                            maxWidth: `min(100%, ${block.shot.cssWidth}px)`,
+                          }}
+                          sizes={`${block.shot.cssWidth}px`}
+                        />
+                      </figure>
                     );
                   }
                   return (

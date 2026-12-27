@@ -172,7 +172,7 @@ Frontend/
 │   ├── flight-plan-setup/ # フライトプラン設定用（AircraftRouteEditor, OdGroupSection, AtsRouteSearch）
 │   ├── sectorSelector.tsx # セクター選択
 │   ├── languageSwitcher.tsx # 日本語 / EN 切替（トップ・/help）
-│   ├── helpGuide.tsx    # /help の静的使い方ガイド本文
+│   ├── helpGuide.tsx    # /help の静的使い方ガイド本文（セクション画像付き）
 │   ├── displayRangeSetting.tsx # 表示範囲設定（テキスト数値＋レンジバー）
 │   ├── NumericTextInput.tsx # 共有数値テキスト入力（Enter/blur 確定）
 │   ├── velocityVectorLookaheadSetting.tsx # 速度ベクトル予測時間（スライダー、0.5～10 分）
@@ -185,7 +185,7 @@ Frontend/
 │   ├── radar/             # レーダー描画レイヤーレジストリ・フレーム・ポーリング・ヒットテスト（T-9）
 │   └── input/             # NumericTextInput 用パーサ・numericFieldRules
 ├── tailwind.config.ts   # ATC テーマ設定
-└── public/             # 静的ファイル
+└── public/             # 静的ファイル（help/ に使い方ガイド用 WebP）
 ```
 
 **STCA（コンフリクト）BFF**: `rewrites` が Java `ConflictAlertController` の `/api/conflict/all`・`filtered`・`critical`・`violations`・`statistics`・`health`・`aircraft/{callsign}` へプロキシする。クライアント型・取得ヘルパーは `utility/api/conflict.ts`。
@@ -226,6 +226,15 @@ Frontend/
 ### 0b. 使い方ガイド (/help)
 
 アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録、オープンソースと改変についてを ja/en で表示する（9 トピック）。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。言語切替の対象はトップ・`/help`・Flight Plan Setup（[spec/20261227-i18n-flight-plan-setup](../spec/20261227-i18n-flight-plan-setup/spec.md)）。Controller / Operator は実際の管制卓に合わせて意図的に英語のままとする。
+
+該当セクションには `public/help/*.webp` のスクリーンショットを埋め込む（トップと Flight Plan Setup は ja/en 別画像、Controller / Operator / レーダー系は共有画像。Operator は操縦入力と AUTO SPAWN の 2 枚）。再生成はリポジトリルートで Backend/Frontend を起動した状態（またはスクリプトにスタック起動を任せる）で:
+
+```bash
+cd Frontend
+npm run help:screenshots
+```
+
+Playwright（`.cursor/skills/verify-horus` の stack/harness）が同梱サンプルで画面を開き、確定ファイル名で WebP を書き出す（[spec/20261227-help-screenshots](../spec/20261227-help-screenshots/spec.md)）。
 
 ### 1. レーダー表示画面 (RadarCanvas)
 

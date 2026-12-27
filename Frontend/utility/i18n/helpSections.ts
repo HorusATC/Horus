@@ -1,4 +1,5 @@
 import type { MessageKey } from "./messages";
+import { helpScreenshot, type HelpScreenshot } from "./helpScreenshots";
 
 type HelpBlock =
   | { readonly kind: "paragraph"; readonly textKey: MessageKey }
@@ -7,7 +8,8 @@ type HelpBlock =
       readonly kind: "link";
       readonly href: string;
       readonly textKey: MessageKey;
-    };
+    }
+  | { readonly kind: "screenshot"; readonly shot: HelpScreenshot };
 
 type HelpSection = {
   readonly idKey: MessageKey;
@@ -39,6 +41,17 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
           "help.start.li4",
         ],
       },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          {
+            kind: "locale",
+            ja: "home-ja.webp",
+            en: "home-en.webp",
+          },
+          "help.start.imgAlt"
+        ),
+      },
     ],
   },
   {
@@ -48,6 +61,13 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       { kind: "paragraph", textKey: "help.roles.p1" },
       { kind: "paragraph", textKey: "help.roles.p2" },
       { kind: "paragraph", textKey: "help.roles.p3" },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "instruction-memo.webp" },
+          "help.roles.imgAlt"
+        ),
+      },
     ],
   },
   {
@@ -74,6 +94,20 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
           "help.operator.li14",
         ],
       },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "operator-controls.webp" },
+          "help.operator.imgAltControls"
+        ),
+      },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "operator-panel.webp" },
+          "help.operator.imgAlt"
+        ),
+      },
     ],
   },
   {
@@ -91,6 +125,13 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
           "help.radar.li4",
         ],
       },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "controller-radar.webp" },
+          "help.radar.imgAlt"
+        ),
+      },
     ],
   },
   {
@@ -101,12 +142,32 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       { kind: "paragraph", textKey: "help.weather.p2" },
       { kind: "paragraph", textKey: "help.weather.p3" },
       { kind: "paragraph", textKey: "help.weather.p4" },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "weather-radar.webp" },
+          "help.weather.imgAlt"
+        ),
+      },
     ],
   },
   {
     idKey: "help.fps.id",
     titleKey: "help.fps.title",
-    blocks: [{ kind: "paragraph", textKey: "help.fps.p1" }],
+    blocks: [
+      { kind: "paragraph", textKey: "help.fps.p1" },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          {
+            kind: "locale",
+            ja: "flight-plan-setup-ja.webp",
+            en: "flight-plan-setup-en.webp",
+          },
+          "help.fps.imgAlt"
+        ),
+      },
+    ],
   },
   {
     idKey: "help.session.id",
@@ -115,6 +176,13 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       { kind: "paragraph", textKey: "help.session.p1" },
       { kind: "paragraph", textKey: "help.session.p2" },
       { kind: "paragraph", textKey: "help.session.p3" },
+      {
+        kind: "screenshot",
+        shot: helpScreenshot(
+          { kind: "shared", file: "session-recording.webp" },
+          "help.session.imgAlt"
+        ),
+      },
     ],
   },
   {

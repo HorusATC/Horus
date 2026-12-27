@@ -218,6 +218,7 @@ npm run dev
 
 - ブラウザ: http://localhost:3333
 - フロントエンドは同一オリジン `/api/*` を呼び、Next.js の `rewrites` が `BACKEND_SERVER_IP` / `BACKEND_SERVER_PORT` の本バックエンドへ転送する（転送先はビルド時決定。`npm run dev` は起動時の環境変数。`.env.local` で変更可）
+- アプリ内使い方ガイド `/help` の画面キャプチャ再生成は Frontend の `npm run help:screenshots`（本 Backend の API 契約は不変。[spec/20261227-help-screenshots](../spec/20261227-help-screenshots/spec.md)）
 
 ### 連携確認の手順
 

@@ -1,0 +1,42 @@
+{
+  "home-ja.webp": {
+    "width": 2880,
+    "height": 1800
+  },
+  "home-en.webp": {
+    "width": 2880,
+    "height": 1800
+  },
+  "flight-plan-setup-ja.webp": {
+    "width": 2880,
+    "height": 1800
+  },
+  "flight-plan-setup-en.webp": {
+    "width": 2880,
+    "height": 1800
+  },
+  "controller-radar.webp": {
+    "width": 2240,
+    "height": 1800
+  },
+  "instruction-memo.webp": {
+    "width": 574,
+    "height": 816
+  },
+  "weather-radar.webp": {
+    "width": 2240,
+    "height": 1800
+  },
+  "operator-controls.webp": {
+    "width": 590,
+    "height": 696
+  },
+  "operator-panel.webp": {
+    "width": 590,
+    "height": 1120
+  },
+  "session-recording.webp": {
+    "width": 590,
+    "height": 882
+  }
+}
