@@ -68,14 +68,15 @@ class GetAllAircraftLocationsDynamicEtaTest {
         msawDetector = mock(MsawDetector.class);
         when(msawDetector.detectAlert(any())).thenReturn(null);
         when(conflictDetector.calculateAllConflicts(any())).thenReturn(Map.of());
+        WeatherAlertDetector weatherAlertDetector = mock(WeatherAlertDetector.class);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
         sessionRecorder = new SessionRecorder(
                 aircraftRepository,
                 conflictAlertService,
                 msawDetector,
+                weatherAlertDetector,
                 Clock.fixed(T0, ZoneOffset.UTC),
                 SessionLimits.DEFAULT);
-        WeatherAlertDetector weatherAlertDetector = mock(WeatherAlertDetector.class);
-        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
         locationsUseCase = new GetAllAircraftLocationsWithRiskUseCase(
                 aircraftRepository,
                 conflictAlertService,

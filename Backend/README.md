@@ -261,7 +261,7 @@ npm run dev
 | GET | `/simulation/speed` | シミュレーション時間倍率と実時間ティック間隔（ms） |
 | PUT | `/simulation/speed` | JSON `{"speedMultiplier": …}`（必須。欠落・`null` は 400）。値は離散プリセットのみ（`0.25` / `0.5` / `1` / `2` / `4` / `10`）。他は 400 |
 | GET | `/api/session/tracks.csv` | 現セッションの航跡サンプル（CSV）。シナリオ `POST /api/scenario/load` 成功でリセット。シミュ実行中の tick のみ追記。Frontend の `rewrites` が同じパスで転送し、Operator 画面の SESSION RECORDING から保存できる |
-| GET | `/api/session/events.jsonl` | 操作入力と STCA/MSAW の発生・解除（JSONL）。`GET` と `/api/session/**` は記録しない。失敗要求も status 付きで残る |
+| GET | `/api/session/events.jsonl` | 操作入力と STCA/MSAW/気象アラートの発生・解除・強度・トリガ変化（JSONL。`kind` は `OPERATOR_INPUT` / `CONFLICT_ALERT_CHANGE` / `MSAW_ALERT_CHANGE` / `WEATHER_ALERT_CHANGE`）。`GET` と `/api/session/**` は記録しない。失敗要求も status 付きで残る |
 | GET | `/api/session/summary` | シナリオ名、開始時刻、サンプル/イベント数、捨てた件数、上限。未 load 時は `scenarioName: null`。対応していないメソッドは 405 `METHOD_NOT_ALLOWED`（`Allow: GET`） |
 | GET | `/api/session/report` | セッション集計（操作回数・STCA/MSAW エピソードと継続秒）と `scoring`（v1 整数採点・等級・5 行減点内訳）。未 load（`startedAtUtc == null`）はゼロ埋め 200（採点は 100/A）。GET は記録しない。対応していないメソッドは 405 |
 
