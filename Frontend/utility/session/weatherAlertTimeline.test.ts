@@ -97,12 +97,43 @@ describe("parseWeatherAlertChanges", () => {
     ]);
   });
 
+  it("accepts simTimeSeconds zero", () => {
+    expect(
+      parseWeatherAlertChanges(weatherLine({ simTimeSeconds: 0 }))
+    ).toEqual([
+      {
+        simTimeSeconds: 0,
+        wallTime: "2026-12-27T00:00:00Z",
+        callsign: "JAL512",
+        from: null,
+        to: { intensity: "HEAVY", trigger: "INSIDE" },
+      },
+    ]);
+  });
+
+  it("trims surrounding whitespace on each line", () => {
+    expect(parseWeatherAlertChanges(`  ${weatherLine()}  \n`)).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-27T00:00:00Z",
+        callsign: "JAL512",
+        from: null,
+        to: { intensity: "HEAVY", trigger: "INSIDE" },
+      },
+    ]);
+  });
+
   it("ignores other kinds and keeps file order", () => {
     const text = [
       JSON.stringify({
         kind: "OPERATOR_INPUT",
         simTimeSeconds: 1,
         wallTime: "2026-12-27T00:00:00Z",
+        callsign: "SKIP",
+        fromIntensity: null,
+        fromTrigger: null,
+        toIntensity: "HEAVY",
+        toTrigger: "INSIDE",
       }),
       weatherLine({ simTimeSeconds: 2, callsign: "AAA001" }),
       JSON.stringify({
@@ -122,13 +153,23 @@ describe("parseWeatherAlertChanges", () => {
   it("skips malformed lines", () => {
     const text = [
       "not-json",
+      "null",
+      "42",
+      "true",
+      '"string"',
+      "[]",
       weatherLine({ callsign: "" }),
+      weatherLine({ callsign: 12 }),
       weatherLine({ simTimeSeconds: -1 }),
+      weatherLine({ simTimeSeconds: 1.5 }),
+      weatherLine({ simTimeSeconds: "3" }),
       weatherLine({ wallTime: "" }),
+      weatherLine({ wallTime: 1 }),
       weatherLine({ fromIntensity: "HEAVY", fromTrigger: null }),
+      weatherLine({ fromIntensity: null, fromTrigger: "INSIDE" }),
       weatherLine({ toIntensity: "LIGHT", toTrigger: "INSIDE" }),
       weatherLine({ toIntensity: "HEAVY", toTrigger: "CURRENT" }),
-      "[]",
+      weatherLine({ toIntensity: 1, toTrigger: "INSIDE" }),
       weatherLine({ callsign: "OK001" }),
     ].join("\n");
     expect(parseWeatherAlertChanges(text)).toEqual([
