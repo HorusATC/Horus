@@ -323,7 +323,9 @@ public class ScenarioController {
                     cell.radiusNm(),
                     cell.intensity(),
                     cell.baseAltitudeFt(),
-                    cell.topAltitudeFt()));
+                    cell.topAltitudeFt(),
+                    cell.driftSpeedKt(),
+                    cell.driftHeadingDeg()));
         }
         List<WindProfileLevel> profileLevels = scenarioWindProfileStore.currentLevels();
         List<WindProfileLevelDto> profileItems = null;

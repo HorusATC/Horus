@@ -36,4 +36,12 @@ public record WeatherCellDto(
         @Min(0)
                 @Max(60000)
                 @Schema(minimum = "0", maximum = "60000", types = {"integer", "null"})
-                Integer topAltitudeFt) {}
+                Integer topAltitudeFt,
+        @DecimalMin("0.0")
+                @DecimalMax("150.0")
+                @Schema(minimum = "0", maximum = "150", types = {"number", "null"})
+                Double driftSpeedKt,
+        @DecimalMin("0.0")
+                @DecimalMax("360.0")
+                @Schema(minimum = "0", maximum = "360", types = {"number", "null"})
+                Double driftHeadingDeg) {}

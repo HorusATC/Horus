@@ -6,4 +6,17 @@ public record WeatherCell(
         double radiusNm,
         WeatherCellIntensity intensity,
         Integer baseAltitudeFt,
-        Integer topAltitudeFt) {}
+        Integer topAltitudeFt,
+        Double driftSpeedKt,
+        Double driftHeadingDeg) {
+
+    public WeatherCell(
+            double latitude,
+            double longitude,
+            double radiusNm,
+            WeatherCellIntensity intensity,
+            Integer baseAltitudeFt,
+            Integer topAltitudeFt) {
+        this(latitude, longitude, radiusNm, intensity, baseAltitudeFt, topAltitudeFt, null, null);
+    }
+}

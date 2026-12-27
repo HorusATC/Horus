@@ -136,11 +136,22 @@ public class WeatherAlertDetector {
         double speedNmPerSec = groundSpeedKt / 3600.0;
         double vx = speedNmPerSec * Math.sin(trackRad);
         double vy = speedNmPerSec * Math.cos(trackRad);
+        double relVx = vx;
+        double relVy = vy;
+        if (cell.driftSpeedKt() != null
+                && cell.driftSpeedKt() > 0.0
+                && cell.driftHeadingDeg() != null) {
+            double cellSpeedNmPerSec = cell.driftSpeedKt() / 3600.0;
+            double cx = cellSpeedNmPerSec * Math.sin(MathUtils.toRadians(cell.driftHeadingDeg()));
+            double cy = cellSpeedNmPerSec * Math.cos(MathUtils.toRadians(cell.driftHeadingDeg()));
+            relVx = vx - cx;
+            relVy = vy - cy;
+        }
         double verticalRateFtPerSec = verticalSpeedFpm / 60.0;
         double altitudeFt = position.altitude.toDouble();
 
         double[] horizontal = horizontalInsideInterval(
-                cellOffsetNm[0], cellOffsetNm[1], vx, vy, inclusiveRadiusNm);
+                cellOffsetNm[0], cellOffsetNm[1], relVx, relVy, inclusiveRadiusNm);
         if (horizontal == null) {
             return null;
         }
