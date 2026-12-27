@@ -1,22 +1,18 @@
-import {
-  DEFAULT_LOCALE,
-  isLocale,
-  LOCALE_STORAGE_KEY,
-  type Locale,
-} from "./locales";
+import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, type Locale } from "./locales";
 
 type LangRoot = { lang: string };
 
 export function readStoredLocale(storage: Storage): Locale {
   try {
     const raw = storage.getItem(LOCALE_STORAGE_KEY);
-    if (raw == null) {
-      return DEFAULT_LOCALE;
+    switch (raw) {
+      case "ja":
+        return "ja";
+      case "en":
+        return "en";
+      default:
+        return DEFAULT_LOCALE;
     }
-    if (!isLocale(raw)) {
-      return DEFAULT_LOCALE;
-    }
-    return raw;
   } catch {
     return DEFAULT_LOCALE;
   }

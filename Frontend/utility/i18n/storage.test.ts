@@ -41,6 +41,8 @@ describe("locale storage helpers", () => {
   it("reads a valid stored locale", () => {
     localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     expect(readStoredLocale(localStorage)).toBe("en");
+    localStorage.setItem(LOCALE_STORAGE_KEY, "ja");
+    expect(readStoredLocale(localStorage)).toBe("ja");
   });
 
   it("ignores an invalid stored value", () => {
