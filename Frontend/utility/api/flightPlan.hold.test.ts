@@ -319,4 +319,21 @@ describe("holdAtFix asPublished", () => {
       eatTime: "1445",
     });
   });
+
+  it("omits blank efcTime and eatTime when asPublished is true", async () => {
+    const fetchMock = mockOkFetch();
+    await holdAtFix("JAL123", {
+      fixName: "ABENO",
+      asPublished: true,
+      efcTime: "   ",
+      eatTime: "",
+    });
+    const body = bodyOf(fetchMock);
+    expect(body).toEqual({
+      fixName: "ABENO",
+      asPublished: true,
+    });
+    expect(Object.prototype.hasOwnProperty.call(body, "efcTime")).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(body, "eatTime")).toBe(false);
+  });
 });

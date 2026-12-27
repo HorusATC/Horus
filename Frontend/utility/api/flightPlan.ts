@@ -86,22 +86,38 @@ export async function holdAtFix(
   params: HoldAtFixParams
 ): Promise<boolean> {
   try {
-    const body: Record<string, string | number | boolean> =
-      params.asPublished === true
-        ? { fixName: params.fixName, asPublished: true }
-        : {
-            fixName: params.fixName,
-            turnDirection: params.turnDirection ?? "RIGHT",
-          };
-    if (params.asPublished !== true) {
-      if (params.inboundCourseDeg != null) {
-        body.inboundCourseDeg = params.inboundCourseDeg;
+    if (params.asPublished === true) {
+      const publishedBody: Record<string, string | number | boolean> = {
+        fixName: params.fixName,
+        asPublished: true,
+      };
+      const publishedEfc = params.efcTime?.trim();
+      if (publishedEfc) {
+        publishedBody.efcTime = publishedEfc;
       }
-      if (params.leg?.kind === "minutes") {
-        body.legMinutes = params.leg.legMinutes;
-      } else if (params.leg?.kind === "nm") {
-        body.legNm = params.leg.legNm;
+      const publishedEat = params.eatTime?.trim();
+      if (publishedEat) {
+        publishedBody.eatTime = publishedEat;
       }
+      const publishedResponse = await fetch(`/api/aircraft/${callsign}/hold`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publishedBody),
+      });
+      return publishedResponse.ok;
+    }
+
+    const body: Record<string, string | number> = {
+      fixName: params.fixName,
+      turnDirection: params.turnDirection ?? "RIGHT",
+    };
+    if (params.inboundCourseDeg != null) {
+      body.inboundCourseDeg = params.inboundCourseDeg;
+    }
+    if (params.leg?.kind === "minutes") {
+      body.legMinutes = params.leg.legMinutes;
+    } else if (params.leg?.kind === "nm") {
+      body.legNm = params.leg.legNm;
     }
     const trimmedEfc = params.efcTime?.trim();
     if (trimmedEfc) {
