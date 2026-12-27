@@ -94,6 +94,7 @@ describe("InstructionMemo", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Altitude")).toBeInTheDocument();
     });
+    expect(screen.getByRole("button", { name: "RECORD" })).toBeInTheDocument();
     const help = screen.getByTestId("instruction-memo-help");
     expect(help.tagName).toBe("DETAILS");
     expect(help).not.toHaveAttribute("open");
@@ -112,6 +113,47 @@ describe("InstructionMemo", () => {
       /RECORD saves the values as server-side ATC clearance/i
     );
     expect(openParagraph).not.toBeInTheDocument();
+  });
+
+  it("shows RECORDING… on the button while the clearance POST is in flight", async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([locationDto({ altitude: 10000 })]),
+    });
+    let resolvePost: ((ok: boolean) => void) | null = null;
+    (postAtcClearance as jest.Mock).mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolvePost = resolve;
+        })
+    );
+    render(
+      <SelectedAircraftProvider>
+        <SetCallsignEffect callsign="JAL123" />
+        <InstructionMemo />
+      </SelectedAircraftProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Altitude")).toHaveDisplayValue("10000");
+    });
+    fireEvent.change(screen.getByLabelText("Altitude"), {
+      target: { value: "11000" },
+    });
+    await user.click(screen.getByRole("button", { name: "RECORD" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "RECORDING…" })
+      ).toBeInTheDocument();
+    });
+    expect(resolvePost).not.toBeNull();
+    await act(async () => {
+      resolvePost!(true);
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "RECORD" })).toBeInTheDocument();
+    });
   });
 
   afterEach(() => {
