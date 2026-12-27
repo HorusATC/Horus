@@ -16,6 +16,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecord
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagementImpl;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.AirportDirectory;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDataSource;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.RouteDataRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
@@ -23,6 +25,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.W
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherCellProvider;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindFieldProvider;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsaDataSource;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
@@ -84,8 +87,8 @@ public class AtcSimulatorDomainConfig {
     }
 
     @Bean
-    public MsawDetector msawDetector(MsaCatalog msaCatalog, RunwayCatalog runwayCatalog) {
-        return new MsawDetector(msaCatalog, runwayCatalog);
+    public MsawDetector msawDetector(MsaDataSource msaDataSource, RunwayDataSource runwayDataSource) {
+        return new MsawDetector(msaDataSource, runwayDataSource);
     }
 
     @Bean
@@ -105,8 +108,8 @@ public class AtcSimulatorDomainConfig {
     }
 
     @Bean
-    public AtisService atisService(AirportCatalog airportCatalog) {
-        return new AtisService(airportCatalog);
+    public AtisService atisService(AirportDirectory airportDirectory) {
+        return new AtisService(airportDirectory);
     }
 
     @Bean

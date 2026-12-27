@@ -20,12 +20,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.AirportDirectory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.GeoPoint;
 
-public final class AirportCatalog {
+public final class AirportCatalog implements AirportDirectory {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -39,11 +40,13 @@ public final class AirportCatalog {
         this.byIcao = Collections.unmodifiableMap(combine(rows, runways));
     }
 
+    @Override
     public Optional<Airport> find(AirportIcao icao) {
         Objects.requireNonNull(icao, "icao");
         return Optional.ofNullable(byIcao.get(icao));
     }
 
+    @Override
     public List<Airport> all() {
         return List.copyOf(byIcao.values());
     }

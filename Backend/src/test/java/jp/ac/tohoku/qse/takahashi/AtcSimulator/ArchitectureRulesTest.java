@@ -35,10 +35,8 @@ class ArchitectureRulesTest {
 
     /** domain/** and application/** files that import infrastructure or interfaces today (frozen). */
     static final Set<String> LAYER_ALLOW_LIST = Set.of(
-            BASE + "domain/model/service/msaw/MsawDetector.java",
             BASE + "application/GetAllAircraftLocationsWithRiskUseCase.java",
             BASE + "application/AircraftFactory.java",
-            BASE + "application/AtisService.java",
             BASE + "application/ConflictAlertService.java",
             BASE + "application/FlightPlanFromDtoConverter.java",
             BASE + "application/ProcedureSpawnSupport.java");

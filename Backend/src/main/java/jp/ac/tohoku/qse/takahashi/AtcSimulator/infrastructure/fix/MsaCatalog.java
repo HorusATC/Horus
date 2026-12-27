@@ -11,9 +11,12 @@ import org.springframework.core.io.ClassPathResource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsaArea;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsaDataSource;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsaLatLon;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 
-public final class MsaCatalog {
+public final class MsaCatalog implements MsaDataSource {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -36,7 +39,6 @@ public final class MsaCatalog {
         this.areas = Collections.unmodifiableList(data.areas);
     }
 
-    /** Constructor for tests that inject overlapping areas without changing classpath catalog. */
     public MsaCatalog(
             double predictionTimeSeconds,
             double suppressionDistanceNm,
@@ -54,22 +56,27 @@ public final class MsaCatalog {
         this.areas = Collections.unmodifiableList(areas);
     }
 
+    @Override
     public double getPredictionTimeSeconds() {
         return predictionTimeSeconds;
     }
 
+    @Override
     public double getSuppressionDistanceNm() {
         return suppressionDistanceNm;
     }
 
+    @Override
     public double getApproachCorridorWidthNm() {
         return approachCorridorWidthNm;
     }
 
+    @Override
     public double getApproachCorridorExtensionNm() {
         return approachCorridorExtensionNm;
     }
 
+    @Override
     public double getApproachFloorGradientFtPerNm() {
         return approachFloorGradientFtPerNm;
     }
@@ -78,10 +85,12 @@ public final class MsaCatalog {
         return airports;
     }
 
+    @Override
     public List<MsaArea> getAreas() {
         return areas;
     }
 
+    @Override
     public double getAirportElevationFt(AirportIcao icao) {
         return airports.stream()
                 .filter(a -> a.icao.equals(icao))
@@ -114,9 +123,9 @@ public final class MsaCatalog {
                 String name = node.get("name").asText();
                 double minAlt = node.get("minimumAltitudeFt").asDouble();
 
-                List<LatLon> polygon = new ArrayList<>();
+                List<MsaLatLon> polygon = new ArrayList<>();
                 for (JsonNode vertex : node.get("polygon")) {
-                    polygon.add(new LatLon(
+                    polygon.add(new MsaLatLon(
                             vertex.get("latitude").asDouble(),
                             vertex.get("longitude").asDouble()));
                 }
@@ -140,8 +149,4 @@ public final class MsaCatalog {
             List<MsaArea> areas) {}
 
     public record AirportElevation(AirportIcao icao, String name, double elevationFt) {}
-
-    public record MsaArea(String id, String name, double minimumAltitudeFt, List<LatLon> polygon) {}
-
-    public record LatLon(double latitude, double longitude) {}
 }

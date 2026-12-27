@@ -120,17 +120,17 @@ class MsawDetectorTest {
         @Test
         @DisplayName("Overlapping polygons use highest MSA")
         void testOverlappingPolygonsUseHighest() {
-            List<MsaCatalog.LatLon> square = List.of(
-                    new MsaCatalog.LatLon(35.0, 139.0),
-                    new MsaCatalog.LatLon(36.0, 139.0),
-                    new MsaCatalog.LatLon(36.0, 140.0),
-                    new MsaCatalog.LatLon(35.0, 140.0));
+            List<MsaLatLon> square = List.of(
+                    new MsaLatLon(35.0, 139.0),
+                    new MsaLatLon(36.0, 139.0),
+                    new MsaLatLon(36.0, 140.0),
+                    new MsaLatLon(35.0, 140.0));
             MsaCatalog overlappingCatalog = new MsaCatalog(
                     45.0, 1.0, 1.0, 10.0, 300.0,
                     List.of(),
                     List.of(
-                            new MsaCatalog.MsaArea("low", "low", 2500.0, square),
-                            new MsaCatalog.MsaArea("high", "high", 8000.0, square)));
+                            new MsaArea("low", "low", 2500.0, square),
+                            new MsaArea("high", "high", 8000.0, square)));
             MsawDetector overlappingDetector = new MsawDetector(overlappingCatalog, runwayCatalog);
 
             Aircraft aircraft = createAircraft("TEST_OVERLAP",

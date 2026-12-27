@@ -17,11 +17,12 @@ import org.springframework.core.io.ClassPathResource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDataSource;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
-public final class RunwayCatalog {
+public final class RunwayCatalog implements RunwayDataSource {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final double FINAL_INTERCEPT_NM = 8.0;
@@ -34,6 +35,7 @@ public final class RunwayCatalog {
         this.runways = loadRunways();
     }
 
+    @Override
     public List<RunwayDefinition> getAllRunways() {
         return Collections.unmodifiableList(runways);
     }

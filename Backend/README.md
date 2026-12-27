@@ -334,18 +334,22 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   ├── aggregate/airspace/          # AirspaceManagement（シナリオ駆動）
 │   ├── entity/
 │   │   ├── aircraft/
-│   │   ├── airport/                     # Airport（ICAO・任意 IATA・ARP・滑走路）
+│   │   ├── airport/                     # Airport・RunwayDefinition・AirportDirectory・RunwayDataSource
 │   │   └── fix/
 │   │       ├── FixPositionRepository.java  # Fix 位置取得インターフェース
 │   │       └── RouteDataRepository.java    # 経路提案用（waypoint / ATS・RNAV / 空港 ARP）
-│   ├── service/conflict/
-│   │   └── ConflictDetector.java
+│   ├── service/
+│   │   ├── conflict/
+│   │   │   └── ConflictDetector.java
+│   │   └── msaw/                        # MsawDetector・MsaDataSource・MsaArea・MsaLatLon
 │   └── valueObject/
 │       ├── Airport/                     # AirportIcao / AirportIata
 │       └── Position/GeoPoint.java       # ARP 用（Longitude 正規化なし）
 ├── infrastructure/
 │   ├── fix/
-│   │   ├── AirportCatalog.java          # airports.json ⊕ runways.json
+│   │   ├── AirportCatalog.java          # airports.json ⊕ runways.json（AirportDirectory）
+│   │   ├── MsaCatalog.java              # msa-areas.json（MsaDataSource）
+│   │   ├── RunwayCatalog.java           # runways.json（RunwayDataSource）
 │   │   └── AtsRouteFixPositionRepository.java  # Fix・ATS 経路データ
 │   └── persistence/inMemory/
 │       └── AircraftRepositoryInMemory.java
@@ -420,11 +424,13 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース（毎ポーリングで動的 ETA を再計算）
 - `EtaCalculator.java` - フライトプラン残距離と対地速度から ISO-8601 UTC ETA を算出（`HOLDING` / 低速時は empty → 格納 ETA にフォールバック）
 - `RouteSuggestionService.java` - 空港間の ATS/RNAV グラフ経路提案（`RouteDataRepository` に依存。T-5 スライス 1）
+- `AtisService.java` - ATIS 状態（`AirportDirectory` に依存。T-5 スライス 2）
 - **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**
 
 ### 3. ドメインサービス
 
 - **★ `ConflictDetector.java` - コンフリクト検出メインロジック** (`domain/model/service/conflict/`)
+- `MsawDetector.java` - MSAW 検出（`MsaDataSource` / `RunwayDataSource` に依存。T-5 スライス 2）
 
 **共有ユーティリティ** (`shared/utility/`):
 - **★ `GeodeticUtils.java` - 測地計算ユーティリティ**（短距離は平面近似、長距離は haversine。haversine の実装はこのクラスのみ）
@@ -437,11 +443,12 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 
 **主要クラス**:
 - **★ `AircraftRepositoryInMemory.java`** - インメモリ航空機リポジトリ (`infrastructure/persistence/inMemory/`)
-- **`AirportCatalog.java`** - 空港カタログ (`infrastructure/fix/`)
+- **`AirportCatalog.java`** - 空港カタログ (`infrastructure/fix/`)。`AirportDirectory` を実装
   - 読み込み元: `fix/airports.json`（104 空港。ARP は AIP Japan AD 2.2 を小数 4 桁 HALF_UP。照合日 2026-12-13。写し: `https://nagodede.github.io/aip/japan/documents/<ICAO>_full.pdf`）。`RunwayCatalog` の滑走路と ICAO で結合して `Airport` を作る
   - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
   - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
   - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteController` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
+- **`MsaCatalog.java`** / **`RunwayCatalog.java`** - MSAW / 滑走路カタログ。それぞれ `MsaDataSource` / `RunwayDataSource` を実装（T-5 スライス 2）
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)。`FixPositionRepository` と `RouteDataRepository` を実装。経路提案用の空港 ARP 参照はコンストラクタで渡す `AirportCatalog` へ委譲
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港 JSON は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める

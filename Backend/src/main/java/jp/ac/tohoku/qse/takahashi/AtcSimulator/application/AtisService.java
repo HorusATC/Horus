@@ -10,11 +10,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.UnknownAirportException;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.AirportDirectory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDefinition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atis.AtisTextComposer;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 
 public class AtisService {
 
@@ -23,12 +23,12 @@ public class AtisService {
     /** Session-start revision; bumps when that airport's GET representation actually changes. */
     private static final int INITIAL_REVISION = 0;
 
-    private final AirportCatalog airportCatalog;
+    private final AirportDirectory airportDirectory;
     private final ConcurrentHashMap<AirportIcao, AirportAtisState> states = new ConcurrentHashMap<>();
     private UniformWind sessionWind = UniformWind.missing();
 
-    public AtisService(AirportCatalog airportCatalog) {
-        this.airportCatalog = airportCatalog;
+    public AtisService(AirportDirectory airportDirectory) {
+        this.airportDirectory = airportDirectory;
         for (AirportIcao icao : catalogAirportIcaos()) {
             ensureDefault(icao);
         }
@@ -199,7 +199,7 @@ public class AtisService {
     }
 
     private Map<String, Object> toApiMap(AirportIcao icao, AirportAtisState state) {
-        Airport airport = airportCatalog.find(icao).orElseThrow();
+        Airport airport = airportDirectory.find(icao).orElseThrow();
         String name = airport.name();
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("airportIcao", icao.value());
@@ -235,18 +235,18 @@ public class AtisService {
     }
 
     private List<AirportIcao> catalogAirportIcaos() {
-        return airportCatalog.all().stream()
+        return airportDirectory.all().stream()
                 .filter(a -> !a.runways().isEmpty())
                 .map(Airport::icao)
                 .toList();
     }
 
     private boolean isAtisAirport(AirportIcao icao) {
-        return airportCatalog.find(icao).filter(a -> !a.runways().isEmpty()).isPresent();
+        return airportDirectory.find(icao).filter(a -> !a.runways().isEmpty()).isPresent();
     }
 
     private List<RunwayDefinition> runwaysOf(AirportIcao icao) {
-        return airportCatalog.find(icao).map(Airport::runways).orElse(List.of());
+        return airportDirectory.find(icao).map(Airport::runways).orElse(List.of());
     }
 
     private record AirportAtisState(
