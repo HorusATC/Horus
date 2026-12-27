@@ -3,6 +3,25 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import WeatherAlertBanner from "./weatherAlertBanner";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
+const bannerSetStateCalls: unknown[] = [];
+
+jest.mock("react", () => {
+  const actual = jest.requireActual<typeof import("react")>("react");
+  return {
+    ...actual,
+    useState: ((initial: unknown) => {
+      const [state, setState] = actual.useState(initial);
+      return [
+        state,
+        (next: unknown) => {
+          bannerSetStateCalls.push(next);
+          setState(next as never);
+        },
+      ];
+    }) as typeof actual.useState,
+  };
+});
+
 function locationRow(
   callsign: string,
   weatherAlert: { intensity: string; trigger: string } | null
@@ -18,6 +37,7 @@ describe("WeatherAlertBanner", () => {
 
   beforeEach(() => {
     view = null;
+    bannerSetStateCalls.length = 0;
     jest.useFakeTimers();
     jest.spyOn(global, "fetch").mockReset();
   });
@@ -199,7 +219,8 @@ describe("WeatherAlertBanner", () => {
     });
   });
 
-  it("clears the poll interval on unmount", async () => {
+  it("clears the banner poll interval id on unmount", async () => {
+    const setIntervalSpy = jest.spyOn(global, "setInterval");
     const clearIntervalSpy = jest.spyOn(global, "clearInterval");
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
@@ -208,9 +229,58 @@ describe("WeatherAlertBanner", () => {
 
     view = render(<WeatherAlertBanner />);
     await flushFetch();
+
+    const bannerIntervalIndex = setIntervalSpy.mock.calls.findIndex(
+      (call) => call[1] === GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL
+    );
+    expect(bannerIntervalIndex).toBeGreaterThanOrEqual(0);
+    const intervalResult = setIntervalSpy.mock.results[bannerIntervalIndex];
+    expect(intervalResult?.type).toBe("return");
+    const bannerIntervalId: unknown =
+      intervalResult?.type === "return" ? intervalResult.value : undefined;
+
     view?.unmount();
     view = null;
 
-    expect(clearIntervalSpy).toHaveBeenCalled();
+    expect(clearIntervalSpy).toHaveBeenCalledWith(bannerIntervalId);
+  });
+
+  it("does not update banner state when a fetch resolves after unmount", async () => {
+    let resolveFetch:
+      | ((value: { ok: boolean; json: () => Promise<unknown> }) => void)
+      | undefined;
+    (global.fetch as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        })
+    );
+
+    view = render(<WeatherAlertBanner />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(resolveFetch).toBeDefined();
+    const updatesBeforeUnmount = bannerSetStateCalls.length;
+
+    view?.unmount();
+    view = null;
+
+    await act(async () => {
+      resolveFetch?.({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationRow("JAL123", { intensity: "HEAVY", trigger: "INSIDE" }),
+          ]),
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(bannerSetStateCalls.length).toBe(updatesBeforeUnmount);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
+
