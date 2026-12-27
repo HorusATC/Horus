@@ -70,6 +70,24 @@ describe("WeatherCellsPanel", () => {
     updateWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     mountPanel();
     await screen.findByTestId("weather-cells-empty");
+    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
+      target: { value: "35.55" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-longitude-input"), {
+      target: { value: "139.78" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-radius-input"), {
+      target: { value: "10" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-intensity-select"), {
+      target: { value: "MODERATE" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-base-altitude-input"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-top-altitude-input"), {
+      target: { value: "" },
+    });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
     await waitFor(() => {
       expect(updateWeather).toHaveBeenCalledTimes(1);
@@ -85,6 +103,25 @@ describe("WeatherCellsPanel", () => {
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
     ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+  });
+
+  it("ignores aborted updateWeather results without changing the list", async () => {
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockResolvedValue({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-0");
+    fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.55, 139.78 · 10 NM"
+    );
   });
 
   it("blocks submission on invalid draft without calling updateWeather", async () => {
