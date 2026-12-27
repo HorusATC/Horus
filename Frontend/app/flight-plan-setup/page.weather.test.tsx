@@ -127,13 +127,16 @@ describe("FlightPlanSetupPage weather", () => {
     await renderPage();
     const fileInput = document.querySelector(
       'input[type="file"][accept=".json,application/json"]'
-    ) as HTMLInputElement | null;
+    );
     expect(fileInput).toBeTruthy();
+    if (fileInput === null) {
+      throw new Error("file input missing");
+    }
     Object.defineProperty(fileInput, "files", {
       configurable: true,
       value: [new File([json], "scenario.json", { type: "application/json" })],
     });
-    fireEvent.change(fileInput as HTMLInputElement);
+    fireEvent.change(fileInput);
     expect(
       await screen.findByText(
         translate("ja", "fps.status.imported", { count: 1 })
