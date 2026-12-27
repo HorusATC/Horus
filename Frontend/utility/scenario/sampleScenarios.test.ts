@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { scenarioFromUnknown } from "@/utility/api/scenario";
+import { translate } from "@/utility/i18n";
 import {
   BUNDLED_JSON_NOT_IN_CATALOG,
   SAMPLE_SCENARIO_IDS,
@@ -68,11 +69,11 @@ describe("SAMPLE_SCENARIOS catalog", () => {
     }
   });
 
-  it("keeps the two existing start-button labels word for word", () => {
-    expect(SAMPLE_SCENARIOS["arrival-star"].label).toBe(
+  it("keeps the two existing start-button labels word for word via ja dictionary", () => {
+    expect(translate("ja", SAMPLE_SCENARIOS["arrival-star"].labelKey)).toBe(
       "START WITH SAMPLE (サンプルで始める)"
     );
-    expect(SAMPLE_SCENARIOS["departure-vamos"].label).toBe(
+    expect(translate("ja", SAMPLE_SCENARIOS["departure-vamos"].labelKey)).toBe(
       "START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)"
     );
   });
@@ -88,7 +89,14 @@ describe("SAMPLE_SCENARIOS catalog", () => {
     (id, n) => {
       const sample = SAMPLE_SCENARIOS[id];
       expect(sample.scenario.aircraft.length).toBe(n);
-      expect(sample.summary.startsWith(`${n} aircraft ·`)).toBe(true);
+      expect(
+        translate("en", sample.summaryKey, { count: n }).startsWith(
+          `${n} aircraft ·`
+        )
+      ).toBe(true);
+      expect(
+        translate("ja", sample.summaryKey, { count: n }).startsWith(`${n} 機 ·`)
+      ).toBe(true);
     }
   );
 

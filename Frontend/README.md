@@ -149,7 +149,8 @@ Frontend/
 │   ├── controller/        # コントローラー画面
 │   ├── operator/          # オペレーター画面
 │   ├── flight-plan-setup/ # フライトプラン一括設定画面
-│   └── layout.tsx         # 共通レイアウト
+│   ├── help/              # アプリ内使い方ガイド（/help）
+│   └── layout.tsx         # 共通レイアウト（LocaleProvider）
 ├── components/            # 再利用可能なコンポーネント
 │   ├── radarCanvas.tsx    # レーダー表示キャンバス（状態・イベント・rAF オーケストレーション）
 │   ├── positionDataLostBanner.tsx # 位置ポーリング失敗時の途絶表示（レーダー左下）
@@ -170,6 +171,8 @@ Frontend/
 │   ├── routeInfoDisplaySetting.tsx # 経路情報表示設定（カスタムチェックボックス）
 │   ├── flight-plan-setup/ # フライトプラン設定用（AircraftRouteEditor, OdGroupSection, AtsRouteSearch）
 │   ├── sectorSelector.tsx # セクター選択
+│   ├── languageSwitcher.tsx # 日本語 / EN 切替（トップ・/help）
+│   ├── helpGuide.tsx    # /help の静的使い方ガイド本文
 │   ├── displayRangeSetting.tsx # 表示範囲設定（テキスト数値＋レンジバー）
 │   ├── NumericTextInput.tsx # 共有数値テキスト入力（Enter/blur 確定）
 │   ├── velocityVectorLookaheadSetting.tsx # 速度ベクトル予測時間（スライダー、0.5～10 分）
@@ -178,6 +181,7 @@ Frontend/
 ├── data/                 # 同梱サンプルのカタログ（types のみ import）
 ├── context/              # React Context定義（utility / types を import できる）
 ├── utility/             # ユーティリティ関数（context / components / app を import しない）
+│   ├── i18n/              # ロケール辞書・翻訳ヘルパー（npm 依存なし。ja/en）
 │   ├── radar/             # レーダー描画レイヤーレジストリ・フレーム・ポーリング・ヒットテスト（T-9）
 │   └── input/             # NumericTextInput 用パーサ・numericFieldRules
 ├── tailwind.config.ts   # ATC テーマ設定
@@ -211,10 +215,17 @@ Frontend/
 **デザイン特徴**:
 
 - HORUS ロゴ＋1文のシステム説明
+- 言語切替（日本語 / EN）と `/help` への「使い方 / HOW TO USE」リンク
 - 同梱サンプル 5 本の開始ボタン（既定のみ主ボタン色）＋ JSON ファイル読み込み
 - Operator / Controller / Flight Plan Setup の3カード（役割説明付きリンク）
 - ATC テーマに統一したカード型レイアウト
 - staggered フェードインアニメーション
+
+表示文言は `utility/i18n` の辞書経由（既定ロケール `ja`）。サンプルのラベル／要約キーは `SAMPLE_SCENARIOS` が持ち、画面側で翻訳する。
+
+### 0b. 使い方ガイド (/help)
+
+アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録を ja/en で表示する。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。Controller / Operator / Flight Plan Setup 本体は未移行（後続スライス）。
 
 ### 1. レーダー表示画面 (RadarCanvas)
 
@@ -428,6 +439,7 @@ React Context APIを使用して、以下の状態を管理しています：
 7. **速度ベクトル予測時間** (VelocityVectorLookaheadContext) — レーダー上の速度ベクトル線の長さに対応する時間（分）。Controller / Operator 共通、`localStorage` 永続化
 8. **選択航空機** (SelectedAircraftContext) — callsign と `instructedVector`（パイロット操縦目標: altitude, groundSpeed, heading）
 9. **RBL ツール** (RblToolContext) — 測距線のオン／オフ、取り途中の始点、確定済み 1 本。Controller / Operator 共通（キャンバス状態、永続化なし）
+10. **ロケール** (LocaleContext) — `ja` / `en`（既定 `ja`）。`localStorage`（`horus.locale`）に永続化し、マウント後に復元。SSR／初回描画は常に `ja`（ハイドレーション不一致を避ける）。`document.documentElement.lang` を同期。辞書は `utility/i18n/messages.ts`（キー欠落は `tsc` で検出）。追加の i18n npm 依存は置かない。
 
 ## API通信
 
