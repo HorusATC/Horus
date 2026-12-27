@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress
+- **Status**: Done
 - **Author**: Cursor Agent（PdM 決定 D1–D5 反映）
 - **Date**: 2026-12-27
 - **関連**: ユーザー要望「アプリ内の使い方ページ」「i18n 対応」
@@ -61,11 +61,11 @@
 
 ## 完了条件（Success Criteria）
 
-- [ ] D1–D5
-- [ ] Jest: 辞書キー、Provider、switcher、ホーム、help
-- [ ] Frontend `npm test` / lint / typecheck / build / format:check / knip / api:check / mutation:changed
-- [ ] 1440×900 スクショ（help ja/en、home ja）
-- [ ] `Backend/**` / `openapi.json` / `api.generated.ts` / `spec/spec.md` / ルート README 非変更
+- [x] D1–D5
+- [x] Jest: 辞書キー、Provider、switcher、ホーム、help
+- [x] Frontend `npm test` / lint / typecheck / build / format:check / knip / api:check / mutation:changed
+- [x] 1440×900 スクショ（help ja/en、home ja）
+- [x] `Backend/**` / `openapi.json` / `api.generated.ts` / `spec/spec.md` / ルート README 非変更
 
 ---
 
@@ -91,8 +91,8 @@
 
 ## 検証
 
-- [ ] `npm test` / lint / typecheck / build / format:check / knip / api:check / test:mutation:changed
-- [ ] `/` と `/help` で ja↔en 切替と永続化を確認
+- [x] `npm test` / lint / typecheck / build / format:check / knip / api:check / test:mutation:changed
+- [x] `/` と `/help` で ja↔en 切替と永続化を確認
 
 ---
 
