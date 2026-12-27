@@ -87,10 +87,7 @@ function parseWeatherAlertChangeLine(
 ): WeatherAlertChangeEvent | null {
   try {
     return coerceWeatherAlertChange(JSON.parse(line));
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) {
-      throw error;
-    }
+  } catch {
     return null;
   }
 }
