@@ -4,14 +4,13 @@ import java.util.List;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.RunwayDataSource;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.InitialClimbGeometry;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawTrigger;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftPosition;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.AircraftVector;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.MsaCatalog;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.GeodeticUtils;
 
 public class MsawDetector {
@@ -22,12 +21,12 @@ public class MsawDetector {
      */
     static final double ALTITUDE_FLOOR_EPSILON_FT = 0.5;
 
-    private final MsaCatalog msaCatalog;
-    private final RunwayCatalog runwayCatalog;
+    private final MsaDataSource msaDataSource;
+    private final RunwayDataSource runwayDataSource;
 
-    public MsawDetector(MsaCatalog msaCatalog, RunwayCatalog runwayCatalog) {
-        this.msaCatalog = msaCatalog;
-        this.runwayCatalog = runwayCatalog;
+    public MsawDetector(MsaDataSource msaDataSource, RunwayDataSource runwayDataSource) {
+        this.msaDataSource = msaDataSource;
+        this.runwayDataSource = runwayDataSource;
     }
 
     static boolean isBelowMinimum(double altitudeFt, double minimumFt) {
@@ -75,9 +74,9 @@ public class MsawDetector {
     }
 
     private boolean isWithinSuppressionZone(AircraftPosition position) {
-        double suppressionNm = msaCatalog.getSuppressionDistanceNm();
+        double suppressionNm = msaDataSource.getSuppressionDistanceNm();
 
-        for (var runway : runwayCatalog.getAllRunways()) {
+        for (var runway : runwayDataSource.getAllRunways()) {
             double distanceNm = GeodeticUtils.calculateHorizontalDistance(
                     position,
                     new AircraftPosition(
@@ -162,13 +161,13 @@ public class MsawDetector {
     }
 
     private ApproachCorridorCheck checkApproachCorridor(AircraftPosition position, double trackDeg) {
-        double corridorWidthNm = msaCatalog.getApproachCorridorWidthNm();
-        double extensionNm = msaCatalog.getApproachCorridorExtensionNm();
+        double corridorWidthNm = msaDataSource.getApproachCorridorWidthNm();
+        double extensionNm = msaDataSource.getApproachCorridorExtensionNm();
 
         ClosestCenterlineRunway.Selection selected =
                 ClosestCenterlineRunway.selectClosestCenterlineRunway(
                         position,
-                        runwayCatalog.getAllRunways(),
+                        runwayDataSource.getAllRunways(),
                         corridorWidthNm,
                         extensionNm,
                         trackDeg);
@@ -176,7 +175,7 @@ public class MsawDetector {
             return ApproachCorridorCheck.outside();
         }
 
-        double elevationFt = msaCatalog.getAirportElevationFt(selected.airportIcao());
+        double elevationFt = msaDataSource.getAirportElevationFt(selected.airportIcao());
         return new ApproachCorridorCheck(
                 true,
                 selected.alongTrackNm(),
@@ -188,7 +187,7 @@ public class MsawDetector {
 
     private MsawAlert checkApproachFloor(AircraftPosition position, AircraftVector vector,
                                          ApproachCorridorCheck corridorCheck) {
-        double gradientFtPerNm = msaCatalog.getApproachFloorGradientFtPerNm();
+        double gradientFtPerNm = msaDataSource.getApproachFloorGradientFtPerNm();
         double floorFt = corridorCheck.airportElevationFt +
                 gradientFtPerNm * corridorCheck.distanceFromThresholdNm;
 
@@ -197,7 +196,7 @@ public class MsawDetector {
         }
 
         AircraftPosition predictedPosition = GeodeticUtils.predictPosition(
-                position, vector, msaCatalog.getPredictionTimeSeconds());
+                position, vector, msaDataSource.getPredictionTimeSeconds());
 
         // Predicted position uses the same current ground track for corridor selection.
         ApproachCorridorCheck predictedCorridor =
@@ -271,7 +270,7 @@ public class MsawDetector {
         }
 
         AircraftPosition predictedPosition = GeodeticUtils.predictPosition(
-                position, vector, msaCatalog.getPredictionTimeSeconds());
+                position, vector, msaDataSource.getPredictionTimeSeconds());
         Double predictedHighestMinimum = findHighestMinimumAltitude(predictedPosition);
 
         if (predictedHighestMinimum != null
@@ -288,7 +287,7 @@ public class MsawDetector {
 
         Double highestMinimum = null;
 
-        for (var area : msaCatalog.getAreas()) {
+        for (var area : msaDataSource.getAreas()) {
             if (isPointInPolygon(lat, lon, area.polygon())) {
                 if (highestMinimum == null || area.minimumAltitudeFt() > highestMinimum) {
                     highestMinimum = area.minimumAltitudeFt();
@@ -299,7 +298,7 @@ public class MsawDetector {
         return highestMinimum;
     }
 
-    private boolean isPointInPolygon(double lat, double lon, List<MsaCatalog.LatLon> polygon) {
+    private boolean isPointInPolygon(double lat, double lon, List<MsaLatLon> polygon) {
         if (polygon == null || polygon.size() < 3) {
             return false;
         }
@@ -308,8 +307,8 @@ public class MsawDetector {
         int n = polygon.size();
 
         for (int i = 0; i < n; i++) {
-            MsaCatalog.LatLon v1 = polygon.get(i);
-            MsaCatalog.LatLon v2 = polygon.get((i + 1) % n);
+            MsaLatLon v1 = polygon.get(i);
+            MsaLatLon v2 = polygon.get((i + 1) % n);
 
             if ((v1.longitude() <= lon && lon < v2.longitude()) ||
                     (v2.longitude() <= lon && lon < v1.longitude())) {

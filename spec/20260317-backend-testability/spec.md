@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: 🔄 In Progress（スライス 1 Done: [20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)）
+- **Status**: 🔄 In Progress（スライス 1 Done: [20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)；スライス 2 Done: [20261227-backend-testability-slice2](../20261227-backend-testability-slice2/spec.md)）
 - **Date**: 2026-03-17
 - **関連**: [spec/spec.md](../spec.md) 技術的負債 T-5
 
@@ -108,9 +108,11 @@ application 層で interface の有無が混在している。
 
 ## 完了条件（Success Criteria）
 
-- [ ] `ConflictAlertService`, `ConflictDetector`, `RouteSuggestionService` が interface に依存する形でテスト可能である
+- [ ] `ConflictAlertService`, `ConflictDetector` が interface に依存する形でテスト可能である
+- [x] `RouteSuggestionService` が interface に依存する形でテスト可能である（スライス 1）
+- [x] `MsawDetector` / `AtisService` が domain データソース interface に依存する（スライス 2）
 - [x] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である（スライス 1）
-- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1 時点）
+- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1・2）
 - [x] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）（スライス 1）
 - [ ] `SimulationService` のテストで、シミュレーション状態をモックで制御可能である（任意・Phase 2）
 
@@ -147,6 +149,10 @@ application 層で interface の有無が混在している。
 3. `RouteDataRepository` を domain に定義（`getWaypoints` / `getRadioNavigationAids` / `getAtsLowerRoutes` / `getRnavRoutes` / `findAirportByIcao`）。`AtsRouteFixPositionRepository` が実装。
 4. `RouteSuggestionService` は `RouteDataRepository` のみに依存。ArchUnit allow-list から当該エントリを削除。
 
+### Phase 2b: MSAW / ATIS の依存逆転 — ✅ スライス 2（[20261227-backend-testability-slice2](../20261227-backend-testability-slice2/spec.md)）
+
+4b. `MsaDataSource` / `RunwayDataSource` / `AirportDirectory` を domain に定義。`MsaArea` / `MsaLatLon` を domain へ移動。カタログが実装。`MsawDetector` / `AtisService` は interface のみに依存。ArchUnit allow-list から当該 2 エントリを削除（7 → 5）。
+
 ### Phase 3: テストヘルパーの整備 — ✅ スライス 1（コア）
 
 5. `TestFixtures`（`wp` / `route` / `rp` / `airport` / `riskAssessment`）。関連テストへ寄せ済み。
@@ -158,6 +164,12 @@ application 層で interface の有無が混在している。
    - `isSimulationRunning()` 等の interface を定義
    - `GlobalVariables` をラップする実装と、テスト用のモック可能実装を用意
    - `SimulationService` を `SimulationStateProvider` に依存する形に変更
+
+### 残り（スライス未着手）
+
+- DTO マッピング系 allow-list エントリ（`GetAllAircraftLocationsWithRiskUseCase` / `AircraftFactory` / `ConflictAlertService` / `FlightPlanFromDtoConverter` / `ProcedureSpawnSupport`）
+- `GlobalVariables` / SimulationState 抽象化
+- ConflictDetector / ConflictAlertService の interface 化（Phase 1）
 
 ---
 
