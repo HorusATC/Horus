@@ -168,7 +168,11 @@ class SessionRecordingControllerTest {
         for (String line : lines) {
             JsonNode node = objectMapper.readTree(line);
             assertThat(node.get("kind").asText())
-                    .isIn("OPERATOR_INPUT", "CONFLICT_ALERT_CHANGE", "MSAW_ALERT_CHANGE");
+                    .isIn(
+                            "OPERATOR_INPUT",
+                            "CONFLICT_ALERT_CHANGE",
+                            "MSAW_ALERT_CHANGE",
+                            "WEATHER_ALERT_CHANGE");
             long sim = node.get("simTimeSeconds").asLong();
             assertThat(sim).isGreaterThanOrEqualTo(previousSim);
             previousSim = sim;
