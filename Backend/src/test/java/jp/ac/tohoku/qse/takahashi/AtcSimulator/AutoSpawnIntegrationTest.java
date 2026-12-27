@@ -257,7 +257,7 @@ class AutoSpawnIntegrationTest {
                 template("CCC1", 35.2, 139.2));
 
         loadMinimalScenario();
-        startAutoSpawn(5, 100, templates, 99);
+        startAutoSpawn(5, 100, templates, 99, null);
         GlobalVariables.isSimulationRunning = true;
         List<String> firstRun = spawnOrderOverTicks(16);
 
@@ -266,11 +266,87 @@ class AutoSpawnIntegrationTest {
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
         loadMinimalScenario();
-        startAutoSpawn(5, 100, templates, 99);
+        startAutoSpawn(5, 100, templates, 99, null);
         GlobalVariables.isSimulationRunning = true;
         List<String> secondRun = spawnOrderOverTicks(16);
         assertThat(secondRun).isEqualTo(firstRun);
         assertThat(firstRun).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("omitted templateWeights keeps legacy status keys and seeded sequence")
+    void omittedWeightsKeepsLegacyStatusAndSequence() {
+        List<Map<String, Object>> templates = List.of(
+                template("AAA1", 35.0, 139.0),
+                template("BBB1", 35.1, 139.1),
+                template("CCC1", 35.2, 139.2),
+                template("DDD1", 35.3, 139.3),
+                template("EEE1", 35.4, 139.4));
+        loadMinimalScenario();
+        startAutoSpawn(5, 100, templates, 42, null);
+
+        ResponseEntity<Map> status = restTemplate.getForEntity(
+                baseUrl() + "/api/scenario/auto-spawn", Map.class);
+        assertThat(status.getBody()).doesNotContainKey("templateWeights");
+        assertThat(status.getBody()).containsEntry("templateCount", 5);
+        assertThat(status.getBody()).containsEntry("seed", 42);
+
+        GlobalVariables.isSimulationRunning = true;
+        List<String> order = spawnOrderOverTicks(26);
+        assertThat(order).containsExactly("BBB900", "CCC900", "DDD900", "EEE900", "AAA900");
+    }
+
+    @Test
+    @DisplayName("weighted templateWeights matches exact cycle distribution and appears in status")
+    void weightedCycleMatchesWeightsExactly() {
+        List<Map<String, Object>> templates = List.of(
+                template("AAA1", 35.0, 139.0),
+                template("BBB1", 35.1, 139.1),
+                template("CCC1", 35.2, 139.2));
+        loadMinimalScenario();
+        startAutoSpawn(5, 100, templates, 11, List.of(3, 1, 2));
+
+        ResponseEntity<Map> status = restTemplate.getForEntity(
+                baseUrl() + "/api/scenario/auto-spawn", Map.class);
+        assertThat(status.getBody()).containsEntry("templateCount", 3);
+        assertThat(status.getBody().get("templateWeights")).isEqualTo(List.of(3, 1, 2));
+
+        GlobalVariables.isSimulationRunning = true;
+        List<String> order = spawnOrderOverTicks(31);
+        assertThat(order).hasSize(6);
+        assertThat(order.stream().filter(cs -> cs.startsWith("AAA")).count()).isEqualTo(3);
+        assertThat(order.stream().filter(cs -> cs.startsWith("BBB")).count()).isEqualTo(1);
+        assertThat(order.stream().filter(cs -> cs.startsWith("CCC")).count()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("templateWeights validation returns 400 for mismatch, 0, 11, and null element")
+    void templateWeightsValidationReturns400() {
+        loadMinimalScenario();
+        startAutoSpawn(5, 10, List.of(template("KEEP1", 35.0, 139.0)), 3, null);
+        Map before = restTemplate.getForEntity(baseUrl() + "/api/scenario/auto-spawn", Map.class).getBody();
+
+        List<Map<String, Object>> twoTemplates =
+                List.of(template("A1", 35.0, 139.0), template("B1", 35.1, 139.1));
+
+        assertThat(startAutoSpawnRaw(5, 10, twoTemplates, 1, List.of(1)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(startAutoSpawnRaw(5, 10, twoTemplates, 1, List.of(0, 1)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(startAutoSpawnRaw(5, 10, twoTemplates, 1, List.of(1, 11)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        List<Integer> withNull = new ArrayList<>();
+        withNull.add(1);
+        withNull.add(null);
+        ResponseEntity<Map> nullElement = startAutoSpawnRaw(5, 10, twoTemplates, 1, withNull);
+        assertThat(nullElement.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        Map after = restTemplate.getForEntity(baseUrl() + "/api/scenario/auto-spawn", Map.class).getBody();
+        assertThat(after).containsEntry("enabled", true);
+        assertThat(after).containsEntry("seed", before.get("seed"));
+        assertThat(after).containsEntry("templateCount", before.get("templateCount"));
+        assertThat(after).doesNotContainKey("templateWeights");
     }
 
     @Test
@@ -533,6 +609,27 @@ class AutoSpawnIntegrationTest {
 
     private void startAutoSpawn(
             int intervalSeconds, int maxAircraft, List<Map<String, Object>> templates, Integer seed) {
+        startAutoSpawn(intervalSeconds, maxAircraft, templates, seed, null);
+    }
+
+    private void startAutoSpawn(
+            int intervalSeconds,
+            int maxAircraft,
+            List<Map<String, Object>> templates,
+            Integer seed,
+            List<Integer> templateWeights) {
+        ResponseEntity<Map> response =
+                startAutoSpawnRaw(intervalSeconds, maxAircraft, templates, seed, templateWeights);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsEntry("enabled", true);
+    }
+
+    private ResponseEntity<Map> startAutoSpawnRaw(
+            int intervalSeconds,
+            int maxAircraft,
+            List<Map<String, Object>> templates,
+            Integer seed,
+            List<Integer> templateWeights) {
         Map<String, Object> body = new HashMap<>();
         body.put("intervalSeconds", intervalSeconds);
         body.put("maxAircraft", maxAircraft);
@@ -540,10 +637,10 @@ class AutoSpawnIntegrationTest {
         if (seed != null) {
             body.put("seed", seed);
         }
-        ResponseEntity<Map> response = restTemplate.postForEntity(
-                baseUrl() + "/api/scenario/auto-spawn/start", body, Map.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).containsEntry("enabled", true);
+        if (templateWeights != null) {
+            body.put("templateWeights", templateWeights);
+        }
+        return restTemplate.postForEntity(baseUrl() + "/api/scenario/auto-spawn/start", body, Map.class);
     }
 
     private List<String> spawnOrderOverTicks(int ticks) {

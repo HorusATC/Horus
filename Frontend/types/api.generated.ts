@@ -938,6 +938,7 @@ export interface components {
        * @description Optional RNG seed for the shuffled template cycle. When omitted, a fixed default seed is used (deterministic).
        */
       seed?: number | null;
+      templateWeights?: number[] | null;
       /** @description Spawn templates (SpawnWithFlightPlanDto shape; spawnTime ignored). Each entry requires non-null initialPosition. */
       templates: components["schemas"]["SpawnWithFlightPlanDto"][];
     };
@@ -959,6 +960,7 @@ export interface components {
       spawnedCount: number;
       /** Format: int32 */
       templateCount: number;
+      templateWeights?: number[] | null;
     };
     ConflictAlertDto: {
       alertLevel: string;

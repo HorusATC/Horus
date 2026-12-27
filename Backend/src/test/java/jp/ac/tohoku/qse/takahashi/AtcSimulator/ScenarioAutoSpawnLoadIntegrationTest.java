@@ -230,6 +230,53 @@ class ScenarioAutoSpawnLoadIntegrationTest {
     }
 
     @Test
+    @DisplayName("valid autoSpawn templateWeights enables and reports weights on status")
+    void validBlockWithTemplateWeightsEnables() {
+        Map<String, Object> block = autoSpawn(
+                5,
+                100,
+                List.of(aircraft("TMP1", 35.0, 139.0), aircraft("TMP2", 35.1, 139.1)),
+                7,
+                List.of(2, 1));
+        ResponseEntity<Map> load = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithAutoSpawn("weighted-block", aircraft("BASE0", 34.0, 138.0), block),
+                Map.class);
+        assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Map> status = restTemplate.getForEntity(
+                baseUrl() + "/api/scenario/auto-spawn", Map.class);
+        assertThat(status.getBody()).containsEntry("enabled", true);
+        assertThat(status.getBody()).containsEntry("templateCount", 2);
+        assertThat(status.getBody().get("templateWeights")).isEqualTo(List.of(2, 1));
+        assertThat(status.getBody()).containsEntry("seed", 7);
+    }
+
+    @Test
+    @DisplayName("invalid autoSpawn templateWeights leave previous state untouched")
+    void invalidTemplateWeightsLeaveStateUntouched() {
+        seedEnabledAutoSpawn();
+        Map beforeStatus = snapshotAutoSpawn();
+        Set<String> beforeCallsigns = liveCallsigns();
+
+        List<Map<String, Object>> two = List.of(aircraft("X", 35.0, 139.0), aircraft("Y", 35.1, 139.1));
+        assertBusinessErrorLeavesState(
+                autoSpawn(5, 10, two, null, List.of(1)),
+                HttpStatus.BAD_REQUEST,
+                beforeStatus,
+                beforeCallsigns);
+        assertInvalidBlockLeavesState(
+                autoSpawn(5, 10, two, null, List.of(0, 1)), beforeStatus, beforeCallsigns);
+        assertInvalidBlockLeavesState(
+                autoSpawn(5, 10, two, null, List.of(1, 11)), beforeStatus, beforeCallsigns);
+
+        List<Integer> withNull = new ArrayList<>();
+        withNull.add(1);
+        withNull.add(null);
+        assertInvalidBlockLeavesState(autoSpawn(5, 10, two, null, withNull), beforeStatus, beforeCallsigns);
+    }
+
+    @Test
     @DisplayName("invalid autoSpawn business rules leave previous state untouched")
     void invalidBusinessRulesLeaveStateUntouched() {
         seedEnabledAutoSpawn();
@@ -506,12 +553,24 @@ class ScenarioAutoSpawnLoadIntegrationTest {
 
     private static Map<String, Object> autoSpawn(
             int intervalSeconds, int maxAircraft, List<Map<String, Object>> templates, Integer seed) {
+        return autoSpawn(intervalSeconds, maxAircraft, templates, seed, null);
+    }
+
+    private static Map<String, Object> autoSpawn(
+            int intervalSeconds,
+            int maxAircraft,
+            List<Map<String, Object>> templates,
+            Integer seed,
+            List<Integer> templateWeights) {
         Map<String, Object> body = new HashMap<>();
         body.put("intervalSeconds", intervalSeconds);
         body.put("maxAircraft", maxAircraft);
         body.put("templates", templates);
         if (seed != null) {
             body.put("seed", seed);
+        }
+        if (templateWeights != null) {
+            body.put("templateWeights", templateWeights);
         }
         return body;
     }

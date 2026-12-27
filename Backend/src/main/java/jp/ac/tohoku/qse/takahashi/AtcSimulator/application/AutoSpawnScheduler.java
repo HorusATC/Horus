@@ -41,7 +41,8 @@ public class AutoSpawnScheduler {
             int spawnedCount,
             int skippedCount,
             Long nextSpawnSimTimeSeconds,
-            Integer seed) {}
+            Integer seed,
+            List<Integer> templateWeights) {}
 
     private final Object lock = new Object();
 
@@ -49,6 +50,8 @@ public class AutoSpawnScheduler {
     private int intervalSeconds;
     private int maxAircraft;
     private int seed;
+    private int configuredTemplateCount;
+    private List<Integer> templateWeights;
     private List<TemplateSlot> cycle = List.of();
     private int cycleIndex;
     private long nextSpawnSimTimeSeconds;
@@ -61,17 +64,30 @@ public class AutoSpawnScheduler {
             List<TemplateSlot> templates,
             Integer seedOrNull,
             LongSupplier currentSimTimeSeconds) {
+        start(intervalSeconds, maxAircraft, templates, seedOrNull, null, currentSimTimeSeconds);
+    }
+
+    public void start(
+            int intervalSeconds,
+            int maxAircraft,
+            List<TemplateSlot> templates,
+            Integer seedOrNull,
+            List<Integer> templateWeightsOrNull,
+            LongSupplier currentSimTimeSeconds) {
         if (templates == null || templates.isEmpty()) {
             throw new IllegalArgumentException("templates must not be empty");
         }
         int effectiveSeed = seedOrNull != null ? seedOrNull : DEFAULT_SEED;
-        List<TemplateSlot> shuffled = shuffledCycle(templates, effectiveSeed);
+        List<TemplateSlot> shuffled = shuffledCycle(templates, templateWeightsOrNull, effectiveSeed);
         synchronized (lock) {
             long simTime = currentSimTimeSeconds.getAsLong();
             this.enabled = true;
             this.intervalSeconds = intervalSeconds;
             this.maxAircraft = maxAircraft;
             this.seed = effectiveSeed;
+            this.configuredTemplateCount = templates.size();
+            this.templateWeights =
+                    templateWeightsOrNull == null ? null : List.copyOf(templateWeightsOrNull);
             this.cycle = List.copyOf(shuffled);
             this.cycleIndex = 0;
             this.nextSpawnSimTimeSeconds = simTime + intervalSeconds;
@@ -92,6 +108,8 @@ public class AutoSpawnScheduler {
             intervalSeconds = 0;
             maxAircraft = 0;
             seed = DEFAULT_SEED;
+            configuredTemplateCount = 0;
+            templateWeights = null;
             cycle = List.of();
             cycleIndex = 0;
             nextSpawnSimTimeSeconds = 0L;
@@ -125,34 +143,54 @@ public class AutoSpawnScheduler {
         synchronized (lock) {
             if (!enabled) {
                 if (cycle.isEmpty() && intervalSeconds == 0) {
-                    return new StatusSnapshot(false, null, null, 0, spawnedCount, skippedCount, null, null);
+                    return new StatusSnapshot(
+                            false, null, null, 0, spawnedCount, skippedCount, null, null, null);
                 }
                 return new StatusSnapshot(
                         false,
                         intervalSeconds,
                         maxAircraft,
-                        cycle.size(),
+                        configuredTemplateCount,
                         spawnedCount,
                         skippedCount,
                         null,
-                        seed);
+                        seed,
+                        templateWeights);
             }
             return new StatusSnapshot(
                     true,
                     intervalSeconds,
                     maxAircraft,
-                    cycle.size(),
+                    configuredTemplateCount,
                     spawnedCount,
                     skippedCount,
                     nextSpawnSimTimeSeconds,
-                    seed);
+                    seed,
+                    templateWeights);
         }
     }
 
     static List<TemplateSlot> shuffledCycle(List<TemplateSlot> templates, int seed) {
-        List<TemplateSlot> copy = new ArrayList<>(templates);
-        Collections.shuffle(copy, new Random(seed));
-        return copy;
+        return shuffledCycle(templates, null, seed);
+    }
+
+    static List<TemplateSlot> shuffledCycle(
+            List<TemplateSlot> templates, List<Integer> templateWeights, int seed) {
+        List<TemplateSlot> expanded;
+        if (templateWeights == null) {
+            expanded = new ArrayList<>(templates);
+        } else {
+            expanded = new ArrayList<>();
+            for (int i = 0; i < templates.size(); i++) {
+                int weight = templateWeights.get(i);
+                TemplateSlot slot = templates.get(i);
+                for (int n = 0; n < weight; n++) {
+                    expanded.add(slot);
+                }
+            }
+        }
+        Collections.shuffle(expanded, new Random(seed));
+        return expanded;
     }
 
     static String callsignPrefix(String templateCallsign) {

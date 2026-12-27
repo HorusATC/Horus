@@ -1812,6 +1812,15 @@
             "format" : "int32",
             "description" : "Optional RNG seed for the shuffled template cycle. When omitted, a fixed default seed is used (deterministic)."
           },
+          "templateWeights" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 10,
+              "minimum" : 1
+            }
+          },
           "templates" : {
             "type" : "array",
             "description" : "Spawn templates (SpawnWithFlightPlanDto shape; spawnTime ignored). Each entry requires non-null initialPosition.",
@@ -1861,6 +1870,13 @@
           "templateCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "templateWeights" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
         "required" : [ "enabled", "simTimeSeconds", "skippedCount", "spawnedCount", "templateCount" ]

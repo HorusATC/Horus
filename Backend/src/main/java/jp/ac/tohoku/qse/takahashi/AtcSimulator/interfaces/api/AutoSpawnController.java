@@ -46,7 +46,8 @@ public class AutoSpawnController {
                 snap.skippedCount(),
                 snap.nextSpawnSimTimeSeconds(),
                 simTimeSeconds,
-                snap.seed());
+                snap.seed(),
+                snap.templateWeights());
     }
 
     @PostMapping(path = "/start", consumes = "application/json", produces = "application/json")
@@ -64,6 +65,7 @@ public class AutoSpawnController {
                 request.maxAircraft(),
                 outcome.slots(),
                 request.seed(),
+                request.templateWeights(),
                 sessionRecorder::currentSimTimeSeconds);
         return ResponseEntity.ok(status());
     }
