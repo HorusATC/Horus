@@ -110,7 +110,8 @@
 ## 未解決事項（Unresolved Questions）
 
 - Backend spec-86 マージ後の OpenAPI 同期（rewrite テストは openapi 有無に追従）
-- 高度帯フィルタ・動的更新は後続スライス
+- 動的更新（ポーリング）は [20261227-weather-refresh](../20261227-weather-refresh/spec.md)（spec-90）
+- 高度帯フィルタは後続スライス
 
 ---
 

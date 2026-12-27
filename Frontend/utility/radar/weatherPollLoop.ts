@@ -1,0 +1,41 @@
+import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
+import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
+
+type WeatherPollHandlers = {
+  onCellsUpdated: (cells: WeatherCell[]) => void;
+};
+
+export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
+  const abortController = new AbortController();
+  let inFlight = false;
+
+  const pullOnce = () => {
+    if (inFlight || abortController.signal.aborted) {
+      return;
+    }
+    inFlight = true;
+    void fetchWeather(abortController.signal)
+      .then((result) => {
+        if (abortController.signal.aborted) {
+          return;
+        }
+        if (result.ok) {
+          handlers.onCellsUpdated(result.data.cells);
+        }
+      })
+      .finally(() => {
+        inFlight = false;
+      });
+  };
+
+  pullOnce();
+  const intervalId = setInterval(
+    pullOnce,
+    GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL
+  );
+
+  return () => {
+    clearInterval(intervalId);
+    abortController.abort();
+  };
+}

@@ -144,7 +144,7 @@
 |---|--------|--------|--------|-------|------------------|
 | 6-1 | 風と対地速度 | ✅ | ★★☆ | [#69](https://github.com/Futty93/Horus/issues/69) | 一様水平風・GS／トラック・ATIS 風欄・最終進入／待機レグ WCA。[20261122-uniform-wind](20261122-uniform-wind/spec.md)。風下 Hold 維持と移管予測の共有運動は [20261123-hold-handoff-wind](20261123-hold-handoff-wind/spec.md)。運動側の差し替え口 `WindField`（一様実装・挙動不変）は [20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)（spec-84）。シナリオ高度別風 `weather.windProfile` は [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**残り**: シアー・待機時間公式補正・磁方位表示。 |
 | 6-2 | ATIS 表示 | ✅ | ★☆☆ | [#71](https://github.com/Futty93/Horus/issues/71) | 使用滑走路 + 一様風 + 空港ごと QNH（hPa）を ATIS 本文・パネルに載せる。[20261122-atis-runway-in-use](20261122-atis-runway-in-use/spec.md)、[20261122-uniform-wind](20261122-uniform-wind/spec.md)、[20261122-atis-qnh](20261122-atis-qnh/spec.md)。**残り**: 高度換算（移行高度／FL・指示高度と真高度）、視程・雲・inHg 併記。 |
-| 6-3 | 気象レーダー | 🟡 | ★★★ | [#70](https://github.com/HorusATC/Horus/issues/70) | **合成・シナリオ設定の気象**（リアルタイムフィードなし。実データは後で差し込み可）。セル円の load / `GET /api/scenario/weather` は [20261227-weather-cells-api](20261227-weather-cells-api/spec.md)（spec-86）。高度別風プロファイルは [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**進捗**: Frontend スライス 1（レイヤー・トグル）[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)（spec-87）。**残り**: セルの機体への影響。 |
+| 6-3 | 気象レーダー | 🟡 | ★★★ | [#70](https://github.com/HorusATC/Horus/issues/70) | **合成・シナリオ設定の気象**（リアルタイムフィードなし。実データは後で差し込み可）。セル円の load / `GET /api/scenario/weather` は [20261227-weather-cells-api](20261227-weather-cells-api/spec.md)（spec-86）。高度別風プロファイルは [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**進捗**: Frontend スライス 1（レイヤー・トグル）[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)（spec-87）。マウント取得＋`LOCATION_UPDATE_INTERVAL` ポーリングは [20261227-weather-refresh](20261227-weather-refresh/spec.md)（spec-90）。**残り**: セルの機体への影響。 |
 ---
 
 ## フェーズ 7 — マルチユーザー・リアルタイム通信
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 日付 | 内容 |
 |------|------|
 | 2026-12-27 | シナリオ高度別風プロファイル（[20261227-wind-profile](20261227-wind-profile/spec.md)、spec-89 / 6-1・6-3）。`weather.windProfile` on load、`AltitudeWindProfileField`、プロファイル中は ATIS 風と独立。 |
+| 2026-12-27 | 気象セル取得のポーリング（[20261227-weather-refresh](20261227-weather-refresh/spec.md)、spec-90 / 6-3 / #70）。マウント一回取得を維持し、`LOCATION_UPDATE_INTERVAL` で再取得。失敗時は前回セル保持。 |
 | 2026-12-27 | 気象レーダー Frontend スライス 1（[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)、spec-87 / 6-3 / #70）。`weather` レイヤー・マウント時一回取得・表示トグル。 |
 | 2026-12-27 | シナリオ合成気象セル API（[20261227-weather-cells-api](20261227-weather-cells-api/spec.md)、spec-86 / 6-3 / #70）。`weather.cells` on load + `GET /api/scenario/weather`。機体影響なし。実データ差し替え口 `WeatherCellProvider`。 |
 | 2026-12-27 | RadarCanvas レイヤー分割（[20261227-radar-canvas-layers](20261227-radar-canvas-layers/spec.md)、T-9 / spec-85）。描画を順序付きレイヤーレジストリへ。見た目・ポーリング挙動は不変。気象セルは後続。 |
