@@ -12,14 +12,17 @@ import org.springframework.core.io.ClassPathResource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.RouteDataRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RadioNavigationAid;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Route;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RoutePoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Waypoint;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
 
-public class AtsRouteFixPositionRepository implements FixPositionRepository {
+public class AtsRouteFixPositionRepository implements FixPositionRepository, RouteDataRepository {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -28,33 +31,51 @@ public class AtsRouteFixPositionRepository implements FixPositionRepository {
     private final List<Route> atsLowerRoutes;
     private final List<Route> rnavRoutes;
     private final String japanOutlineJson;
+    private final AirportCatalog airportCatalog;
 
     public AtsRouteFixPositionRepository() {
+        this(null);
+    }
+
+    public AtsRouteFixPositionRepository(AirportCatalog airportCatalog) {
         try {
             this.waypoints = loadWaypoints();
             this.radioNavigationAids = loadRadioNavigationAids();
             this.atsLowerRoutes = loadAtsLowerRoutes();
             this.rnavRoutes = loadRnavRoutes();
             this.japanOutlineJson = loadJapanOutline();
+            this.airportCatalog = airportCatalog;
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load fix data from classpath", e);
         }
     }
 
+    @Override
     public List<Waypoint> getWaypoints() {
         return Collections.unmodifiableList(waypoints);
     }
 
+    @Override
     public List<RadioNavigationAid> getRadioNavigationAids() {
         return Collections.unmodifiableList(radioNavigationAids);
     }
 
+    @Override
     public List<Route> getAtsLowerRoutes() {
         return Collections.unmodifiableList(atsLowerRoutes);
     }
 
+    @Override
     public List<Route> getRnavRoutes() {
         return Collections.unmodifiableList(rnavRoutes);
+    }
+
+    @Override
+    public Optional<Airport> findAirportByIcao(AirportIcao icao) {
+        if (airportCatalog == null) {
+            return Optional.empty();
+        }
+        return airportCatalog.find(icao);
     }
 
 

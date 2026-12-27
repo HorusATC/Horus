@@ -52,7 +52,7 @@
 | 位置・リスク | `Frontend/utility/api/location.ts` | `AircraftLocationDto` → `Aircraft`、`riskLevel` をラベルに反映 |
 | フライトプラン設定 | `app/flight-plan-setup/page.tsx` ほか | `page.tsx`（state・Suggest・Import/Export・開始）、`AircraftTable`（選択・削除）、`AddAircraftForm`、`InitialPositionEditor`、`utility/api/scenario.ts`（`loadScenarioAndStart` と `parseJsonMessage`） |
 | オペレーター操作 | `Frontend/components/flightPlanControl.tsx` | Direct To / Resume 等 |
-| トップ | `Frontend/app/page.tsx` | Controller / Operator / Flight Plan Setup へのリンクのみ（JSON アップロード起動は無し） |
+| トップ | `Frontend/app/page.tsx` | Controller / Operator / Flight Plan Setup へのリンク。JSON アップロード起動あり（PR [#118](https://github.com/HorusATC/Horus/pull/118) / 1-5） |
 
 ---
 
@@ -61,7 +61,7 @@
 | 観点 | コード上の事実 | 計画への反映 |
 |------|----------------|-------------|
 | **Phase 1（入口）** | 上記フローは実装済み。 | 1-1〜1-5 は**コア Done**（1-5 は PR [#118](https://github.com/HorusATC/Horus/pull/118) / Issue [#48](https://github.com/HorusATC/Horus/issues/48)）。**残り**: Optional・手動 E2E・Issue #45–#47 の Close 運用。 |
-| **Phase 2（レーダー）** | 履歴ドット・レンジリング・真方位目盛・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。InstructionMemo の Recorded memo は機体切替時に `atcClearance` から再水和。pending RECORD の A→B→A 復帰は選択コールサインで適用。 | **残り**: 拡張（点数・間隔の設定 UI）、2-5（Deferred）、2-6 の後回し／任意（POST 認証・不一致ハイライト・日本語ロケール）。 |
+| **Phase 2（レーダー）** | 履歴ドット・レンジリング・真方位目盛・速度ベクトル時間は **Canvas ＋ Context で動作**。データブロックは **表示トグルと描画**あり。スクオークは **`POST /api/aircraft/{callsign}/squawk` → `AircraftLocationDto.squawk` → `drawAircraft.ts`（未割当 `---`）**。指示メモ行は Controller レーダーで `atcClearance` 描画。InstructionMemo の Recorded memo は機体切替時に `atcClearance` から再水和。pending RECORD の A→B→A 復帰は選択コールサインで適用。履歴ドットの点数・間隔設定 UI は Done（spec-78）。 | **残り**: 2-5（Deferred）、2-6 の後回し／任意（POST 認証・不一致ハイライト・日本語ロケール）。 |
 | **Phase 4（安全 UI）** | `riskLevel` は API → `Aircraft` → ラベル色（赤/黄）と `R` 行表示。**BFF・ストリップ・シンボル**は [20260509-phase4-conflict-bff-ui](20260509-phase4-conflict-bff-ui/spec.md)。**選択機ペア数値**（`selectedAircraftConflictsPanel.tsx`）と **違反バナー**（`separationViolationAlerts.tsx`）は [20260509-phase4-conflict-pair-ui-alerts](20260509-phase4-conflict-pair-ui-alerts/spec.md) Done。加えて 2026-05 に **片側不足のみで赤張り付きしないよう H/V 同時性を反映したリスク合成へ調整**。 | **残り**: シンボル/閾値 UI の仕上げ（4-1）など。 |
 | **シミュレーション速度（5-1）** | `SimulationTiming`＋`SimulationTickScheduler`＋`GET`/`PUT /simulation/speed`（プリセット）。Frontend: `utility/api/simulation.ts`・`simulationControlButtons.tsx`。 | 子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md) Done。**残り（Should）**: 高倍率時の位置ポーリング間引き、手動 1x/2x 確認。 |
 | **命名負債（T-2）** | ✅ Done（[20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)）。`interfaces/api` の 5 クラスを `*Controller` に統一。BFF パスは URL 凍結のため対象外。 | OpenAPI タグのみ追従。パス・operationId・FE 生成型は不変。 |
@@ -164,7 +164,7 @@
 | T-2 | `*Service` → `*Controller` 統一 | 🟢 | ★★☆ | [#75](https://github.com/HorusATC/Horus/issues/75) | ✅ | Done [20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)。`LocationController` ほか 5。BFF パスは URL 凍結のため除外 |
 | T-3 | テスト・サンプル・README | 🟡 | ★★☆ | [#76](https://github.com/HorusATC/Horus/issues/76) | ✅ | **Done** [20260509-t3-flight-plan-tests-docs](20260509-t3-flight-plan-tests-docs/spec.md)。マトリクス・`scenario-load-minimal.json`・MANUAL_TEST・Backend/Frontend README |
 | T-4 | API 応答時間 | 🟡 | ★★☆ | - | - | 位置一覧のペイロード・シリアライズ・キャッシュ |
-| T-5 | テスタビリティ | 🟡 | ★★☆ | - | - | [20260317-backend-testability](20260317-backend-testability/spec.md) |
+| T-5 | テスタビリティ | 🟡 | ★★☆ | - | 🔄 | [20260317-backend-testability](20260317-backend-testability/spec.md)。スライス 1 Done: [20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)（`RouteDataRepository`・`TestFixtures`） |
 | T-6 | DDD 徹底 | 🟡 | ★★★ | - | - | 集約境界・ドメインイベント |
 | T-7 | 設定外部化 | 🟢 | ★☆☆ | - | - | `application.yml` / env |
 | T-8 | シナリオ DSL 等 | 🟢 | ★★☆ | - | - | `scenario/load` とは別 |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | Backend テスタビリティ T-5 スライス 1（[20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)）。`RouteDataRepository` 依存逆転・`TestFixtures`。API 不変。 |
 | 2026-12-27 | 気象セル進入アラート表示（[20261227-weather-alert-display](20261227-weather-alert-display/spec.md)、spec-92 / 6-3 / #70）。`weatherAlert` を polledMapped し `WX`/`WX?` と強度色リング。バナー・追加ポールなし。 |
 | 2026-12-27 | 気象セル進入アラート（[20261227-weather-alert](20261227-weather-alert/spec.md)、spec-91 / 6-3 / #70）。`AircraftLocationDto.weatherAlert`（INSIDE/PREDICTED・120 s）。セッション記録なし。気象トグルは描画のみ。 |
 | 2026-12-27 | シナリオ高度別風プロファイル（[20261227-wind-profile](20261227-wind-profile/spec.md)、spec-89 / 6-1・6-3）。`weather.windProfile` on load、`AltitudeWindProfileField`、プロファイル中は ATIS 風と独立。 |

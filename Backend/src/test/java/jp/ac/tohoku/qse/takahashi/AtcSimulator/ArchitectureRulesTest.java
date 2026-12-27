@@ -41,7 +41,6 @@ class ArchitectureRulesTest {
             BASE + "application/AtisService.java",
             BASE + "application/ConflictAlertService.java",
             BASE + "application/FlightPlanFromDtoConverter.java",
-            BASE + "application/RouteSuggestionService.java",
             BASE + "application/ProcedureSpawnSupport.java");
 
     /** {@code @RequestBody} parameters without {@code @Valid} today (frozen): "<file>#<parameter type>". */

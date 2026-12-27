@@ -336,7 +336,8 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   │   ├── aircraft/
 │   │   ├── airport/                     # Airport（ICAO・任意 IATA・ARP・滑走路）
 │   │   └── fix/
-│   │       └── FixPositionRepository.java  # Fix 位置取得インターフェース
+│   │       ├── FixPositionRepository.java  # Fix 位置取得インターフェース
+│   │       └── RouteDataRepository.java    # 経路提案用（waypoint / ATS・RNAV / 空港 ARP）
 │   ├── service/conflict/
 │   │   └── ConflictDetector.java
 │   └── valueObject/
@@ -418,6 +419,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - `AircraftFactory.java` - DTO からドメインオブジェクトへの変換
 - `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース（毎ポーリングで動的 ETA を再計算）
 - `EtaCalculator.java` - フライトプラン残距離と対地速度から ISO-8601 UTC ETA を算出（`HOLDING` / 低速時は empty → 格納 ETA にフォールバック）
+- `RouteSuggestionService.java` - 空港間の ATS/RNAV グラフ経路提案（`RouteDataRepository` に依存。T-5 スライス 1）
 - **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**
 
 ### 3. ドメインサービス
@@ -440,8 +442,8 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
   - 値型: `AirportIcao` / `AirportIata`（HTTP 境界の `parse` のみが trim・大文字化）。ARP は `GeoPoint`（`Longitude` の wrap 正規化を避ける）
   - 起動時に未知の滑走路 ICAO・ICAO 重複・同一 ARP・日本外接矩形外を失敗させる
   - `GET /ats/airports` は `AirportCatalog.toApiMaps()` が組み立てる（`AtsRouteController` が返す）。キー順は `icaoCode`・`latitude`・`longitude`・`name`・（ある場合）`iataCode`、ICAO 昇順
-- **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)
-  - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港は読まない）
+- **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)。`FixPositionRepository` と `RouteDataRepository` を実装。経路提案用の空港 ARP 参照はコンストラクタで渡す `AirportCatalog` へ委譲
+  - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港 JSON は読まない）
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
   - 第二スライス目録は `aip/slice2-20261101.json`（レグは空。不足プレート一覧）。利用者向け出発サンプルは `docs/test-data/quickstart-departure-sample.json`（Frontend と同内容）。VISIP・従来方式プレートは未コード
   - SID/STAR 出典: Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.

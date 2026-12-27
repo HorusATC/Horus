@@ -11,28 +11,24 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.airport.Airport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.RouteDataRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RadioNavigationAid;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Route;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.RoutePoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.util.Waypoint;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AtsRouteFixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.utility.PositionUtils;
 
 public class RouteSuggestionService {
 
     private static final double MAX_NEAREST_FIX_DISTANCE_KM = 800.0;
 
-    private final AtsRouteFixPositionRepository repository;
-    private final AirportCatalog airportCatalog;
+    private final RouteDataRepository routeDataRepository;
     private final Map<String, double[]> fixPositions;
     private final Map<String, Set<String>> graph;
 
-    public RouteSuggestionService(
-            AtsRouteFixPositionRepository repository, AirportCatalog airportCatalog) {
-        this.repository = repository;
-        this.airportCatalog = airportCatalog;
+    public RouteSuggestionService(RouteDataRepository routeDataRepository) {
+        this.routeDataRepository = routeDataRepository;
         this.fixPositions = buildFixPositions();
         this.graph = buildGraph();
     }
@@ -42,8 +38,8 @@ public class RouteSuggestionService {
             return new SuggestResult(List.of(), RouteSuggestReason.REJECT);
         }
 
-        Optional<Airport> origin = airportCatalog.find(originIcao);
-        Optional<Airport> dest = airportCatalog.find(destinationIcao);
+        Optional<Airport> origin = routeDataRepository.findAirportByIcao(originIcao);
+        Optional<Airport> dest = routeDataRepository.findAirportByIcao(destinationIcao);
         if (origin.isEmpty() || dest.isEmpty()) {
             return new SuggestResult(List.of(), RouteSuggestReason.NO_AIRPORT);
         }
@@ -75,10 +71,10 @@ public class RouteSuggestionService {
 
     private Map<String, double[]> buildFixPositions() {
         Map<String, double[]> result = new HashMap<>();
-        for (Waypoint w : repository.getWaypoints()) {
+        for (Waypoint w : routeDataRepository.getWaypoints()) {
             result.put(w.getName(), new double[] { w.getLatitude().toDouble(), w.getLongitude().toDouble() });
         }
-        for (RadioNavigationAid r : repository.getRadioNavigationAids()) {
+        for (RadioNavigationAid r : routeDataRepository.getRadioNavigationAids()) {
             result.put(r.getName(), new double[] { r.getLatitude().toDouble(), r.getLongitude().toDouble() });
         }
         return result;
@@ -86,10 +82,10 @@ public class RouteSuggestionService {
 
     private Map<String, Set<String>> buildGraph() {
         Map<String, Set<String>> adj = new HashMap<>();
-        for (Route route : repository.getAtsLowerRoutes()) {
+        for (Route route : routeDataRepository.getAtsLowerRoutes()) {
             addRouteEdges(adj, route);
         }
-        for (Route route : repository.getRnavRoutes()) {
+        for (Route route : routeDataRepository.getRnavRoutes()) {
             addRouteEdges(adj, route);
         }
         return adj;

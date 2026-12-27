@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Draft
+- **Status**: 🔄 In Progress（スライス 1 Done: [20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)）
 - **Date**: 2026-03-17
 - **関連**: [spec/spec.md](../spec.md) 技術的負債 T-5
 
@@ -109,9 +109,9 @@ application 層で interface の有無が混在している。
 ## 完了条件（Success Criteria）
 
 - [ ] `ConflictAlertService`, `ConflictDetector`, `RouteSuggestionService` が interface に依存する形でテスト可能である
-- [ ] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である
-- [ ] 既存の単体テストがすべて通り、リグレッションがない
-- [ ] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）
+- [x] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である（スライス 1）
+- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1 時点）
+- [x] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）（スライス 1）
 - [ ] `SimulationService` のテストで、シミュレーション状態をモックで制御可能である（任意・Phase 2）
 
 ---
@@ -142,28 +142,17 @@ application 層で interface の有無が混在している。
    - `ConflictAlertService` を interface に、実装を `ConflictAlertServiceImpl` に分離
    - Controller や UseCase の依存を interface に変更
 
-### Phase 2: RouteSuggestionService の依存逆転
+### Phase 2: RouteSuggestionService の依存逆転 — ✅ スライス 1（[20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)）
 
-3. `RouteDataRepository`（または `FixPositionRepository` 拡張）の設計
-   - `getWaypoints()`, `getAtsLowerRoutes()`, `getRnavRoutes()`, `findAirportPositionByIcao()` を interface に定義
-   - `AtsRouteFixPositionRepository` がこの interface を実装（既に実装済みのメソッドを interface に合わせる）
+3. `RouteDataRepository` を domain に定義（`getWaypoints` / `getRadioNavigationAids` / `getAtsLowerRoutes` / `getRnavRoutes` / `findAirportByIcao`）。`AtsRouteFixPositionRepository` が実装。
+4. `RouteSuggestionService` は `RouteDataRepository` のみに依存。ArchUnit allow-list から当該エントリを削除。
 
-4. `RouteSuggestionService` の依存を interface に変更
-   - コンストラクタで `RouteDataRepository` を受け取る形に
-   - `RouteSuggestionServiceTest` のモック型を interface に変更
+### Phase 3: テストヘルパーの整備 — ✅ スライス 1（コア）
 
-### Phase 3: テストヘルパーの整備
+5. `TestFixtures`（`wp` / `route` / `rp` / `airport` / `riskAssessment`）。関連テストへ寄せ済み。
+6. （任意・未着手）`AircraftTestHelper`
 
-5. `TestFixtures` クラスの作成
-   - `wp()`, `route()`, `rp()` を `RouteSuggestionServiceTest` から抽出
-   - `riskAssessment()` ファクトリを追加
-   - 既存テストを `TestFixtures` 利用にリファクタ
-
-6. （任意）`AircraftTestHelper` の追加
-   - `AircraftRepositoryInMemory` への投入ヘルパー
-   - 統合テストでの利用を想定
-
-### Phase 4: SimulationService の状態抽象化（任意）
+### Phase 4: SimulationService の状態抽象化（任意・未着手）
 
 7. `SimulationStateProvider` の導入
    - `isSimulationRunning()` 等の interface を定義
@@ -183,7 +172,7 @@ application 層で interface の有無が混在している。
 
 ## 未解決事項（Unresolved Questions）
 
-- `FixPositionRepository` を拡張するか、`RouteDataRepository` を別 interface として新設するか。既存の `FixPositionRepository` の利用箇所との関係を確認して決定する
+- ~~`FixPositionRepository` を拡張するか、`RouteDataRepository` を別 interface として新設するか~~ → スライス 1 で **別 interface `RouteDataRepository`** を採用（`FixPositionRepository` は `findFixPositionByName` のまま）
 - `GetAllAircraftLocationsWithRiskUseCase` の interface 化は Phase 1 に含めるか、別 Phase にするか
 
 ---
