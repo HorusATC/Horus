@@ -1305,11 +1305,13 @@ export interface components {
     };
     ScenarioWeatherBlockDto: {
       cells: components["schemas"]["WeatherCellDto"][];
+      windProfile?: components["schemas"]["WindProfileLevelDto"][] | null;
     };
     ScenarioWeatherResponseDto: {
       /** Format: int32 */
       cellCount: number;
       cells: components["schemas"]["WeatherCellDto"][];
+      windProfile?: components["schemas"]["WindProfileLevelDto"][] | null;
     };
     ScheduledSpawnItemDto: {
       aircraftType?: string | null;
@@ -1521,6 +1523,14 @@ export interface components {
     WindDto: {
       /** Format: int32 */
       directionDeg?: number;
+      /** Format: int32 */
+      speedKt: number;
+    };
+    WindProfileLevelDto: {
+      /** Format: int32 */
+      altitudeFt: number;
+      /** Format: int32 */
+      directionDeg: number;
       /** Format: int32 */
       speedKt: number;
     };

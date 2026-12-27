@@ -18,6 +18,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.exception.AircraftNotFound
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 
@@ -36,17 +38,19 @@ public class AircraftRepositoryInMemory implements AircraftRepository {
 
     private final ConcurrentHashMap<String, Aircraft> aircraftMap = new ConcurrentHashMap<>();
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
-    private final Supplier<UniformWind> ambientWindSupplier;
+    private final Supplier<WindField> ambientWindFieldSupplier;
 
-    /** Unit tests without Spring. */
     public AircraftRepositoryInMemory() {
-        this.ambientWindSupplier = UniformWind::missing;
+        this.ambientWindFieldSupplier = () -> UniformWindField.of(UniformWind.missing());
         logger.info("AircraftRepositoryInMemory初期化完了");
     }
 
     @Autowired
-    public AircraftRepositoryInMemory(@Qualifier("sessionWind") Supplier<UniformWind> ambientWindSupplier) {
-        this.ambientWindSupplier = ambientWindSupplier != null ? ambientWindSupplier : UniformWind::missing;
+    public AircraftRepositoryInMemory(
+            @Qualifier("ambientWindField") Supplier<WindField> ambientWindFieldSupplier) {
+        this.ambientWindFieldSupplier = ambientWindFieldSupplier != null
+                ? ambientWindFieldSupplier
+                : () -> UniformWindField.of(UniformWind.missing());
         logger.info("AircraftRepositoryInMemory初期化完了");
     }
 
@@ -125,11 +129,11 @@ public class AircraftRepositoryInMemory implements AircraftRepository {
 
             int processedCount = 0;
             List<Aircraft> toRemove = new ArrayList<>();
-            UniformWind ambientWind = ambientWindSupplier.get();
+            WindField ambientWindField = ambientWindFieldSupplier.get();
             for (Aircraft aircraft : aircraftMap.values()) {
                 try {
                     if (aircraft instanceof AircraftBase base) {
-                        base.setAmbientWind(ambientWind);
+                        base.setWindField(ambientWindField);
                     }
                     aircraft.calculateNextAircraftVector(simDeltaSeconds);
                     aircraft.calculateNextAircraftPosition(simDeltaSeconds);

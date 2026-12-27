@@ -17,6 +17,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.A
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagementImpl;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindFieldProvider;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.UniformWind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
@@ -99,6 +102,15 @@ public class AtcSimulatorDomainConfig {
     @Qualifier("sessionWind")
     public Supplier<UniformWind> sessionWindSupplier(AtisService atisService) {
         return atisService::getSessionWind;
+    }
+
+    @Bean
+    @Qualifier("ambientWindField")
+    public Supplier<WindField> ambientWindFieldSupplier(
+            AtisService atisService, WindFieldProvider windFieldProvider) {
+        return () -> windFieldProvider
+                .currentWindField()
+                .orElseGet(() -> UniformWindField.of(atisService.getSessionWind()));
     }
 
 }

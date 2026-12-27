@@ -9,4 +9,5 @@ import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ScenarioWeatherBlockDto(
-        @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<WeatherCellDto> cells) {}
+        @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<WeatherCellDto> cells,
+        @Schema(types = {"array", "null"}) List<WindProfileLevelDto> windProfile) {}

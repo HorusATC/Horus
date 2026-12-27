@@ -29,7 +29,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecord
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCell;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WindProfileLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWindProfileStore;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AutoSpawnStartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
@@ -39,6 +41,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItem
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnsResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WeatherCellDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WindProfileLevelDto;
 
 import jakarta.validation.Valid;
 
@@ -61,6 +64,7 @@ public class ScenarioController {
     private final AutoSpawnRequestSupport autoSpawnRequestSupport;
     private final WeatherRequestSupport weatherRequestSupport;
     private final ScenarioWeatherStore scenarioWeatherStore;
+    private final ScenarioWindProfileStore scenarioWindProfileStore;
 
     public ScenarioController(
             AircraftRepository aircraftRepository,
@@ -73,7 +77,8 @@ public class ScenarioController {
             ScenarioAircraftSpawnSupport spawnSupport,
             AutoSpawnRequestSupport autoSpawnRequestSupport,
             WeatherRequestSupport weatherRequestSupport,
-            ScenarioWeatherStore scenarioWeatherStore) {
+            ScenarioWeatherStore scenarioWeatherStore,
+            ScenarioWindProfileStore scenarioWindProfileStore) {
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
         this.atisService = atisService;
@@ -85,6 +90,7 @@ public class ScenarioController {
         this.autoSpawnRequestSupport = autoSpawnRequestSupport;
         this.weatherRequestSupport = weatherRequestSupport;
         this.scenarioWeatherStore = scenarioWeatherStore;
+        this.scenarioWindProfileStore = scenarioWindProfileStore;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
@@ -178,6 +184,7 @@ public class ScenarioController {
 
         ScenarioWeatherBlockDto weather = dto.weather();
         List<WeatherCell> weatherCells = List.of();
+        List<WindProfileLevel> windProfileLevels = List.of();
         if (weather != null) {
             WeatherRequestSupport.PrepareOutcome weatherPrepare =
                     weatherRequestSupport.prepare(weather, LOAD_INSTANCE);
@@ -185,6 +192,7 @@ public class ScenarioController {
                 return weatherPrepare.error();
             }
             weatherCells = weatherPrepare.cells();
+            windProfileLevels = weatherPrepare.windProfile();
         }
 
         GlobalVariables.isSimulationRunning = false;
@@ -209,6 +217,7 @@ public class ScenarioController {
         AtomicInteger spawnedCount = new AtomicInteger();
         AtomicReference<ResponseEntity<Map<String, Object>>> spawnError = new AtomicReference<>();
         List<WeatherCell> cellsToStore = weatherCells;
+        List<WindProfileLevel> windProfileToStore = windProfileLevels;
         try {
             scenarioSpawnScheduler.replacePendingDuringReset(scheduled, () -> {
                 aircraftRepository.clear();
@@ -216,6 +225,7 @@ public class ScenarioController {
                 spawnSupport.applyAtisSeeds(dto.atis());
                 autoSpawnScheduler.disableAndReset();
                 scenarioWeatherStore.replaceAll(cellsToStore);
+                scenarioWindProfileStore.replaceAll(windProfileToStore);
                 for (ImmediateSpawn immediate : immediates) {
                     ResponseEntity<Map<String, Object>> error =
                             spawnSupport.spawnAircraftNow(immediate.aircraft(), immediate.result());
@@ -291,7 +301,16 @@ public class ScenarioController {
                     cell.baseAltitudeFt(),
                     cell.topAltitudeFt()));
         }
-        return new ScenarioWeatherResponseDto(items.size(), items);
+        List<WindProfileLevel> profileLevels = scenarioWindProfileStore.currentLevels();
+        List<WindProfileLevelDto> profileItems = null;
+        if (!profileLevels.isEmpty()) {
+            profileItems = new ArrayList<>(profileLevels.size());
+            for (WindProfileLevel level : profileLevels) {
+                profileItems.add(new WindProfileLevelDto(
+                        level.altitudeFt(), level.directionDeg(), level.speedKt()));
+            }
+        }
+        return new ScenarioWeatherResponseDto(items.size(), items, profileItems);
     }
 
     private PendingSpawn toPendingSpawn(
