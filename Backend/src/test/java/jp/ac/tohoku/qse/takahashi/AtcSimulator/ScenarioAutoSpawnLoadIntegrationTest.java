@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
@@ -59,6 +60,9 @@ class ScenarioAutoSpawnLoadIntegrationTest {
     @Autowired
     private SimulationTickScheduler simulationTickScheduler;
 
+    @Autowired
+    private ThreadPoolTaskScheduler simulationTaskScheduler;
+
     private String baseUrl() {
         return "http://localhost:" + port;
     }
@@ -66,6 +70,8 @@ class ScenarioAutoSpawnLoadIntegrationTest {
     @BeforeEach
     void setUp() {
         GlobalVariables.isSimulationRunning = false;
+        BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
+                simulationTickScheduler, simulationTaskScheduler);
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -77,6 +83,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
+        simulationTickScheduler.reschedule();
     }
 
     @Test
