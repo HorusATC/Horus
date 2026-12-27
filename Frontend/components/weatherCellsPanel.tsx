@@ -63,19 +63,17 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const beginRequest = (): boolean => {
-    const acquired = tryAcquireWeatherRequestLock(requestLockRef);
-    if (acquired) {
-      bumpListGeneration();
-      setRequestInFlight(true);
+    if (!tryAcquireWeatherRequestLock(requestLockRef)) {
+      return false;
     }
-    return acquired;
+    bumpListGeneration();
+    setRequestInFlight(initialWeatherRequestInFlight());
+    return true;
   };
 
   const endRequest = () => {
     requestLockRef.current = initialWeatherRequestUnlocked();
-    if (shouldCommitWeatherMutationResult(aliveRef.current)) {
-      setRequestInFlight(initialWeatherRequestUnlocked());
-    }
+    setRequestInFlight(initialWeatherRequestUnlocked());
   };
 
   useEffect(() => {

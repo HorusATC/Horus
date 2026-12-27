@@ -535,6 +535,24 @@ describe("WeatherCellsPanel", () => {
     );
   });
 
+  it("shows a load error when REFRESH fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 500",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-load-error")).toHaveTextContent(
+      "HTTP 500"
+    );
+    expect(screen.getByTestId("weather-cells-add-button")).not.toBeDisabled();
+  });
+
   it("shows load errors with role alert", async () => {
     fetchWeather.mockResolvedValue({
       ok: false,
