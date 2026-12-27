@@ -256,11 +256,15 @@ describe("holdAtFix asPublished", () => {
       })
     ).resolves.toBe(true);
 
-    const body = bodyOf(fetchMock);
-    expect(body).toEqual({
-      fixName: "ABENO",
-      asPublished: true,
+    expect(fetchMock).toHaveBeenCalledWith("/api/aircraft/JAL123/hold", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fixName: "ABENO",
+        asPublished: true,
+      }),
     });
+    const body = bodyOf(fetchMock);
     expect(Object.prototype.hasOwnProperty.call(body, "turnDirection")).toBe(
       false
     );
@@ -312,6 +316,26 @@ describe("holdAtFix asPublished", () => {
       efcTime: "1430",
       eatTime: "1445",
     });
+    expect(fetchMock).toHaveBeenCalledWith("/api/aircraft/JAL123/hold", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fixName: "ABENO",
+        asPublished: true,
+        efcTime: "1430",
+        eatTime: "1445",
+      }),
+    });
+  });
+
+  it("trims efcTime and eatTime when asPublished is true", async () => {
+    const fetchMock = mockOkFetch();
+    await holdAtFix("JAL123", {
+      fixName: "ABENO",
+      asPublished: true,
+      efcTime: " 1430 ",
+      eatTime: " 1445 ",
+    });
     expect(bodyOf(fetchMock)).toEqual({
       fixName: "ABENO",
       asPublished: true,
@@ -328,11 +352,15 @@ describe("holdAtFix asPublished", () => {
       efcTime: "   ",
       eatTime: "",
     });
-    const body = bodyOf(fetchMock);
-    expect(body).toEqual({
-      fixName: "ABENO",
-      asPublished: true,
+    expect(fetchMock).toHaveBeenCalledWith("/api/aircraft/JAL123/hold", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fixName: "ABENO",
+        asPublished: true,
+      }),
     });
+    const body = bodyOf(fetchMock);
     expect(Object.prototype.hasOwnProperty.call(body, "efcTime")).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(body, "eatTime")).toBe(false);
   });
