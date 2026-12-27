@@ -64,12 +64,7 @@ export function weatherCellRequestBody(
 }
 
 function isAsciiWeatherText(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    if (value.charCodeAt(index) > 0x7f) {
-      return false;
-    }
-  }
-  return value.length > 0;
+  return value.length > 0 && !/[^\x00-\x7F]/.test(value);
 }
 
 export function englishWeatherActionMessage(
@@ -89,10 +84,10 @@ function readWeatherHttpErrorMessage(text: string, status: number): string {
       message?: unknown;
       detail?: unknown;
     };
-    if (typeof parsed.message === "string" && parsed.message.length > 0) {
+    if (typeof parsed.message === "string") {
       return parsed.message;
     }
-    if (typeof parsed.detail === "string" && parsed.detail.length > 0) {
+    if (typeof parsed.detail === "string") {
       return parsed.detail;
     }
     return fallback;

@@ -574,6 +574,13 @@ describe("englishWeatherActionMessage", () => {
     expect(englishWeatherActionMessage("weather.cells too many", 400)).toBe(
       "weather.cells too many"
     );
+    expect(englishWeatherActionMessage("\x7f", 400)).toBe("\x7f");
+    expect(englishWeatherActionMessage("\x80", 400)).toBe(
+      "Weather update rejected (HTTP 400)"
+    );
+    expect(englishWeatherActionMessage("", 400)).toBe(
+      "Weather update rejected (HTTP 400)"
+    );
     expect(
       englishWeatherActionMessage("入力データの検証に失敗しました", 400)
     ).toBe("Weather update rejected (HTTP 400)");
@@ -800,6 +807,17 @@ describe("updateWeather", () => {
       ok: false,
       kind: "http-error",
       message: "weather.cells must contain at most 20 elements",
+    });
+  });
+
+  it("treats a non-string message as absent and uses detail", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ message: 12, detail: "cells rejected" }, 400));
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "cells rejected",
     });
   });
 
