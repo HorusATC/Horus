@@ -9,6 +9,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionLimits;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 
 @Configuration
@@ -29,9 +30,15 @@ public class SessionRecordingConfig {
             AircraftRepository aircraftRepository,
             ConflictAlertService conflictAlertService,
             MsawDetector msawDetector,
+            WeatherAlertDetector weatherAlertDetector,
             Clock clock,
             SessionLimits sessionLimits) {
         return new SessionRecorder(
-                aircraftRepository, conflictAlertService, msawDetector, clock, sessionLimits);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                clock,
+                sessionLimits);
     }
 }

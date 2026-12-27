@@ -22,8 +22,12 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AircraftFactory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlert;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlertTrigger;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCellIntensity;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.HorizontalMinimumKind;
@@ -44,6 +48,7 @@ class SessionRecorderTest {
     private AircraftRepository aircraftRepository;
     private ConflictAlertService conflictAlertService;
     private MsawDetector msawDetector;
+    private WeatherAlertDetector weatherAlertDetector;
     private Clock clock;
     private SessionRecorder recorder;
 
@@ -52,11 +57,18 @@ class SessionRecorderTest {
         aircraftRepository = new AircraftRepositoryInMemory();
         conflictAlertService = mock(ConflictAlertService.class);
         msawDetector = mock(MsawDetector.class);
+        weatherAlertDetector = mock(WeatherAlertDetector.class);
         when(conflictAlertService.getAllConflictAlerts()).thenReturn(Map.of());
         when(msawDetector.detectAlert(any())).thenReturn(null);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
         clock = Clock.fixed(T0, ZoneOffset.UTC);
         recorder = new SessionRecorder(
-                aircraftRepository, conflictAlertService, msawDetector, clock, SessionLimits.DEFAULT);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                clock,
+                SessionLimits.DEFAULT);
     }
 
     @Test
@@ -206,10 +218,110 @@ class SessionRecorderTest {
     }
 
     @Test
+    void weatherEmitsOnOnsetIntensityTriggerChangeAndClear() {
+        Aircraft ac = aircraft("WX001", RJTT_LAT, RJTT_LON, 20000);
+        aircraftRepository.add(ac);
+        WeatherAlert moderateInside =
+                new WeatherAlert(WeatherCellIntensity.MODERATE, WeatherAlertTrigger.INSIDE);
+        WeatherAlert heavyInside =
+                new WeatherAlert(WeatherCellIntensity.HEAVY, WeatherAlertTrigger.INSIDE);
+        WeatherAlert heavyPredicted =
+                new WeatherAlert(WeatherCellIntensity.HEAVY, WeatherAlertTrigger.PREDICTED);
+
+        recorder.startSession("weather");
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(moderateInside);
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
+        WeatherAlertChange onset = (WeatherAlertChange) recorder.eventsSnapshot().get(0);
+        assertThat(onset.from()).isEmpty();
+        assertThat(onset.to()).contains(moderateInside);
+
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
+
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(heavyInside);
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(2);
+        WeatherAlertChange intensity = (WeatherAlertChange) recorder.eventsSnapshot().get(1);
+        assertThat(intensity.from()).contains(moderateInside);
+        assertThat(intensity.to()).contains(heavyInside);
+
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(heavyPredicted);
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(3);
+        WeatherAlertChange trigger = (WeatherAlertChange) recorder.eventsSnapshot().get(2);
+        assertThat(trigger.from()).contains(heavyInside);
+        assertThat(trigger.to()).contains(heavyPredicted);
+
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(4);
+        WeatherAlertChange clear = (WeatherAlertChange) recorder.eventsSnapshot().get(3);
+        assertThat(clear.from()).contains(heavyPredicted);
+        assertThat(clear.to()).isEmpty();
+    }
+
+    @Test
+    void weatherDiffsEmitInCallsignOrder() {
+        Aircraft alpha = aircraft("ALPHA", RJTT_LAT, RJTT_LON, 20000);
+        Aircraft bravo = aircraft("BRAVO", RJTT_LAT + 0.1, RJTT_LON, 20000);
+        aircraftRepository.add(bravo);
+        aircraftRepository.add(alpha);
+        WeatherAlert alert = new WeatherAlert(WeatherCellIntensity.HEAVY, WeatherAlertTrigger.INSIDE);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(alert);
+
+        recorder.startSession("weather-order");
+        recorder.recordTick();
+
+        List<SessionEvent> events = recorder.eventsSnapshot();
+        assertThat(events).hasSize(2);
+        assertThat(((WeatherAlertChange) events.get(0)).callsign()).isEqualTo("ALPHA");
+        assertThat(((WeatherAlertChange) events.get(1)).callsign()).isEqualTo("BRAVO");
+    }
+
+    @Test
+    void startSessionClearsWeatherStateSoOnsetCanReemit() {
+        Aircraft ac = aircraft("WXRST", RJTT_LAT, RJTT_LON, 20000);
+        aircraftRepository.add(ac);
+        WeatherAlert alert = new WeatherAlert(WeatherCellIntensity.HEAVY, WeatherAlertTrigger.INSIDE);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(alert);
+
+        recorder.startSession("weather-first");
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
+
+        recorder.startSession("weather-second");
+        recorder.recordTick();
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
+        WeatherAlertChange onset = (WeatherAlertChange) recorder.eventsSnapshot().get(0);
+        assertThat(onset.from()).isEmpty();
+        assertThat(onset.to()).contains(alert);
+    }
+
+    @Test
+    void recordTickCallsWeatherDetectAlertOncePerAircraft() {
+        Aircraft ac = aircraft("WXONCE", RJTT_LAT, RJTT_LON, 20000);
+        aircraftRepository.add(ac);
+        WeatherAlert alert = new WeatherAlert(WeatherCellIntensity.MODERATE, WeatherAlertTrigger.PREDICTED);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(alert);
+
+        recorder.startSession("weather-once");
+        recorder.recordTick();
+
+        verify(weatherAlertDetector, times(1)).detectAlert(ac);
+        assertThat(recorder.eventsSnapshot()).hasSize(1);
+    }
+
+    @Test
     void smallTrackLimitDropsOldestAndCountsDropped() {
         SessionLimits tight = new SessionLimits(3, 100, 65_536);
         recorder = new SessionRecorder(
-                aircraftRepository, conflictAlertService, msawDetector, clock, tight);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                clock,
+                tight);
         aircraftRepository.add(aircraft("LIM1", RJTT_LAT, RJTT_LON, 10000));
         recorder.startSession("limits-track");
 
@@ -228,7 +340,12 @@ class SessionRecorderTest {
     void smallEventLimitDropsOldestAndCountsDropped() {
         SessionLimits tight = new SessionLimits(100, 2, 65_536);
         recorder = new SessionRecorder(
-                aircraftRepository, conflictAlertService, msawDetector, clock, tight);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                clock,
+                tight);
         recorder.startSession("limits-event");
 
         recorder.recordOperatorInput(HttpVerb.POST, "/a", "/a", Optional.empty(), 200, "1");
@@ -246,7 +363,12 @@ class SessionRecorderTest {
     void bodyOverMaxBytesIsTruncated() {
         SessionLimits tight = new SessionLimits(100, 100, 8);
         recorder = new SessionRecorder(
-                aircraftRepository, conflictAlertService, msawDetector, clock, tight);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                clock,
+                tight);
         recorder.startSession("body");
         String body = "abcdefghij";
         assertThat(body.getBytes(StandardCharsets.UTF_8).length).isGreaterThan(8);

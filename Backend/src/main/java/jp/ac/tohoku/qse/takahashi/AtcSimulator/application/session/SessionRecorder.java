@@ -16,8 +16,10 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertService;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
@@ -29,6 +31,7 @@ public class SessionRecorder {
     private final AircraftRepository aircraftRepository;
     private final ConflictAlertService conflictAlertService;
     private final MsawDetector msawDetector;
+    private final WeatherAlertDetector weatherAlertDetector;
     private final Clock clock;
     private final SessionLimits limits;
 
@@ -36,6 +39,7 @@ public class SessionRecorder {
     private final ArrayDeque<SessionEvent> events = new ArrayDeque<>();
     private final Map<ConflictPair, AlertLevel> previousConflictLevels = new HashMap<>();
     private final Map<String, Optional<MsawAlertType>> previousMsaw = new HashMap<>();
+    private final Map<String, Optional<WeatherAlert>> previousWeather = new HashMap<>();
 
     private String scenarioName;
     private Instant startedAtUtc;
@@ -48,11 +52,13 @@ public class SessionRecorder {
             AircraftRepository aircraftRepository,
             ConflictAlertService conflictAlertService,
             MsawDetector msawDetector,
+            WeatherAlertDetector weatherAlertDetector,
             Clock clock,
             SessionLimits limits) {
         this.aircraftRepository = aircraftRepository;
         this.conflictAlertService = conflictAlertService;
         this.msawDetector = msawDetector;
+        this.weatherAlertDetector = weatherAlertDetector;
         this.clock = clock;
         this.limits = limits;
     }
@@ -68,6 +74,7 @@ public class SessionRecorder {
         events.clear();
         previousConflictLevels.clear();
         previousMsaw.clear();
+        previousWeather.clear();
     }
 
     /** Elapsed simulation seconds for the current session (same clock used by track/event recording). */
@@ -97,8 +104,11 @@ public class SessionRecorder {
 
         // One detectAlert per aircraft per tick; shared by tracks.csv and MSAW events.
         Map<String, MsawAlert> msawByCallsign = new HashMap<>();
+        Map<String, WeatherAlert> weatherByCallsign = new HashMap<>();
         for (Aircraft aircraft : allAircraft) {
-            msawByCallsign.put(aircraft.getCallsign().toString(), msawDetector.detectAlert(aircraft));
+            String callsign = aircraft.getCallsign().toString();
+            msawByCallsign.put(callsign, msawDetector.detectAlert(aircraft));
+            weatherByCallsign.put(callsign, weatherAlertDetector.detectAlert(aircraft));
         }
 
         for (Aircraft aircraft : allAircraft) {
@@ -106,6 +116,7 @@ public class SessionRecorder {
         }
         recordConflictDiffs(simTime, wallTime, conflicts);
         recordMsawDiffs(simTime, wallTime, msawByCallsign);
+        recordWeatherDiffs(simTime, wallTime, weatherByCallsign);
         simTimeSeconds++;
     }
 
@@ -255,6 +266,31 @@ public class SessionRecorder {
         }
         previousMsaw.clear();
         previousMsaw.putAll(current);
+    }
+
+    private void recordWeatherDiffs(SimTime simTime, Instant wallTime, Map<String, WeatherAlert> weatherByCallsign) {
+        Map<String, Optional<WeatherAlert>> current = new HashMap<>();
+        for (Map.Entry<String, WeatherAlert> entry : weatherByCallsign.entrySet()) {
+            WeatherAlert alert = entry.getValue();
+            current.put(entry.getKey(), alert == null ? Optional.empty() : Optional.of(alert));
+        }
+
+        Set<String> keys = new HashSet<>();
+        keys.addAll(previousWeather.keySet());
+        keys.addAll(current.keySet());
+        List<String> ordered = new ArrayList<>(keys);
+        ordered.sort(String::compareTo);
+
+        for (String callsign : ordered) {
+            Optional<WeatherAlert> from = previousWeather.getOrDefault(callsign, Optional.empty());
+            Optional<WeatherAlert> to = current.getOrDefault(callsign, Optional.empty());
+            if (from.equals(to)) {
+                continue;
+            }
+            appendEvent(new WeatherAlertChange(simTime, wallTime, callsign, from, to));
+        }
+        previousWeather.clear();
+        previousWeather.putAll(current);
     }
 
     private void appendTrack(TrackSample sample) {
