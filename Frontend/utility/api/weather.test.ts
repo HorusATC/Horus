@@ -1,5 +1,6 @@
 import {
   WEATHER_TIMEOUT_MS,
+  englishWeatherActionMessage,
   fetchWeather,
   parseWeatherResponse,
   updateWeather,
@@ -568,6 +569,17 @@ describe("fetchWeather", () => {
   });
 });
 
+describe("englishWeatherActionMessage", () => {
+  it("keeps ASCII messages and replaces non-ASCII text", () => {
+    expect(englishWeatherActionMessage("weather.cells too many", 400)).toBe(
+      "weather.cells too many"
+    );
+    expect(
+      englishWeatherActionMessage("入力データの検証に失敗しました", 400)
+    ).toBe("Weather update rejected (HTTP 400)");
+  });
+});
+
 describe("weatherCellRequestBody", () => {
   it("omits null and undefined altitude keys while keeping numeric altitudes", () => {
     expect(
@@ -753,13 +765,41 @@ describe("updateWeather", () => {
   it("falls back to body.detail on 400 when message is absent", async () => {
     global.fetch = jest
       .fn()
+      .mockResolvedValue(jsonResponse({ detail: "cells rejected" }, 400));
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "cells rejected",
+    });
+  });
+
+  it("replaces a non-ASCII 400 detail with an English HTTP fallback", async () => {
+    global.fetch = jest
+      .fn()
       .mockResolvedValue(
         jsonResponse({ detail: "入力データの検証に失敗しました" }, 400)
       );
     await expect(updateWeather([])).resolves.toEqual({
       ok: false,
       kind: "http-error",
-      message: "入力データの検証に失敗しました",
+      message: "Weather update rejected (HTTP 400)",
+    });
+  });
+
+  it("keeps an English message even when detail is non-ASCII", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          message: "weather.cells must contain at most 20 elements",
+          detail: "入力データの検証に失敗しました",
+        },
+        400
+      )
+    );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "weather.cells must contain at most 20 elements",
     });
   });
 

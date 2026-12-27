@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   WEATHER_INTENSITIES,
+  englishWeatherActionMessage,
   fetchWeather,
   updateWeather,
   type WeatherCell,
@@ -17,16 +18,25 @@ import {
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
 
+function operatorWeatherErrorText(
+  message: string,
+  fallbackStatus: number
+): string {
+  return englishWeatherActionMessage(message, fallbackStatus);
+}
+
 const WeatherCellsPanel: React.FC = () => {
   const [cells, setCells] = useState<WeatherCell[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
-  const [requestInFlight, setRequestInFlight] = useState(false);
+  const [requestInFlight, setRequestInFlight] = useState(true);
   const [draft, setDraft] = useState<WeatherCellDraftFields>(
     DEFAULT_WEATHER_CELL_DRAFT
   );
   const aliveRef = useRef(true);
+  const requestLockRef = useRef(false);
+  const mutationEpochRef = useRef(0);
 
   const applyWeatherCells = (next: WeatherCell[]) => {
     setCells(next);
@@ -34,87 +44,117 @@ const WeatherCellsPanel: React.FC = () => {
     setActionError(null);
   };
 
+  const beginRequest = (): boolean => {
+    if (requestLockRef.current) {
+      return false;
+    }
+    requestLockRef.current = true;
+    setRequestInFlight(true);
+    return true;
+  };
+
+  const endRequest = () => {
+    requestLockRef.current = false;
+    if (aliveRef.current) {
+      setRequestInFlight(false);
+    }
+  };
+
   useEffect(() => {
     aliveRef.current = true;
     const abortController = new AbortController();
+    const epochAtStart = mutationEpochRef.current;
+    requestLockRef.current = true;
+    setRequestInFlight(true);
     const loadOnMount = async () => {
       const result = await fetchWeather(abortController.signal);
       if (!aliveRef.current || abortController.signal.aborted) {
         return;
       }
+      if (mutationEpochRef.current !== epochAtStart) {
+        endRequest();
+        return;
+      }
       if (result.ok) {
-        setCells(result.data.cells);
-        setLoadError(null);
-        setActionError(null);
+        applyWeatherCells(result.data.cells);
+        endRequest();
         return;
       }
       if (result.kind !== "aborted") {
-        setLoadError(result.message);
+        setLoadError(operatorWeatherErrorText(result.message, 0));
       }
+      endRequest();
     };
     void loadOnMount();
     return () => {
       aliveRef.current = false;
+      requestLockRef.current = false;
       abortController.abort();
     };
   }, []);
 
   const mutateCells = async (nextCells: WeatherCell[]) => {
-    if (requestInFlight) {
+    if (!beginRequest()) {
       return;
     }
-    setRequestInFlight(true);
+    mutationEpochRef.current += 1;
     setActionError(null);
     setDraftError(null);
     const result = await updateWeather(nextCells);
     if (!aliveRef.current) {
       return;
     }
-    setRequestInFlight(false);
+    endRequest();
     if (result.ok) {
       applyWeatherCells(result.data.cells);
       return;
     }
     if (result.kind !== "aborted") {
-      setActionError(result.message);
+      setActionError(operatorWeatherErrorText(result.message, 400));
     }
   };
 
   const onRefresh = async () => {
-    if (requestInFlight) {
+    if (!beginRequest()) {
       return;
     }
+    const epochAtStart = mutationEpochRef.current;
     setActionError(null);
     setDraftError(null);
     const result = await fetchWeather();
     if (!aliveRef.current) {
       return;
     }
+    if (mutationEpochRef.current !== epochAtStart) {
+      endRequest();
+      return;
+    }
+    endRequest();
     if (result.ok) {
       applyWeatherCells(result.data.cells);
       return;
     }
     if (result.kind !== "aborted") {
-      setLoadError(result.message);
+      setLoadError(operatorWeatherErrorText(result.message, 0));
     }
   };
 
   const onClearAll = () => {
-    if (requestInFlight || cells.length === 0) {
+    if (requestLockRef.current || cells.length === 0) {
       return;
     }
     void mutateCells([]);
   };
 
   const onRemove = (index: number) => {
-    if (requestInFlight) {
+    if (requestLockRef.current) {
       return;
     }
     void mutateCells(cells.filter((_, cellIndex) => cellIndex !== index));
   };
 
   const onAddCell = () => {
-    if (requestInFlight || !canAddWeatherCell(cells.length)) {
+    if (requestLockRef.current || !canAddWeatherCell(cells.length)) {
       return;
     }
     const parsed = parseWeatherCellDraft(draft);
@@ -127,7 +167,8 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const atCellCap = !canAddWeatherCell(cells.length);
-  const clearDisabled = requestInFlight || cells.length === 0;
+  const mutationsDisabled = requestInFlight;
+  const clearDisabled = mutationsDisabled || cells.length === 0;
 
   return (
     <div
@@ -135,10 +176,10 @@ const WeatherCellsPanel: React.FC = () => {
       className="bg-atc-surface border border-atc-border rounded-lg p-3 w-full max-w-80"
     >
       <div className="flex items-baseline justify-between gap-2 mb-2">
-        <h3 className="text-xs font-bold text-atc-text font-mono tracking-wider">
+        <h3 className="text-xs font-bold text-atc-text font-mono tracking-wider whitespace-nowrap">
           {`WEATHER CELLS (${cells.length})`}
         </h3>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             data-testid="weather-cells-refresh-button"
@@ -146,7 +187,7 @@ const WeatherCellsPanel: React.FC = () => {
             onClick={() => {
               void onRefresh();
             }}
-            className="px-2 py-1 text-[10px] font-mono tracking-wider font-bold
+            className="whitespace-nowrap px-2 py-1 text-[10px] font-mono tracking-wider font-bold
                        bg-atc-surface-elevated border border-atc-border rounded text-atc-text
                        hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
                        focus:ring-offset-1 focus:ring-offset-atc-bg
@@ -159,7 +200,7 @@ const WeatherCellsPanel: React.FC = () => {
             data-testid="weather-cells-clear-all-button"
             disabled={clearDisabled}
             onClick={onClearAll}
-            className="px-2 py-1 text-[10px] font-mono tracking-wider font-bold
+            className="whitespace-nowrap px-2 py-1 text-[10px] font-mono tracking-wider font-bold
                        bg-atc-warning text-white rounded border border-transparent
                        hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-atc-warning
                        focus:ring-offset-1 focus:ring-offset-atc-bg
@@ -208,7 +249,7 @@ const WeatherCellsPanel: React.FC = () => {
                 <button
                   type="button"
                   data-testid={`weather-cells-remove-button-${index}`}
-                  disabled={requestInFlight}
+                  disabled={mutationsDisabled}
                   onClick={() => onRemove(index)}
                   className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
                              bg-atc-surface-elevated border border-atc-border rounded text-atc-text
@@ -355,7 +396,7 @@ const WeatherCellsPanel: React.FC = () => {
       <button
         type="button"
         data-testid="weather-cells-add-button"
-        disabled={requestInFlight || atCellCap}
+        disabled={mutationsDisabled || atCellCap}
         onClick={onAddCell}
         className="w-full px-3 py-2 bg-atc-accent text-white font-bold text-xs
                    rounded border border-transparent font-mono tracking-wider

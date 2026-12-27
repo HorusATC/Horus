@@ -243,4 +243,206 @@ describe("WeatherCellsPanel", () => {
       "alert"
     );
   });
+
+  it("disables REMOVE while a REFRESH is pending so a stale read cannot restore removed cells", async () => {
+    let resolveRefresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 2,
+          cells: [
+            oneCell,
+            {
+              latitude: 35.6,
+              longitude: 139.8,
+              radiusNm: 8,
+              intensity: "HEAVY",
+              baseAltitudeFt: null,
+              topAltitudeFt: null,
+            },
+          ],
+        },
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve;
+          })
+      );
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-1");
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    expect(screen.getByTestId("weather-cells-remove-button-0")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    expect(updateWeather).not.toHaveBeenCalled();
+    resolveRefresh?.({
+      ok: true,
+      data: {
+        cellCount: 2,
+        cells: [
+          oneCell,
+          {
+            latitude: 35.6,
+            longitude: 139.8,
+            radiusNm: 8,
+            intensity: "HEAVY",
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+          },
+        ],
+      },
+    });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-1")
+    ).toHaveTextContent("#2 HEAVY 35.6, 139.8 · 8 NM");
+  });
+
+  it("disables ADD CELL while the mount load is pending", async () => {
+    let resolveMount: ((value: unknown) => void) | undefined;
+    fetchWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMount = resolve;
+        })
+    );
+    mountPanel();
+    expect(screen.getByTestId("weather-cells-add-button")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    expect(updateWeather).not.toHaveBeenCalled();
+    resolveMount?.({ ok: true, data: emptyWeather });
+    expect(await screen.findByTestId("weather-cells-empty")).toBeTruthy();
+    expect(screen.getByTestId("weather-cells-add-button")).not.toBeDisabled();
+  });
+
+  it("sends exactly one PUT when ADD CELL is clicked twice synchronously", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    const addButton = screen.getByTestId("weather-cells-add-button");
+    fireEvent.click(addButton);
+    fireEvent.click(addButton);
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-0")
+    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+  });
+
+  it("removes the selected cell from a multi-cell list", async () => {
+    const secondCell = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 2, cells: [oneCell, secondCell] },
+    });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [secondCell] },
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-1");
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([
+        {
+          latitude: 35.6,
+          longitude: 139.8,
+          radiusNm: 8,
+          intensity: "HEAVY",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+        },
+      ]);
+    });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-0")
+    ).toHaveTextContent("#1 HEAVY 35.6, 139.8 · 8 NM");
+    expect(screen.queryByTestId("weather-cells-row-1")).toBeNull();
+  });
+
+  it("puts edited non-default values for every add-cell field", async () => {
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 34.1,
+            longitude: 138.2,
+            radiusNm: 12.5,
+            intensity: "HEAVY",
+            baseAltitudeFt: 1000,
+            topAltitudeFt: 8000,
+          },
+        ],
+      },
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
+      target: { value: "34.1" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-longitude-input"), {
+      target: { value: "138.2" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-radius-input"), {
+      target: { value: "12.5" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-intensity-select"), {
+      target: { value: "HEAVY" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-base-altitude-input"), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-top-altitude-input"), {
+      target: { value: "8000" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([
+        {
+          latitude: 34.1,
+          longitude: 138.2,
+          radiusNm: 12.5,
+          intensity: "HEAVY",
+          baseAltitudeFt: 1000,
+          topAltitudeFt: 8000,
+        },
+      ]);
+    });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-0")
+    ).toHaveTextContent("#1 HEAVY 34.1, 138.2 · 12.5 NM · 1000–8000 ft");
+  });
+
+  it("shows an English rejection when the API returns Japanese text", async () => {
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockResolvedValue({
+      ok: false,
+      kind: "http-error",
+      message: "入力データの検証に失敗しました",
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-0");
+    fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
+    expect(
+      await screen.findByTestId("weather-cells-action-error")
+    ).toHaveTextContent("Weather update rejected (HTTP 400)");
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.55, 139.78 · 10 NM"
+    );
+  });
 });

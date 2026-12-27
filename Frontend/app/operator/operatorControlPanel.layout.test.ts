@@ -57,6 +57,9 @@ describe("Operator control panel layout (unchanged contract)", () => {
     const weather = source.indexOf("<WeatherCellsPanel", settingsArea);
     expect(session).toBeGreaterThan(settingsArea);
     expect(weather).toBeGreaterThan(session);
+    const sessionTagEnd = source.indexOf("/>", session);
+    expect(sessionTagEnd).toBeGreaterThan(session);
+    expect(source.slice(sessionTagEnd + 2, weather).trim()).toBe("");
     expect(source).toMatch(/from "@\/components\/weatherCellsPanel"/);
   });
 

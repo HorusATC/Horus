@@ -39,7 +39,7 @@ type WeatherFailureKind =
   | "invalid-response"
   | "aborted";
 
-export type WeatherResult =
+type WeatherResult =
   | { ok: true; data: WeatherResponse }
   | { ok: false; kind: WeatherFailureKind; message: string };
 
@@ -63,6 +63,25 @@ export function weatherCellRequestBody(
   return body;
 }
 
+function isAsciiWeatherText(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    if (value.charCodeAt(index) > 0x7f) {
+      return false;
+    }
+  }
+  return value.length > 0;
+}
+
+export function englishWeatherActionMessage(
+  message: string,
+  status: number
+): string {
+  if (isAsciiWeatherText(message)) {
+    return message;
+  }
+  return `Weather update rejected (HTTP ${status})`;
+}
+
 function readWeatherHttpErrorMessage(text: string, status: number): string {
   const fallback = `HTTP ${status}`;
   try {
@@ -70,10 +89,10 @@ function readWeatherHttpErrorMessage(text: string, status: number): string {
       message?: unknown;
       detail?: unknown;
     };
-    if (typeof parsed.message === "string") {
+    if (typeof parsed.message === "string" && parsed.message.length > 0) {
       return parsed.message;
     }
-    if (typeof parsed.detail === "string") {
+    if (typeof parsed.detail === "string" && parsed.detail.length > 0) {
       return parsed.detail;
     }
     return fallback;
@@ -144,8 +163,10 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
   return { cellCount, cells, windProfile };
 }
 
-export async function fetchWeather(
-  externalSignal?: AbortSignal
+async function requestWeather(
+  init: RequestInit,
+  externalSignal: AbortSignal | undefined,
+  mapHttpError: (response: Response) => Promise<string> | string
 ): Promise<WeatherResult> {
   if (externalSignal?.aborted) {
     return { ok: false, kind: "aborted", message: "Request aborted" };
@@ -162,8 +183,7 @@ export async function fetchWeather(
 
   try {
     const response = await fetch("/api/scenario/weather", {
-      method: "GET",
-      headers: { Accept: "application/json" },
+      ...init,
       cache: "no-store",
       signal: controller.signal,
     });
@@ -171,7 +191,7 @@ export async function fetchWeather(
       return {
         ok: false,
         kind: "http-error",
-        message: `HTTP ${response.status}`,
+        message: await mapHttpError(response),
       };
     }
     const bodyText = await response.text();
@@ -211,77 +231,41 @@ export async function fetchWeather(
   }
 }
 
+export async function fetchWeather(
+  externalSignal?: AbortSignal
+): Promise<WeatherResult> {
+  return requestWeather(
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    },
+    externalSignal,
+    (response) => `HTTP ${response.status}`
+  );
+}
+
 export async function updateWeather(
   cells: WeatherCell[],
   externalSignal?: AbortSignal
 ): Promise<WeatherResult> {
-  if (externalSignal?.aborted) {
-    return { ok: false, kind: "aborted", message: "Request aborted" };
-  }
-
-  const controller = new AbortController();
-  const onExternalAbort = () => {
-    controller.abort();
-  };
-  if (externalSignal !== undefined) {
-    externalSignal.addEventListener("abort", onExternalAbort);
-  }
-  const timeoutId = setTimeout(() => controller.abort(), WEATHER_TIMEOUT_MS);
-
-  try {
-    const response = await fetch("/api/scenario/weather", {
+  return requestWeather(
+    {
       method: "PUT",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
       },
-      cache: "no-store",
-      signal: controller.signal,
       body: JSON.stringify({
         cells: cells.map(weatherCellRequestBody),
       }),
-    });
-    if (!response.ok) {
+    },
+    externalSignal,
+    async (response) => {
       const text = await response.text();
-      return {
-        ok: false,
-        kind: "http-error",
-        message: readWeatherHttpErrorMessage(text, response.status),
-      };
+      return englishWeatherActionMessage(
+        readWeatherHttpErrorMessage(text, response.status),
+        response.status
+      );
     }
-    const bodyText = await response.text();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(bodyText) as unknown;
-    } catch {
-      return {
-        ok: false,
-        kind: "invalid-response",
-        message: "Invalid JSON",
-      };
-    }
-    const data = parseWeatherResponse(parsed);
-    if (data === null) {
-      return {
-        ok: false,
-        kind: "invalid-response",
-        message: "Invalid weather schema",
-      };
-    }
-    return { ok: true, data };
-  } catch {
-    if (externalSignal?.aborted) {
-      return { ok: false, kind: "aborted", message: "Request aborted" };
-    }
-    return {
-      ok: false,
-      kind: "network",
-      message: "Request timed out or failed",
-    };
-  } finally {
-    clearTimeout(timeoutId);
-    if (externalSignal !== undefined) {
-      externalSignal.removeEventListener("abort", onExternalAbort);
-    }
-  }
+  );
 }

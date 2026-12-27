@@ -25,10 +25,6 @@ export type WeatherCellDraftFields = {
   topAltitudeFt: string;
 };
 
-export type WeatherCellDraftParseResult =
-  | { ok: true; cell: WeatherCell }
-  | { ok: false; message: string };
-
 const LATITUDE_RULE = { kind: "decimal", min: -90, max: 90 } as const;
 const LONGITUDE_RULE = { kind: "decimal", min: -180, max: 180 } as const;
 const RADIUS_RULE = { kind: "decimal", min: 0.5, max: 200 } as const;
@@ -56,7 +52,7 @@ function parseOptionalAltitudeFt(
 
 export function parseWeatherCellDraft(
   draft: WeatherCellDraftFields
-): WeatherCellDraftParseResult {
+): { ok: true; cell: WeatherCell } | { ok: false; message: string } {
   const latitude = parseNumericText(draft.latitude, LATITUDE_RULE);
   if (!latitude.ok) {
     return {
