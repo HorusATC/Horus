@@ -97,7 +97,7 @@
 ## 検証
 
 - 対象の Jest、lint、typecheck
-- `node .cursor/skills/verify-horus/verify.mjs drive flight-plan-setup`。スクリーンショットは `spec111-fps-ja.png`（既定の日本語）と `spec111-fps-en.png`（EN 切替後）
+- `node .cursor/skills/verify-horus/verify.mjs drive flight-plan-setup`。スクリーンショットは経路付きサンプルを読み、機体を選択して経路編集欄が見える 1440×900 の `spec111-fps-ja.png`（既定の日本語）と `spec111-fps-en.png`（EN 切替後）
 
 ---
 

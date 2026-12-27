@@ -19,11 +19,9 @@ export default async function drive(t) {
     operator: await page.getByRole("link", { name: "Operator" }).count(),
   });
   const ja = await readLanguage();
-  await t.shot(page, "spec111-fps-ja");
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await page.getByRole("heading", { name: "Plan the flight" }).waitFor();
   const en = await readLanguage();
-  await t.shot(page, "spec111-fps-en");
   await page.getByRole("button", { name: "日本語" }).click();
   t.check(
     "language-switch",
@@ -42,6 +40,12 @@ export default async function drive(t) {
     name: /^JAL101\s*IMMEDIATE\s*RJBB → RJAA\s*ISPUM/,
   });
   await routed.waitFor();
+  await routed.click();
+  const routeHeading = page.getByRole("heading", {
+    name: /^(経路|Route)$/,
+  });
+  await routeHeading.waitFor();
+  await routeHeading.scrollIntoViewIfNeeded();
   t.check(
     "plan-lists-routes",
     (await page
@@ -49,6 +53,17 @@ export default async function drive(t) {
       .count()) === 1,
     "sample with routes lists 28 aircraft, JAL101 with waypoints"
   );
+  await t.shot(page, "spec111-fps-ja");
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await page.getByRole("heading", { name: "Plan the flight" }).waitFor();
+  const routeHeadingEn = page.getByRole("heading", {
+    name: "Route",
+    exact: true,
+  });
+  await routeHeadingEn.waitFor();
+  await routeHeadingEn.scrollIntoViewIfNeeded();
+  await t.shot(page, "spec111-fps-en");
+  await page.getByRole("button", { name: "日本語" }).click();
   await t.shot(page, "plan");
 
   await start.click();

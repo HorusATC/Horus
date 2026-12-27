@@ -36,7 +36,7 @@ Flight Plan Setup で複数機の計画を作り、「シミュレーション�
 前提: `node .cursor/skills/verify-horus/verify.mjs doctor` が ok。
 
 - **実行。** `node .cursor/skills/verify-horus/verify.mjs drive flight-plan-setup`。上記の各 ID が PASS し、スクリーンショットと結果 JSON が `.verify/evidence/<時刻>/flight-plan-setup/` に残る。
-- 証拠: `spec111-fps-ja.png`、`spec111-fps-en.png`、`plan.png`。
+- 証拠: `spec111-fps-ja.png` と `spec111-fps-en.png`（経路付きサンプル読込後、JAL101 を選択して経路編集欄が見える状態）、`plan.png`。
 - 前提のシナリオは「START TOKYO APPROACH SAMPLE」（3 機）。
 
 ## Gotchas
