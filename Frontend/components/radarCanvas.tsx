@@ -24,7 +24,7 @@ import { usePathname } from "next/navigation";
 import CoordinateManager from "@/utility/coordinateManager/CoordinateManager";
 import type { RblEndpoint } from "@/types/rblTool";
 import { useRblTool } from "@/context/rblToolContext";
-import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
+import type { WeatherCell } from "@/utility/api/weather";
 import { drawRadarFrame } from "@/utility/radar/drawFrame";
 import type {
   AtsRouteMapData,
@@ -41,6 +41,7 @@ import {
 import { isWithinLabelBounds, isWithinRadius } from "@/utility/radar/hitTest";
 import { applyLabelPlacements } from "@/utility/radar/labelPlacementSync";
 import { startAircraftLocationPoll } from "@/utility/radar/locationPollLoop";
+import { startWeatherPoll } from "@/utility/radar/weatherPollLoop";
 import { buildSelectedAircraftDisplayUpdate } from "@/utility/radar/selectedAircraftDisplay";
 
 const RadarCanvas: React.FC = () => {
@@ -167,9 +168,10 @@ const RadarCanvas: React.FC = () => {
 
     void initializeAtsRouteData();
 
-    const weatherAbort = new AbortController();
-    void fetchWeather(weatherAbort.signal).then((result) => {
-      weatherCellsRef.current = result.ok ? result.data.cells : [];
+    const stopWeatherPoll = startWeatherPoll({
+      onCellsUpdated: (cells) => {
+        weatherCellsRef.current = cells;
+      },
     });
 
     const onMouseDown = (event: MouseEvent) =>
@@ -207,7 +209,7 @@ const RadarCanvas: React.FC = () => {
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      weatherAbort.abort();
+      stopWeatherPoll();
       canvasRefs.forEach((canvasRef) => {
         const canvas = canvasRef.current;
         if (canvas) removeMouseEvents(canvas);
