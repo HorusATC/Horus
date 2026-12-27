@@ -108,4 +108,34 @@ class ScenarioWeatherStoreTest {
         assertThat(after.driftSpeedKt()).isEqualTo(0.0);
         assertThat(after.driftHeadingDeg()).isEqualTo(180.0);
     }
+
+    @Test
+    void polewardDriftNearPolesStaysFiniteWithinLatLonBounds() {
+        assertPolewardDriftStaysBounded(89.9, 0.0, 0.0);
+        assertPolewardDriftStaysBounded(-89.9, 45.0, 180.0);
+    }
+
+    private static void assertPolewardDriftStaysBounded(
+            double startLatitudeDeg, double startLongitudeDeg, double driftHeadingDeg) {
+        ScenarioWeatherStore store = new ScenarioWeatherStore();
+        WeatherCell nearPole = new WeatherCell(
+                startLatitudeDeg,
+                startLongitudeDeg,
+                5.0,
+                WeatherCellIntensity.HEAVY,
+                null,
+                null,
+                150.0,
+                driftHeadingDeg);
+        store.replaceAll(List.of(nearPole));
+
+        store.advance(3600.0 * 24.0);
+
+        WeatherCell after = store.currentCells().get(0);
+        assertThat(after.latitude()).isFinite();
+        assertThat(after.longitude()).isFinite();
+        assertThat(after.latitude()).isBetween(-90.0, 90.0);
+        assertThat(after.longitude()).isGreaterThanOrEqualTo(-180.0);
+        assertThat(after.longitude()).isLessThan(180.0);
+    }
 }

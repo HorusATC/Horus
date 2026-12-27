@@ -93,8 +93,9 @@ public class SimulationTickScheduler {
                 sessionRecorder::currentSimTimeSeconds,
                 () -> aircraftRepository.findAll().size(),
                 this::reservedCallsigns);
-        airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
-        scenarioWeatherStore.advance(simulationTiming.getSimDeltaSeconds());
+        double simDeltaSeconds = simulationTiming.getSimDeltaSeconds();
+        airspaceManagement.nextStep(simDeltaSeconds);
+        scenarioWeatherStore.advance(simDeltaSeconds);
         sessionRecorder.recordTick();
     }
 
