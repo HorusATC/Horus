@@ -1105,33 +1105,30 @@ describe("WeatherCellsPanel", () => {
     expect(updateWeather).not.toHaveBeenCalled();
   });
 
-  it("does not call beginRequest again when REMOVE is clicked under the lock", async () => {
-    let resolveRefresh: ((value: unknown) => void) | undefined;
-    fetchWeather
-      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveRefresh = resolve;
-          })
-      );
+  it("sends exactly one pre-mutation GET when REMOVE is clicked twice synchronously", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
     mountPanel();
     await settle();
     const callsAfterMount = fetchWeather.mock.calls.length;
-    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
-    await settle();
-    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    const removeButton = screen.getByTestId("weather-cells-remove-button-0");
+    fireEvent.click(removeButton);
+    fireEvent.click(removeButton);
     await settle();
     expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
-    expect(updateWeather).not.toHaveBeenCalled();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
-    resolveRefresh?.({ ok: true, data: oneCellWeather });
+    resolveUpdate?.({ ok: true, data: emptyWeather });
     await settle();
-    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
-    );
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
   it("does not call beginRequest again when ADD is clicked under the lock after parse", async () => {
@@ -1145,16 +1142,36 @@ describe("WeatherCellsPanel", () => {
     mountPanel();
     await settle();
     const callsAfterMount = fetchWeather.mock.calls.length;
-    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    const addButton = screen.getByTestId("weather-cells-add-button");
+    fireEvent.click(addButton);
+    fireEvent.click(addButton);
     await settle();
-    const callsDuringAdd = fetchWeather.mock.calls.length;
-    expect(callsDuringAdd).toBe(callsAfterMount + 1);
-    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await settle();
-    expect(fetchWeather.mock.calls.length).toBe(callsDuringAdd);
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
     expect(updateWeather).toHaveBeenCalledTimes(1);
     resolveUpdate?.({ ok: true, data: oneCellWeather });
     await settle();
+  });
+
+  it("sends exactly one CLEAR ALL when clicked twice synchronously", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    const clearButton = screen.getByTestId("weather-cells-clear-all-button");
+    fireEvent.click(clearButton);
+    fireEvent.click(clearButton);
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    expect(updateWeather).toHaveBeenCalledWith([]);
+    resolveUpdate?.({ ok: true, data: emptyWeather });
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
   it("serializes requests with requestLockRef without a mutation epoch", async () => {
