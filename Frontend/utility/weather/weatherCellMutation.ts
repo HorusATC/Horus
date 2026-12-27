@@ -107,6 +107,67 @@ export function planWeatherCellRemove(
   };
 }
 
+type WeatherCellEditPlan =
+  | { kind: "put"; cells: WeatherCell[] }
+  | { kind: "index-out-of-range"; cells: WeatherCell[] };
+
+export function planWeatherCellEdit(
+  freshCells: WeatherCell[],
+  index: number,
+  editedCell: WeatherCell,
+  keepFreshLatitude: boolean,
+  keepFreshLongitude: boolean
+): WeatherCellEditPlan {
+  const freshCell = freshCells[index];
+  if (freshCell === undefined) {
+    return { kind: "index-out-of-range", cells: freshCells };
+  }
+  const replaced: WeatherCell = {
+    ...editedCell,
+    latitude: keepFreshLatitude ? freshCell.latitude : editedCell.latitude,
+    longitude: keepFreshLongitude ? freshCell.longitude : editedCell.longitude,
+  };
+  return {
+    kind: "put",
+    cells: freshCells.map((cell, cellIndex) =>
+      cellIndex === index ? replaced : cell
+    ),
+  };
+}
+
+export function canStartWeatherCellEdit(
+  requestLocked: boolean,
+  editingIndex: number | null
+): boolean {
+  return !requestLocked && editingIndex === null;
+}
+
+export function weatherEditKeepsFreshCoordinate(
+  baselineText: string,
+  draftText: string
+): boolean {
+  return draftText === baselineText;
+}
+
+export function reconcileWeatherEditingIndex(
+  editingIndex: number,
+  nextCellCount: number,
+  removal?: { removedIndex: number }
+): number | null {
+  let nextEditingIndex = editingIndex;
+  if (removal) {
+    if (removal.removedIndex < editingIndex) {
+      nextEditingIndex = editingIndex - 1;
+    } else if (removal.removedIndex === editingIndex) {
+      return null;
+    }
+  }
+  if (nextCellCount <= nextEditingIndex) {
+    return null;
+  }
+  return nextEditingIndex;
+}
+
 export function nextWeatherListGeneration(current: number): number {
   return current + 1;
 }
