@@ -376,7 +376,7 @@ const InstructionMemo = () => {
                      focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg
                      disabled:opacity-50 disabled:pointer-events-none"
         >
-          {recording ? "RECORDING…" : "RECORD (記録)"}
+          {recording ? "RECORDING…" : "RECORD"}
         </button>
 
         {recordError && (

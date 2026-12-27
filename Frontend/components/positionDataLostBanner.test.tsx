@@ -7,7 +7,7 @@ describe("PositionDataLostBanner", () => {
     render(<PositionDataLostBanner visible />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("POSITION DATA LOST");
-    expect(status).toHaveTextContent("位置データ途絶");
+    expect(status).toHaveTextContent("SHOWING LAST RECEIVED");
   });
 
   it("renders nothing when not visible", () => {

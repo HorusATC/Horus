@@ -29,9 +29,9 @@ describe("WeatherDisplaySetting", () => {
     const checkbox = screen.getByRole("checkbox");
     expect(checkbox).toBeChecked();
     expect(screen.getByTestId("enabled-state")).toHaveTextContent("on");
-    expect(screen.getByText("気象セル:")).toBeInTheDocument();
-    expect(screen.getByText("表示")).toBeInTheDocument();
-    expect(screen.getByLabelText("高度帯:")).toHaveValue("ALL");
+    expect(screen.getByText("WEATHER CELLS:")).toBeInTheDocument();
+    expect(screen.getByText("SHOW")).toBeInTheDocument();
+    expect(screen.getByLabelText("ALTITUDE BAND:")).toHaveValue("ALL");
     expect(screen.getByTestId("altitude-band-state")).toHaveTextContent("ALL");
   });
 
@@ -48,7 +48,7 @@ describe("WeatherDisplaySetting", () => {
     });
     expect(screen.getByRole("checkbox")).not.toBeChecked();
     expect(screen.getByTestId("enabled-state")).toHaveTextContent("off");
-    expect(screen.queryByLabelText("高度帯:")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("ALTITUDE BAND:")).not.toBeInTheDocument();
   });
 
   it("changes the altitude band from the select", async () => {
@@ -59,7 +59,7 @@ describe("WeatherDisplaySetting", () => {
         <AltitudeBandProbe />
       </WeatherDisplaySettingProvider>
     );
-    const select = screen.getByLabelText("高度帯:");
+    const select = screen.getByLabelText("ALTITUDE BAND:");
     await act(async () => {
       await user.selectOptions(select, "SFC_10000");
     });
@@ -82,7 +82,7 @@ describe("WeatherDisplaySetting", () => {
     expect(
       screen.queryByTestId("wind-profile-readout")
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("風プロファイル:")).not.toBeInTheDocument();
+    expect(screen.queryByText("WIND PROFILE:")).not.toBeInTheDocument();
   });
 
   it("renders ascending wind profile lines when levels are present", () => {
@@ -103,7 +103,7 @@ describe("WeatherDisplaySetting", () => {
       </WeatherDisplaySettingProvider>
     );
     const readout = screen.getByTestId("wind-profile-readout");
-    expect(readout).toHaveTextContent("風プロファイル:");
+    expect(readout).toHaveTextContent("WIND PROFILE:");
     expect(readout).toHaveTextContent("3000ft 240° 15kt");
     expect(readout).toHaveTextContent("10000ft 270° 40kt");
     expect(screen.queryByDisplayValue(/3000/)).not.toBeInTheDocument();

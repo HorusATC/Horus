@@ -30,15 +30,15 @@ const RadarViewSetting = () => {
 
   const rangeSummary = rangeRingsSetting.enabled
     ? `${rangeRingsSetting.intervalNm}NM`
-    : "オフ";
-  const compassSummary = compassRoseEnabled ? "方位オン" : "方位オフ";
-  const weatherSummary = weatherDisplayEnabled ? "気象オン" : "気象オフ";
-  const rblSummary = rblToolEnabled ? "RBLオン" : "RBLオフ";
-  const trackSummary = `${trackHistoryDisplaySetting.count}点/${trackHistoryDisplaySetting.intervalSec}秒`;
-  const summary = `${selectedSector}, ${displayRange.range}km, レンジ${rangeSummary}, ${compassSummary}, ${weatherSummary}, 履歴${trackSummary}, 予測時間${durationMinutes}分, ${rblSummary}`;
+    : "OFF";
+  const compassSummary = compassRoseEnabled ? "COMPASS ON" : "COMPASS OFF";
+  const weatherSummary = weatherDisplayEnabled ? "WX ON" : "WX OFF";
+  const rblSummary = rblToolEnabled ? "RBL ON" : "RBL OFF";
+  const trackSummary = `${trackHistoryDisplaySetting.count}/${trackHistoryDisplaySetting.intervalSec}s`;
+  const summary = `${selectedSector}, ${displayRange.range}km, RINGS ${rangeSummary}, ${compassSummary}, ${weatherSummary}, TRACK ${trackSummary}, LOOKAHEAD ${durationMinutes}min, ${rblSummary}`;
 
   return (
-    <CollapsiblePanel title="レーダー表示" summary={summary}>
+    <CollapsiblePanel title="RADAR DISPLAY" summary={summary}>
       <div className="space-y-3">
         <SectorSelector
           embedded

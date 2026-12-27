@@ -20,18 +20,18 @@ const RblToolSetting = ({ embedded = false }: { embedded?: boolean }) => {
             onChange={(e) => setToolEnabled(e.target.checked)}
             className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
           />
-          <span className="text-xs text-atc-text">ツール</span>
+          <span className="text-xs text-atc-text">TOOL</span>
         </label>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-xs text-atc-text-muted">
           {toolEnabled
             ? pendingStart
-              ? "終点をクリック"
-              : "始点をクリック"
+              ? "CLICK END"
+              : "CLICK START"
             : hasLine
-              ? "線あり（解除まで残る）"
-              : "オフ"}
+              ? "LINE SET (UNTIL CLEAR)"
+              : "OFF"}
         </span>
         <button
           type="button"
@@ -39,7 +39,7 @@ const RblToolSetting = ({ embedded = false }: { embedded?: boolean }) => {
           disabled={!hasLine}
           onClick={() => clearRbl()}
         >
-          解除
+          CLEAR
         </button>
       </div>
     </>

@@ -106,7 +106,7 @@ export const jaMessages = {
   "help.weather.p1":
     "シナリオ JSON の気象セルをレーダーに描画します。強度は HEAVY / MODERATE / LIGHT（ほか EXTREME）です。",
   "help.weather.p2":
-    "レーダー表示の「気象セル」トグル直下の高度帯セレクトで、セル塗り／輪郭の表示だけを帯で絞れます（警報タグや風読出しは連動しません）。",
+    "RADAR DISPLAY の「WEATHER CELLS」トグル直下の高度帯セレクトで、セル塗り／輪郭の表示だけを帯で絞れます（警報タグや風読出しは連動しません）。",
   "help.weather.p3":
     "任意の windProfile があるときは高度ごとの風を読取専用で表示します。",
   "help.weather.p4":

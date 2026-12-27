@@ -93,7 +93,7 @@ const SectorSelector = ({
         htmlFor="selectSector"
         className="font-bold text-atc-text font-mono tracking-wider text-xs"
       >
-        担当セクター:
+        SECTOR:
       </label>
       <div className="relative">
         <select

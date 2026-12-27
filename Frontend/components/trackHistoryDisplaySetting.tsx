@@ -18,7 +18,7 @@ const TrackHistoryDisplaySetting = ({
     <>
       <div className="flex items-center justify-between mb-2">
         <label className="font-bold text-atc-text font-mono tracking-wider text-xs">
-          履歴ドット:
+          TRACK HISTORY:
         </label>
       </div>
       <div className="flex items-center justify-between mb-2">
@@ -26,7 +26,7 @@ const TrackHistoryDisplaySetting = ({
           htmlFor="trackHistoryDotCount"
           className="text-atc-text-muted font-mono text-xs"
         >
-          点数:
+          DOTS:
         </label>
         <select
           id="trackHistoryDotCount"
@@ -53,7 +53,7 @@ const TrackHistoryDisplaySetting = ({
           htmlFor="trackHistoryIntervalSec"
           className="text-atc-text-muted font-mono text-xs"
         >
-          間隔:
+          INTERVAL:
         </label>
         <select
           id="trackHistoryIntervalSec"
@@ -70,7 +70,7 @@ const TrackHistoryDisplaySetting = ({
         >
           {TRACK_HISTORY_INTERVAL_OPTIONS.map((sec) => (
             <option key={sec} value={sec}>
-              {sec} 秒
+              {sec} s
             </option>
           ))}
         </select>

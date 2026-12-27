@@ -25,7 +25,9 @@ const PositionDataLostBanner: React.FC<PositionDataLostBannerProps> = ({
       data-testid="position-data-lost-banner"
     >
       <div className="font-medium tracking-wide">POSITION DATA LOST</div>
-      <div className="text-atc-text">位置データ途絶 · 表示は最終受信のまま</div>
+      <div className="text-atc-text">
+        POSITION DATA LOST · SHOWING LAST RECEIVED
+      </div>
     </div>
   );
 };
