@@ -85,11 +85,13 @@ function coerceWeatherAlertChange(
 function parseWeatherAlertChangeLine(
   line: string
 ): WeatherAlertChangeEvent | null {
+  let value: unknown;
   try {
-    return coerceWeatherAlertChange(JSON.parse(line));
+    value = JSON.parse(line);
   } catch {
     return null;
   }
+  return coerceWeatherAlertChange(value);
 }
 
 export function parseWeatherAlertChanges(
