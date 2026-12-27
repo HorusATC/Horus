@@ -283,4 +283,3 @@ describe("WeatherAlertBanner", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
-
