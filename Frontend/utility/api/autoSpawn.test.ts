@@ -118,6 +118,40 @@ describe("parseAutoSpawnStatusResponse", () => {
     });
   });
 
+  it("includes templateWeights when the status payload has them", () => {
+    expect(
+      parseAutoSpawnStatusResponse({
+        ...onBody,
+        templateWeights: [3, 1, 2],
+      })
+    ).toEqual({
+      ...onBody,
+      templateWeights: [3, 1, 2],
+    });
+  });
+
+  it("includes null templateWeights when the status payload sets null", () => {
+    expect(
+      parseAutoSpawnStatusResponse({
+        ...onBody,
+        templateWeights: null,
+      })
+    ).toEqual({
+      ...onBody,
+      templateWeights: null,
+    });
+  });
+
+  it("omits templateWeights when the status payload lacks the key", () => {
+    expect(parseAutoSpawnStatusResponse(onBody)).toEqual(onBody);
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        parseAutoSpawnStatusResponse(onBody),
+        "templateWeights"
+      )
+    ).toBe(false);
+  });
+
   it.each([
     null,
     undefined,
@@ -303,6 +337,30 @@ describe("parseAutoSpawnStatusResponse", () => {
       templateCount: 0,
       seed: "7",
     },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      templateWeights: "3,1",
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      templateWeights: [1.5],
+    },
+    {
+      enabled: true,
+      simTimeSeconds: 0,
+      skippedCount: 0,
+      spawnedCount: 0,
+      templateCount: 0,
+      templateWeights: [1, "2"],
+    },
   ])("rejects invalid payload %#", (value) => {
     expect(parseAutoSpawnStatusResponse(value)).toBeNull();
   });
@@ -484,6 +542,39 @@ describe("startAutoSpawn", () => {
       intervalSeconds: 60,
       maxAircraft: 10,
       templates: [sampleTemplate],
+    });
+  });
+
+  it("posts aligned templateWeights when provided", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      jsonResponse({
+        ...onBody,
+        templateWeights: [3, 1],
+      })
+    );
+    global.fetch = fetchMock;
+    await expect(
+      startAutoSpawn({
+        intervalSeconds: 60,
+        maxAircraft: 10,
+        templates: [sampleTemplate, sampleTemplate],
+        templateWeights: [3, 1],
+      })
+    ).resolves.toEqual({
+      ok: true,
+      data: {
+        ...onBody,
+        templateWeights: [3, 1],
+      },
+    });
+    const firstCall = fetchMock.mock.calls[0] as
+      | [string, RequestInit]
+      | undefined;
+    expect(JSON.parse(String(firstCall![1].body))).toEqual({
+      intervalSeconds: 60,
+      maxAircraft: 10,
+      templates: [sampleTemplate, sampleTemplate],
+      templateWeights: [3, 1],
     });
   });
 

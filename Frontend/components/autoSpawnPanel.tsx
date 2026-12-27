@@ -30,6 +30,14 @@ import {
   type AutoSpawnMaxAircraft,
   type AutoSpawnTemplateSetId,
 } from "@/utility/scenario/autoSpawnTemplates";
+import {
+  AUTO_SPAWN_TEMPLATE_WEIGHT_OPTIONS,
+  defaultTemplateWeights,
+  formatTemplateWeightsStatus,
+  remappedTemplateWeights,
+  templateWeightsForStartRequest,
+  type AutoSpawnTemplateWeight,
+} from "@/utility/scenario/autoSpawnTemplateWeights";
 
 const INITIAL_STATUS: AutoSpawnStatusDto = {
   enabled: false,
@@ -53,6 +61,12 @@ function nextSpawnRemainingSeconds(status: AutoSpawnStatusDto): number {
   return status.nextSpawnSimTimeSeconds - status.simTimeSeconds;
 }
 
+function callsignsForTemplateSet(id: AutoSpawnTemplateSetId): string[] {
+  return templatesForAutoSpawnSet(id).map(
+    (template) => template.flightPlan.callsign
+  );
+}
+
 const AutoSpawnPanel: React.FC = () => {
   const [status, setStatus] = useState<AutoSpawnStatusDto>(INITIAL_STATUS);
   const [pollError, setPollError] = useState<string | null>(null);
@@ -68,6 +82,11 @@ const AutoSpawnPanel: React.FC = () => {
   );
   const [templateSetId, setTemplateSetId] = useState<AutoSpawnTemplateSetId>(
     DEFAULT_AUTO_SPAWN_TEMPLATE_SET_ID
+  );
+  const [templateWeights, setTemplateWeights] = useState<number[]>(() =>
+    defaultTemplateWeights(
+      templatesForAutoSpawnSet(DEFAULT_AUTO_SPAWN_TEMPLATE_SET_ID).length
+    )
   );
   const aliveRef = useRef(true);
   const requestIdRef = useRef(0);
@@ -117,17 +136,39 @@ const AutoSpawnPanel: React.FC = () => {
     };
   }, []);
 
+  const selectedTemplates = templatesForAutoSpawnSet(templateSetId);
+  const runningMixLabel = formatTemplateWeightsStatus(status.templateWeights);
+
+  const onTemplateSetChange = (nextId: AutoSpawnTemplateSetId) => {
+    const previousCallsigns = callsignsForTemplateSet(templateSetId);
+    const nextCallsigns = callsignsForTemplateSet(nextId);
+    setTemplateWeights(
+      remappedTemplateWeights(previousCallsigns, templateWeights, nextCallsigns)
+    );
+    setTemplateSetId(nextId);
+  };
+
   const onStart = async () => {
     if (requestInFlight) {
       return;
     }
     setRequestInFlight(true);
     setActionError(null);
-    const result = await startAutoSpawn({
-      intervalSeconds,
-      maxAircraft,
-      templates: templatesForAutoSpawnSet(templateSetId),
-    });
+    const weightsForRequest = templateWeightsForStartRequest(templateWeights);
+    const result = await startAutoSpawn(
+      weightsForRequest === undefined
+        ? {
+            intervalSeconds,
+            maxAircraft,
+            templates: selectedTemplates,
+          }
+        : {
+            intervalSeconds,
+            maxAircraft,
+            templates: selectedTemplates,
+            templateWeights: weightsForRequest,
+          }
+    );
     if (!aliveRef.current) {
       return;
     }
@@ -220,6 +261,17 @@ const AutoSpawnPanel: React.FC = () => {
               <span className="text-atc-text-muted">TEMPLATES</span>
               <span className="tabular-nums">{status.templateCount}</span>
             </div>
+            {runningMixLabel !== null ? (
+              <div
+                data-testid="auto-spawn-template-weights"
+                className="flex items-baseline justify-between gap-2"
+              >
+                <span className="text-atc-text-muted">MIX</span>
+                <span className="tabular-nums text-right">
+                  {runningMixLabel}
+                </span>
+              </div>
+            ) : null}
             <div
               data-testid="auto-spawn-spawned-count"
               className="flex items-baseline justify-between gap-2"
@@ -331,7 +383,7 @@ const AutoSpawnPanel: React.FC = () => {
             className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text focus:outline-none focus:border-atc-accent"
             value={templateSetId}
             onChange={(e) =>
-              setTemplateSetId(e.target.value as AutoSpawnTemplateSetId)
+              onTemplateSetChange(e.target.value as AutoSpawnTemplateSetId)
             }
           >
             {AUTO_SPAWN_TEMPLATE_SET_OPTIONS.map((option) => (
@@ -341,6 +393,47 @@ const AutoSpawnPanel: React.FC = () => {
             ))}
           </select>
         </label>
+        <div
+          data-testid="auto-spawn-template-weights-controls"
+          className="flex flex-col space-y-1"
+        >
+          <span className="text-[10px] font-mono text-atc-text-muted tracking-wider">
+            TEMPLATE WEIGHTS
+          </span>
+          {selectedTemplates.map((template, index) => {
+            const callsign = template.flightPlan.callsign;
+            return (
+              <label
+                key={`${callsign}-${index}`}
+                className="flex items-center justify-between gap-2 text-[10px] font-mono text-atc-text-muted tracking-wider"
+              >
+                <span className="truncate">{`WEIGHT ${callsign}`}</span>
+                <select
+                  data-testid={`auto-spawn-template-weight-select-${index}`}
+                  aria-label={`Weight for ${callsign}`}
+                  className="w-14 px-1 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
+                  value={templateWeights[index] ?? 1}
+                  onChange={(e) => {
+                    const nextWeight = Number(
+                      e.target.value
+                    ) as AutoSpawnTemplateWeight;
+                    setTemplateWeights((current) =>
+                      current.map((weight, weightIndex) =>
+                        weightIndex === index ? nextWeight : weight
+                      )
+                    );
+                  }}
+                >
+                  {AUTO_SPAWN_TEMPLATE_WEIGHT_OPTIONS.map((weight) => (
+                    <option key={weight} value={weight}>
+                      {weight}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-col space-y-2">

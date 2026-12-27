@@ -133,7 +133,7 @@
 | 5-1 | シミュレーション速度変更 | ✅ | ★★☆ | [#64](https://github.com/Futty93/Horus/issues/64) | Done: `SimulationTiming`、`GET`/`PUT /simulation/speed`、`Frontend/utility/api/simulation.ts`、`simulationControlButtons.tsx`。子 spec [20260509-phase5-simulation-speed](20260509-phase5-simulation-speed/spec.md)。**残り（Should）**: 高倍率時ポーリング間引き、手動 1x/2x 確認。 |
 | 5-2 | セッション記録 | ✅ | ★★☆ | [#65](https://github.com/Futty93/Horus/issues/65) | Done: Application 層でイベント追記、永続は後から DB に差し替え可能な設計。v1（[20261206-session-recording](20261206-session-recording/spec.md)、PR [#169](https://github.com/HorusATC/Horus/pull/169)）。メモリのみ・CSV/JSONL。UI Done（[20261206-session-download-ui](20261206-session-download-ui/spec.md)、PR [#179](https://github.com/HorusATC/Horus/pull/179)）。 |
 | 5-3 | 採点・レポート | ✅ | ★★★ | [#66](https://github.com/HorusATC/Horus/issues/66) | 5-2 の集計。v1 API: [20261220-session-report-api](20261220-session-report-api/spec.md)（PR [#180](https://github.com/HorusATC/Horus/pull/180)）。v1 UI: [20261220-session-report-ui](20261220-session-report-ui/spec.md)（PR [#181](https://github.com/HorusATC/Horus/pull/181)）。v2 API: [20261220-session-scoring-api](20261220-session-scoring-api/spec.md)（PR [#189](https://github.com/HorusATC/Horus/pull/189)）。v2 UI: [20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)（PR [#190](https://github.com/HorusATC/Horus/pull/190)）。 |
-| 5-4 | 難易度設定（段階スポーン） | 🔄 | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | **段階スポーン（`spawnTime`）Done**: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md) / [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md) / [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)。**定期自動スポーン API + Operator UI + シナリオ `autoSpawn` ブロック + 難易度プリセット Done**: [20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md) / [20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md) / [20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md) / [20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)。**加重交通ミックス Backend Done**: [20261227-weighted-traffic-mix-backend](20261227-weighted-traffic-mix-backend/spec.md)（任意 `templateWeights`）。**残り（#67 はオープン）**: Operator UI（加重ミックス操作）。 |
+| 5-4 | 難易度設定（段階スポーン） | ✅ | ★★☆ | [#67](https://github.com/HorusATC/Horus/issues/67) | **段階スポーン（`spawnTime`）Done**: [20261220-scheduled-scenario-spawn-api](20261220-scheduled-scenario-spawn-api/spec.md) / [20261220-scheduled-scenario-spawn-ui](20261220-scheduled-scenario-spawn-ui/spec.md) / [20261220-flight-plan-setup-spawn-time](20261220-flight-plan-setup-spawn-time/spec.md)。**定期自動スポーン API + Operator UI + シナリオ `autoSpawn` ブロック + 難易度プリセット Done**: [20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md) / [20261227-auto-spawn-operator-ui](20261227-auto-spawn-operator-ui/spec.md) / [20261227-scenario-auto-spawn-block](20261227-scenario-auto-spawn-block/spec.md) / [20261227-auto-spawn-difficulty-presets](20261227-auto-spawn-difficulty-presets/spec.md)。**加重交通ミックス Backend + Operator UI Done**: [20261227-weighted-traffic-mix-backend](20261227-weighted-traffic-mix-backend/spec.md) / [20261227-weighted-traffic-mix-ui](20261227-weighted-traffic-mix-ui/spec.md)（任意 `templateWeights` 1..10）。 |
 | 5-5 | 緊急事態フラグ | ✅ | ★★★ | [#68](https://github.com/HorusATC/Horus/issues/68) | Done end-to-end: Backend [20261220-emergency-flag-api](20261220-emergency-flag-api/spec.md) + Frontend UI [20261220-emergency-flag-ui](20261220-emergency-flag-ui/spec.md)（`Aircraft.emergency`・データブロック・Operator `EMERGENCY` パネル。スコーク表示 #119 とは独立）。 |
 
 ---
@@ -190,7 +190,7 @@
    3-1 / 3-1b / 3-2 / 3-3 / 3-4 / 3-5 は Done。
 
 6. **Phase 5 → 6 ∥ 7**  
-   5-1・5-2・5-3・5-5 は Done。**5-4** は段階スポーン・定期自動スポーン（API + Operator UI + シナリオ `autoSpawn` ブロック）・難易度プリセット・加重交通ミックス Backend まで Done。**残りは加重交通ミックスの Operator UI**。
+   5-1・5-2・5-3・5-4・5-5 は Done。**5-4** は段階スポーン・定期自動スポーン（API + Operator UI + シナリオ `autoSpawn` ブロック）・難易度プリセット・加重交通ミックス（Backend + Operator UI）まで Done。
 
 ```text
 Phase 1 spec/Issue 整合 ──→ T-3（並行）
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | 加重交通ミックス Operator UI（[20261227-weighted-traffic-mix-ui](20261227-weighted-traffic-mix-ui/spec.md)、spec-98 / 5-4 / #67）。テンプレごと WEIGHT select・全 1 でキー省略・status MIX 表示。5-4 ✅。 |
 | 2026-12-27 | 加重交通ミックス Backend（[20261227-weighted-traffic-mix-backend](20261227-weighted-traffic-mix-backend/spec.md)、spec-97 / 5-4 / #67）。任意 `templateWeights`（1..10）。省略時は従来シーケンス。Operator UI は後続。 |
 | 2026-12-27 | Backend テスタビリティ T-5 スライス 2（[20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)）。`MsaDataSource` / `RunwayDataSource` / `AirportDirectory` 依存逆転。`LAYER_ALLOW_LIST` 7→5。T-10 ✅・T-8 ⏸・5-4 残りを加重交通ミックス Deferred。API 不変。 |
 | 2026-12-27 | Hold 時間レグのアウトバウンド風補正（[20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)、3-2 / spec-96）。AIM 5-3-8 直接フィードバック。API 非変更。3-2 を ✅。 |
