@@ -108,7 +108,7 @@
 |---|--------|--------|--------|-------|------------------|
 | 3-1 | スクオーク割当・表示 | ✅ | ★☆☆ | [#55](https://github.com/Futty93/Horus/issues/55) | Done: `POST /api/aircraft/{callsign}/squawk`、`AircraftLocationDto.squawk`（未割当 null → 表示 `---`）、`drawAircraft.ts`、Operator `SquawkControl`（`squawkControl.tsx`）。子 spec [20260509-phase3-squawk-assignment-display](20260509-phase3-squawk-assignment-display/spec.md)。緊急スコーク表示は #119 系と独立。強調フィルタは 3-1b。 |
 | 3-1b | 特定 Squawk 強調表示 | ✅ | ★☆☆ | - | Done: RadarCanvas の SQUAWK フィルタ入力＋7600/7700 プリセット、`drawAircraft.ts` の `isSquawkMatched`（完全一致・未割当除外・STCA 優先）。子 spec [20260509-phase3-squawk-highlight-filter](20260509-phase3-squawk-highlight-filter/spec.md)。実装コミット `c4c2b30`。 |
-| 3-2 | ホールディング（`HOLD`） | 🔄 | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。Hold EFC（API + UI）は [20261220-hold-efc-api](20261220-hold-efc-api/spec.md)（spec-65）+ [20261220-hold-efc-ui](20261220-hold-efc-ui/spec.md)（spec-66）。Hold EAT（API + UI）は [20261220-hold-eat-api](20261220-hold-eat-api/spec.md)（spec-69）+ [20261220-hold-eat-ui](20261220-hold-eat-ui/spec.md)（spec-70）。Hold AS PUBLISHED（API opt-in）は [20261227-hold-as-published-api](20261227-hold-as-published-api/spec.md)（spec-81）。Hold AS PUBLISHED UI は [20261227-hold-as-published-ui](20261227-hold-as-published-ui/spec.md)（spec-93）。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。**残り**: 待機レグ時間の公式風補正。 |
+| 3-2 | ホールディング（`HOLD`） | ✅ | ★★★ | [#56](https://github.com/Futty93/Horus/issues/56) | 指示要素は [20261122-hold-inbound-leg-turns](20261122-hold-inbound-leg-turns/spec.md)。標準率レーストラック飛行＋レーダー経路オーバーレイは [20261122-hold-racetrack-overlay](20261122-hold-racetrack-overlay/spec.md)。進入セクター（DIRECT／TEARDROP／PARALLEL）は [20261122-hold-entry-sectors](20261122-hold-entry-sectors/spec.md)。Hold EFC（API + UI）は [20261220-hold-efc-api](20261220-hold-efc-api/spec.md)（spec-65）+ [20261220-hold-efc-ui](20261220-hold-efc-ui/spec.md)（spec-66）。Hold EAT（API + UI）は [20261220-hold-eat-api](20261220-hold-eat-api/spec.md)（spec-69）+ [20261220-hold-eat-ui](20261220-hold-eat-ui/spec.md)（spec-70）。Hold AS PUBLISHED（API opt-in）は [20261227-hold-as-published-api](20261227-hold-as-published-api/spec.md)（spec-81）。Hold AS PUBLISHED UI は [20261227-hold-as-published-ui](20261227-hold-as-published-ui/spec.md)（spec-93）。時間レグのアウトバウンド風補正（AIM 5-3-8 直接フィードバック）は [20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)（spec-96）。着手用子 [20260509-phase3-holding-pattern](20260509-phase3-holding-pattern/spec.md)。 |
 | 3-3 | 高度制限の指示 | ✅ | ★★☆ | [#57](https://github.com/HorusATC/Horus/issues/57) | Done: Backend [20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md) + Frontend [20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)（Operator `AltitudeConstraintControl` / rewrite）。 |
 | 3-4 | ハンドオフ（`HANDOFF`） | ✅ | ★★★ | [#58](https://github.com/HorusATC/Horus/issues/58) | Done end-to-end: Backend [20261220-sector-handoff-api](20261220-sector-handoff-api/spec.md)（spec-63）+ Frontend UI [20261220-sector-handoff-ui](20261220-sector-handoff-ui/spec.md)（spec-64。`Aircraft.sectorHandoff`・データブロック `H/O`・Operator `SECTOR HANDOFF` パネル）。 |
 | 3-5 | Mach 数指示 | ✅ | ★☆☆ | [#59](https://github.com/HorusATC/Horus/issues/59) | Backend: [20261220-mach-speed-instruction-api](20261220-mach-speed-instruction-api/spec.md)。Frontend: [20261220-mach-speed-instruction-ui](20261220-mach-speed-instruction-ui/spec.md)（GS/IAS/MACH 切替・`instructedMach`・データブロック `Mxx`）。 |
@@ -142,7 +142,7 @@
 
 | # | タスク | 優先度 | 難易度 | Issue | 実装方針のフック |
 |---|--------|--------|--------|-------|------------------|
-| 6-1 | 風と対地速度 | ✅ | ★★☆ | [#69](https://github.com/Futty93/Horus/issues/69) | 一様水平風・GS／トラック・ATIS 風欄・最終進入／待機レグ WCA。[20261122-uniform-wind](20261122-uniform-wind/spec.md)。風下 Hold 維持と移管予測の共有運動は [20261123-hold-handoff-wind](20261123-hold-handoff-wind/spec.md)。運動側の差し替え口 `WindField`（一様実装・挙動不変）は [20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)（spec-84）。シナリオ高度別風 `weather.windProfile` は [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**残り**: シアー・待機時間公式補正・磁方位表示。 |
+| 6-1 | 風と対地速度 | ✅ | ★★☆ | [#69](https://github.com/Futty93/Horus/issues/69) | 一様水平風・GS／トラック・ATIS 風欄・最終進入／待機レグ WCA。[20261122-uniform-wind](20261122-uniform-wind/spec.md)。風下 Hold 維持と移管予測の共有運動は [20261123-hold-handoff-wind](20261123-hold-handoff-wind/spec.md)。運動側の差し替え口 `WindField`（一様実装・挙動不変）は [20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)（spec-84）。シナリオ高度別風 `weather.windProfile` は [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。待機時間レグのアウトバウンド風補正は [20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)（spec-96）。**残り**: シアー・磁方位表示。 |
 | 6-2 | ATIS 表示 | ✅ | ★☆☆ | [#71](https://github.com/Futty93/Horus/issues/71) | 使用滑走路 + 一様風 + 空港ごと QNH（hPa）を ATIS 本文・パネルに載せる。[20261122-atis-runway-in-use](20261122-atis-runway-in-use/spec.md)、[20261122-uniform-wind](20261122-uniform-wind/spec.md)、[20261122-atis-qnh](20261122-atis-qnh/spec.md)。**残り**: 高度換算（移行高度／FL・指示高度と真高度）、視程・雲・inHg 併記。 |
 | 6-3 | 気象レーダー | 🟡 | ★★★ | [#70](https://github.com/HorusATC/Horus/issues/70) | **合成・シナリオ設定の気象**（リアルタイムフィードなし。実データは後で差し込み可）。セル円の load / `GET /api/scenario/weather` は [20261227-weather-cells-api](20261227-weather-cells-api/spec.md)（spec-86）。高度別風プロファイルは [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**進捗**: Frontend スライス 1（レイヤー・トグル）[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)（spec-87）。マウント取得＋`LOCATION_UPDATE_INTERVAL` ポーリングは [20261227-weather-refresh](20261227-weather-refresh/spec.md)（spec-90）。位置応答のセル進入警報 `weatherAlert` は [20261227-weather-alert](20261227-weather-alert/spec.md)（spec-91）。レーダー表示（`WX` / `WX?`・強度色リング）は [20261227-weather-alert-display](20261227-weather-alert-display/spec.md)（spec-92）。**残り**: セルの機体運動への影響。 |
 ---
@@ -187,7 +187,7 @@
    2-1・2-2・2-3・2-4・2-6（コア＋Recorded memo 再水和）と 3-1（スクオーク）は実装済み。**新規は主に 2-5（Deferred）。2-6 の POST 認証・任意拡張は後回し**。
 
 5. **Phase 3**  
-   3-1 / 3-1b / 3-3 / 3-4 / 3-5 は Done。**残り中心は 3-2（Hold）**。
+   3-1 / 3-1b / 3-2 / 3-3 / 3-4 / 3-5 は Done。
 
 6. **Phase 5 → 6 ∥ 7**  
    5-1・5-2・5-3・5-5 は Done。**5-4** は段階スポーン・定期自動スポーン（API + Operator UI + シナリオ `autoSpawn` ブロック）・難易度プリセットまで Done。**残りは加重交通ミックス（Deferred）**。
@@ -199,7 +199,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
        │
        ├─→ Phase 2 残り（2-5 Deferred; 2-6 後回し／任意）＋ 3-1 / 3-1b ✅
        │
-       └─→ Phase 3 残り（3-2）→ Phase 5-4（#67）→ Phase 6 ∥ Phase 7
+       └─→ Phase 3 ✅ → Phase 5-4（#67）→ Phase 6 ∥ Phase 7
 ```
 
 ---
@@ -209,6 +209,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 日付 | 内容 |
 |------|------|
 | 2026-12-27 | Backend テスタビリティ T-5 スライス 2（[20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)）。`MsaDataSource` / `RunwayDataSource` / `AirportDirectory` 依存逆転。`LAYER_ALLOW_LIST` 7→5。T-10 ✅・T-8 ⏸・5-4 残りを加重交通ミックス Deferred。API 不変。 |
+| 2026-12-27 | Hold 時間レグのアウトバウンド風補正（[20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)、3-2 / spec-96）。AIM 5-3-8 直接フィードバック。API 非変更。3-2 を ✅。 |
 | 2026-12-27 | Backend テスタビリティ T-5 スライス 1（[20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)）。`RouteDataRepository` 依存逆転・`TestFixtures`。API 不変。 |
 | 2026-12-27 | 気象セル進入アラート表示（[20261227-weather-alert-display](20261227-weather-alert-display/spec.md)、spec-92 / 6-3 / #70）。`weatherAlert` を polledMapped し `WX`/`WX?` と強度色リング。バナー・追加ポールなし。 |
 | 2026-12-27 | 気象セル進入アラート（[20261227-weather-alert](20261227-weather-alert/spec.md)、spec-91 / 6-3 / #70）。`AircraftLocationDto.weatherAlert`（INSIDE/PREDICTED・120 s）。セッション記録なし。気象トグルは描画のみ。 |
@@ -224,7 +225,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-27 | オプトイン定期自動スポーン API（既定 OFF）（[20261227-auto-spawn-api](20261227-auto-spawn-api/spec.md)、spec-79 / #67 第1スライス）。 |
 | 2026-12-27 | レンジリング距離ラベルを方位目盛 ON 時に北東へ移し、履歴ドットの点数・間隔 UI を追加（[20261227-radar-ring-label-and-track-history-setting](20261227-radar-ring-label-and-track-history-setting/spec.md)、spec-78）。2-1 拡張 Done。 |
 | 2026-12-27 | 真方位コンパスローズ（方位目盛）をレーダーに追加（[20261227-compass-rose-true-bearing](20261227-compass-rose-true-bearing/spec.md)、spec-77）。 |
-| 2026-12-27 | Hold AS PUBLISHED UI（[20261227-hold-as-published-ui](20261227-hold-as-published-ui/spec.md)、3-2 Frontend / spec-93）。SelectFixMode `AS PUBLISHED` チェックボックス。オン時は明示入方向・旋回・レグを省略。**残り**: 待機レグ時間の公式風補正。 |
+| 2026-12-27 | Hold AS PUBLISHED UI（[20261227-hold-as-published-ui](20261227-hold-as-published-ui/spec.md)、3-2 Frontend / spec-93）。SelectFixMode `AS PUBLISHED` チェックボックス。オン時は明示入方向・旋回・レグを省略。待機レグ時間の公式風補正は [20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)。 |
 | 2026-12-27 | Hold AS PUBLISHED API（[20261227-hold-as-published-api](20261227-hold-as-published-api/spec.md)、3-2 Backend / spec-81）。`HoldRequestDto.asPublished` オプトインで省略フィールドのみ公示ホールディングから埋める。手続き自動飛行はしない。Frontend UI は [20261227-hold-as-published-ui](20261227-hold-as-published-ui/spec.md)。 |
 | 2026-12-27 | InstructionMemo pending RECORD の A→B→A 復帰で成功結果を捨てないよう、適用判定を選択コールサインへ（[20261227-instruction-memo-pending-record-return](20261227-instruction-memo-pending-record-return/spec.md)、spec-76）。 |
 | 2026-12-27 | InstructionMemo の Recorded memo を機体切替時に `atcClearance` から再水和（[20261227-instruction-memo-rehydration](20261227-instruction-memo-rehydration/spec.md)、spec-75）。2-6 を ✅（後回し／任意のみ残す）。3-1b を実装済みに更新（`c4c2b30`）。 |

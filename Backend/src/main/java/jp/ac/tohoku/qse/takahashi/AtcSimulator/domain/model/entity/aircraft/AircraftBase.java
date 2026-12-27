@@ -21,6 +21,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Fl
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldEntryProcedure;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldInstruction;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldLeg;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldOutboundTimingCorrection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldPhase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldingPatternGeometry;
@@ -108,6 +109,7 @@ public abstract class AircraftBase implements Aircraft {
     /** Elapsed sim seconds on the outbound leg after abeam/rollout timing start. */
     protected double holdOutboundLegElapsedSec;
     protected boolean holdOutboundTimingStarted;
+    private HoldOutboundTimingCorrection holdOutboundTimingCorrection;
     /** Elapsed sim seconds on a teardrop/parallel entry leg after rollout. */
     protected double holdEntryLegElapsedSec;
     protected boolean holdEntryLegTimingStarted;
@@ -204,6 +206,7 @@ public abstract class AircraftBase implements Aircraft {
         this.holdFrozenEntryLegNm = HoldLeg.DEFAULT_OUTBOUND_LEG_NM;
         this.holdOutboundLegElapsedSec = 0.0;
         this.holdOutboundTimingStarted = false;
+        this.holdOutboundTimingCorrection = null;
         this.holdEntryLegElapsedSec = 0.0;
         this.holdEntryLegTimingStarted = false;
         this.holdEntryForcedTurnDirection = null;
@@ -521,11 +524,19 @@ public abstract class AircraftBase implements Aircraft {
                 }
                 if (outboundLegComplete()) {
                     holdPhase = HoldPhase.INBOUND_TURN;
+                    if (holdOutboundTimingCorrection != null) {
+                        holdOutboundTimingCorrection.onRacetrackOutboundCompleted();
+                    }
                 }
             }
             case INBOUND_TURN -> {
                 if (holdTurnCaptured(heading, holdInboundCourseDeg)) {
                     enterInboundLeg();
+                }
+            }
+            case INBOUND_LEG -> {
+                if (holdOutboundTimingCorrection != null) {
+                    holdOutboundTimingCorrection.onInboundTick(simDeltaSeconds);
                 }
             }
             default -> {
@@ -540,6 +551,9 @@ public abstract class AircraftBase implements Aircraft {
         FixPosition here = new FixPosition(aircraftPosition.latitude, aircraftPosition.longitude);
         previousHoldAlongTrackNm =
                 HoldingPatternGeometry.alongTrackNm(holdingFix, here, holdInboundCourseDeg);
+        if (holdOutboundTimingCorrection != null) {
+            holdOutboundTimingCorrection.onEnterInboundLeg();
+        }
     }
 
     /**
@@ -602,7 +616,7 @@ public abstract class AircraftBase implements Aircraft {
             return false;
         }
         if (holdLeg instanceof HoldLeg.TimedMinutes timed) {
-            return holdOutboundLegElapsedSec >= timed.minutes() * 60.0;
+            return holdOutboundLegElapsedSec >= timedOutboundLegTargetSec(timed);
         }
         FixPosition here = new FixPosition(aircraftPosition.latitude, aircraftPosition.longitude);
         FixPosition turnExit = HoldingPatternGeometry.outboundTurnExit(
@@ -610,6 +624,20 @@ public abstract class AircraftBase implements Aircraft {
         double alongOutbound = HoldingPatternGeometry.alongTrackNm(
                 turnExit, here, HoldingPatternGeometry.outboundBearingDeg(holdInboundCourseDeg));
         return alongOutbound >= holdFrozenOutboundLegNm - HOLD_WAYPOINT_PASS_THRESHOLD_NM;
+    }
+
+    private double timedOutboundLegTargetSec(HoldLeg.TimedMinutes timed) {
+        if (holdOutboundTimingCorrection != null && windAtAircraft().affectsMotion()) {
+            return holdOutboundTimingCorrection.outboundLegSec();
+        }
+        return timed.minutes() * 60.0;
+    }
+
+    private HoldLeg outboundLegForFrozenGeometry() {
+        if (holdOutboundTimingCorrection != null && windAtAircraft().affectsMotion()) {
+            return new HoldLeg.TimedMinutes(holdOutboundTimingCorrection.outboundLegMinutes());
+        }
+        return holdLeg;
     }
 
     private void refreshPredictedEntryProcedure() {
@@ -931,13 +959,14 @@ public abstract class AircraftBase implements Aircraft {
         this.holdFrozenTurnRateDegPerSec = HoldingPatternGeometry.holdTurnRateDegPerSec(groundSpeedKt);
         this.holdFrozenTurnRadiusNm = HoldingPatternGeometry.turnRadiusNm(
                 groundSpeedKt, this.holdFrozenTurnRateDegPerSec);
-        this.holdFrozenOutboundLegNm = HoldingPatternGeometry.outboundDistanceNm(holdLeg, groundSpeedKt);
+        HoldLeg outboundLeg = outboundLegForFrozenGeometry();
+        this.holdFrozenOutboundLegNm = HoldingPatternGeometry.outboundDistanceNm(outboundLeg, groundSpeedKt);
         this.holdFrozenEntryLegNm = HoldingPatternGeometry.entryLegDistanceNm(holdLeg, groundSpeedKt);
         this.holdingOutboundTarget = HoldingPatternGeometry.outboundLegEnd(
                 holdingFix,
                 holdInboundCourseDeg,
                 holdTurnDirection,
-                holdLeg,
+                outboundLeg,
                 groundSpeedKt,
                 holdFrozenTurnRadiusNm);
     }
@@ -947,6 +976,9 @@ public abstract class AircraftBase implements Aircraft {
      * so flight and overlay stay aligned until the next fix passage.
      */
     private void beginOutboundFromFix() {
+        if (holdOutboundTimingCorrection != null) {
+            holdOutboundTimingCorrection.onInboundFixPassed(windAtAircraft().affectsMotion());
+        }
         freezeHoldGeometryAtFix();
         this.holdingEntryCompleted = true;
         this.holdPhase = HoldPhase.OUTBOUND_TURN;
@@ -1711,6 +1743,9 @@ public abstract class AircraftBase implements Aircraft {
                 this.holdFrozenTurnRadiusNm);
         this.holdOutboundLegElapsedSec = 0.0;
         this.holdOutboundTimingStarted = false;
+        this.holdOutboundTimingCorrection = holdLeg instanceof HoldLeg.TimedMinutes timed
+                ? HoldOutboundTimingCorrection.forTimedMinutes(timed.minutes())
+                : null;
         this.holdEntryLegElapsedSec = 0.0;
         this.holdEntryLegTimingStarted = false;
         this.holdEntryForcedTurnDirection = null;
@@ -1727,6 +1762,12 @@ public abstract class AircraftBase implements Aircraft {
         this.lateral = new LateralNavigation.HoldingNav();
         this.pendingSidVaAfterInitialClimb = null;
         endSidDepartureMsawInhibit();
+    }
+
+    public Double getHoldOutboundLegTargetSec() {
+        return holdOutboundTimingCorrection == null
+                ? null
+                : holdOutboundTimingCorrection.outboundLegSec();
     }
 
     /** Exposed for geometry / turn-direction unit tests. */
@@ -1895,6 +1936,7 @@ public abstract class AircraftBase implements Aircraft {
         this.holdFrozenEntryLegNm = HoldLeg.DEFAULT_OUTBOUND_LEG_NM;
         this.holdOutboundLegElapsedSec = 0.0;
         this.holdOutboundTimingStarted = false;
+        this.holdOutboundTimingCorrection = null;
         this.holdEntryLegElapsedSec = 0.0;
         this.holdEntryLegTimingStarted = false;
         this.holdEntryForcedTurnDirection = null;
