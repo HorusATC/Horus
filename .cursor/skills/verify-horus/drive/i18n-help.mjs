@@ -23,7 +23,7 @@ export default async function drive(t) {
     "help-sections-ja",
     (await titleJa.count()) === 1 &&
       (await backJa.count()) === 1 &&
-      (await tocLinks.count()) === 8,
+      (await tocLinks.count()) === 9,
     `ja help title/back/toc=${await tocLinks.count()}`
   );
 
@@ -35,7 +35,7 @@ export default async function drive(t) {
     "help-sections-en",
     (await titleEn.count()) === 1 &&
       (await tocEn.count()) === 1 &&
-      (await tocLinks.count()) === 8,
+      (await tocLinks.count()) === 9,
     "en help title and contents"
   );
 }

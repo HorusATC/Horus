@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HelpGuide } from "./helpGuide";
 import { LocaleProvider } from "@/context/localeContext";
-import { HELP_SECTIONS, translate } from "@/utility/i18n";
+import { HELP_SECTIONS, translate, type Locale } from "@/utility/i18n";
 
 function renderHelp() {
   return render(
@@ -11,6 +11,49 @@ function renderHelp() {
       <HelpGuide />
     </LocaleProvider>
   );
+}
+
+function expectListBlocksAndRepoLink(locale: Locale) {
+  const listTexts = HELP_SECTIONS.flatMap((section) =>
+    section.blocks.flatMap((block) =>
+      block.kind === "list"
+        ? block.itemKeys.map((itemKey) => translate(locale, itemKey))
+        : []
+    )
+  );
+  expect(listTexts.length).toBeGreaterThan(0);
+  expect(
+    Array.from(document.querySelectorAll("ul li"), (item) => item.textContent)
+  ).toEqual(listTexts);
+  for (const text of listTexts) {
+    expect(
+      screen.getAllByText(text).some((node) => node.tagName === "LI")
+    ).toBe(true);
+    expect(screen.queryByRole("link", { name: text })).toBeNull();
+  }
+  const openCopy = translate(locale, "help.open.p2");
+  const openSection = document.getElementById(
+    translate(locale, "help.open.id")
+  );
+  expect(openSection).toHaveTextContent(openCopy);
+  expect(screen.queryByRole("link", { name: openCopy })).toBeNull();
+  if (locale === "ja") {
+    expect(openSection).toHaveTextContent("音声認識ツール");
+    expect(openSection).toHaveTextContent("認知・ヒューマンファクタ実験");
+  } else {
+    expect(openSection).toHaveTextContent("speech recognition tool");
+    expect(openSection).toHaveTextContent("cognitive / human-factors");
+  }
+  const externalHrefs = screen
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"))
+    .filter((href) => href?.startsWith("http"));
+  expect(externalHrefs).toEqual(["https://github.com/HorusATC/Horus"]);
+  expect(
+    screen.getByRole("link", {
+      name: translate(locale, "help.open.repo"),
+    })
+  ).toHaveAttribute("href", "https://github.com/HorusATC/Horus");
 }
 
 describe("HelpGuide", () => {
@@ -41,6 +84,8 @@ describe("HelpGuide", () => {
         document.getElementById(translate("ja", section.idKey))
       ).not.toBeNull();
     }
+    expect(HELP_SECTIONS).toHaveLength(9);
+    expectListBlocksAndRepoLink("ja");
   });
 
   it("renders every help section in en after switching", async () => {
@@ -69,5 +114,6 @@ describe("HelpGuide", () => {
         document.getElementById(translate("en", section.idKey))
       ).not.toBeNull();
     }
+    expectListBlocksAndRepoLink("en");
   });
 });

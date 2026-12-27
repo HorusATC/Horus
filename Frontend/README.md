@@ -225,7 +225,7 @@ Frontend/
 
 ### 0b. 使い方ガイド (/help)
 
-アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録を ja/en で表示する。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。Controller / Operator / Flight Plan Setup 本体は未移行（後続スライス）。
+アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録、オープンソースと改変についてを ja/en で表示する（9 トピック）。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。Controller / Operator / Flight Plan Setup 本体は未移行（後続スライス）。
 
 ### 1. レーダー表示画面 (RadarCanvas)
 
@@ -598,4 +598,4 @@ PR 本文の必須見出し（`反証テスト` / `確定経路` / `変異テス
 
 ## ライセンス
 
-このプロジェクトはオープンソースとして公開されており、研究・教育目的で自由に利用できます。
+このプロジェクトは [MIT License](../LICENSE) の下で公開されています。研究・実験向けの改変歓迎の詳細は [ルート README のライセンス](../README.md#ライセンス) を参照してください。
