@@ -146,5 +146,17 @@ describe("SAMPLE_SCENARIOS catalog", () => {
     expect(parsed.weather).toBeDefined();
     expect(parsed.weather?.cells.length).toBeGreaterThan(0);
     expect(parsed.weather?.windProfile?.length).toBeGreaterThan(0);
+    const heavy = parsed.weather?.cells.find(
+      (cell) => cell.intensity === "HEAVY"
+    );
+    expect(heavy?.driftSpeedKt).toBe(30);
+    expect(heavy?.driftHeadingDeg).toBe(90);
+    for (const cell of parsed.weather?.cells ?? []) {
+      if (cell.intensity === "HEAVY") {
+        continue;
+      }
+      expect(cell.driftSpeedKt).toBeUndefined();
+      expect(cell.driftHeadingDeg).toBeUndefined();
+    }
   });
 });

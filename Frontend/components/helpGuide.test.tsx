@@ -62,6 +62,21 @@ function expectListBlocksAndRepoLink(locale: Locale) {
   expect(
     document.getElementById(translate(locale, "help.session.id"))
   ).toHaveTextContent(translate(locale, "help.session.p3"));
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent(translate(locale, "help.weather.p5"));
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent(translate(locale, "help.weather.p6"));
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("WEATHER CELLS");
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("WEATHER ALERTS");
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("WEATHER AIRCRAFT");
   const openCopy = translate(locale, "help.open.p2");
   const openSection = document.getElementById(
     translate(locale, "help.open.id")
