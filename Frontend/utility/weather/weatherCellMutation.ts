@@ -135,13 +135,6 @@ export function planWeatherCellEdit(
   };
 }
 
-export function shouldCloseWeatherEditorOnRemove(
-  editingIndex: number | null,
-  removeIndex: number
-): boolean {
-  return editingIndex === removeIndex;
-}
-
 export function canStartWeatherCellEdit(
   requestLocked: boolean,
   editingIndex: number | null
@@ -154,6 +147,29 @@ export function weatherEditKeepsFreshCoordinate(
   draftText: string
 ): boolean {
   return draftText === baselineText;
+}
+
+export function reconcileWeatherEditingIndex(
+  editingIndex: number | null,
+  nextCellCount: number,
+  removedIndex?: number
+): number | null {
+  if (editingIndex === null) {
+    return null;
+  }
+  let nextEditingIndex = editingIndex;
+  if (removedIndex !== undefined) {
+    if (removedIndex === editingIndex) {
+      return null;
+    }
+    if (removedIndex < editingIndex) {
+      nextEditingIndex = editingIndex - 1;
+    }
+  }
+  if (nextCellCount <= nextEditingIndex) {
+    return null;
+  }
+  return nextEditingIndex;
 }
 
 export function nextWeatherListGeneration(current: number): number {

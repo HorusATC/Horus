@@ -7,7 +7,7 @@ import {
   planWeatherCellAdd,
   planWeatherCellEdit,
   planWeatherCellRemove,
-  shouldCloseWeatherEditorOnRemove,
+  reconcileWeatherEditingIndex,
   weatherEditKeepsFreshCoordinate,
   runWeatherMountLoad,
   runWeatherMutationCompletion,
@@ -206,17 +206,6 @@ describe("planWeatherCellEdit", () => {
   });
 });
 
-describe("shouldCloseWeatherEditorOnRemove", () => {
-  it("closes only when the removed index is the open editor", () => {
-    expect(shouldCloseWeatherEditorOnRemove(0, 0)).toBe(true);
-    expect(shouldCloseWeatherEditorOnRemove(1, 1)).toBe(true);
-    expect(shouldCloseWeatherEditorOnRemove(0, 1)).toBe(false);
-    expect(shouldCloseWeatherEditorOnRemove(1, 0)).toBe(false);
-    expect(shouldCloseWeatherEditorOnRemove(null, 0)).toBe(false);
-    expect(shouldCloseWeatherEditorOnRemove(null, 1)).toBe(false);
-  });
-});
-
 describe("canStartWeatherCellEdit", () => {
   it("allows edit only when unlocked and no editor is open", () => {
     expect(canStartWeatherCellEdit(false, null)).toBe(true);
@@ -234,6 +223,44 @@ describe("weatherEditKeepsFreshCoordinate", () => {
     expect(weatherEditKeepsFreshCoordinate("35.55", "34.1")).toBe(false);
     expect(weatherEditKeepsFreshCoordinate("", "")).toBe(true);
     expect(weatherEditKeepsFreshCoordinate("", "0")).toBe(false);
+  });
+});
+
+describe("reconcileWeatherEditingIndex", () => {
+  it("stays null when no editor is open", () => {
+    expect(reconcileWeatherEditingIndex(null, 3)).toBeNull();
+    expect(reconcileWeatherEditingIndex(null, 0, 0)).toBeNull();
+    expect(reconcileWeatherEditingIndex(null, 2, 1)).toBeNull();
+  });
+
+  it("closes when the removed index is the open editor", () => {
+    expect(reconcileWeatherEditingIndex(0, 2, 0)).toBeNull();
+    expect(reconcileWeatherEditingIndex(1, 2, 1)).toBeNull();
+    expect(reconcileWeatherEditingIndex(2, 2, 2)).toBeNull();
+  });
+
+  it("decrements when a lower index is removed", () => {
+    expect(reconcileWeatherEditingIndex(1, 2, 0)).toBe(0);
+    expect(reconcileWeatherEditingIndex(2, 2, 0)).toBe(1);
+    expect(reconcileWeatherEditingIndex(2, 2, 1)).toBe(1);
+  });
+
+  it("keeps the index when a higher index is removed", () => {
+    expect(reconcileWeatherEditingIndex(0, 2, 1)).toBe(0);
+    expect(reconcileWeatherEditingIndex(1, 2, 2)).toBe(1);
+  });
+
+  it("closes when the next list length no longer covers the editing index", () => {
+    expect(reconcileWeatherEditingIndex(2, 2)).toBeNull();
+    expect(reconcileWeatherEditingIndex(1, 1)).toBeNull();
+    expect(reconcileWeatherEditingIndex(0, 0)).toBeNull();
+    expect(reconcileWeatherEditingIndex(2, 1, 0)).toBeNull();
+  });
+
+  it("keeps a still-valid index when the list is only replaced", () => {
+    expect(reconcileWeatherEditingIndex(0, 1)).toBe(0);
+    expect(reconcileWeatherEditingIndex(1, 3)).toBe(1);
+    expect(reconcileWeatherEditingIndex(0, 3, 2)).toBe(0);
   });
 });
 

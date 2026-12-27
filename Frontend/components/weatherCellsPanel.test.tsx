@@ -543,7 +543,7 @@ describe("WeatherCellsPanel", () => {
     );
   });
 
-  it("keeps the editor open when REMOVE targets a different row", async () => {
+  it("keeps the editor open when REMOVE targets a higher-index row", async () => {
     const second = {
       latitude: 35.6,
       longitude: 139.8,
@@ -570,6 +570,281 @@ describe("WeatherCellsPanel", () => {
     expect(screen.getByTestId("weather-cells-edit-latitude-input")).toHaveValue(
       "35.55"
     );
+  });
+
+  it("decrements the editor index after REMOVE of a lower index and SAVE targets the intended cell", async () => {
+    const cellA = {
+      latitude: 35.5,
+      longitude: 139.7,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellB = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellC = {
+      latitude: 35.7,
+      longitude: 139.9,
+      radiusNm: 10,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 2, cells: [cellB, cellC] },
+      });
+    updateWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 2, cells: [cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 2,
+          cells: [{ ...cellB, radiusNm: 12 }, cellC],
+        },
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-1"));
+    fireEvent.change(screen.getByTestId("weather-cells-edit-radius-input"), {
+      target: { value: "12" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+    expect(screen.getByTestId("weather-cells-edit-latitude-input")).toHaveValue(
+      "35.6"
+    );
+    expect(screen.getByTestId("weather-cells-edit-radius-input")).toHaveValue(
+      "12"
+    );
+    fireEvent.click(screen.getByTestId("weather-cells-edit-save-button"));
+    await settle();
+    expect(updateWeather).toHaveBeenLastCalledWith([
+      {
+        latitude: 35.6,
+        longitude: 139.8,
+        radiusNm: 12,
+        intensity: "MODERATE",
+      },
+      cellC,
+    ]);
+    expect(screen.queryByTestId("weather-cells-edit-form-0")).toBeNull();
+  });
+
+  it("moves the editor with the cell when REMOVE shifts a higher editing index down", async () => {
+    const cellA = {
+      latitude: 35.5,
+      longitude: 139.7,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellB = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellC = {
+      latitude: 35.7,
+      longitude: 139.9,
+      radiusNm: 10,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 2, cells: [cellB, cellC] },
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-2"));
+    fireEvent.change(screen.getByTestId("weather-cells-edit-radius-input"), {
+      target: { value: "18" },
+    });
+    expect(screen.getByTestId("weather-cells-edit-form-2")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(screen.queryByTestId("weather-cells-edit-form-2")).toBeNull();
+    expect(screen.getByTestId("weather-cells-edit-form-1")).toBeTruthy();
+    expect(screen.getByTestId("weather-cells-edit-latitude-input")).toHaveValue(
+      "35.7"
+    );
+    expect(screen.getByTestId("weather-cells-edit-radius-input")).toHaveValue(
+      "18"
+    );
+    expect(
+      screen.getByTestId("weather-cells-edit-button-1")
+    ).not.toBeDisabled();
+  });
+
+  it("re-enables EDIT after REFRESH shrinks the list below the editing index", async () => {
+    const cellA = {
+      latitude: 35.5,
+      longitude: 139.7,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellB = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellC = {
+      latitude: 35.7,
+      longitude: 139.9,
+      radiusNm: 10,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [cellA] },
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-2"));
+    expect(screen.getByTestId("weather-cells-edit-form-2")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    expect(screen.queryByTestId("weather-cells-edit-form-2")).toBeNull();
+    expect(
+      screen.getByTestId("weather-cells-edit-button-0")
+    ).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+  });
+
+  it("closes the editor when a poll shrinks the list below the editing index", async () => {
+    const cellA = {
+      latitude: 35.5,
+      longitude: 139.7,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellB = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const cellC = {
+      latitude: 35.7,
+      longitude: 139.9,
+      radiusNm: 10,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 3, cells: [cellA, cellB, cellC] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [cellA] },
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-2"));
+    expect(screen.getByTestId("weather-cells-edit-form-2")).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(screen.queryByTestId("weather-cells-edit-form-2")).toBeNull();
+    expect(
+      screen.getByTestId("weather-cells-edit-button-0")
+    ).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+  });
+
+  it("does not reset typed edit fields when EDIT is clicked again on the open row", async () => {
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    fireEvent.change(screen.getByTestId("weather-cells-edit-radius-input"), {
+      target: { value: "15" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.getByTestId("weather-cells-edit-radius-input")).toHaveValue(
+      "15"
+    );
+  });
+
+  it("sends exactly one SAVE pre-mutation GET when SAVE is clicked twice synchronously", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    const saveButton = screen.getByTestId("weather-cells-edit-save-button");
+    fireEvent.click(saveButton);
+    fireEvent.click(saveButton);
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    await settle();
+    expect(screen.queryByTestId("weather-cells-edit-form-0")).toBeNull();
   });
 
   it("does not show an edit error alert before SAVE validation fails", async () => {
@@ -668,6 +943,39 @@ describe("WeatherCellsPanel", () => {
     expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
     expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
       "weather.cells must contain at most 20 elements"
+    );
+  });
+
+  it("keeps a SAVE action error across a successful poll tick", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [driftedCell] },
+      });
+    updateWeather.mockResolvedValue({
+      ok: false,
+      kind: "http-error",
+      message: "weather.cells must contain at most 20 elements",
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    fireEvent.click(screen.getByTestId("weather-cells-edit-save-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "weather.cells must contain at most 20 elements"
+    );
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "weather.cells must contain at most 20 elements"
+    );
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6501, 139.8902 · 10 NM · drift 40 kt / 090"
     );
   });
 
