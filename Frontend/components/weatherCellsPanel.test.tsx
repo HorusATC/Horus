@@ -1,8 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import WeatherCellsPanel from "./weatherCellsPanel";
 import * as weatherApi from "@/utility/api/weather";
 import { MAX_WEATHER_CELLS } from "@/utility/weather/weatherCellDraft";
+import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 jest.mock("@/utility/api/weather", () => {
   const actual = jest.requireActual<typeof weatherApi>("@/utility/api/weather");
@@ -35,10 +36,30 @@ const oneCellWeather = {
   cells: [oneCell],
 };
 
+const driftedCell = {
+  latitude: 35.6501,
+  longitude: 139.8902,
+  radiusNm: 10,
+  intensity: "MODERATE" as const,
+  baseAltitudeFt: null,
+  topAltitudeFt: null,
+  driftSpeedKt: 40,
+  driftHeadingDeg: 90,
+};
+
+async function settle() {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
 describe("WeatherCellsPanel", () => {
   let view: ReturnType<typeof render> | null = null;
 
   beforeEach(() => {
+    jest.useFakeTimers();
     fetchWeather.mockReset();
     updateWeather.mockReset();
     fetchWeather.mockResolvedValue({ ok: true, data: emptyWeather });
@@ -48,6 +69,7 @@ describe("WeatherCellsPanel", () => {
   afterEach(() => {
     view?.unmount();
     view = null;
+    jest.useRealTimers();
   });
 
   function mountPanel() {
@@ -58,7 +80,8 @@ describe("WeatherCellsPanel", () => {
   it("loads active cells on mount", async () => {
     fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     mountPanel();
-    expect(await screen.findByTestId("weather-cells-list")).toBeTruthy();
+    await settle();
+    expect(screen.getByTestId("weather-cells-list")).toBeTruthy();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
@@ -66,10 +89,44 @@ describe("WeatherCellsPanel", () => {
     expect(fetchWeather).toHaveBeenCalled();
   });
 
+  it("updates list coordinates from the live poll after one interval", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 1,
+          cells: [
+            {
+              ...driftedCell,
+              latitude: 35.55,
+              longitude: 139.78,
+            },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [driftedCell] },
+      });
+    mountPanel();
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM · drift 40 kt / 090"
+    );
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6501, 139.8902 · 10 NM · drift 40 kt / 090"
+    );
+  });
+
   it("adds a cell after successful updateWeather", async () => {
     updateWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
     fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
       target: { value: "35.55" },
     });
@@ -89,9 +146,8 @@ describe("WeatherCellsPanel", () => {
       target: { value: "" },
     });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledTimes(1);
-    });
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
     expect(updateWeather).toHaveBeenCalledWith([
       {
         latitude: 35.55,
@@ -100,9 +156,256 @@ describe("WeatherCellsPanel", () => {
         intensity: "MODERATE",
       },
     ]);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
+  it("puts fresh drifted positions plus the new cell on ADD after drift", async () => {
+    const mountCells = {
+      cellCount: 1,
+      cells: [
+        {
+          ...driftedCell,
+          latitude: 35.55,
+          longitude: 139.78,
+        },
+      ],
+    };
+    const freshCells = { cellCount: 1, cells: [driftedCell] };
+    const added = {
+      latitude: 34.1,
+      longitude: 138.2,
+      radiusNm: 12.5,
+      intensity: "HEAVY" as const,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: mountCells })
+      .mockResolvedValueOnce({ ok: true, data: freshCells });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: 2,
+        cells: [
+          driftedCell,
+          {
+            ...added,
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+            driftSpeedKt: null,
+            driftHeadingDeg: null,
+          },
+        ],
+      },
+    });
+    mountPanel();
+    await settle();
+    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
+      target: { value: "34.1" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-longitude-input"), {
+      target: { value: "138.2" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-radius-input"), {
+      target: { value: "12.5" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-intensity-select"), {
+      target: { value: "HEAVY" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([driftedCell, added]);
+  });
+
+  it("puts fresh drifted positions of remaining cells on REMOVE after drift", async () => {
+    const stationary = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+      driftSpeedKt: null,
+      driftHeadingDeg: null,
+    };
+    const mountCells = {
+      cellCount: 2,
+      cells: [
+        {
+          ...driftedCell,
+          latitude: 35.55,
+          longitude: 139.78,
+        },
+        stationary,
+      ],
+    };
+    const freshCells = {
+      cellCount: 2,
+      cells: [driftedCell, stationary],
+    };
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: mountCells })
+      .mockResolvedValueOnce({ ok: true, data: freshCells });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [driftedCell] },
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-1"));
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([driftedCell]);
+  });
+
+  it("keeps the list and shows an English error when pre-mutation GET fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 500",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "HTTP 500"
+    );
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
+  it("replaces the list from fresh cells when REMOVE index is out of range", async () => {
+    const onlyFresh = {
+      latitude: 35.7,
+      longitude: 139.9,
+      radiusNm: 5,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 2,
+          cells: [
+            oneCell,
+            {
+              latitude: 35.6,
+              longitude: 139.8,
+              radiusNm: 8,
+              intensity: "HEAVY",
+              baseAltitudeFt: null,
+              topAltitudeFt: null,
+            },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [onlyFresh] },
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-1"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 LIGHT 35.7000, 139.9000 · 5 NM"
+    );
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("weather-cells-row-1")).toBeNull();
+  });
+
+  it("sends no PUT when ADD finds the fresh list already at the cell cap", async () => {
+    const fullCells = Array.from({ length: MAX_WEATHER_CELLS }, (_, index) => ({
+      latitude: 35 + index * 0.01,
+      longitude: 139.78,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    }));
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: MAX_WEATHER_CELLS, cells: fullCells },
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
     expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
+      screen.getByText(`WEATHER CELLS (${MAX_WEATHER_CELLS})`)
+    ).toBeTruthy();
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.getByTestId("weather-cells-cap-notice")).toHaveTextContent(
+      `Maximum ${MAX_WEATHER_CELLS} weather cells`
+    );
+  });
+
+  it("skips the poll tick while a mutation holds the request lock", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather.mockResolvedValue({ ok: true, data: emptyWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    const callsDuringMutation = fetchWeather.mock.calls.length;
+    expect(callsDuringMutation).toBeGreaterThan(callsAfterMount);
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsDuringMutation);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
+  it("keeps the list when a live poll fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "network",
+        message: "Request timed out or failed",
+      });
+    mountPanel();
+    await settle();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
+    expect(screen.queryByTestId("weather-cells-load-error")).toBeNull();
+  });
+
+  it("clears the poll interval on unmount", async () => {
+    const clearIntervalSpy = jest.spyOn(global, "clearInterval");
+    mountPanel();
+    await settle();
+    view?.unmount();
+    view = null;
+    expect(clearIntervalSpy).toHaveBeenCalled();
+    clearIntervalSpy.mockRestore();
   });
 
   it("ignores aborted updateWeather results without changing the list", async () => {
@@ -113,56 +416,56 @@ describe("WeatherCellsPanel", () => {
       message: "Request aborted",
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledTimes(1);
-    });
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
-  it("blocks submission on invalid draft without calling updateWeather", async () => {
+  it("blocks submission on invalid draft without calling fetchWeather or updateWeather", async () => {
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
     fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
       target: { value: "999" },
     });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    expect(
-      await screen.findByTestId("weather-cells-draft-error")
-    ).toHaveTextContent("Latitude must be a number from -90 to 90");
+    await settle();
+    expect(screen.getByTestId("weather-cells-draft-error")).toHaveTextContent(
+      "Latitude must be a number from -90 to 90"
+    );
     expect(screen.getByTestId("weather-cells-draft-error")).toHaveAttribute(
       "role",
       "alert"
     );
     expect(updateWeather).not.toHaveBeenCalled();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount);
   });
 
   it("removes a cell and updates from the server response", async () => {
     fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     updateWeather.mockResolvedValue({ ok: true, data: emptyWeather });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([]);
-    });
-    expect(await screen.findByTestId("weather-cells-empty")).toBeTruthy();
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([]);
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
   it("clears all cells", async () => {
     fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     updateWeather.mockResolvedValue({ ok: true, data: emptyWeather });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([]);
-    });
-    expect(await screen.findByTestId("weather-cells-empty")).toBeTruthy();
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([]);
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
   it("keeps the displayed list on API error", async () => {
@@ -173,11 +476,12 @@ describe("WeatherCellsPanel", () => {
       message: "weather.cells must contain at most 20 elements",
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
-    expect(
-      await screen.findByTestId("weather-cells-action-error")
-    ).toHaveTextContent("weather.cells must contain at most 20 elements");
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "weather.cells must contain at most 20 elements"
+    );
     expect(screen.getByTestId("weather-cells-action-error")).toHaveAttribute(
       "role",
       "alert"
@@ -201,9 +505,10 @@ describe("WeatherCellsPanel", () => {
       data: { cellCount: MAX_WEATHER_CELLS, cells },
     });
     mountPanel();
-    expect(
-      await screen.findByTestId("weather-cells-cap-notice")
-    ).toHaveTextContent(`Maximum ${MAX_WEATHER_CELLS} weather cells`);
+    await settle();
+    expect(screen.getByTestId("weather-cells-cap-notice")).toHaveTextContent(
+      `Maximum ${MAX_WEATHER_CELLS} weather cells`
+    );
     expect(screen.getByTestId("weather-cells-add-button")).toBeDisabled();
     expect(
       screen.getByText(`WEATHER CELLS (${MAX_WEATHER_CELLS})`)
@@ -212,7 +517,7 @@ describe("WeatherCellsPanel", () => {
 
   it("disables CLEAR ALL when there are zero cells", async () => {
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     expect(screen.getByTestId("weather-cells-clear-all-button")).toBeDisabled();
   });
 
@@ -221,11 +526,13 @@ describe("WeatherCellsPanel", () => {
       .mockResolvedValueOnce({ ok: true, data: emptyWeather })
       .mockResolvedValueOnce({ ok: true, data: oneCellWeather });
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
     fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
   });
 
   it("shows load errors with role alert", async () => {
@@ -235,9 +542,10 @@ describe("WeatherCellsPanel", () => {
       message: "HTTP 500",
     });
     mountPanel();
-    expect(
-      await screen.findByTestId("weather-cells-load-error")
-    ).toHaveTextContent("HTTP 500");
+    await settle();
+    expect(screen.getByTestId("weather-cells-load-error")).toHaveTextContent(
+      "HTTP 500"
+    );
     expect(screen.getByTestId("weather-cells-load-error")).toHaveAttribute(
       "role",
       "alert"
@@ -271,8 +579,9 @@ describe("WeatherCellsPanel", () => {
           })
       );
     mountPanel();
-    await screen.findByTestId("weather-cells-row-1");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
     expect(screen.getByTestId("weather-cells-remove-button-0")).toBeDisabled();
     fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
     expect(updateWeather).not.toHaveBeenCalled();
@@ -293,9 +602,10 @@ describe("WeatherCellsPanel", () => {
         ],
       },
     });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-1")
-    ).toHaveTextContent("#2 HEAVY 35.6000, 139.8000 · 8 NM");
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-1")).toHaveTextContent(
+      "#2 HEAVY 35.6000, 139.8000 · 8 NM"
+    );
   });
 
   it("disables ADD CELL while the mount load is pending", async () => {
@@ -311,7 +621,8 @@ describe("WeatherCellsPanel", () => {
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
     expect(updateWeather).not.toHaveBeenCalled();
     resolveMount?.({ ok: true, data: emptyWeather });
-    expect(await screen.findByTestId("weather-cells-empty")).toBeTruthy();
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
     expect(screen.getByTestId("weather-cells-add-button")).not.toBeDisabled();
   });
 
@@ -324,15 +635,17 @@ describe("WeatherCellsPanel", () => {
         })
     );
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     const addButton = screen.getByTestId("weather-cells-add-button");
     fireEvent.click(addButton);
     fireEvent.click(addButton);
+    await settle();
     expect(updateWeather).toHaveBeenCalledTimes(1);
     resolveUpdate?.({ ok: true, data: oneCellWeather });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
   });
 
   it("removes the selected cell from a multi-cell list", async () => {
@@ -353,23 +666,22 @@ describe("WeatherCellsPanel", () => {
       data: { cellCount: 1, cells: [secondCell] },
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-1");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([
-        {
-          latitude: 35.6,
-          longitude: 139.8,
-          radiusNm: 8,
-          intensity: "HEAVY",
-          baseAltitudeFt: null,
-          topAltitudeFt: null,
-        },
-      ]);
-    });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 35.6000, 139.8000 · 8 NM");
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([
+      {
+        latitude: 35.6,
+        longitude: 139.8,
+        radiusNm: 8,
+        intensity: "HEAVY",
+        baseAltitudeFt: null,
+        topAltitudeFt: null,
+      },
+    ]);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 HEAVY 35.6000, 139.8000 · 8 NM"
+    );
     expect(screen.queryByTestId("weather-cells-row-1")).toBeNull();
   });
 
@@ -391,7 +703,7 @@ describe("WeatherCellsPanel", () => {
       },
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
       target: { value: "34.1" },
     });
@@ -411,21 +723,20 @@ describe("WeatherCellsPanel", () => {
       target: { value: "8000" },
     });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([
-        {
-          latitude: 34.1,
-          longitude: 138.2,
-          radiusNm: 12.5,
-          intensity: "HEAVY",
-          baseAltitudeFt: 1000,
-          topAltitudeFt: 8000,
-        },
-      ]);
-    });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 34.1000, 138.2000 · 12.5 NM · 1000–8000 ft");
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([
+      {
+        latitude: 34.1,
+        longitude: 138.2,
+        radiusNm: 12.5,
+        intensity: "HEAVY",
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 8000,
+      },
+    ]);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 HEAVY 34.1000, 138.2000 · 12.5 NM · 1000–8000 ft"
+    );
   });
 
   it("shows an English rejection when the API returns Japanese text", async () => {
@@ -436,11 +747,12 @@ describe("WeatherCellsPanel", () => {
       message: "入力データの検証に失敗しました",
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
-    expect(
-      await screen.findByTestId("weather-cells-action-error")
-    ).toHaveTextContent("Weather update rejected (HTTP 400)");
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "Weather update rejected (HTTP 400)"
+    );
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
@@ -449,7 +761,7 @@ describe("WeatherCellsPanel", () => {
   it("uses text decimal drift inputs and omits blank drift from ADD", async () => {
     updateWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     const speedInput = screen.getByTestId("weather-cells-drift-speed-input");
     const headingInput = screen.getByTestId(
       "weather-cells-drift-heading-input"
@@ -459,16 +771,15 @@ describe("WeatherCellsPanel", () => {
     expect(headingInput).toHaveAttribute("type", "text");
     expect(headingInput).toHaveAttribute("inputMode", "decimal");
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([
-        {
-          latitude: 35.55,
-          longitude: 139.78,
-          radiusNm: 10,
-          intensity: "MODERATE",
-        },
-      ]);
-    });
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([
+      {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+      },
+    ]);
   });
 
   it("adds a drifting cell and shows drift on the list row", async () => {
@@ -491,7 +802,7 @@ describe("WeatherCellsPanel", () => {
       },
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     fireEvent.change(screen.getByTestId("weather-cells-drift-speed-input"), {
       target: { value: "25" },
     });
@@ -499,21 +810,18 @@ describe("WeatherCellsPanel", () => {
       target: { value: "090" },
     });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([
-        {
-          latitude: 35.55,
-          longitude: 139.78,
-          radiusNm: 10,
-          intensity: "MODERATE",
-          driftSpeedKt: 25,
-          driftHeadingDeg: 90,
-        },
-      ]);
-    });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent(
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([
+      {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: 25,
+        driftHeadingDeg: 90,
+      },
+    ]);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM · drift 25 kt / 090"
     );
   });
@@ -548,11 +856,10 @@ describe("WeatherCellsPanel", () => {
       data: { cellCount: 1, cells: [drifting] },
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-1");
+    await settle();
     fireEvent.click(screen.getByTestId("weather-cells-remove-button-1"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([drifting]);
-    });
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([drifting]);
   });
 
   it("preserves existing drift fields when ADD appends a new cell", async () => {
@@ -593,7 +900,7 @@ describe("WeatherCellsPanel", () => {
       },
     });
     mountPanel();
-    await screen.findByTestId("weather-cells-row-0");
+    await settle();
     fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
       target: { value: "34.1" },
     });
@@ -607,14 +914,13 @@ describe("WeatherCellsPanel", () => {
       target: { value: "HEAVY" },
     });
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await waitFor(() => {
-      expect(updateWeather).toHaveBeenCalledWith([drifting, added]);
-    });
+    await settle();
+    expect(updateWeather).toHaveBeenCalledWith([drifting, added]);
   });
 
   it("wraps the panel header so CLEAR ALL stays inside the panel", async () => {
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
     expect(screen.getByTestId("weather-cells-panel-header").className).toBe(
       "flex flex-wrap items-center justify-between gap-1.5 mb-2"
     );
@@ -627,9 +933,10 @@ describe("WeatherCellsPanel", () => {
       message: "気象の読込に失敗しました",
     });
     mountPanel();
-    expect(
-      await screen.findByTestId("weather-cells-load-error")
-    ).toHaveTextContent("Failed to load weather cells");
+    await settle();
+    expect(screen.getByTestId("weather-cells-load-error")).toHaveTextContent(
+      "Failed to load weather cells"
+    );
     expect(
       screen.getByTestId("weather-cells-load-error")
     ).not.toHaveTextContent("HTTP 0");
@@ -644,14 +951,17 @@ describe("WeatherCellsPanel", () => {
         })
     );
     mountPanel();
-    await screen.findByTestId("weather-cells-empty");
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
     fireEvent.click(screen.getByTestId("weather-cells-add-button"));
     fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
     expect(updateWeather).toHaveBeenCalledTimes(1);
-    expect(fetchWeather).toHaveBeenCalledTimes(1);
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
     resolveUpdate?.({ ok: true, data: oneCellWeather });
-    expect(
-      await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
   });
 });

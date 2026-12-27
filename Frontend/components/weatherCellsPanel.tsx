@@ -18,6 +18,11 @@ import {
   parseWeatherCellDraft,
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
+import {
+  planWeatherCellAdd,
+  planWeatherCellRemove,
+} from "@/utility/weather/weatherCellMutation";
+import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 const WeatherCellsPanel: React.FC = () => {
   const [cells, setCells] = useState<WeatherCell[]>([]);
@@ -74,19 +79,36 @@ const WeatherCellsPanel: React.FC = () => {
       endRequest();
     };
     void loadOnMount();
+
+    const pollAbortController = new AbortController();
+    const pollIntervalId = setInterval(() => {
+      if (requestLockRef.current || pollAbortController.signal.aborted) {
+        return;
+      }
+      void fetchWeather(pollAbortController.signal).then((result) => {
+        if (
+          !aliveRef.current ||
+          pollAbortController.signal.aborted ||
+          requestLockRef.current
+        ) {
+          return;
+        }
+        if (result.ok) {
+          setCells(result.data.cells);
+        }
+      });
+    }, GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+
     return () => {
       aliveRef.current = false;
       requestLockRef.current = false;
       abortController.abort();
+      clearInterval(pollIntervalId);
+      pollAbortController.abort();
     };
   }, []);
 
-  const mutateCells = async (nextCells: WeatherCell[]) => {
-    if (!beginRequest()) {
-      return;
-    }
-    setActionError(null);
-    setDraftError(null);
+  const putWeatherCells = async (nextCells: WeatherCell[]) => {
     const result = await updateWeather(nextCells);
     if (!aliveRef.current) {
       return;
@@ -99,6 +121,15 @@ const WeatherCellsPanel: React.FC = () => {
     if (result.kind !== "aborted") {
       setActionError(englishWeatherActionMessage(result.message, 400));
     }
+  };
+
+  const mutateCells = async (nextCells: WeatherCell[]) => {
+    if (!beginRequest()) {
+      return;
+    }
+    setActionError(null);
+    setDraftError(null);
+    await putWeatherCells(nextCells);
   };
 
   const onRefresh = async () => {
@@ -128,15 +159,34 @@ const WeatherCellsPanel: React.FC = () => {
     void mutateCells([]);
   };
 
-  const onRemove = (index: number) => {
-    if (requestLockRef.current) {
+  const onRemove = async (index: number) => {
+    if (!beginRequest()) {
       return;
     }
-    void mutateCells(cells.filter((_, cellIndex) => cellIndex !== index));
+    setActionError(null);
+    setDraftError(null);
+    const fresh = await fetchWeather();
+    if (!aliveRef.current) {
+      return;
+    }
+    if (!fresh.ok) {
+      endRequest();
+      if (fresh.kind !== "aborted") {
+        setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      }
+      return;
+    }
+    const plan = planWeatherCellRemove(fresh.data.cells, index);
+    if (plan.kind === "index-out-of-range") {
+      applyWeatherCells(plan.cells);
+      endRequest();
+      return;
+    }
+    await putWeatherCells(plan.cells);
   };
 
-  const onAddCell = () => {
-    if (requestLockRef.current || !canAddWeatherCell(cells.length)) {
+  const onAddCell = async () => {
+    if (requestLockRef.current) {
       return;
     }
     const parsed = parseWeatherCellDraft(draft);
@@ -144,8 +194,29 @@ const WeatherCellsPanel: React.FC = () => {
       setDraftError(parsed.message);
       return;
     }
+    if (!beginRequest()) {
+      return;
+    }
+    setActionError(null);
     setDraftError(null);
-    void mutateCells([...cells, parsed.cell]);
+    const fresh = await fetchWeather();
+    if (!aliveRef.current) {
+      return;
+    }
+    if (!fresh.ok) {
+      endRequest();
+      if (fresh.kind !== "aborted") {
+        setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      }
+      return;
+    }
+    const plan = planWeatherCellAdd(fresh.data.cells, parsed.cell);
+    if (plan.kind === "at-cap") {
+      applyWeatherCells(plan.cells);
+      endRequest();
+      return;
+    }
+    await putWeatherCells(plan.cells);
   };
 
   const atCellCap = !canAddWeatherCell(cells.length);
@@ -235,7 +306,9 @@ const WeatherCellsPanel: React.FC = () => {
                   type="button"
                   data-testid={`weather-cells-remove-button-${index}`}
                   disabled={mutationsDisabled}
-                  onClick={() => onRemove(index)}
+                  onClick={() => {
+                    void onRemove(index);
+                  }}
                   className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
                              bg-atc-surface-elevated border border-atc-border rounded text-atc-text
                              hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
@@ -416,7 +489,9 @@ const WeatherCellsPanel: React.FC = () => {
         type="button"
         data-testid="weather-cells-add-button"
         disabled={mutationsDisabled || atCellCap}
-        onClick={onAddCell}
+        onClick={() => {
+          void onAddCell();
+        }}
         className="w-full px-3 py-2 bg-atc-accent text-white font-bold text-xs
                    rounded border border-transparent font-mono tracking-wider
                    transition-colors duration-200
