@@ -16,6 +16,40 @@ import React, { useEffect, useState } from "react";
 
 type LegMode = "minutes" | "nm";
 
+type HoldGeo = { latitude: number; longitude: number; altitude?: number };
+
+function holdFieldDefaults(
+  selectedGeo: HoldGeo | null | undefined,
+  selectedFixGeo: { latitude: number; longitude: number } | null,
+  instructedAltitudeFt: number
+): {
+  inboundCourseDeg: string | null;
+  legMinutes: string;
+  legMode: LegMode;
+  turnDirection: HoldTurnDirection;
+} {
+  let inbound: string | null = null;
+  if (selectedGeo && selectedFixGeo) {
+    const bearing = Math.round(
+      initialBearingDeg(
+        {
+          latitude: selectedGeo.latitude,
+          longitude: selectedGeo.longitude,
+        },
+        selectedFixGeo
+      )
+    );
+    inbound = String(bearing).padStart(3, "0");
+  }
+  const altitudeFt = selectedGeo?.altitude ?? instructedAltitudeFt;
+  return {
+    inboundCourseDeg: inbound,
+    legMinutes: String(defaultHoldLegMinutes(altitudeFt)),
+    legMode: "minutes",
+    turnDirection: "RIGHT",
+  };
+}
+
 const SelectFixMode = () => {
   const {
     isSelectFixMode,
@@ -39,25 +73,35 @@ const SelectFixMode = () => {
   const [efcError, setEfcError] = useState<string | null>(null);
   const [eatTime, setEatTime] = useState("");
   const [eatError, setEatError] = useState<string | null>(null);
+  const [asPublished, setAsPublished] = useState(false);
+
+  const applyHoldFieldDefaults = () => {
+    const defaults = holdFieldDefaults(
+      selectedGeo,
+      selectedFixGeo,
+      instructedVector.altitude
+    );
+    if (defaults.inboundCourseDeg != null) {
+      setInboundCourseDeg(defaults.inboundCourseDeg);
+    }
+    setLegMinutes(defaults.legMinutes);
+    setLegMode(defaults.legMode);
+    setTurnDirection(defaults.turnDirection);
+  };
 
   useEffect(() => {
     if (commandType !== "HOLD") return;
-    if (selectedGeo && selectedFixGeo) {
-      const bearing = Math.round(
-        initialBearingDeg(
-          {
-            latitude: selectedGeo.latitude,
-            longitude: selectedGeo.longitude,
-          },
-          selectedFixGeo
-        )
-      );
-      setInboundCourseDeg(String(bearing).padStart(3, "0"));
+    const defaults = holdFieldDefaults(
+      selectedGeo,
+      selectedFixGeo,
+      instructedVector.altitude
+    );
+    if (defaults.inboundCourseDeg != null) {
+      setInboundCourseDeg(defaults.inboundCourseDeg);
     }
-    const altitudeFt = selectedGeo?.altitude ?? instructedVector.altitude;
-    setLegMinutes(String(defaultHoldLegMinutes(altitudeFt)));
-    setLegMode("minutes");
-    setTurnDirection("RIGHT");
+    setLegMinutes(defaults.legMinutes);
+    setLegMode(defaults.legMode);
+    setTurnDirection(defaults.turnDirection);
     setEfcTime("");
     setEfcError(null);
     setEatTime("");
@@ -70,6 +114,10 @@ const SelectFixMode = () => {
     instructedVector.altitude,
   ]);
 
+  useEffect(() => {
+    setAsPublished(false);
+  }, [selectedFixName]);
+
   const resetSelection = () => {
     setSelectedFixName("No fixes selected");
     setSelectedFixGeo(null);
@@ -78,6 +126,7 @@ const SelectFixMode = () => {
     setEfcError(null);
     setEatTime("");
     setEatError(null);
+    setAsPublished(false);
     setIsSelectFixMode({ selectFixMode: false });
   };
 
@@ -139,36 +188,54 @@ const SelectFixMode = () => {
 
           {commandType === "HOLD" && (
             <div className="space-y-2 border border-atc-border rounded p-2">
+              <label className="flex items-center gap-2 text-xs text-atc-text-muted">
+                <input
+                  type="checkbox"
+                  checked={asPublished}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAsPublished(next);
+                    if (!next) {
+                      applyHoldFieldDefaults();
+                    }
+                  }}
+                  aria-label="AS PUBLISHED"
+                />
+                AS PUBLISHED
+              </label>
               <label className="block text-xs text-atc-text-muted">
                 Inbound course (°)
                 <input
-                  className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+                  className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded disabled:opacity-50"
                   value={inboundCourseDeg}
                   onChange={(e) => setInboundCourseDeg(e.target.value)}
                   inputMode="decimal"
                   aria-label="Inbound course degrees"
+                  disabled={asPublished}
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  className={`px-2 py-1 text-xs font-bold rounded border ${
+                  className={`px-2 py-1 text-xs font-bold rounded border disabled:opacity-50 ${
                     legMode === "minutes"
                       ? "bg-atc-accent text-white border-atc-accent"
                       : "bg-atc-surface-elevated text-atc-text border-atc-border"
                   }`}
                   onClick={() => setLegMode("minutes")}
+                  disabled={asPublished}
                 >
                   MINUTES
                 </button>
                 <button
                   type="button"
-                  className={`px-2 py-1 text-xs font-bold rounded border ${
+                  className={`px-2 py-1 text-xs font-bold rounded border disabled:opacity-50 ${
                     legMode === "nm"
                       ? "bg-atc-accent text-white border-atc-accent"
                       : "bg-atc-surface-elevated text-atc-text border-atc-border"
                   }`}
                   onClick={() => setLegMode("nm")}
+                  disabled={asPublished}
                 >
                   NM
                 </button>
@@ -177,45 +244,49 @@ const SelectFixMode = () => {
                 <label className="block text-xs text-atc-text-muted">
                   Leg (min)
                   <input
-                    className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+                    className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded disabled:opacity-50"
                     value={legMinutes}
                     onChange={(e) => setLegMinutes(e.target.value)}
                     inputMode="decimal"
                     aria-label="Leg minutes"
+                    disabled={asPublished}
                   />
                 </label>
               ) : (
                 <label className="block text-xs text-atc-text-muted">
                   Leg (NM)
                   <input
-                    className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded"
+                    className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded disabled:opacity-50"
                     value={legNm}
                     onChange={(e) => setLegNm(e.target.value)}
                     inputMode="decimal"
                     aria-label="Leg nautical miles"
+                    disabled={asPublished}
                   />
                 </label>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  className={`px-2 py-1 text-xs font-bold rounded border ${
+                  className={`px-2 py-1 text-xs font-bold rounded border disabled:opacity-50 ${
                     turnDirection === "RIGHT"
                       ? "bg-atc-accent text-white border-atc-accent"
                       : "bg-atc-surface-elevated text-atc-text border-atc-border"
                   }`}
                   onClick={() => setTurnDirection("RIGHT")}
+                  disabled={asPublished}
                 >
                   RIGHT
                 </button>
                 <button
                   type="button"
-                  className={`px-2 py-1 text-xs font-bold rounded border ${
+                  className={`px-2 py-1 text-xs font-bold rounded border disabled:opacity-50 ${
                     turnDirection === "LEFT"
                       ? "bg-atc-warning text-white border-atc-warning"
                       : "bg-atc-surface-elevated text-atc-text border-atc-border"
                   }`}
                   onClick={() => setTurnDirection("LEFT")}
+                  disabled={asPublished}
                 >
                   LEFT
                 </button>
@@ -296,26 +367,39 @@ const SelectFixMode = () => {
                     }
                     setEfcError(null);
                     setEatError(null);
-                    const course = Number(inboundCourseDeg);
-                    const leg =
-                      legMode === "minutes"
-                        ? {
-                            kind: "minutes" as const,
-                            legMinutes: Number(legMinutes),
-                          }
-                        : { kind: "nm" as const, legNm: Number(legNm) };
-                    ok = await holdAtFix(callsign, {
-                      fixName: selectedFixName,
-                      turnDirection,
-                      inboundCourseDeg: course,
-                      leg,
-                      ...(parsedEfc.value !== undefined
-                        ? { efcTime: parsedEfc.value }
-                        : {}),
-                      ...(parsedEat.value !== undefined
-                        ? { eatTime: parsedEat.value }
-                        : {}),
-                    });
+                    if (asPublished) {
+                      ok = await holdAtFix(callsign, {
+                        fixName: selectedFixName,
+                        asPublished: true,
+                        ...(parsedEfc.value !== undefined
+                          ? { efcTime: parsedEfc.value }
+                          : {}),
+                        ...(parsedEat.value !== undefined
+                          ? { eatTime: parsedEat.value }
+                          : {}),
+                      });
+                    } else {
+                      const course = Number(inboundCourseDeg);
+                      const leg =
+                        legMode === "minutes"
+                          ? {
+                              kind: "minutes" as const,
+                              legMinutes: Number(legMinutes),
+                            }
+                          : { kind: "nm" as const, legNm: Number(legNm) };
+                      ok = await holdAtFix(callsign, {
+                        fixName: selectedFixName,
+                        turnDirection,
+                        inboundCourseDeg: course,
+                        leg,
+                        ...(parsedEfc.value !== undefined
+                          ? { efcTime: parsedEfc.value }
+                          : {}),
+                        ...(parsedEat.value !== undefined
+                          ? { eatTime: parsedEat.value }
+                          : {}),
+                      });
+                    }
                   }
                   if (ok) {
                     console.log(

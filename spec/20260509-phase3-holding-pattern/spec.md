@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: Superseded (指示要素は [20261122-hold-inbound-leg-turns](../20261122-hold-inbound-leg-turns/spec.md)。公示パターン等は未実装)
+- **Status**: Superseded (指示要素は [20261122-hold-inbound-leg-turns](../20261122-hold-inbound-leg-turns/spec.md)。AS PUBLISHED API/UI は [20261227-hold-as-published-api](../20261227-hold-as-published-api/spec.md) / [20261227-hold-as-published-ui](../20261227-hold-as-published-ui/spec.md)。残りは待機レグ時間の公式風補正)
 - **Date**: 2026-05-09
 
 ## 概要

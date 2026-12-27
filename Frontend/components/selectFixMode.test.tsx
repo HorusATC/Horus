@@ -499,4 +499,211 @@ describe("SelectFixMode", () => {
     expect(eatInput).toHaveAttribute("aria-invalid", "true");
     expect(flightPlanApi.holdAtFix).not.toHaveBeenCalled();
   });
+
+  it("AS PUBLISHED checkbox disables inbound turn and leg controls", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    const asPublished = screen.getByRole("checkbox", {
+      name: /AS PUBLISHED/i,
+    });
+    expect(asPublished).not.toBeChecked();
+    expect(screen.getByLabelText(/Inbound course/i)).not.toBeDisabled();
+
+    await user.click(asPublished);
+
+    expect(asPublished).toBeChecked();
+    expect(screen.getByLabelText(/Inbound course/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Leg \(min\)/i)).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^MINUTES$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^NM$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^RIGHT$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^LEFT$/i })).toBeDisabled();
+    expect(screen.getByLabelText(/^EFC \(HHMM\)$/i)).not.toBeDisabled();
+    expect(screen.getByLabelText(/^EAT \(HHMM\)$/i)).not.toBeDisabled();
+  });
+
+  it("CONFIRM with AS PUBLISHED sends asPublished true without turn inbound leg", async () => {
+    const user = userEvent.setup();
+    (flightPlanApi.holdAtFix as jest.Mock).mockResolvedValue(true);
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.click(screen.getByRole("checkbox", { name: /AS PUBLISHED/i }));
+    await user.type(screen.getByLabelText(/^EFC \(HHMM\)$/i), "1430");
+    await user.type(screen.getByLabelText(/^EAT \(HHMM\)$/i), "1445");
+    await user.click(screen.getByRole("button", { name: /CONFIRM/i }));
+
+    await waitFor(() => {
+      expect(flightPlanApi.holdAtFix).toHaveBeenCalledWith("JAL123", {
+        fixName: "ABENO",
+        asPublished: true,
+        efcTime: "1430",
+        eatTime: "1445",
+      });
+    });
+    const [, params] = (flightPlanApi.holdAtFix as jest.Mock).mock.calls[0] as [
+      string,
+      HoldAtFixParams,
+    ];
+    expect(Object.prototype.hasOwnProperty.call(params, "turnDirection")).toBe(
+      false
+    );
+    expect(
+      Object.prototype.hasOwnProperty.call(params, "inboundCourseDeg")
+    ).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(params, "leg")).toBe(false);
+  });
+
+  it("unchecking AS PUBLISHED restores hold field defaults", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.click(screen.getByRole("button", { name: /^NM$/i }));
+    await user.clear(screen.getByLabelText(/Leg \(NM\)/i));
+    await user.type(screen.getByLabelText(/Leg \(NM\)/i), "7");
+    await user.click(screen.getByRole("button", { name: /^LEFT$/i }));
+
+    const asPublished = screen.getByRole("checkbox", {
+      name: /AS PUBLISHED/i,
+    });
+    await user.click(asPublished);
+    await user.click(asPublished);
+
+    expect(asPublished).not.toBeChecked();
+    expect(screen.getByLabelText(/Inbound course/i)).not.toBeDisabled();
+    expect(screen.getByLabelText(/Leg \(min\)/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^RIGHT$/i })).not.toBeDisabled();
+  });
+
+  it("CANCEL resets AS PUBLISHED to unchecked", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.click(screen.getByRole("checkbox", { name: /AS PUBLISHED/i }));
+    expect(
+      screen.getByRole("checkbox", { name: /AS PUBLISHED/i })
+    ).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: /CANCEL/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /DIRECT TO FIX/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /DIRECT TO FIX/i }));
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    expect(
+      screen.getByRole("checkbox", { name: /AS PUBLISHED/i })
+    ).not.toBeChecked();
+  });
+
+  it("changing fix resets AS PUBLISHED to unchecked", async () => {
+    const user = userEvent.setup();
+
+    function FixChanger() {
+      const { setSelectedFixName } = useSelectFixMode();
+      return (
+        <button type="button" onClick={() => setSelectedFixName("XAC")}>
+          Change fix
+        </button>
+      );
+    }
+
+    render(
+      <SelectedAircraftProvider>
+        <SelectFixModeProvider>
+          <StateSetter callsign="JAL123" />
+          <FixModeActivator fixName="ABENO" />
+          <FixChanger />
+          <SelectFixMode />
+        </SelectFixModeProvider>
+      </SelectedAircraftProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^HOLD$/i })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /^HOLD$/i }));
+    await user.click(screen.getByRole("checkbox", { name: /AS PUBLISHED/i }));
+    expect(
+      screen.getByRole("checkbox", { name: /AS PUBLISHED/i })
+    ).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: /Change fix/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("checkbox", { name: /AS PUBLISHED/i })
+      ).not.toBeChecked();
+    });
+  });
 });

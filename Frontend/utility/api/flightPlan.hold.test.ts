@@ -221,3 +221,102 @@ describe("holdAtFix eatTime", () => {
     });
   });
 });
+
+describe("holdAtFix asPublished", () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  function mockOkFetch(): jest.Mock {
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    global.fetch = fetchMock as typeof fetch;
+    return fetchMock;
+  }
+
+  function bodyOf(fetchMock: jest.Mock): Record<string, unknown> {
+    const call = fetchMock.mock.calls[0] as
+      | [unknown, RequestInit | undefined]
+      | undefined;
+    const init = call?.[1];
+    return JSON.parse(String(init?.body)) as Record<string, unknown>;
+  }
+
+  it("sends asPublished true and omits inbound turn and leg", async () => {
+    const fetchMock = mockOkFetch();
+    await expect(
+      holdAtFix("JAL123", {
+        fixName: "ABENO",
+        asPublished: true,
+        turnDirection: "LEFT",
+        inboundCourseDeg: 209,
+        leg: { kind: "nm", legNm: 7 },
+      })
+    ).resolves.toBe(true);
+
+    const body = bodyOf(fetchMock);
+    expect(body).toEqual({
+      fixName: "ABENO",
+      asPublished: true,
+    });
+    expect(Object.prototype.hasOwnProperty.call(body, "turnDirection")).toBe(
+      false
+    );
+    expect(Object.prototype.hasOwnProperty.call(body, "inboundCourseDeg")).toBe(
+      false
+    );
+    expect(Object.prototype.hasOwnProperty.call(body, "legMinutes")).toBe(
+      false
+    );
+    expect(Object.prototype.hasOwnProperty.call(body, "legNm")).toBe(false);
+  });
+
+  it("keeps unchecked body identical when asPublished is omitted or false", async () => {
+    const fetchMock = mockOkFetch();
+    await holdAtFix("JAL123", {
+      fixName: "ABENO",
+      turnDirection: "RIGHT",
+      inboundCourseDeg: 90,
+      leg: { kind: "minutes", legMinutes: 1 },
+    });
+    expect(bodyOf(fetchMock)).toEqual({
+      fixName: "ABENO",
+      turnDirection: "RIGHT",
+      inboundCourseDeg: 90,
+      legMinutes: 1,
+    });
+
+    const fetchMockFalse = mockOkFetch();
+    await holdAtFix("JAL123", {
+      fixName: "ABENO",
+      asPublished: false,
+      turnDirection: "LEFT",
+      inboundCourseDeg: 209,
+      leg: { kind: "nm", legNm: 4 },
+    });
+    expect(bodyOf(fetchMockFalse)).toEqual({
+      fixName: "ABENO",
+      turnDirection: "LEFT",
+      inboundCourseDeg: 209,
+      legNm: 4,
+    });
+  });
+
+  it("still sends efcTime and eatTime when asPublished is true", async () => {
+    const fetchMock = mockOkFetch();
+    await holdAtFix("JAL123", {
+      fixName: "ABENO",
+      asPublished: true,
+      efcTime: "1430",
+      eatTime: "1445",
+    });
+    expect(bodyOf(fetchMock)).toEqual({
+      fixName: "ABENO",
+      asPublished: true,
+      efcTime: "1430",
+      eatTime: "1445",
+    });
+  });
+});
