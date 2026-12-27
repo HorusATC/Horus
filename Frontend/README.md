@@ -447,7 +447,7 @@ Operator 専用（`/operator` 右パネルの SESSION RECORDING 直下。常時�
 
 ### 11c. ライブ高度別風 (WindProfilePanel)
 
-Operator 専用（`/operator` 右パネルの WEATHER CELLS 直下。常時表示。Controller には出さない）。マウント時に `GET /api/scenario/wind-profile`（`fetchWindProfile`）で `{ levels }` を読み、件数と一覧（`#n altitudeFt ft · directionDeg° · speedKt kt`）を表示する。ローカルで `ADD LEVEL` / インライン `EDIT` / `REMOVE` し、`APPLY` で全リストを昇順に `PUT` する（APPLY 前に再 GET。失敗時は送らない。空リスト APPLY でクリア）。行 `key` は安定 ID（編集値非依存）。編集中の前方行 REMOVE でも editor は編集中行に残る。ポールは `LOCATION_UPDATE_INTERVAL`（編集中は一覧を上書きしない）。検証境界は `utility/api/scenario.ts` の共有定数。入力はすべて `type="text"` + `inputMode="numeric"`。読取専用 WIND PROFILE 表示は既存 weather ポールのまま。クライアントは `utility/api/scenarioWindProfile.ts` と `utility/weather/windProfileDraft.ts` / `windProfileMutation.ts`。[spec/20261228-live-wind-profile](../spec/20261228-live-wind-profile/spec.md)。
+Operator 専用（`/operator` 右パネルの WEATHER CELLS 直下。常時表示。Controller には出さない）。マウント時に `GET /api/scenario/wind-profile`（`fetchWindProfile`）で `{ levels }` を読み、件数と一覧（`#n altitudeFt ft · directionDeg° · speedKt kt`）を表示する。ローカルで `ADD LEVEL` / インライン `EDIT` / `REMOVE` し、`APPLY` で全リストを昇順に `PUT` する（APPLY 前に再 GET。失敗時は送らない。空リスト APPLY でクリア）。行 `key` は安定 ID（編集値非依存）。編集中の前方行 REMOVE でも editor は編集中行に残る。ポールは `LOCATION_UPDATE_INTERVAL`（編集中および ADD / REMOVE / SAVE の未適用変更があるあいだは一覧を上書きしない。APPLY 成功後に再開。ポール結果の適用は解決時点の editor / 未適用状態で判定）。インライン editor 表示中は APPLY を無効化する。検証境界は `utility/api/scenario.ts` の共有定数。入力はすべて `type="text"` + `inputMode="numeric"`。読取専用 WIND PROFILE 表示は既存 weather ポールのまま。クライアントは `utility/api/scenarioWindProfile.ts` と `utility/weather/windProfileDraft.ts` / `windProfileMutation.ts`。[spec/20261228-live-wind-profile](../spec/20261228-live-wind-profile/spec.md)。
 
 ## 状態管理
 

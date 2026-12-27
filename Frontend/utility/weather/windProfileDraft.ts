@@ -83,11 +83,6 @@ export function parseWindProfileLevelDraft(
     speedKt: speedKt.value,
   };
 
-  const constraint = windProfileLevelConstraintIssue(level);
-  if (constraint !== null) {
-    return { ok: false, message: CONSTRAINT_MESSAGES[constraint] };
-  }
-
   const mergedAltitudes = [...siblingAltitudesFt, level.altitudeFt].sort(
     (left, right) => left - right
   );

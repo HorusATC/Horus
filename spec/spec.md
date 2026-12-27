@@ -208,7 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
-| 2026-12-28 | セッション中の高度別風プロファイル置換（[20261228-live-wind-profile](20261228-live-wind-profile/spec.md)、spec-127 / 6-1・6-3 / #70）。`GET`/`PUT /api/scenario/wind-profile`（`{ levels }`・空でクリア）。次 tick から GS／トラックに効く。Operator WIND PROFILE（ADD/EDIT/REMOVE/APPLY）。weather PUT / load 非破壊。 |
+| 2026-12-28 | セッション中の高度別風プロファイル置換（[20261228-live-wind-profile](20261228-live-wind-profile/spec.md)、spec-127 / 6-1・6-3 / #70）。`GET`/`PUT /api/scenario/wind-profile`（`{ levels }`・空でクリア）。次 tick から GS／トラックに効く。Operator WIND PROFILE（ADD/EDIT/REMOVE/APPLY。未適用のローカル編集は APPLY までポールで保持）。weather PUT / load 非破壊。 |
 | 2026-12-27 | Flight Plan Setup 気象オーサリング（[20261227-fps-weather-authoring](20261227-fps-weather-authoring/spec.md)、spec-126 / 6-3 / #70）。FPS に WEATHER（cells・任意 drift・windProfile）編集。空なら `weather` キーなし。Backend / OpenAPI 非変更。 |
 | 2026-12-27 | Operator WEATHER CELLS 行安定化とインプレース EDIT（[20261227-weather-cell-edit](20261227-weather-cell-edit/spec.md)、spec-125 / 6-3 / #70）。行 key を index のみにし、EDIT で移流座標を維持したまま属性変更。Backend / OpenAPI 非変更。 |
 | 2026-12-27 | `/help` 気象ドキュメントとドリフト付きサンプル（[20261227-help-weather-drift-docs](20261227-help-weather-drift-docs/spec.md)、spec-124 / 6-3 / #70）。WEATHER CELLS・ドリフト予報・WX バナー・REPORT 気象 KPI を ja/en 追記。`tokyo-weather-scenario.json` の HEAVY セルにドリフト。Backend / OpenAPI 非変更。 |

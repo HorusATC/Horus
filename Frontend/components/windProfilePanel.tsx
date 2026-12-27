@@ -117,6 +117,7 @@ const WindProfilePanel: React.FC = () => {
   const listGenerationRef = useRef(0);
   const pollInFlightRef = useRef(initialWindProfileRequestUnlocked());
   const editingRowIdRef = useRef<string | null>(null);
+  const unappliedRef = useRef(false);
 
   const bumpListGeneration = () => {
     listGenerationRef.current = nextWindProfileListGeneration(
@@ -139,9 +140,14 @@ const WindProfilePanel: React.FC = () => {
   const applyLevelsToRowsRef = useRef(applyLevelsToRows);
   applyLevelsToRowsRef.current = applyLevelsToRows;
 
+  const markUnappliedChanges = () => {
+    unappliedRef.current = true;
+    bumpListGeneration();
+  };
+
   const beginRequest = (): boolean => {
     if (!tryAcquireWindProfileRequestLock(requestLockRef)) {
-      return tryAcquireWindProfileRequestLock(requestLockRef);
+      return false;
     }
     bumpListGeneration();
     setRequestInFlight(initialWindProfileRequestInFlight());
@@ -193,7 +199,6 @@ const WindProfilePanel: React.FC = () => {
       }
       pollInFlightRef.current = true;
       const startedGeneration = listGenerationRef.current;
-      const editorOpen = editingRowIdRef.current !== null;
       void fetchWindProfile(pollAbortController.signal)
         .then((result) => {
           if (
@@ -201,7 +206,8 @@ const WindProfilePanel: React.FC = () => {
               alive: aliveRef.current,
               aborted: pollAbortController.signal.aborted,
               locked: requestLockRef.current,
-              editorOpen,
+              editorOpen: editingRowIdRef.current !== null,
+              unapplied: unappliedRef.current,
               startedGeneration,
               currentGeneration: listGenerationRef.current,
             })
@@ -241,6 +247,7 @@ const WindProfilePanel: React.FC = () => {
       ...rows,
       { id: allocateWeatherRowId(), level: parsed.level },
     ]);
+    markUnappliedChanges();
     setRows(nextRows);
   };
 
@@ -250,6 +257,7 @@ const WindProfilePanel: React.FC = () => {
     }
     setActionError(null);
     const nextRows = rows.filter((row) => row.id !== rowId);
+    markUnappliedChanges();
     setRows(nextRows);
     const nextEditingRowId = reconcileWindProfileEditorRowId(
       editingRowIdRef.current,
@@ -269,6 +277,7 @@ const WindProfilePanel: React.FC = () => {
       return;
     }
     editingRowIdRef.current = rowId;
+    bumpListGeneration();
     setEditingRowId(rowId);
     setEditDraft(windProfileDraftFromLevel(row.level));
     setEditError(null);
@@ -294,11 +303,15 @@ const WindProfilePanel: React.FC = () => {
         row.id === rowId ? { id: row.id, level: parsed.level } : row
       )
     );
+    markUnappliedChanges();
     setRows(nextRows);
     closeEditor();
   };
 
   const onApply = async () => {
+    if (editingRowIdRef.current !== null) {
+      return;
+    }
     const levels = rows.map((row) => row.level);
     const validated = parseWindProfileLevelsForApply(levels);
     if (!validated.ok) {
@@ -325,7 +338,10 @@ const WindProfilePanel: React.FC = () => {
     const result = await updateWindProfile(validated.levels);
     runWindProfileMutationCompletion(aliveRef.current, result, {
       onSettled: endRequest,
-      onSuccess: applyLevelsToRows,
+      onSuccess: (levels) => {
+        unappliedRef.current = false;
+        applyLevelsToRows(levels);
+      },
       onError: (message) => {
         setActionError(message);
       },
@@ -532,7 +548,7 @@ const WindProfilePanel: React.FC = () => {
       <button
         type="button"
         data-testid="wind-profile-apply"
-        disabled={mutationsDisabled}
+        disabled={mutationsDisabled || editOpen}
         onClick={() => {
           void onApply();
         }}

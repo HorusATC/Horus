@@ -94,6 +94,7 @@ export function shouldApplyWindProfilePollResult(state: {
   aborted: boolean;
   locked: boolean;
   editorOpen: boolean;
+  unapplied: boolean;
   startedGeneration: number;
   currentGeneration: number;
 }): boolean {
@@ -102,6 +103,7 @@ export function shouldApplyWindProfilePollResult(state: {
     !state.aborted &&
     !state.locked &&
     !state.editorOpen &&
+    !state.unapplied &&
     state.startedGeneration === state.currentGeneration
   );
 }

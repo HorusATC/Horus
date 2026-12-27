@@ -39,7 +39,7 @@ WindField・load 検証・読取ポーリング・WEATHER CELLS パネルが揃�
 1. **D1 API**: `PUT /api/scenario/wind-profile` ボディ `{ "levels": [ { altitudeFt, directionDeg, speedKt }, ... ] }`（load と同形フィールド）。応答 200 は格納プロファイルを `{ "levels": [...] }` で返す。専用 `GET /api/scenario/wind-profile` も同形。検証は load と同（最大 10・高度厳密昇順・方位 1..360・速度 0..99・高度 0..60000）。400 は weather PUT と同じ問題形（`VALIDATION_ERROR` または `{success:false,message}`）。空配列でクリア。既存エンドポイント・weather PUT・load はバイト互換。セッション有無は weather PUT と同様に問わない。
 2. **D2 Effect**: 次シミュレーション tick から既存消費経路（対地速度・トラック・表示）に効く。遡及なし。セッション記録は既存の `/api/` 書き込み `OPERATOR_INPUT` に加算されるだけ（専用イベントは追加しない）。
 3. **D3 OpenAPI**: `UPDATE_OPENAPI=1` で `Backend/openapi.json` 更新、Frontend 生成型を既存 script で再生成。`npm run api:check` 緑。`@Schema` description なし。
-4. **D4 Frontend**: Operator WIND PROFILE パネル（英語ラベル）。レベル一覧に ADD / EDIT（インライン）/ REMOVE と APPLY（全リスト送信）。数値は `type="text"` + `inputMode` のみ。行 React key は編集値に依存しない安定 ID。編集中に前方行を消しても editor は編集中行に残る。APPLY 前に現行プロファイルを再 GET；失敗時は送らない。読取専用 WIND PROFILE 表示は既存 1 s weather ポールのまま。検証境界は共有定数を再利用。
+4. **D4 Frontend**: Operator WIND PROFILE パネル（英語ラベル）。レベル一覧に ADD / EDIT（インライン）/ REMOVE と APPLY（全リスト送信）。数値は `type="text"` + `inputMode` のみ。行 React key は編集値に依存しない安定 ID。編集中に前方行を消しても editor は編集中行に残る。APPLY 前に現行プロファイルを再 GET；失敗時は送らない。ADD / REMOVE / SAVE の未適用変更は APPLY 成功まで 1 s ポールで上書きしない。インライン editor 表示中は APPLY を無効化し、ポール結果の適用可否は解決時点で判定する。読取専用 WIND PROFILE 表示は既存 1 s weather ポールのまま。検証境界は共有定数を再利用。Frontend の `/api/scenario/wind-profile` は既存 rewrite で Backend へ転送する。
 5. **D5 Docs**: 本 child spec、`spec/spec.md` 行と changelog、ルート / Backend / Frontend README。Playwright 1440×900 の Operator スクリーンショット（パネルに ≥2 レベル＋インライン editor、Backend mock）を artifacts に保存。
 
 ### 検討した他案（Alternatives Considered）

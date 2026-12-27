@@ -56,8 +56,8 @@ describe("backendRewrites", () => {
     const sources = backendRewrites().map((r) => r.source);
 
     // Counts, not a copy of the list, so adding a rewrite needs only a number change.
-    expect(sources).toHaveLength(44);
-    expect(new Set(sources).size).toBe(43);
+    expect(sources).toHaveLength(45);
+    expect(new Set(sources).size).toBe(44);
   });
 
   it("forwards scenario scheduled, weather, auto-spawn, and the four session recording paths", () => {
@@ -76,6 +76,9 @@ describe("backendRewrites", () => {
     );
     expect(bySource.get("/api/scenario/weather")).toMatch(
       /:8080\/api\/scenario\/weather$/
+    );
+    expect(bySource.get("/api/scenario/wind-profile")).toMatch(
+      /:8080\/api\/scenario\/wind-profile$/
     );
     expect(bySource.get("/api/scenario/auto-spawn")).toMatch(
       /:8080\/api\/scenario\/auto-spawn$/

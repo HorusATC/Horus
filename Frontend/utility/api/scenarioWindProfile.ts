@@ -22,10 +22,7 @@ function isPlainLevelRecord(entry: unknown): entry is Record<string, unknown> {
 }
 
 function isIntegerNumber(value: unknown): value is number {
-  if (typeof value !== "number") {
-    return false;
-  }
-  return Number.isInteger(Number(value));
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 function parseLevelsArray(value: unknown): WindProfileLevel[] | null {
@@ -60,7 +57,7 @@ function parseLevelsArray(value: unknown): WindProfileLevel[] | null {
 export function parseWindProfileResponse(
   value: unknown
 ): ScenarioWindProfileResponse | null {
-  if (value === null || typeof value !== "object") {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
   const root = value as Record<string, unknown>;

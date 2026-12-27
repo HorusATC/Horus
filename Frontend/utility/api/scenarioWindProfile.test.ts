@@ -50,10 +50,103 @@ describe("parseWindProfileResponse", () => {
     expect(parseWindProfileResponse({})).toBeNull();
   });
 
+  it("rejects null, primitives, and arrays at the root", () => {
+    expect(parseWindProfileResponse(null)).toBeNull();
+    expect(parseWindProfileResponse(undefined)).toBeNull();
+    expect(parseWindProfileResponse("levels")).toBeNull();
+    expect(parseWindProfileResponse(1)).toBeNull();
+    expect(parseWindProfileResponse([])).toBeNull();
+    expect(
+      parseWindProfileResponse(Object.assign([], { levels: [] }))
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse(Object.assign(() => undefined, { levels: [] }))
+    ).toBeNull();
+  });
+
+  it("rejects a non-array levels field", () => {
+    expect(
+      parseWindProfileResponse({ levels: { altitudeFt: 3000 } })
+    ).toBeNull();
+  });
+
+  it("rejects non-plain level entries", () => {
+    expect(parseWindProfileResponse({ levels: [null] })).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [[3000, 270, 10]],
+      })
+    ).toBeNull();
+    expect(parseWindProfileResponse({ levels: ["3000"] })).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [
+          Object.assign(() => undefined, {
+            altitudeFt: 3000,
+            directionDeg: 270,
+            speedKt: 10,
+          }),
+        ],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [
+          Object.assign([], {
+            altitudeFt: 3000,
+            directionDeg: 270,
+            speedKt: 10,
+          }),
+        ],
+      })
+    ).toBeNull();
+  });
+
   it("rejects non-integer fields", () => {
     expect(
       parseWindProfileResponse({
         levels: [{ altitudeFt: 1.5, directionDeg: 270, speedKt: 10 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ altitudeFt: "3000", directionDeg: 270, speedKt: 10 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ altitudeFt: 3000, directionDeg: "270", speedKt: 10 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ altitudeFt: 3000, directionDeg: 270, speedKt: Number.NaN }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ altitudeFt: 3000, directionDeg: 270 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ directionDeg: 270, speedKt: 10 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [{ altitudeFt: 3000, speedKt: 10 }],
+      })
+    ).toBeNull();
+    expect(
+      parseWindProfileResponse({
+        levels: [
+          {
+            altitudeFt: Number.POSITIVE_INFINITY,
+            directionDeg: 270,
+            speedKt: 10,
+          },
+        ],
       })
     ).toBeNull();
   });
@@ -64,9 +157,19 @@ describe("englishWindProfileActionMessage", () => {
     expect(englishWindProfileActionMessage("Bad levels", 400)).toBe(
       "Bad levels"
     );
+    expect(englishWindProfileActionMessage("\x7f", 400)).toBe("\x7f");
   });
 
-  it("falls back for non-ASCII messages", () => {
+  it("falls back for empty or non-ASCII messages", () => {
+    expect(englishWindProfileActionMessage("", 400)).toBe(
+      "Wind profile update rejected (HTTP 400)"
+    );
+    expect(englishWindProfileActionMessage("\x80", 400)).toBe(
+      "Wind profile update rejected (HTTP 400)"
+    );
+    expect(englishWindProfileActionMessage("ok\u00a0", 400)).toBe(
+      "Wind profile update rejected (HTTP 400)"
+    );
     expect(englishWindProfileActionMessage("検証エラー", 400)).toBe(
       "Wind profile update rejected (HTTP 400)"
     );
@@ -78,8 +181,13 @@ describe("windProfileLoadErrorMessage", () => {
     expect(windProfileLoadErrorMessage("HTTP 500")).toBe("HTTP 500");
   });
 
-  it("falls back for non-ASCII messages", () => {
+  it("falls back for empty or non-ASCII messages", () => {
+    expect(windProfileLoadErrorMessage("")).toBe("Failed to load wind profile");
     expect(windProfileLoadErrorMessage("失敗")).toBe(
+      "Failed to load wind profile"
+    );
+    expect(windProfileLoadErrorMessage("\x7f")).toBe("\x7f");
+    expect(windProfileLoadErrorMessage("\x80")).toBe(
       "Failed to load wind profile"
     );
   });
@@ -132,6 +240,15 @@ describe("fetchWindProfile", () => {
     });
   });
 
+  it("maps schema failure to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ levels: null }));
+    await expect(fetchWindProfile()).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid wind profile schema",
+    });
+  });
+
   it("maps network throw to network", async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
     await expect(fetchWindProfile()).resolves.toEqual({
@@ -152,12 +269,84 @@ describe("fetchWindProfile", () => {
         })
     );
     const pending = fetchWindProfile();
-    await jest.advanceTimersByTimeAsync(WEATHER_TIMEOUT_MS);
+    await jest.advanceTimersByTimeAsync(WEATHER_TIMEOUT_MS - 1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
     await expect(pending).resolves.toEqual({
       ok: false,
       kind: "network",
       message: "Request timed out or failed",
     });
+  });
+
+  it("returns aborted when the external signal is already aborted", async () => {
+    global.fetch = jest.fn();
+    const signal = AbortSignal.abort();
+    await expect(fetchWindProfile(signal)).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns aborted when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    global.fetch = jest.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = fetchWindProfile(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+  });
+
+  it("passes an AbortSignal into fetch when an external signal is provided", async () => {
+    const controller = new AbortController();
+    const fetchMock = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    global.fetch = fetchMock;
+    await fetchWindProfile(controller.signal);
+    const firstCall = fetchMock.mock.calls[0] as
+      | [string, RequestInit]
+      | undefined;
+    expect(firstCall).toBeDefined();
+    expect(firstCall![1].signal).toBeInstanceOf(AbortSignal);
+    expect(firstCall![1].signal?.aborted).toBe(false);
+  });
+
+  it("clears the fetch timeout after a successful response", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchWindProfile()).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("removes the external abort listener after the request settles", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    await expect(fetchWindProfile(controller.signal)).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
   });
 });
 
@@ -180,6 +369,11 @@ describe("updateWindProfile", () => {
       "/api/scenario/wind-profile",
       expect.objectContaining({
         method: "PUT",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           levels: [
             { altitudeFt: 3000, directionDeg: 270, speedKt: 10 },
@@ -201,5 +395,154 @@ describe("updateWindProfile", () => {
       kind: "http-error",
       message: "Invalid levels",
     });
+  });
+
+  it("falls back to body.detail on 400 when message is absent", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ detail: "levels rejected" }, 400));
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "levels rejected",
+    });
+  });
+
+  it("replaces a non-ASCII 400 detail with an English HTTP fallback", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ detail: "入力データの検証に失敗しました" }, 400)
+      );
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "Wind profile update rejected (HTTP 400)",
+    });
+  });
+
+  it("keeps an English message even when detail is non-ASCII", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          message: "levels must contain at most 10 elements",
+          detail: "入力データの検証に失敗しました",
+        },
+        400
+      )
+    );
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "levels must contain at most 10 elements",
+    });
+  });
+
+  it("treats a non-string message as absent and uses detail", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ message: 12, detail: "levels rejected" }, 400)
+      );
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "levels rejected",
+    });
+  });
+
+  it("falls back to HTTP status when error JSON has neither message nor detail", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ error: "missing" }, 400));
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "HTTP 400",
+    });
+  });
+
+  it("falls back to HTTP status when the error body is not JSON", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response("nope", {
+        status: 502,
+        headers: { "Content-Type": "text/plain" },
+      })
+    );
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "HTTP 502",
+    });
+  });
+
+  it("returns aborted when the PUT signal is already aborted", async () => {
+    global.fetch = jest.fn();
+    const signal = AbortSignal.abort();
+    await expect(
+      updateWindProfile(
+        [{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }],
+        signal
+      )
+    ).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("maps PUT invalid JSON to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response("not-json", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid JSON",
+    });
+  });
+
+  it("maps PUT schema failure to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ levels: null }));
+    await expect(
+      updateWindProfile([{ altitudeFt: 3000, directionDeg: 270, speedKt: 10 }])
+    ).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid wind profile schema",
+    });
+  });
+
+  it("PUTs an empty list to clear the profile", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ levels: [] }));
+    await expect(updateWindProfile([])).resolves.toEqual({
+      ok: true,
+      data: { levels: [] },
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/scenario/wind-profile",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ levels: [] }),
+      })
+    );
   });
 });

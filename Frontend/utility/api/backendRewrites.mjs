@@ -40,6 +40,7 @@ const PASS_THROUGH = [
   ["/api/scenario/load"],
   ["/api/scenario/scheduled"],
   ["/api/scenario/weather"],
+  ["/api/scenario/wind-profile"],
   ["/api/scenario/auto-spawn"],
   ["/api/scenario/auto-spawn/start"],
   ["/api/scenario/auto-spawn/stop"],
