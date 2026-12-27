@@ -154,4 +154,27 @@ describe("helpScreenshots", () => {
       )
     ).toThrow(/missing help screenshot dimensions for missing-file\.webp/);
   });
+
+  it("rejects locale pairs when either file lacks dimensions", () => {
+    expect(() =>
+      helpScreenshot(
+        {
+          kind: "locale",
+          ja: "home-ja.webp",
+          en: "missing-en.webp",
+        },
+        "help.start.imgAlt"
+      )
+    ).toThrow(/missing help screenshot dimensions for missing-en\.webp/);
+    expect(() =>
+      helpScreenshot(
+        {
+          kind: "locale",
+          ja: "missing-ja.webp",
+          en: "home-en.webp",
+        },
+        "help.start.imgAlt"
+      )
+    ).toThrow(/missing help screenshot dimensions for missing-ja\.webp/);
+  });
 });
