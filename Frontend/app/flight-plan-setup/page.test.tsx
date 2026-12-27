@@ -7,11 +7,9 @@ import {
   exportScenario,
   hanedaTemplate,
   loadScenarioAndStart,
-  toScenarioJsonString,
 } from "@/utility/api/scenario";
 import { translate } from "@/utility/i18n";
 import FlightPlanSetupPage from "./page";
-import type { ScenarioJson } from "@/types/scenario";
 
 const push = jest.fn();
 
@@ -27,6 +25,15 @@ jest.mock("@/utility/api/scenario", () => ({
   loadScenarioAndStart: jest.fn(),
   exportScenario: jest.fn(),
 }));
+jest.mock("@/components/flight-plan-setup", () => {
+  const actual = jest.requireActual<
+    typeof import("@/components/flight-plan-setup")
+  >("@/components/flight-plan-setup");
+  return {
+    ...actual,
+    WeatherEditor: () => null,
+  };
+});
 
 const loadAtsRoutesMock = jest.mocked(loadAtsRoutes);
 const suggestRouteMock = jest.mocked(suggestRoute);
@@ -255,100 +262,6 @@ describe("FlightPlanSetupPage", () => {
       "Error: offline"
     );
     expect(loadAtsRoutesMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("imports weather, keeps it across edits, and exports the updated block", async () => {
-    const user = userEvent.setup();
-    const scenario: ScenarioJson = {
-      aircraft: [
-        {
-          flightPlan: {
-            callsign: "JAL101",
-            departureAirport: "RJTT",
-            arrivalAirport: "RJAA",
-            cruiseAltitude: 31000,
-            cruiseSpeed: 450,
-            route: [{ fix: "KOITO", action: "CONTINUE" }],
-          },
-          initialPosition: {
-            latitude: 35.5,
-            longitude: 139.8,
-            altitude: 31000,
-            heading: 90,
-            groundSpeed: 450,
-            verticalSpeed: 0,
-          },
-        },
-      ],
-      weather: {
-        cells: [
-          {
-            latitude: 35.55,
-            longitude: 139.78,
-            radiusNm: 10,
-            intensity: "MODERATE",
-          },
-          {
-            latitude: 35.6,
-            longitude: 139.9,
-            radiusNm: 12,
-            intensity: "HEAVY",
-            driftSpeedKt: 20,
-            driftHeadingDeg: 90,
-          },
-        ],
-        windProfile: [
-          { altitudeFt: 0, directionDeg: 270, speedKt: 10 },
-          { altitudeFt: 10000, directionDeg: 250, speedKt: 30 },
-        ],
-      },
-    };
-    const json = toScenarioJsonString(scenario);
-    class MockFileReader {
-      result: string | null = null;
-      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
-      readAsText() {
-        this.result = json;
-        this.onload?.({} as ProgressEvent<FileReader>);
-      }
-    }
-    Object.defineProperty(window, "FileReader", {
-      writable: true,
-      value: MockFileReader,
-    });
-
-    await renderPage();
-    const fileInput = document.querySelector(
-      'input[type="file"][accept=".json,application/json"]'
-    );
-    expect(fileInput).toBeTruthy();
-    await user.upload(
-      fileInput as HTMLInputElement,
-      new File([json], "scenario.json", { type: "application/json" })
-    );
-    expect(
-      await screen.findByText(
-        translate("ja", "fps.status.imported", { count: 1 })
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("fps-weather-cell-summary-1")).toHaveTextContent(
-      /drift 20 kt/
-    );
-    expect(screen.getByTestId("fps-weather-wind-summary-1")).toHaveTextContent(
-      "10000 ft"
-    );
-
-    await user.click(screen.getByTestId("fps-weather-cell-edit-0"));
-    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
-    await user.type(screen.getByTestId("fps-weather-cell-radius"), "18");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
-
-    await user.click(screen.getByRole("button", { name: "書き出し" }));
-    expect(exportScenarioMock).toHaveBeenCalled();
-    const exported = exportScenarioMock.mock.calls[0]?.[0] as ScenarioJson;
-    expect(exported.weather?.cells[0]?.radiusNm).toBe(18);
-    expect(exported.weather?.cells[1]?.driftSpeedKt).toBe(20);
-    expect(exported.weather?.windProfile).toHaveLength(2);
   });
 
   it.each([

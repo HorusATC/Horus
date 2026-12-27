@@ -1,18 +1,52 @@
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithLocale } from "@/test-utils/renderWithLocale";
 import { translate } from "@/utility/i18n";
 import { resetWeatherRowIdCounterForTests } from "@/utility/scenario/scenarioWeatherDraft";
 import { WeatherEditor } from "./WeatherEditor";
 import type { ScenarioWeatherBlock } from "@/utility/scenario/scenarioWeatherDraft";
 
+function setField(testId: string, value: string) {
+  fireEvent.change(screen.getByTestId(testId), { target: { value } });
+}
+
+function fillValidCell(overrides?: {
+  latitude?: string;
+  longitude?: string;
+  radiusNm?: string;
+  intensity?: string;
+  driftSpeedKt?: string;
+  driftHeadingDeg?: string;
+}) {
+  setField("fps-weather-cell-latitude", overrides?.latitude ?? "35.55");
+  setField("fps-weather-cell-longitude", overrides?.longitude ?? "139.78");
+  setField("fps-weather-cell-radius", overrides?.radiusNm ?? "10");
+  fireEvent.change(screen.getByTestId("fps-weather-cell-intensity"), {
+    target: { value: overrides?.intensity ?? "HEAVY" },
+  });
+  if (overrides?.driftSpeedKt !== undefined) {
+    setField("fps-weather-cell-drift-speed", overrides.driftSpeedKt);
+  }
+  if (overrides?.driftHeadingDeg !== undefined) {
+    setField("fps-weather-cell-drift-heading", overrides.driftHeadingDeg);
+  }
+}
+
+function fillValidWind(overrides?: {
+  altitudeFt?: string;
+  directionDeg?: string;
+  speedKt?: string;
+}) {
+  setField("fps-weather-wind-altitude", overrides?.altitudeFt ?? "10000");
+  setField("fps-weather-wind-direction", overrides?.directionDeg ?? "180");
+  setField("fps-weather-wind-speed", overrides?.speedKt ?? "25");
+}
+
 describe("WeatherEditor", () => {
   beforeEach(() => {
     resetWeatherRowIdCounterForTests();
   });
 
-  it("adds, edits, and removes weather cells with validation", async () => {
-    const user = userEvent.setup();
+  it("rejects an invalid latitude without committing", () => {
     let weather: ScenarioWeatherBlock | undefined;
     const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
       weather = next;
@@ -25,61 +59,16 @@ describe("WeatherEditor", () => {
     expect(
       screen.getByText(translate("ja", "fps.weather.title"))
     ).toBeInTheDocument();
-    await user.click(screen.getByTestId("fps-weather-cell-add"));
-    await user.clear(screen.getByTestId("fps-weather-cell-latitude"));
-    await user.type(screen.getByTestId("fps-weather-cell-latitude"), "91");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-add"));
+    setField("fps-weather-cell-latitude", "91");
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
     expect(
       screen.getByText(translate("ja", "fps.weather.error.latitude"))
     ).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
-
-    await user.clear(screen.getByTestId("fps-weather-cell-latitude"));
-    await user.type(screen.getByTestId("fps-weather-cell-latitude"), "35.55");
-    await user.clear(screen.getByTestId("fps-weather-cell-longitude"));
-    await user.type(screen.getByTestId("fps-weather-cell-longitude"), "139.78");
-    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
-    await user.type(screen.getByTestId("fps-weather-cell-radius"), "10");
-    await user.selectOptions(
-      screen.getByTestId("fps-weather-cell-intensity"),
-      "HEAVY"
-    );
-    await user.clear(screen.getByTestId("fps-weather-cell-drift-speed"));
-    await user.type(screen.getByTestId("fps-weather-cell-drift-speed"), "20");
-    await user.clear(screen.getByTestId("fps-weather-cell-drift-heading"));
-    await user.type(screen.getByTestId("fps-weather-cell-drift-heading"), "90");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
-
-    expect(onChange).toHaveBeenCalled();
-    expect(weather?.cells).toHaveLength(1);
-    expect(weather?.cells[0]?.intensity).toBe("HEAVY");
-    expect(weather?.cells[0]?.driftSpeedKt).toBe(20);
-
-    await user.click(screen.getByTestId("fps-weather-cell-add"));
-    await user.clear(screen.getByTestId("fps-weather-cell-latitude"));
-    await user.type(screen.getByTestId("fps-weather-cell-latitude"), "35.6");
-    await user.clear(screen.getByTestId("fps-weather-cell-longitude"));
-    await user.type(screen.getByTestId("fps-weather-cell-longitude"), "139.9");
-    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
-    await user.type(screen.getByTestId("fps-weather-cell-radius"), "8");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
-    expect(weather?.cells).toHaveLength(2);
-
-    await user.click(screen.getByTestId("fps-weather-cell-edit-0"));
-    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
-    await user.type(screen.getByTestId("fps-weather-cell-radius"), "15");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
-    expect(weather?.cells[0]?.radiusNm).toBe(15);
-
-    await user.click(screen.getByTestId("fps-weather-cell-remove-1"));
-    expect(weather?.cells).toHaveLength(1);
-
-    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
-    expect(weather).toBeUndefined();
   });
 
-  it("adds wind levels sorted ascending and blocks duplicate altitudes", async () => {
-    const user = userEvent.setup();
+  it("adds a weather cell with drift fields", () => {
     let weather: ScenarioWeatherBlock | undefined;
     const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
       weather = next;
@@ -89,23 +78,69 @@ describe("WeatherEditor", () => {
       <WeatherEditor weather={weather} onChange={onChange} />
     );
 
-    await user.click(screen.getByTestId("fps-weather-wind-add"));
-    await user.clear(screen.getByTestId("fps-weather-wind-altitude"));
-    await user.type(screen.getByTestId("fps-weather-wind-altitude"), "10000");
-    await user.clear(screen.getByTestId("fps-weather-wind-direction"));
-    await user.type(screen.getByTestId("fps-weather-wind-direction"), "180");
-    await user.clear(screen.getByTestId("fps-weather-wind-speed"));
-    await user.type(screen.getByTestId("fps-weather-wind-speed"), "25");
-    await user.click(screen.getByTestId("fps-weather-wind-save"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-add"));
+    fillValidCell({ driftSpeedKt: "20", driftHeadingDeg: "90" });
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
 
-    await user.click(screen.getByTestId("fps-weather-wind-add"));
-    await user.clear(screen.getByTestId("fps-weather-wind-altitude"));
-    await user.type(screen.getByTestId("fps-weather-wind-altitude"), "0");
-    await user.clear(screen.getByTestId("fps-weather-wind-direction"));
-    await user.type(screen.getByTestId("fps-weather-wind-direction"), "270");
-    await user.clear(screen.getByTestId("fps-weather-wind-speed"));
-    await user.type(screen.getByTestId("fps-weather-wind-speed"), "10");
-    await user.click(screen.getByTestId("fps-weather-wind-save"));
+    expect(onChange).toHaveBeenCalled();
+    expect(weather?.cells).toHaveLength(1);
+    expect(weather?.cells[0]?.intensity).toBe("HEAVY");
+    expect(weather?.cells[0]?.driftSpeedKt).toBe(20);
+  });
+
+  it("adds a second cell, edits radius, and removes until cleared", () => {
+    let weather: ScenarioWeatherBlock | undefined;
+    const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
+      weather = next;
+      rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-add"));
+    fillValidCell({ driftSpeedKt: "20", driftHeadingDeg: "90" });
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-add"));
+    fillValidCell({
+      latitude: "35.6",
+      longitude: "139.9",
+      radiusNm: "8",
+      intensity: "MODERATE",
+    });
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
+    expect(weather?.cells).toHaveLength(2);
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-edit-0"));
+    setField("fps-weather-cell-radius", "15");
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
+    expect(weather?.cells[0]?.radiusNm).toBe(15);
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-remove-1"));
+    expect(weather?.cells).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    expect(weather).toBeUndefined();
+  });
+
+  it("adds wind levels sorted ascending", () => {
+    let weather: ScenarioWeatherBlock | undefined;
+    const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
+      weather = next;
+      rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    fireEvent.click(screen.getByTestId("fps-weather-wind-add"));
+    fillValidWind({ altitudeFt: "10000", directionDeg: "180", speedKt: "25" });
+    fireEvent.click(screen.getByTestId("fps-weather-wind-save"));
+
+    fireEvent.click(screen.getByTestId("fps-weather-wind-add"));
+    fillValidWind({ altitudeFt: "0", directionDeg: "270", speedKt: "10" });
+    fireEvent.click(screen.getByTestId("fps-weather-wind-save"));
 
     expect(weather?.windProfile?.map((level) => level.altitudeFt)).toEqual([
       0, 10000,
@@ -114,25 +149,40 @@ describe("WeatherEditor", () => {
     const rows = within(list).getAllByTestId(/fps-weather-wind-row-/);
     expect(rows[0]).toHaveTextContent("0 ft");
     expect(rows[1]).toHaveTextContent("10000 ft");
+  });
 
-    await user.click(screen.getByTestId("fps-weather-wind-add"));
-    await user.clear(screen.getByTestId("fps-weather-wind-altitude"));
-    await user.type(screen.getByTestId("fps-weather-wind-altitude"), "0");
-    await user.click(screen.getByTestId("fps-weather-wind-save"));
+  it("blocks duplicate wind altitudes and can clear the profile", () => {
+    let weather: ScenarioWeatherBlock | undefined = {
+      cells: [],
+      windProfile: [
+        { altitudeFt: 0, directionDeg: 270, speedKt: 10 },
+        { altitudeFt: 10000, directionDeg: 180, speedKt: 25 },
+      ],
+    };
+    const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
+      weather = next;
+      rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    fireEvent.click(screen.getByTestId("fps-weather-wind-add"));
+    fillValidWind({ altitudeFt: "0", directionDeg: "90", speedKt: "5" });
+    fireEvent.click(screen.getByTestId("fps-weather-wind-save"));
     expect(
       screen.getByText(
         translate("ja", "fps.weather.error.altitudeNotAscending")
       )
     ).toBeInTheDocument();
 
-    await user.click(screen.getByTestId("fps-weather-wind-cancel"));
-    await user.click(screen.getByTestId("fps-weather-wind-remove-0"));
-    await user.click(screen.getByTestId("fps-weather-wind-remove-0"));
+    fireEvent.click(screen.getByTestId("fps-weather-wind-cancel"));
+    fireEvent.click(screen.getByTestId("fps-weather-wind-remove-0"));
+    fireEvent.click(screen.getByTestId("fps-weather-wind-remove-0"));
     expect(weather).toBeUndefined();
   });
 
-  it("keeps SAVE bound to the edited cell after removing a lower-index row", async () => {
-    const user = userEvent.setup();
+  it("keeps SAVE bound to the edited cell after removing a lower-index row", () => {
     let weather: ScenarioWeatherBlock | undefined = {
       cells: [
         {
@@ -163,14 +213,13 @@ describe("WeatherEditor", () => {
       <WeatherEditor weather={weather} onChange={onChange} />
     );
 
-    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-edit-1"));
     expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
-    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-remove-0"));
     expect(weather?.cells.map((cell) => cell.latitude)).toEqual([35.2, 35.3]);
     expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
-    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
-    await user.type(screen.getByTestId("fps-weather-cell-radius"), "44");
-    await user.click(screen.getByTestId("fps-weather-cell-save"));
+    setField("fps-weather-cell-radius", "44");
+    fireEvent.click(screen.getByTestId("fps-weather-cell-save"));
     expect(weather?.cells).toEqual([
       {
         latitude: 35.2,
@@ -187,8 +236,7 @@ describe("WeatherEditor", () => {
     ]);
   });
 
-  it("keeps the open editor usable after removing a lower-index row", async () => {
-    const user = userEvent.setup();
+  it("keeps the open editor usable after removing a lower-index row", () => {
     let weather: ScenarioWeatherBlock | undefined = {
       cells: [
         {
@@ -213,18 +261,17 @@ describe("WeatherEditor", () => {
       <WeatherEditor weather={weather} onChange={onChange} />
     );
 
-    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
-    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-remove-0"));
     expect(weather?.cells).toHaveLength(1);
     expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
-    await user.click(screen.getByTestId("fps-weather-cell-cancel"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-cancel"));
     expect(screen.getByTestId("fps-weather-cell-add")).not.toBeDisabled();
-    await user.click(screen.getByTestId("fps-weather-cell-add"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-add"));
     expect(screen.getByTestId("fps-weather-cell-new-form")).toBeInTheDocument();
   });
 
-  it("closes the editor when an imported scenario no longer contains the edited row", async () => {
-    const user = userEvent.setup();
+  it("closes the editor when an imported scenario no longer contains the edited row", () => {
     let weather: ScenarioWeatherBlock | undefined = {
       cells: [
         {
@@ -246,7 +293,7 @@ describe("WeatherEditor", () => {
       <WeatherEditor weather={weather} onChange={onChange} />
     );
 
-    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-edit-1"));
     expect(screen.getByTestId("fps-weather-cell-latitude")).toBeInTheDocument();
     weather = {
       cells: [
@@ -265,8 +312,7 @@ describe("WeatherEditor", () => {
     expect(screen.getByTestId("fps-weather-cell-add")).not.toBeDisabled();
   });
 
-  it("keeps focus on a cell draft field across parent re-render", async () => {
-    const user = userEvent.setup();
+  it("keeps focus on a cell draft field across parent re-render", () => {
     let weather: ScenarioWeatherBlock | undefined = {
       cells: [
         {
@@ -281,7 +327,7 @@ describe("WeatherEditor", () => {
     const { rerender } = renderWithLocale(
       <WeatherEditor weather={weather} onChange={onChange} />
     );
-    await user.click(screen.getByTestId("fps-weather-cell-edit-0"));
+    fireEvent.click(screen.getByTestId("fps-weather-cell-edit-0"));
     const input = screen.getByTestId("fps-weather-cell-latitude");
     input.focus();
     expect(input).toHaveFocus();
