@@ -7,6 +7,37 @@ export const MAX_SPAWN_TIME_SECONDS = 86400;
 export const INT32_MIN = -2147483648;
 export const INT32_MAX = 2147483647;
 
+export const WEATHER_CELL_INTENSITIES = [
+  "LIGHT",
+  "MODERATE",
+  "HEAVY",
+  "EXTREME",
+] as const;
+
+export const MAX_WEATHER_CELLS = 20;
+export const MAX_WIND_PROFILE_LEVELS = 10;
+export const WEATHER_RADIUS_NM_MIN = 0.5;
+export const WEATHER_RADIUS_NM_MAX = 200;
+export const WEATHER_ALTITUDE_FT_MIN = 0;
+export const WEATHER_ALTITUDE_FT_MAX = 60000;
+export const WIND_DIRECTION_DEG_MIN = 1;
+export const WIND_DIRECTION_DEG_MAX = 360;
+export const WIND_SPEED_KT_MIN = 0;
+export const WIND_SPEED_KT_MAX = 99;
+
+export const AUTO_SPAWN_INTERVAL_SECONDS_MIN = 5;
+export const AUTO_SPAWN_INTERVAL_SECONDS_MAX = 3600;
+export const AUTO_SPAWN_MAX_AIRCRAFT_MIN = 1;
+export const AUTO_SPAWN_MAX_AIRCRAFT_MAX = 100;
+export const AUTO_SPAWN_TEMPLATES_MIN = 1;
+export const AUTO_SPAWN_TEMPLATES_MAX = 20;
+export const AUTO_SPAWN_TEMPLATE_WEIGHT_MIN = 1;
+export const AUTO_SPAWN_TEMPLATE_WEIGHT_MAX = 10;
+
+const WEATHER_CELL_INTENSITY_SET: ReadonlySet<string> = new Set(
+  WEATHER_CELL_INTENSITIES
+);
+
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
   if (x === null || typeof x !== "object") {
     return false;
@@ -30,11 +61,15 @@ function assertSpawnTime(value: unknown): void {
   }
 }
 
-function aircraftContext(index: number, callsign?: string): string {
+function listItemContext(
+  collection: string,
+  index: number,
+  callsign?: string
+): string {
   if (callsign) {
-    return `aircraft[${index}] (${callsign})`;
+    return `${collection}[${index}] (${callsign})`;
   }
-  return `aircraft[${index}]`;
+  return `${collection}[${index}]`;
 }
 
 function assertFiniteNumberField(
@@ -169,9 +204,10 @@ function assertRouteWaypoints(route: unknown, prefix: string): void {
 export function assertInitialPosition(
   value: unknown,
   index: number,
-  callsign?: string
+  callsign?: string,
+  collection = "aircraft"
 ): void {
-  const prefix = `Invalid ${aircraftContext(index, callsign)} initialPosition`;
+  const prefix = `Invalid ${listItemContext(collection, index, callsign)} initialPosition`;
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${prefix}: expected a non-null object`);
   }
@@ -188,15 +224,16 @@ export function assertInitialPosition(
 export function assertFlightPlan(
   value: unknown,
   index: number,
-  callsign?: string
+  callsign?: string,
+  collection = "aircraft"
 ): void {
-  let prefix = `Invalid ${aircraftContext(index, callsign)} flightPlan`;
+  let prefix = `Invalid ${listItemContext(collection, index, callsign)} flightPlan`;
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${prefix}: expected a non-null object`);
   }
   const fp = value as Record<string, unknown>;
   const resolvedCallsign = assertNonBlankStringField(fp, "callsign", prefix);
-  prefix = `Invalid ${aircraftContext(index, resolvedCallsign)} flightPlan`;
+  prefix = `Invalid ${listItemContext(collection, index, resolvedCallsign)} flightPlan`;
   assertAirportCodeField(fp, "departureAirport", prefix);
   assertAirportCodeField(fp, "arrivalAirport", prefix);
   assertRequiredInt32Field(fp, "cruiseAltitude", prefix);
@@ -222,12 +259,13 @@ function assertRequiredFourLetterIcao(
 export function assertDepart(
   value: unknown,
   index: number,
-  callsign?: string
+  callsign?: string,
+  collection = "aircraft"
 ): void {
   if (value === undefined || value === null) {
     return;
   }
-  const prefix = `Invalid ${aircraftContext(index, callsign)} depart`;
+  const prefix = `Invalid ${listItemContext(collection, index, callsign)} depart`;
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${prefix}: expected a non-null object`);
   }
@@ -262,9 +300,10 @@ export function assertDepart(
 export function assertProcedureRefs(
   aircraft: Record<string, unknown>,
   index: number,
-  callsign?: string
+  callsign?: string,
+  collection = "aircraft"
 ): void {
-  const prefix = `Invalid ${aircraftContext(index, callsign)}`;
+  const prefix = `Invalid ${listItemContext(collection, index, callsign)}`;
   for (const field of ["procedureId", "transitionId"] as const) {
     const value = aircraft[field];
     if (value === undefined || value === null) {
@@ -296,6 +335,308 @@ export function assertAtisSeeds(value: unknown): void {
     const record = seed as Record<string, unknown>;
     assertRequiredFourLetterIcao(record, "icao", prefix);
     assertNonBlankStringField(record, "runwayInUse", prefix);
+  }
+}
+
+function assertOptionalAltitudeFtField(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string
+): number | null {
+  const value = record[field];
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number") {
+    throw new Error(
+      `${prefix}.${field}: expected a number (got ${typeof value})`
+    );
+  }
+  if (!Number.isFinite(value)) {
+    throw new Error(`${prefix}.${field}: must be a finite number`);
+  }
+  assertInt32Number(value, `${prefix}.${field}`);
+  if (value < WEATHER_ALTITUDE_FT_MIN || value > WEATHER_ALTITUDE_FT_MAX) {
+    throw new Error(
+      `${prefix}.${field}: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
+    );
+  }
+  return value;
+}
+
+function assertWeatherCell(value: unknown, index: number): void {
+  const prefix = `Invalid weather.cells[${index}]`;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${prefix}: expected a non-null object`);
+  }
+  const cell = value as Record<string, unknown>;
+  assertLatLonField(cell, "latitude", -90, 90, prefix);
+  assertLatLonField(cell, "longitude", -180, 180, prefix);
+  const radiusNm = assertFiniteNumberField(cell, "radiusNm", prefix);
+  if (radiusNm < WEATHER_RADIUS_NM_MIN || radiusNm > WEATHER_RADIUS_NM_MAX) {
+    throw new Error(
+      `${prefix}.radiusNm: must be in [${WEATHER_RADIUS_NM_MIN}, ${WEATHER_RADIUS_NM_MAX}]`
+    );
+  }
+  const intensity = cell.intensity;
+  if (intensity === undefined) {
+    throw new Error(`${prefix}.intensity: missing`);
+  }
+  if (typeof intensity !== "string") {
+    throw new Error(
+      `${prefix}.intensity: expected a string (got ${typeof intensity})`
+    );
+  }
+  if (!WEATHER_CELL_INTENSITY_SET.has(intensity)) {
+    throw new Error(
+      `${prefix}.intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`
+    );
+  }
+  const baseAltitudeFt = assertOptionalAltitudeFtField(
+    cell,
+    "baseAltitudeFt",
+    prefix
+  );
+  const topAltitudeFt = assertOptionalAltitudeFtField(
+    cell,
+    "topAltitudeFt",
+    prefix
+  );
+  if (!(baseAltitudeFt === null || topAltitudeFt === null)) {
+    if (baseAltitudeFt.valueOf() > topAltitudeFt.valueOf()) {
+      throw new Error(
+        `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
+      );
+    }
+  }
+}
+
+function assertWindProfileLevel(value: unknown, index: number): void {
+  const prefix = `Invalid weather.windProfile[${index}]`;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${prefix}: expected a non-null object`);
+  }
+  const level = value as Record<string, unknown>;
+  const altitudeFt = assertFiniteNumberField(level, "altitudeFt", prefix);
+  assertInt32Number(altitudeFt, `${prefix}.altitudeFt`);
+  if (
+    altitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+    altitudeFt > WEATHER_ALTITUDE_FT_MAX
+  ) {
+    throw new Error(
+      `${prefix}.altitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
+    );
+  }
+  const directionDeg = assertFiniteNumberField(level, "directionDeg", prefix);
+  assertInt32Number(directionDeg, `${prefix}.directionDeg`);
+  if (
+    directionDeg < WIND_DIRECTION_DEG_MIN ||
+    directionDeg > WIND_DIRECTION_DEG_MAX
+  ) {
+    throw new Error(
+      `${prefix}.directionDeg: must be in [${WIND_DIRECTION_DEG_MIN}, ${WIND_DIRECTION_DEG_MAX}]`
+    );
+  }
+  const speedKt = assertFiniteNumberField(level, "speedKt", prefix);
+  assertInt32Number(speedKt, `${prefix}.speedKt`);
+  if (speedKt < WIND_SPEED_KT_MIN || speedKt > WIND_SPEED_KT_MAX) {
+    throw new Error(
+      `${prefix}.speedKt: must be in [${WIND_SPEED_KT_MIN}, ${WIND_SPEED_KT_MAX}]`
+    );
+  }
+}
+
+export function assertWeather(value: unknown): void {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(
+      `Invalid weather: expected a non-null object (got ${Array.isArray(value) ? "array" : typeof value})`
+    );
+  }
+  const weather = value as Record<string, unknown>;
+  if (weather.cells === undefined) {
+    throw new Error("Invalid weather.cells: missing");
+  }
+  if (!Array.isArray(weather.cells)) {
+    throw new Error(
+      `Invalid weather.cells: expected an array (got ${weather.cells === null ? "null" : typeof weather.cells})`
+    );
+  }
+  if (weather.cells.length > MAX_WEATHER_CELLS) {
+    throw new Error(
+      `Invalid weather.cells: must contain at most ${MAX_WEATHER_CELLS} elements`
+    );
+  }
+  for (let i = 0; i < weather.cells.length; i++) {
+    assertWeatherCell(weather.cells[i], i);
+  }
+  if (weather.windProfile === undefined || weather.windProfile === null) {
+    return;
+  }
+  if (!Array.isArray(weather.windProfile)) {
+    throw new Error(
+      `Invalid weather.windProfile: expected an array (got ${typeof weather.windProfile})`
+    );
+  }
+  if (weather.windProfile.length > MAX_WIND_PROFILE_LEVELS) {
+    throw new Error(
+      `Invalid weather.windProfile: must contain at most ${MAX_WIND_PROFILE_LEVELS} elements`
+    );
+  }
+  for (let i = 0; i < weather.windProfile.length; i++) {
+    assertWindProfileLevel(weather.windProfile[i], i);
+  }
+  for (let i = 1; i < weather.windProfile.length; i++) {
+    const previous = (weather.windProfile[i - 1] as Record<string, unknown>)
+      .altitudeFt as number;
+    const current = (weather.windProfile[i] as Record<string, unknown>)
+      .altitudeFt as number;
+    if (current <= previous) {
+      throw new Error(
+        "Invalid weather.windProfile: altitudes must be strictly ascending"
+      );
+    }
+  }
+}
+
+function assertRequiredBoundedInt32Field(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string,
+  min: number,
+  max: number
+): number {
+  const value = assertFiniteNumberField(record, field, prefix);
+  assertInt32Number(value, `${prefix}.${field}`);
+  if (value < min || value > max) {
+    throw new Error(`${prefix}.${field}: must be in [${min}, ${max}]`);
+  }
+  return value;
+}
+
+function assertAutoSpawnTemplate(value: unknown, index: number): void {
+  const collection = "autoSpawn.templates";
+  if (value === null || typeof value !== "object") {
+    throw new Error(
+      `Invalid ${collection}: each must have flightPlan and initialPosition`
+    );
+  }
+  const template = value as Record<string, unknown>;
+  if (
+    template.flightPlan === undefined ||
+    template.initialPosition === undefined ||
+    template.initialPosition === null
+  ) {
+    throw new Error(
+      `Invalid ${collection}: each must have flightPlan and initialPosition`
+    );
+  }
+  assertFlightPlan(template.flightPlan, index, undefined, collection);
+  const callsign = (template.flightPlan as Record<string, unknown>)
+    .callsign as string;
+  assertInitialPosition(template.initialPosition, index, callsign, collection);
+  assertSpawnTime(template.spawnTime);
+  assertDepart(template.depart, index, callsign, collection);
+  assertProcedureRefs(template, index, callsign, collection);
+}
+
+export function assertAutoSpawn(value: unknown): void {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(
+      `Invalid autoSpawn: expected a non-null object (got ${Array.isArray(value) ? "array" : typeof value})`
+    );
+  }
+  const autoSpawn = value as Record<string, unknown>;
+  const prefix = "Invalid autoSpawn";
+  assertRequiredBoundedInt32Field(
+    autoSpawn,
+    "intervalSeconds",
+    prefix,
+    AUTO_SPAWN_INTERVAL_SECONDS_MIN,
+    AUTO_SPAWN_INTERVAL_SECONDS_MAX
+  );
+  assertRequiredBoundedInt32Field(
+    autoSpawn,
+    "maxAircraft",
+    prefix,
+    AUTO_SPAWN_MAX_AIRCRAFT_MIN,
+    AUTO_SPAWN_MAX_AIRCRAFT_MAX
+  );
+  if (autoSpawn.templates === undefined) {
+    throw new Error(`${prefix}.templates: missing`);
+  }
+  if (!Array.isArray(autoSpawn.templates)) {
+    throw new Error(
+      `${prefix}.templates: expected an array (got ${autoSpawn.templates === null ? "null" : typeof autoSpawn.templates})`
+    );
+  }
+  if (
+    autoSpawn.templates.length < AUTO_SPAWN_TEMPLATES_MIN ||
+    autoSpawn.templates.length > AUTO_SPAWN_TEMPLATES_MAX
+  ) {
+    throw new Error(
+      `${prefix}.templates: must contain ${AUTO_SPAWN_TEMPLATES_MIN}..${AUTO_SPAWN_TEMPLATES_MAX} elements`
+    );
+  }
+  for (let i = 0; i < autoSpawn.templates.length; i++) {
+    assertAutoSpawnTemplate(autoSpawn.templates[i], i);
+  }
+  if (autoSpawn.seed !== undefined && autoSpawn.seed !== null) {
+    if (typeof autoSpawn.seed !== "number") {
+      throw new Error(
+        `${prefix}.seed: expected a number (got ${typeof autoSpawn.seed})`
+      );
+    }
+    if (!Number.isFinite(autoSpawn.seed)) {
+      throw new Error(`${prefix}.seed: must be a finite number`);
+    }
+    assertInt32Number(autoSpawn.seed, `${prefix}.seed`);
+  }
+  if (
+    autoSpawn.templateWeights === undefined ||
+    autoSpawn.templateWeights === null
+  ) {
+    return;
+  }
+  if (!Array.isArray(autoSpawn.templateWeights)) {
+    throw new Error(
+      `${prefix}.templateWeights: expected an array (got ${typeof autoSpawn.templateWeights})`
+    );
+  }
+  const templateWeights: unknown[] = autoSpawn.templateWeights;
+  if (templateWeights.length !== autoSpawn.templates.length) {
+    throw new Error(
+      `${prefix}.templateWeights: length must match templates length`
+    );
+  }
+  for (let i = 0; i < templateWeights.length; i++) {
+    const weight: unknown = templateWeights[i];
+    const weightPrefix = `${prefix}.templateWeights[${i}]`;
+    if (weight === null || weight === undefined) {
+      throw new Error(`${weightPrefix}: missing`);
+    }
+    if (typeof weight !== "number") {
+      throw new Error(
+        `${weightPrefix}: expected a number (got ${typeof weight})`
+      );
+    }
+    if (!Number.isFinite(weight)) {
+      throw new Error(`${weightPrefix}: must be a finite number`);
+    }
+    assertInt32Number(weight, weightPrefix);
+    if (
+      weight < AUTO_SPAWN_TEMPLATE_WEIGHT_MIN ||
+      weight > AUTO_SPAWN_TEMPLATE_WEIGHT_MAX
+    ) {
+      throw new Error(
+        `${weightPrefix}: must be in [${AUTO_SPAWN_TEMPLATE_WEIGHT_MIN}, ${AUTO_SPAWN_TEMPLATE_WEIGHT_MAX}]`
+      );
+    }
   }
 }
 
@@ -333,7 +674,10 @@ function assertScenarioJson(value: unknown): asserts value is ScenarioJson {
     assertDepart(ac.depart, i, callsign);
     assertProcedureRefs(ac, i, callsign);
   }
-  assertAtisSeeds((value as Record<string, unknown>).atis);
+  const root = value as Record<string, unknown>;
+  assertAtisSeeds(root.atis);
+  assertWeather(root.weather);
+  assertAutoSpawn(root.autoSpawn);
 }
 
 export function scenarioFromUnknown(value: unknown): ScenarioJson {

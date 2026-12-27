@@ -28,6 +28,7 @@ const BUNDLED_SCENARIO_PATHS = [
   "public/samples/quickstart-arrival-open-vector.json",
   "public/samples/tokyo-approach-scenario.json",
   "public/samples/tokyo-staggered-arrival.json",
+  "public/samples/tokyo-weather-scenario.json",
 ] as const;
 
 const validAircraft: ScenarioAircraft = {
