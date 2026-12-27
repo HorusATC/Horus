@@ -1,10 +1,7 @@
-import {
-  type WindProfileLevel,
-  windProfileLevelsEqual,
-} from "@/utility/api/windProfile";
+import { type WindProfileLevel } from "@/utility/api/windProfile";
 import { WEATHER_TIMEOUT_MS } from "@/utility/api/weather";
 
-export type ScenarioWindProfileResponse = {
+type ScenarioWindProfileResponse = {
   levels: WindProfileLevel[];
 };
 
@@ -14,7 +11,7 @@ type WindProfileFailureKind =
   | "invalid-response"
   | "aborted";
 
-export type WindProfileResult =
+type WindProfileResult =
   | { ok: true; data: ScenarioWindProfileResponse }
   | { ok: false; kind: WindProfileFailureKind; message: string };
 
@@ -232,11 +229,4 @@ export async function updateWindProfile(
       );
     }
   );
-}
-
-export function scenarioWindProfileResponseEqual(
-  left: ScenarioWindProfileResponse,
-  right: ScenarioWindProfileResponse
-): boolean {
-  return windProfileLevelsEqual(left.levels, right.levels);
 }

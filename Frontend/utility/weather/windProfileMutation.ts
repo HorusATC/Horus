@@ -46,7 +46,7 @@ export function shouldCommitWindProfileMutationResult(alive: boolean): boolean {
   return alive;
 }
 
-export function shouldApplyWindProfileMountResult(state: {
+function shouldApplyWindProfileMountResult(state: {
   alive: boolean;
   aborted: boolean;
 }): boolean {
@@ -106,7 +106,7 @@ export function shouldApplyWindProfilePollResult(state: {
   );
 }
 
-export function windLevelsEqual(
+function windLevelsEqual(
   left: WindProfileLevel,
   right: WindProfileLevel
 ): boolean {
