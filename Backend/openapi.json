@@ -1611,6 +1611,9 @@
           },
           "vector" : {
             "$ref" : "#/components/schemas/VectorDto"
+          },
+          "weatherAlert" : {
+            "$ref" : "#/components/schemas/WeatherAlertDto"
           }
         },
         "required" : [ "callsign", "destinationIata", "destinationIcao", "emergency", "eta", "goAround", "initialClimb", "instructedVector", "model", "navigationMode", "originIata", "originIcao", "position", "riskLevel", "sectorHandoff", "towerHandoff", "type", "vector" ]
@@ -3257,6 +3260,20 @@
           }
         },
         "required" : [ "groundSpeed", "heading", "track", "verticalSpeed" ]
+      },
+      "WeatherAlertDto" : {
+        "type" : "object",
+        "properties" : {
+          "intensity" : {
+            "type" : "string",
+            "enum" : [ "MODERATE", "HEAVY", "EXTREME" ]
+          },
+          "trigger" : {
+            "type" : "string",
+            "enum" : [ "INSIDE", "PREDICTED" ]
+          }
+        },
+        "required" : [ "intensity", "trigger" ]
       },
       "WeatherCellDto" : {
         "type" : "object",

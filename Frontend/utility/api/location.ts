@@ -62,6 +62,7 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   holding: "polledMapped",
   unreachableAltitudeConstraints: "polledMapped",
   flightPlanRoute: "polledMapped",
+  weatherAlert: "polledDeferred",
 } as const satisfies Record<
   keyof AircraftLocationDto,
   AircraftLocationDtoFieldKind

@@ -14,10 +14,12 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.type
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.FlightPlan;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.NavigationMode;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIata;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
@@ -33,15 +35,18 @@ public class GetAllAircraftLocationsWithRiskUseCase {
     private final AircraftRepository aircraftRepository;
     private final ConflictAlertService conflictAlertService;
     private final MsawDetector msawDetector;
+    private final WeatherAlertDetector weatherAlertDetector;
     private final SessionRecorder sessionRecorder;
 
     public GetAllAircraftLocationsWithRiskUseCase(AircraftRepository aircraftRepository,
                                                   ConflictAlertService conflictAlertService,
                                                   MsawDetector msawDetector,
+                                                  WeatherAlertDetector weatherAlertDetector,
                                                   SessionRecorder sessionRecorder) {
         this.aircraftRepository = aircraftRepository;
         this.conflictAlertService = conflictAlertService;
         this.msawDetector = msawDetector;
+        this.weatherAlertDetector = weatherAlertDetector;
         this.sessionRecorder = sessionRecorder;
     }
 
@@ -74,6 +79,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 base.getCallsign().toString(), allConflicts, allAircraft);
 
         MsawAlert msawAlert = msawDetector.detectAlert(aircraft);
+        WeatherAlert weatherAlert = weatherAlertDetector.detectAlert(aircraft);
 
         final Optional<AirportIata> originIata;
         final Optional<AirportIcao> originIcao;
@@ -137,7 +143,8 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 toMsawAlertDto(msawAlert),
                 toHoldingDto(base),
                 toUnreachableAltitudeConstraints(base),
-                toFlightPlanRoute(base)
+                toFlightPlanRoute(base),
+                toWeatherAlertDto(weatherAlert)
         );
     }
 
@@ -157,6 +164,7 @@ public class GetAllAircraftLocationsWithRiskUseCase {
                 false,
                 riskLevel,
                 toMsawAlertDto(msawAlert),
+                null,
                 null,
                 null,
                 null
@@ -236,6 +244,16 @@ public class GetAllAircraftLocationsWithRiskUseCase {
         return new AircraftLocationDto.MsawAlertDto(
                 alert.type().name(),
                 alert.msaFt(),
+                alert.trigger().name()
+        );
+    }
+
+    private static AircraftLocationDto.WeatherAlertDto toWeatherAlertDto(WeatherAlert alert) {
+        if (alert == null) {
+            return null;
+        }
+        return new AircraftLocationDto.WeatherAlertDto(
+                alert.intensity().name(),
                 alert.trigger().name()
         );
     }
