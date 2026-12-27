@@ -11,6 +11,7 @@ import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoin
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
 import type { WeatherCell } from "@/utility/api/weather";
+import type { WeatherAltitudeBand } from "@/utility/radar/weatherAltitudeBand";
 
 export type AtsRouteMapData = {
   waypoints: Waypoint[];
@@ -38,6 +39,7 @@ export type RadarDrawSnapshot = {
   activeRbl: RblLine | null;
   weatherCells: readonly WeatherCell[];
   weatherDisplayEnabled: boolean;
+  weatherAltitudeBand: WeatherAltitudeBand;
 };
 
 export type RadarDrawContext = {
