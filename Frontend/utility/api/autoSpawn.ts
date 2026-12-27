@@ -7,6 +7,7 @@ type AutoSpawnStartBody = {
   intervalSeconds: number;
   maxAircraft: number;
   templates: ScenarioAircraft[];
+  templateWeights?: number[];
 };
 
 export const AUTO_SPAWN_TIMEOUT_MS = 5000;
@@ -58,6 +59,28 @@ function readOptionalInteger(value: unknown): number | null | false {
   return value as number;
 }
 
+function readOptionalTemplateWeights(
+  value: unknown
+): number[] | null | false | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  const weights: number[] = [];
+  for (const entry of value) {
+    if (!Number.isInteger(entry)) {
+      return false;
+    }
+    weights.push(entry as number);
+  }
+  return weights;
+}
+
 export function parseAutoSpawnStatusResponse(
   value: unknown
 ): AutoSpawnStatusDto | null {
@@ -102,8 +125,12 @@ export function parseAutoSpawnStatusResponse(
   if (seed === false) {
     return null;
   }
+  const templateWeights = readOptionalTemplateWeights(root.templateWeights);
+  if (templateWeights === false) {
+    return null;
+  }
 
-  return {
+  const parsed: AutoSpawnStatusDto = {
     enabled: root.enabled,
     simTimeSeconds,
     skippedCount,
@@ -114,6 +141,10 @@ export function parseAutoSpawnStatusResponse(
     nextSpawnSimTimeSeconds,
     seed,
   };
+  if (templateWeights !== undefined) {
+    parsed.templateWeights = templateWeights;
+  }
+  return parsed;
 }
 
 function readErrorMessage(text: string, fallback: string): string {
@@ -236,6 +267,7 @@ export async function startAutoSpawn(
         intervalSeconds: body.intervalSeconds,
         maxAircraft: body.maxAircraft,
         templates: body.templates,
+        templateWeights: body.templateWeights,
       }),
     },
     externalSignal,

@@ -160,7 +160,7 @@ Frontend/
 │   ├── controlAircraft.tsx # 航空機制御パネル（Operator 専用）
 │   ├── altitudeConstraintControl.tsx # 通過高度制限の表示・SET / CLEAR（Operator 専用、折りたたみ）
 │   ├── scheduledSpawnsPanel.tsx # 段階スポーン保留キュー（Operator 専用。scheduledCount=0 では非表示）
-│   ├── autoSpawnPanel.tsx # 定期自動スポーンの開始・停止・状態表示（Operator 専用。常時表示）
+│   ├── autoSpawnPanel.tsx # 定期自動スポーンの開始・停止・加重・状態表示（Operator 専用。常時表示）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
 │   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・採点 SCORING/DEDUCTIONS・JSON 保存）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
@@ -408,7 +408,7 @@ Operator 専用（`/operator` 右パネルの SIMULATION CONTROL と AUTO SPAWN 
 
 ### 10c. 定期自動スポーン (AutoSpawnPanel)
 
-Operator 専用（`/operator` 右パネルの SCHEDULED SPAWNS と SESSION RECORDING の間。常時表示）。先頭の DIFFICULTY（EASY / NORMAL / HARD / CUSTOM。既定 NORMAL）は interval・cap の select だけを書き換える（API は呼ばない。EASY=120 s/cap 5、NORMAL=60/10、HARD=30/20。手変更は CUSTOM。テンプレートセットは独立）。間隔（sim 秒 15/30/60/120/180/300、既定 60）・上限機数（5/10/15/20/30/50、既定 10）・テンプレートセット（RJTT STAR arrivals / VAMOS departures / 両方。`SAMPLE_SCENARIOS` 由来）を `<select>` で選び、`POST /api/scenario/auto-spawn/start`（`seed` 省略）で開始・再適用、`POST .../stop` で停止する。STATUS 領域は実行中の値を示し、select 変更は APPLY まで反映されない。`GET /api/scenario/auto-spawn` を約 1 秒ごとに chained `setTimeout` でポーリングし、ON/OFF・間隔・cap・テンプレ数・spawned/skipped・次スポーンまでの `T-MM:SS`・sim `T+MM:SS` を表示する（ポーリングは select を上書きしない）。開始／停止の失敗は `role="alert"`、ポーリング失敗は `AUTO SPAWN STATUS UNAVAILABLE`（操作は継続）。クライアントは `utility/api/autoSpawn.ts`・`utility/scenario/autoSpawnTemplates.ts`・`utility/scenario/autoSpawnDifficultyPresets.ts`。[spec/20261227-auto-spawn-operator-ui](../spec/20261227-auto-spawn-operator-ui/spec.md)、[spec/20261227-auto-spawn-difficulty-presets](../spec/20261227-auto-spawn-difficulty-presets/spec.md)。
+Operator 専用（`/operator` 右パネルの SCHEDULED SPAWNS と SESSION RECORDING の間。常時表示）。先頭の DIFFICULTY（EASY / NORMAL / HARD / CUSTOM。既定 NORMAL）は interval・cap の select だけを書き換える（API は呼ばない。EASY=120 s/cap 5、NORMAL=60/10、HARD=30/20。手変更は CUSTOM。テンプレートセットは独立）。間隔（sim 秒 15/30/60/120/180/300、既定 60）・上限機数（5/10/15/20/30/50、既定 10）・テンプレートセット（RJTT STAR arrivals / VAMOS departures / 両方。`SAMPLE_SCENARIOS` 由来）・テンプレートごとの WEIGHT（1..10・既定 1。`<select>` のみ）を選び、`POST /api/scenario/auto-spawn/start`（`seed` 省略。すべて 1 のとき `templateWeights` キー省略、いずれかが非 1 なら `templates` と同順で送信。セット変更時は残存 callsign の weight を継承し新規は 1）で開始・再適用、`POST .../stop` で停止する。STATUS 領域は実行中の値を示し、select 変更は APPLY まで反映されない。status に `templateWeights` があるとき MIX（例 `A×3 B×1`）を表示し、欠如時は従来どおり。`GET /api/scenario/auto-spawn` を約 1 秒ごとに chained `setTimeout` でポーリングし、ON/OFF・間隔・cap・テンプレ数・spawned/skipped・次スポーンまでの `T-MM:SS`・sim `T+MM:SS` を表示する（ポーリングは select を上書きしない）。開始／停止の失敗は `role="alert"`、ポーリング失敗は `AUTO SPAWN STATUS UNAVAILABLE`（操作は継続）。クライアントは `utility/api/autoSpawn.ts`・`utility/scenario/autoSpawnTemplates.ts`・`utility/scenario/autoSpawnDifficultyPresets.ts`・`utility/scenario/autoSpawnTemplateWeights.ts`。[spec/20261227-auto-spawn-operator-ui](../spec/20261227-auto-spawn-operator-ui/spec.md)、[spec/20261227-auto-spawn-difficulty-presets](../spec/20261227-auto-spawn-difficulty-presets/spec.md)、[spec/20261227-weighted-traffic-mix-ui](../spec/20261227-weighted-traffic-mix-ui/spec.md)。
 
 ### 11. セッション記録 (SessionRecordingPanel)
 
@@ -438,7 +438,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
 - `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
 - `GET /api/scenario/weather` - シナリオ気象（`cellCount` / `cells[]`。読込時のみ任意 `windProfile`。RadarCanvas はセルのみ使用し、マウント時＋`LOCATION_UPDATE_INTERVAL` でポーリング。失敗時は前回セル保持）
-- `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`。生成型は任意 `templateWeights` を含む。UI 操作は後続）
+- `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`。任意 `templateWeights` 1..10 を UI から送受信）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
 - `GET /api/aircraft/{callsign}/flightplan` - フライトプラン取得

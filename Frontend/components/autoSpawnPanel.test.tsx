@@ -395,4 +395,118 @@ describe("AutoSpawnPanel", () => {
       templates: templatesForAutoSpawnSet("rjtt-star-arrivals"),
     });
   });
+
+  it("omits templateWeights from start when every weight is the default 1", async () => {
+    startAutoSpawn.mockResolvedValue({ ok: true, data: onStatus });
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+    expect(
+      screen.getByTestId("auto-spawn-template-weight-select-0")
+    ).toHaveValue("1");
+
+    fireEvent.click(screen.getByTestId("auto-spawn-start-button"));
+    await waitFor(() => {
+      expect(startAutoSpawn).toHaveBeenCalledTimes(1);
+    });
+    expect(startAutoSpawn).toHaveBeenCalledWith({
+      intervalSeconds: 60,
+      maxAircraft: 10,
+      templates: templatesForAutoSpawnSet("rjtt-star-arrivals"),
+    });
+  });
+
+  it("posts aligned templateWeights when any weight differs from 1", async () => {
+    startAutoSpawn.mockResolvedValue({
+      ok: true,
+      data: { ...onStatus, templateWeights: [3, 1, 1, 1, 1] },
+    });
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(
+      screen.getByTestId("auto-spawn-template-weight-select-0"),
+      {
+        target: { value: "3" },
+      }
+    );
+    fireEvent.click(screen.getByTestId("auto-spawn-start-button"));
+
+    await waitFor(() => {
+      expect(startAutoSpawn).toHaveBeenCalledTimes(1);
+    });
+    expect(startAutoSpawn).toHaveBeenCalledWith({
+      intervalSeconds: 60,
+      maxAircraft: 10,
+      templates: templatesForAutoSpawnSet("rjtt-star-arrivals"),
+      templateWeights: [3, 1, 1, 1, 1],
+    });
+  });
+
+  it("keeps weights for still-selected templates when the set changes", async () => {
+    startAutoSpawn.mockResolvedValue({ ok: true, data: onStatus });
+    mountPanel();
+    await screen.findByTestId("auto-spawn-status");
+
+    fireEvent.change(
+      screen.getByTestId("auto-spawn-template-weight-select-0"),
+      {
+        target: { value: "4" },
+      }
+    );
+    fireEvent.change(
+      screen.getByTestId("auto-spawn-template-weight-select-1"),
+      {
+        target: { value: "7" },
+      }
+    );
+    fireEvent.change(screen.getByTestId("auto-spawn-template-set-select"), {
+      target: { value: "rjtt-star-arrivals-and-vamos-departures" },
+    });
+
+    expect(
+      screen.getByTestId("auto-spawn-template-weight-select-0")
+    ).toHaveValue("4");
+    expect(
+      screen.getByTestId("auto-spawn-template-weight-select-1")
+    ).toHaveValue("7");
+    expect(
+      screen.getByTestId("auto-spawn-template-weight-select-5")
+    ).toHaveValue("1");
+
+    fireEvent.click(screen.getByTestId("auto-spawn-start-button"));
+    await waitFor(() => {
+      expect(startAutoSpawn).toHaveBeenCalledTimes(1);
+    });
+    expect(startAutoSpawn).toHaveBeenCalledWith({
+      intervalSeconds: 60,
+      maxAircraft: 10,
+      templates: templatesForAutoSpawnSet(
+        "rjtt-star-arrivals-and-vamos-departures"
+      ),
+      templateWeights: [4, 7, 1, 1, 1, 1],
+    });
+  });
+
+  it("shows MIX in status when templateWeights are present and hides it when absent", async () => {
+    fetchAutoSpawnStatus.mockResolvedValue({
+      ok: true,
+      data: { ...onStatus, templateWeights: [3, 1] },
+    });
+    mountPanel();
+    expect(await screen.findByTestId("auto-spawn-status")).toHaveTextContent(
+      "ON"
+    );
+    expect(screen.getByTestId("auto-spawn-template-weights")).toHaveTextContent(
+      "A×3 B×1"
+    );
+
+    view?.unmount();
+    view = null;
+    fetchAutoSpawnStatus.mockResolvedValue({ ok: true, data: onStatus });
+    mountPanel();
+    expect(await screen.findByTestId("auto-spawn-status")).toHaveTextContent(
+      "ON"
+    );
+    expect(screen.queryByTestId("auto-spawn-template-weights")).toBeNull();
+  });
 });
