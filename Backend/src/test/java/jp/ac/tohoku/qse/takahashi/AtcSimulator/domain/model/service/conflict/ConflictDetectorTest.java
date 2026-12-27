@@ -37,7 +37,7 @@ class ConflictDetectorTest {
 
     @BeforeEach
     void setUp() {
-        conflictDetector = new ConflictDetector();
+        conflictDetector = new ConflictDetectorImpl();
 
         // テスト用航空機1（東京上空）
         testAircraft1 = createTestAircraft(

@@ -4,8 +4,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertService;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ConflictAlertServiceImpl;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetectorImpl;
 
 /**
  * コンフリクト検出機能のSpring Bean設定
@@ -20,7 +22,7 @@ public class ConflictDetectionConfig {
      */
     @Bean
     public ConflictDetector conflictDetector() {
-        return new ConflictDetector();
+        return new ConflictDetectorImpl();
     }
 
     /**
@@ -33,6 +35,6 @@ public class ConflictDetectionConfig {
     @Bean
     public ConflictAlertService conflictAlertService(ConflictDetector conflictDetector,
                                                    AircraftRepository aircraftRepository) {
-        return new ConflictAlertService(conflictDetector, aircraftRepository);
+        return new ConflictAlertServiceImpl(conflictDetector, aircraftRepository);
     }
 }

@@ -317,7 +317,8 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 ├── application/                # アプリケーションレイヤー
 │   ├── AircraftFactory.java         # DTO→ドメイン変換
 │   ├── AircraftRadarService.java
-│   ├── ConflictAlertService.java    # ★ コンフリクトアラートサービス
+│   ├── ConflictAlertService.java    # ★ コンフリクトアラートインターフェース
+│   ├── ConflictAlertServiceImpl.java # ★ コンフリクトアラート実装
 │   ├── GetAllAircraftLocationsWithRiskUseCase.java  # 位置情報 JSON 取得ユースケース
 │   ├── EtaCalculator.java           # 動的 ETA（残ルート距離 / 対地速度）
 │   ├── ScenarioService.java         # シナリオ実行インターフェース
@@ -343,7 +344,8 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   │       └── RouteDataRepository.java    # 経路提案用（waypoint / ATS・RNAV / 空港 ARP）
 │   ├── service/
 │   │   ├── conflict/
-│   │   │   └── ConflictDetector.java
+│   │   │   ├── ConflictDetector.java      # interface（ネスト ConflictPair）
+│   │   │   └── ConflictDetectorImpl.java  # CPA 危険度評価実装
 │   │   └── msaw/                        # MsawDetector・MsaDataSource・MsaArea・MsaLatLon
 │   └── valueObject/
 │       ├── Airport/                     # AirportIcao / AirportIata
@@ -428,11 +430,11 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - `RouteSuggestionService.java` - 空港間の ATS/RNAV グラフ経路提案（`RouteDataRepository` に依存。T-5 スライス 1）
 - `AtisService.java` - ATIS 状態（`AirportDirectory` に依存。T-5 スライス 2）
 - `ProcedureSpawnSupport.java` - スポーン時の任意 procedure 解決（`ProcedureDirectory` に依存。T-5 スライス 3）
-- **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**（`shared/dto`）
+- **★ `ConflictAlertService.java` / `ConflictAlertServiceImpl.java` - コンフリクトアラート管理**（`shared/dto`。T-5 スライス 5）
 
 ### 3. ドメインサービス
 
-- **★ `ConflictDetector.java` - コンフリクト検出メインロジック** (`domain/model/service/conflict/`)
+- **★ `ConflictDetector.java` / `ConflictDetectorImpl.java` - コンフリクト検出** (`domain/model/service/conflict/`。T-5 スライス 5)
 - `MsawDetector.java` - MSAW 検出（`MsaDataSource` / `RunwayDataSource` に依存。T-5 スライス 2）
 
 **共有ユーティリティ** (`shared/utility/`):
@@ -561,6 +563,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
    - シナリオのテスト
    - 手動 `tick()` 駆動の auto-spawn / 段階スポーン統合テスト（`ScheduledScenarioSpawnIntegrationTest` / `AutoSpawnIntegrationTest` / `ScenarioAutoSpawnLoadIntegrationTest`）は `@BeforeEach` で背景 `SimulationTickScheduler` を shutdown＋drainし、`@AfterEach` で `reschedule()` する（[spec/20261227-deflake-tick-scheduler-tests](../spec/20261227-deflake-tick-scheduler-tests/spec.md)）
    - シミュレーション実行フラグは `SimulationState`（`isRunning` / `start` / `pause`）。統合テストは `@Autowired`、単体は `new SimulationState()`（[spec/20261227-backend-testability-slice4](../spec/20261227-backend-testability-slice4/spec.md)）
+   - コンフリクト検出は `ConflictDetector` / `ConflictAlertService` interface。実装は `*Impl`。単体は `new ConflictDetectorImpl()` / `new ConflictAlertServiceImpl(...)`、統合は `@Autowired`（[spec/20261227-backend-testability-slice5](../spec/20261227-backend-testability-slice5/spec.md)）
 
 ### ★ コンフリクト検出機能のテスト実行
 

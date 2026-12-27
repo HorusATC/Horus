@@ -54,7 +54,7 @@ class WakeDetectorApiAgreementTest {
 
     @BeforeEach
     void setUp() {
-        detector = new ConflictDetector();
+        detector = new ConflictDetectorImpl();
     }
 
     @Nested

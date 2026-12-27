@@ -33,7 +33,7 @@ class CpaDistanceAgreementTest {
 
     @BeforeEach
     void setUp() {
-        conflictDetector = new ConflictDetector();
+        conflictDetector = new ConflictDetectorImpl();
     }
 
     @Test

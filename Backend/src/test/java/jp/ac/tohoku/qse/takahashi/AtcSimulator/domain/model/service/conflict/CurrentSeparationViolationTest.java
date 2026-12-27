@@ -45,7 +45,7 @@ class CurrentSeparationViolationTest {
 
     @BeforeEach
     void setUp() {
-        conflictDetector = new ConflictDetector();
+        conflictDetector = new ConflictDetectorImpl();
     }
 
     @Test
@@ -239,7 +239,7 @@ class CurrentSeparationViolationTest {
         final double requiredNm = 3.0;
         // Real geodetic placement rarely yields bit-exact H == required; invoke the detector's
         // comparison with exact doubles so mutating < to <= flips the result.
-        Method compare = ConflictDetector.class.getDeclaredMethod(
+        Method compare = ConflictDetectorImpl.class.getDeclaredMethod(
                 "isCurrentSeparationViolation", double.class, double.class, double.class);
         compare.setAccessible(true);
 

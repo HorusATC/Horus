@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: 🔄 In Progress（スライス 1–4 Done: [slice1](../20261227-backend-testability-slice1/spec.md) / [slice2](../20261227-backend-testability-slice2/spec.md) / [slice3](../20261227-backend-testability-slice3/spec.md) / [slice4](../20261227-backend-testability-slice4/spec.md)）
+- **Status**: 🔄 In Progress（スライス 1–5 Done: [slice1](../20261227-backend-testability-slice1/spec.md) / [slice2](../20261227-backend-testability-slice2/spec.md) / [slice3](../20261227-backend-testability-slice3/spec.md) / [slice4](../20261227-backend-testability-slice4/spec.md) / [slice5](../20261227-backend-testability-slice5/spec.md)。Phase 1 / T-5 コア完了。任意 `AircraftTestHelper` のみ残り）
 - **Date**: 2026-03-17
 - **関連**: [spec/spec.md](../spec.md) 技術的負債 T-5
 
@@ -17,7 +17,7 @@ Backend のテスト容易性を高めるため、インターフェース設計
 #### インターフェース設計
 
 - **interface がある**: `AircraftRadarService`, `ScenarioService`, `AircraftRepository`, `FixPositionRepository`
-- **interface がない**: `ConflictAlertService`, `ConflictDetector`, `RouteSuggestionService`, `GetAllAircraftLocationsWithRiskUseCase`
+- **interface がない**: `GetAllAircraftLocationsWithRiskUseCase`（任意。`ConflictAlertService` / `ConflictDetector` / `RouteSuggestionService` は interface 化済み）
 
 application 層で interface の有無が混在している。
 
@@ -108,13 +108,13 @@ application 層で interface の有無が混在している。
 
 ## 完了条件（Success Criteria）
 
-- [ ] `ConflictAlertService`, `ConflictDetector` が interface に依存する形でテスト可能である
+- [x] `ConflictAlertService`, `ConflictDetector` が interface に依存する形でテスト可能である（スライス 5）
 - [x] `RouteSuggestionService` が interface に依存する形でテスト可能である（スライス 1）
 - [x] `MsawDetector` / `AtisService` が domain データソース interface に依存する（スライス 2）
 - [x] DTO マッピング系 allow-list エントリが解消され `LAYER_ALLOW_LIST` が空（スライス 3）
 - [x] `ProcedureSpawnSupport` が `ProcedureDirectory` に依存する（スライス 3）
 - [x] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である（スライス 1）
-- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1–4）
+- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1–5）
 - [x] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）（スライス 1）
 - [x] シミュレーション実行フラグを注入可能な `SimulationState` で制御できる（スライス 4）
 
@@ -134,17 +134,10 @@ application 層で interface の有無が混在している。
 
 ## 実装計画
 
-### Phase 1: インターフェース化（ConflictDetector, ConflictAlertService）
+### Phase 1: インターフェース化（ConflictDetector, ConflictAlertService）— ✅ スライス 5（[20261227-backend-testability-slice5](../20261227-backend-testability-slice5/spec.md)）
 
-1. `ConflictDetector` の interface 化
-   - `domain/model/service/conflict/ConflictDetector` を interface に変更
-   - 既存実装を `ConflictDetectorImpl` にリネーム
-   - `AtcSimulatorDomainConfig` の Bean 定義を更新
-   - `ConflictAlertServiceTest` の `@Mock ConflictDetector` はそのまま有効
-
-2. `ConflictAlertService` の interface 化
-   - `ConflictAlertService` を interface に、実装を `ConflictAlertServiceImpl` に分離
-   - Controller や UseCase の依存を interface に変更
+1. `ConflictDetector` の interface 化（ネスト `ConflictPair` は interface 側。実装は `ConflictDetectorImpl`。`ConflictDetectionConfig` が Bean）
+2. `ConflictAlertService` の interface 化（実装は `ConflictAlertServiceImpl`。Controller / UseCase は interface 依存）
 
 ### Phase 2: RouteSuggestionService の依存逆転 — ✅ スライス 1（[20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)）
 
@@ -170,16 +163,16 @@ application 層で interface の有無が混在している。
 
 ### 残り（スライス未着手）
 
-- ConflictDetector / ConflictAlertService の interface 化（Phase 1）
 - （任意）`AircraftTestHelper`
+- （任意）`GetAllAircraftLocationsWithRiskUseCase` の interface 化
 
 ---
 
 ## 検証
 
-- [x] `./gradlew test` が通る（スライス 1–4）
-- [x] `./gradlew spotlessCheck` が通る（スライス 1–4）
-- [x] 既存の統合テスト（`BackendRedesignIntegrationTest` 等）が通る（スライス 1–4）
+- [x] `./gradlew test` が通る（スライス 1–5）
+- [x] `./gradlew spotlessCheck` が通る（スライス 1–5）
+- [x] 既存の統合テスト（`BackendRedesignIntegrationTest` 等）が通る（スライス 1–5）
 - [ ] 手動でアプリケーション起動・主要フローが動作することを確認
 
 ---
@@ -187,7 +180,7 @@ application 層で interface の有無が混在している。
 ## 未解決事項（Unresolved Questions）
 
 - ~~`FixPositionRepository` を拡張するか、`RouteDataRepository` を別 interface として新設するか~~ → スライス 1 で **別 interface `RouteDataRepository`** を採用（`FixPositionRepository` は `findFixPositionByName` のまま）
-- `GetAllAircraftLocationsWithRiskUseCase` の interface 化は Phase 1 に含めるか、別 Phase にするか
+- ~~`GetAllAircraftLocationsWithRiskUseCase` の interface 化は Phase 1 に含めるか~~ → スライス 5 ではスコープ外（任意・別 Phase）
 
 ---
 
