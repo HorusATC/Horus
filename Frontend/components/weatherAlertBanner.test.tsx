@@ -1,6 +1,7 @@
 import React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import WeatherAlertBanner from "./weatherAlertBanner";
+import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 function locationRow(
   callsign: string,
@@ -17,16 +18,25 @@ describe("WeatherAlertBanner", () => {
 
   beforeEach(() => {
     view = null;
+    jest.useFakeTimers();
     jest.spyOn(global, "fetch").mockReset();
   });
 
   afterEach(() => {
     view?.unmount();
     view = null;
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  it("renders sorted weather alert rows", async () => {
+  async function flushFetch() {
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+
+  it("renders sorted weather alert rows with INSIDE then PREDICTED colours", async () => {
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
       json: () =>
@@ -37,9 +47,15 @@ describe("WeatherAlertBanner", () => {
     });
 
     view = render(<WeatherAlertBanner />);
+    await flushFetch();
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toBeInTheDocument();
+    });
+    expect(global.fetch).toHaveBeenCalledWith("/api/aircraft/location/all", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
     });
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("WX");
@@ -47,6 +63,36 @@ describe("WeatherAlertBanner", () => {
     expect(status).toHaveTextContent("ANA45 PREDICTED EXTREME");
     expect(status.textContent?.indexOf("JAL123")).toBeLessThan(
       status.textContent?.indexOf("ANA45") ?? -1
+    );
+    expect(status.className).toContain("border-atc-danger/70");
+    expect(screen.getByText("JAL123 INSIDE HEAVY")).toHaveStyle({
+      color: "#cf2222",
+    });
+    expect(screen.getByText("ANA45 PREDICTED EXTREME")).toHaveStyle({
+      color: "#f59e0b",
+    });
+  });
+
+  it("uses amber border when only PREDICTED rows are present", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve([
+          locationRow("ANA45", { intensity: "EXTREME", trigger: "PREDICTED" }),
+        ]),
+    });
+
+    view = render(<WeatherAlertBanner />);
+    await flushFetch();
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("status").className).toContain(
+      "border-amber-500/70"
+    );
+    expect(screen.getByRole("status").className).not.toContain(
+      "border-atc-danger/70"
     );
   });
 
@@ -64,25 +110,70 @@ describe("WeatherAlertBanner", () => {
     });
 
     view = render(<WeatherAlertBanner />);
-
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await flushFetch();
 
     expect(screen.queryByRole("status")).toBeNull();
     expect(view?.container).toBeEmptyDOMElement();
   });
 
-  it("shows overflow count beyond five rows", async () => {
-    const rows = Array.from({ length: 7 }, (_, i) =>
+  it("keeps the last banner when a later poll is not ok", async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve([
+            locationRow("JAL123", { intensity: "HEAVY", trigger: "INSIDE" }),
+          ]),
+      })
+      .mockResolvedValue({
+        ok: false,
+        json: () =>
+          Promise.resolve([
+            locationRow("ANA45", {
+              intensity: "EXTREME",
+              trigger: "PREDICTED",
+            }),
+          ]),
+      });
+
+    view = render(<WeatherAlertBanner />);
+    await flushFetch();
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "JAL123 INSIDE HEAVY"
+      );
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("JAL123 INSIDE HEAVY");
+    expect(screen.getByRole("status")).not.toHaveTextContent("ANA45");
+  });
+
+  it("keeps the banner hidden when fetch throws", async () => {
+    (global.fetch as jest.Mock).mockRejectedValue(new Error("network"));
+
+    view = render(<WeatherAlertBanner />);
+    await flushFetch();
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows overflow count beyond five rows and omits +0 more at the cap", async () => {
+    const seven = Array.from({ length: 7 }, (_, i) =>
       locationRow(`AC${i}`, { intensity: "MODERATE", trigger: "INSIDE" })
     );
     (global.fetch as jest.Mock).mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(rows),
+      json: () => Promise.resolve(seven),
     });
 
     view = render(<WeatherAlertBanner />);
+    await flushFetch();
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("+2 more");
@@ -91,5 +182,35 @@ describe("WeatherAlertBanner", () => {
     expect(status).toHaveTextContent("AC0 INSIDE MODERATE");
     expect(status).toHaveTextContent("AC4 INSIDE MODERATE");
     expect(status).not.toHaveTextContent("AC5 INSIDE MODERATE");
+    expect(status).not.toHaveTextContent("+0 more");
+
+    const five = seven.slice(0, 5);
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(five),
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("status")).not.toHaveTextContent("more");
+    });
+  });
+
+  it("clears the poll interval on unmount", async () => {
+    const clearIntervalSpy = jest.spyOn(global, "clearInterval");
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([]),
+    });
+
+    view = render(<WeatherAlertBanner />);
+    await flushFetch();
+    view?.unmount();
+    view = null;
+
+    expect(clearIntervalSpy).toHaveBeenCalled();
   });
 });

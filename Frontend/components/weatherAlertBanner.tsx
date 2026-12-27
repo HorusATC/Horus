@@ -36,9 +36,7 @@ const WeatherAlertBanner: React.FC = () => {
         if (!cancelled) {
           setContent(next);
         }
-      } catch {
-        return;
-      }
+      } catch {}
     };
     void tick();
     const id = setInterval(
@@ -51,7 +49,7 @@ const WeatherAlertBanner: React.FC = () => {
     };
   }, []);
 
-  if (content == null || content.rows.length === 0) {
+  if (content == null) {
     return null;
   }
 

@@ -72,6 +72,12 @@ describe("compareWeatherAlertBannerRows", () => {
     expect(
       compareWeatherAlertBannerRows(
         row("JAL1", "INSIDE", "HEAVY"),
+        row("ANA1", "INSIDE", "HEAVY")
+      )
+    ).toBeGreaterThan(0);
+    expect(
+      compareWeatherAlertBannerRows(
+        row("JAL1", "INSIDE", "HEAVY"),
         row("JAL1", "INSIDE", "HEAVY")
       )
     ).toBe(0);
