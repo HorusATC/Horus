@@ -1,6 +1,6 @@
 {
   "scenarioName": "Tokyo Approach Weather Training",
-  "description": "東京アプローチ交通に気象セルと高度別風プロファイルを載せたデモ。到着経路上にセルを配置し weatherAlert と風読出しを確認できる。",
+  "description": "東京アプローチ交通に気象セルと高度別風プロファイルを載せたデモ。HEAVY セルにドリフトあり。到着経路上にセルを配置し weatherAlert・ドリフト表示・風読出しを確認できる。",
   "createdAt": "2026-12-27",
   "aircraft": [
     {
@@ -79,7 +79,9 @@
         "radiusNm": 28,
         "intensity": "HEAVY",
         "baseAltitudeFt": 20000,
-        "topAltitudeFt": 40000
+        "topAltitudeFt": 40000,
+        "driftSpeedKt": 30,
+        "driftHeadingDeg": 90
       },
       {
         "latitude": 34.59,
