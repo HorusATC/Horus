@@ -247,6 +247,25 @@ class ScenarioWindProfileIntegrationTest {
     }
 
     @Test
+    @DisplayName("next load without weather clears previous profile")
+    void loadWithoutWeatherClearsProfile() {
+        seedProfile();
+        assertThat(snapshotWeather()).containsKey("windProfile");
+        ResponseEntity<Map> load = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                Map.of(
+                        "scenarioName",
+                        "no-weather",
+                        "aircraft",
+                        List.of(aircraft("BASE0", 34.0, 138.0, 10000))),
+                Map.class);
+        assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(snapshotWeather()).doesNotContainKey("windProfile");
+        assertThat(snapshotWeather()).containsEntry("cellCount", 0);
+        assertThat(scenarioWindProfileStore.currentLevels()).isEmpty();
+    }
+
+    @Test
     @DisplayName("empty windProfile array clears profile")
     void emptyProfileClears() {
         seedProfile();
