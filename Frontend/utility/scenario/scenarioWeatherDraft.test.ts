@@ -296,6 +296,20 @@ describe("scenarioWeatherDraft", () => {
         windProfile: [sampleLevel],
       })
     );
+    const windThenCells = mergeScenarioWeatherBlock({
+      previous: {
+        windProfile: [sampleLevel],
+        cells: [sampleCell],
+      },
+      cells: [sampleCell],
+      windProfile: [sampleLevel],
+    });
+    expect(JSON.stringify(windThenCells)).toBe(
+      JSON.stringify({
+        windProfile: [sampleLevel],
+        cells: [sampleCell],
+      })
+    );
   });
 
   it("exports scenarios without weather byte-for-byte", () => {

@@ -1,8 +1,12 @@
 import {
   WEATHER_ALTITUDE_FT_MAX,
   WEATHER_ALTITUDE_FT_MIN,
+  WEATHER_DRIFT_HEADING_DEG_MAX,
+  WEATHER_DRIFT_HEADING_DEG_MIN,
   WEATHER_DRIFT_SPEED_KT_MAX,
+  WEATHER_DRIFT_SPEED_KT_MIN,
   WEATHER_RADIUS_NM_MAX,
+  WEATHER_RADIUS_NM_MIN,
   WIND_DIRECTION_DEG_MAX,
   WIND_DIRECTION_DEG_MIN,
   WIND_SPEED_KT_MAX,
@@ -131,6 +135,89 @@ describe("weatherCellConstraintIssue", () => {
       })
     ).toBeNull();
   });
+
+  it("accepts inclusive cell limits and rejects just-outside values", () => {
+    expect(weatherCellConstraintIssue({ ...valid, latitude: -90 })).toBeNull();
+    expect(weatherCellConstraintIssue({ ...valid, latitude: 90 })).toBeNull();
+    expect(weatherCellConstraintIssue({ ...valid, latitude: -90.1 })).toBe(
+      "latitude"
+    );
+    expect(
+      weatherCellConstraintIssue({ ...valid, longitude: -180 })
+    ).toBeNull();
+    expect(weatherCellConstraintIssue({ ...valid, longitude: 180 })).toBeNull();
+    expect(weatherCellConstraintIssue({ ...valid, longitude: -180.1 })).toBe(
+      "longitude"
+    );
+    expect(weatherCellConstraintIssue({ ...valid, longitude: 180.1 })).toBe(
+      "longitude"
+    );
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        radiusNm: WEATHER_RADIUS_NM_MIN,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        radiusNm: WEATHER_RADIUS_NM_MAX,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        radiusNm: WEATHER_RADIUS_NM_MIN - 0.1,
+      })
+    ).toBe("radiusNm");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MIN - 1,
+      })
+    ).toBe("baseAltitudeFt");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MAX + 1,
+      })
+    ).toBe("topAltitudeFt");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MIN,
+        driftHeadingDeg: WEATHER_DRIFT_HEADING_DEG_MIN,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MAX,
+        driftHeadingDeg: WEATHER_DRIFT_HEADING_DEG_MAX,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MIN - 1,
+        driftHeadingDeg: 90,
+      })
+    ).toBe("driftSpeedKt");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: 10,
+        driftHeadingDeg: WEATHER_DRIFT_HEADING_DEG_MIN - 1,
+      })
+    ).toBe("driftHeadingDeg");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: 10,
+        driftHeadingDeg: Number.NaN,
+      })
+    ).toBe("driftHeadingDeg");
+  });
 });
 
 describe("windProfileLevelConstraintIssue", () => {
@@ -202,6 +289,20 @@ describe("windProfileLevelConstraintIssue", () => {
         altitudeFt: WEATHER_ALTITUDE_FT_MIN,
         directionDeg: WIND_DIRECTION_DEG_MIN,
         speedKt: 1.5,
+      })
+    ).toBe("speedKt");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN - 1,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: WIND_SPEED_KT_MIN,
+      })
+    ).toBe("altitudeFt");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: WIND_SPEED_KT_MIN - 1,
       })
     ).toBe("speedKt");
   });

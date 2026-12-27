@@ -387,12 +387,7 @@ export function mergeScenarioWeatherBlock(input: {
   }
 
   const orderedKeys: string[] = [];
-  const seen = new Set<string>();
   const addKey = (key: string) => {
-    if (seen.has(key)) {
-      return;
-    }
-    seen.add(key);
     orderedKeys.push(key);
   };
 
