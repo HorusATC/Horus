@@ -815,6 +815,20 @@ describe("assertAutoSpawn / scenario autoSpawn block", () => {
     );
   });
 
+  it("rejects function template entries even with plan-like properties", () => {
+    const weird = Object.assign(() => undefined, {
+      flightPlan: validAircraft.flightPlan,
+      initialPosition: validAircraft.initialPosition,
+    });
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({ ...validAutoSpawn, templates: [weird] })
+      )
+    ).toThrow(
+      "Invalid autoSpawn.templates: each must have flightPlan and initialPosition"
+    );
+  });
+
   it("rejects missing flightPlan on template", () => {
     expect(() =>
       scenarioFromUnknown(
