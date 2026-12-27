@@ -72,6 +72,10 @@ def is_japanese_landmass(poly: Polygon) -> bool:
         return False
     if lon < 129.0 and 33.4 < lat < 34.0 and area > 0.02:
         return False
+    if 37.2 <= lat <= 37.85 and 130.4 <= lon <= 131.2:
+        return False
+    if lat < 22.5 and lon < 124.0:
+        return False
     return True
 
 

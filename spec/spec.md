@@ -208,7 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
-| 2026-12-27 | 日本海岸線の詳細化（[20261227-japan-coastline-detail](20261227-japan-coastline-detail/spec.md)、spec-112）。`japan-outline.json` を Natural Earth 1:10m land（public domain）由来の均一簡略化へ差し替え（API 形不変）。再生成は `Backend/scripts/generate_japan_outline.py`。 |
+| 2026-12-27 | 日本海岸線の詳細化（[20261227-japan-coastline-detail](20261227-japan-coastline-detail/spec.md)、spec-112）。`japan-outline.json` を Natural Earth 1:10m land（public domain）由来の均一簡略化へ差し替え（API 形不変）。鬱陵島・バタン諸島側を除外。チャート海岸線コントラストを上げる。再生成は `Backend/scripts/generate_japan_outline.py`。 |
 | 2026-12-27 | Flight Plan Setup の i18n（ja/en）（[20261227-i18n-flight-plan-setup](20261227-i18n-flight-plan-setup/spec.md)、spec-111）。`fps.*` 辞書・ページ上部の言語切替・メッセージキーで保持するステータス（ロケール切替で再描画）。Controller / Operator と共有 `NumericTextInput` は意図的に英語のまま。`/help` に言語方針と WEATHER ALERTS の説明を追加。Backend 非変更。 |
 | 2026-12-27 | 研究・実験向け改変歓迎の明示（[20261227-open-modification-notice](20261227-open-modification-notice/spec.md)、spec-110）。ルート／Frontend／Backend README のライセンス節と `/help` 最終セクション（ja/en・TOC 9）。`LICENSE` 本文不変。 |
 | 2026-12-27 | Frontend i18n 基盤（ja/en）とアプリ内使い方ガイド `/help`（[20261227-i18n-usage-guide](20261227-i18n-usage-guide/spec.md)、spec-109 / PR [#239](https://github.com/HorusATC/Horus/pull/239)）。型付き辞書・LocaleProvider・言語切替。Controller / Operator / Flight Plan Setup 本文は後続。 |

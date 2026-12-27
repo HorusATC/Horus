@@ -474,7 +474,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `GET /api/session/tracks.csv` - 航跡サンプル（CSV）
 - `GET /api/session/events.jsonl` - 操作・警報イベント（JSONL。`WEATHER_ALERT_CHANGE` は Operator WEATHER ALERTS で一覧）
 - `GET /api/session/report` - セッション集計（操作・STCA/MSAW の件数と継続秒）と整数採点（`scoring`・等級 A–F・減点内訳）。Operator REPORT で表示
-- `GET /api/ats/route/all` - ATS 経路・Fix・日本海岸線（`japanOutline`: `[[lat, lon], ...][]`。Natural Earth 1:10m land 由来・public domain。再生成は Backend README / `Backend/scripts/generate_japan_outline.py`。形は不変）取得
+- `GET /api/ats/route/all` - ATS 経路・Fix・日本海岸線（`japanOutline`: `[[lat, lon], ...][]`。Natural Earth 1:10m land 由来・public domain。再生成は Backend README / `Backend/scripts/generate_japan_outline.py`。形は不変。Flight Plan Setup チャートは経路・フィックスの下に海岸線を描く）取得
 - `GET /api/ats/route/suggest?origin=&destination=` - A\* による空港間経路提案
 
 **バックエンドのみでの検証**: `./gradlew bootRun` 後に Swagger（`http://localhost:8080/docs.html`）とサンプル JSON（`Backend/docs/test-data/`）で上記のうちフライトプラン関連を手動確認できる。統合テストは `FlightPlanApiIntegrationTest`（Backend）。

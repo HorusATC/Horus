@@ -36,6 +36,8 @@ class JapanOutlineDataTest {
                 double lon = point.get(1).asDouble();
                 assertThat(lat).isBetween(20.0, 46.0);
                 assertThat(lon).isBetween(122.0, 154.0);
+                assertThat(inUlleungdoBox(lat, lon)).isFalse();
+                assertThat(inBatanesClipBox(lat, lon)).isFalse();
                 minLat = Math.min(minLat, lat);
                 maxLat = Math.max(maxLat, lat);
                 minLon = Math.min(minLon, lon);
@@ -49,5 +51,13 @@ class JapanOutlineDataTest {
         assertThat(maxLat).isGreaterThan(43.0);
         assertThat(minLon).isLessThan(125.0);
         assertThat(maxLon).isGreaterThan(145.0);
+    }
+
+    private static boolean inUlleungdoBox(double lat, double lon) {
+        return lat >= 37.2 && lat <= 37.85 && lon >= 130.4 && lon <= 131.2;
+    }
+
+    private static boolean inBatanesClipBox(double lat, double lon) {
+        return lat < 22.5 && lon < 124.0;
     }
 }

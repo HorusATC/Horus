@@ -35,11 +35,11 @@ PdM ロック（D1–D5）:
 
 | ID | 決定 |
 |----|------|
-| D1 | Natural Earth 1:10m land（public domain）。日本域 lon 122–154E / lat 20–46N にクリップ。本州・北海道・四国・九州・沖縄／南西諸島・伊豆／小笠原など面積閾値以上を保持。韓国・中国・ロシア本土を除外。根室海峡以北の千島・樺太は除外で統一。 |
+| D1 | Natural Earth 1:10m land（public domain）。日本域 lon 122–154E / lat 20–46N にクリップ。本州・北海道・四国・九州・沖縄／南西諸島・伊豆／小笠原など面積閾値以上を保持。韓国・中国・ロシア本土を除外。根室海峡以北の千島・樺太は除外で統一。鬱陵島（lat 37.2–37.85 / lon 130.4–131.2）とバタン諸島側クリップ端（lat 22.5 未満かつ lon 124 未満。与那国・八重山は残す）も除外。 |
 | D2 | 全域同一の Douglas-Peucker 相当（Shapely `simplify`）tolerance。目標 3,000–10,000 点・JSON ≲ 300 KB。 |
 | D3 | JSON 形 `[[lat, lon], ...][]` と応答フィールド `japanOutline` を維持。OpenAPI/DTO 非変更。座標は小数 3 桁。 |
 | D4 | 再現用スクリプト `Backend/scripts/generate_japan_outline.py`（アプリ実行時依存にしない）。生 Natural Earth はコミットしない。 |
-| D5 | `RoutePreviewMap` の色・線はそのまま。描画は既存の `useEffect` 再描画のみ（フレーム毎の再計算なし）。Backend で読込・形状・範囲・点数のテストを追加。 |
+| D5 | `RoutePreviewMap` の海岸線は経路・フィックスより弱い階層を保ちつつ、暗いチャート上で読めるようストロークを `#8b949e`・alpha 0.88・lineWidth 1.25 に上げる。描画は既存の `useEffect` 再描画のみ（フレーム毎の再計算なし）。Backend で読込・形状・範囲・点数と外国島の非混入をテスト。 |
 
 ### 生成パラメータ（再現）
 
@@ -47,7 +47,7 @@ PdM ロック（D1–D5）:
 - tolerance_deg: `0.007`
 - min_area_deg2: `0.0008`
 - decimals: `3`
-- 結果（本 PR 時点）: **115 rings / 3153 points / ~53 KB**
+- 結果（本 PR 時点）: **113 rings / 3141 points / 52961 bytes**
 
 ### 検討した他案（Alternatives Considered）
 
@@ -74,7 +74,7 @@ PdM ロック（D1–D5）:
 ## 影響範囲
 
 - **Backend**: `fix/japan-outline.json`、生成スクリプト、`JapanOutlineDataTest`
-- **Frontend**: 描画データ量のみ（コード変更なし）
+- **Frontend**: `RoutePreviewMap` の海岸線ストロークコントラスト。描画データ量は増えるがフレーム毎再計算はしない
 - **Docs**: 子 spec、`spec/spec.md`、README 群
 
 ---
