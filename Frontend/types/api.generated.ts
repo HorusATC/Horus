@@ -627,7 +627,7 @@ export interface paths {
       cookie?: never;
     };
     get: operations["weather"];
-    put?: never;
+    put: operations["updateWeather"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1315,6 +1315,9 @@ export interface components {
       cellCount: number;
       cells: components["schemas"]["WeatherCellDto"][];
       windProfile?: components["schemas"]["WindProfileLevelDto"][] | null;
+    };
+    ScenarioWeatherUpdateRequestDto: {
+      cells: components["schemas"]["WeatherCellDto"][];
     };
     ScheduledSpawnItemDto: {
       aircraftType?: string | null;
@@ -2534,6 +2537,30 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScenarioWeatherResponseDto"];
+        };
+      };
+    };
+  };
+  updateWeather: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScenarioWeatherUpdateRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };
