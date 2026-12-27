@@ -111,6 +111,10 @@ export const jaMessages = {
     "任意の windProfile があるときは高度ごとの風を読取専用で表示します。",
   "help.weather.p4":
     "デモは public/samples/tokyo-weather-scenario.json を「LOAD SCENARIO JSON FILE」で読めます（トップのサンプルボタンにはありません）。",
+  "help.weather.p5":
+    "Operator の WEATHER CELLS パネルで ADD CELL / REMOVE / CLEAR ALL ができ、任意の DRIFT SPEED (KT) と DRIFT HDG (DEG) を付けられます。ドリフト中のセルはレーダー上で移流し、5 分予報の矢印・破線円・HHH/SS タグを重ねます。",
+  "help.weather.p6":
+    "機体データブロックの WX（INSIDE）/ WX?（PREDICTED）と、左上の WX バナー（INSIDE は赤・PREDICTED は琥珀）は Horus の訓練用補助で、標準 STARS 表示ではありません。SESSION RECORDING の REPORT には WEATHER ALERTS / WEATHER AIRCRAFT があります。",
   "help.weather.imgAlt": "レーダー上の気象セル塗りレイヤー",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
@@ -402,6 +406,10 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "When a windProfile is present, wind by altitude is shown read-only.",
   "help.weather.p4":
     "Load the demo via “LOAD SCENARIO JSON FILE” from public/samples/tokyo-weather-scenario.json (not a top-page sample button).",
+  "help.weather.p5":
+    "On Operator, the WEATHER CELLS panel supports ADD CELL / REMOVE / CLEAR ALL with optional DRIFT SPEED (KT) and DRIFT HDG (DEG). Drifting cells move on the radar and show a 5-minute drift arrow, dashed forecast circle, and HHH/SS tag.",
+  "help.weather.p6":
+    "Per-aircraft data-block tags WX (INSIDE) / WX? (PREDICTED) and the top-left WX alert banner (INSIDE red / PREDICTED amber) are a Horus training aid, not a standard STARS display. The session REPORT includes WEATHER ALERTS / WEATHER AIRCRAFT.",
   "help.weather.imgAlt": "Weather cell paint layer on the radar",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
