@@ -29,4 +29,15 @@ describe("translate", () => {
     }
     expect(Object.keys(enMessages).sort()).toEqual([...keys].sort());
   });
+
+  it("uses the same placeholders in both locales for every key", () => {
+    const placeholders = (text: string) =>
+      (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const key of Object.keys(jaMessages) as MessageKey[]) {
+      expect({ key, names: placeholders(enMessages[key]) }).toEqual({
+        key,
+        names: placeholders(jaMessages[key]),
+      });
+    }
+  });
 });

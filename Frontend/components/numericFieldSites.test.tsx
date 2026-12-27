@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
+import { translate } from "@/utility/i18n";
 import DisplayRangeSetting from "@/components/displayRangeSetting";
 import {
   DisplayRangeProvider,
@@ -168,7 +170,7 @@ describe("numericFieldSites", () => {
   it("start latitude -90..90", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[0]!;
     let last = 35.5;
     await expectStandardBounds({
@@ -191,7 +193,7 @@ describe("numericFieldSites", () => {
   it("start longitude -180..180", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[1]!;
     let last = 139.7;
     await expectStandardBounds({
@@ -214,7 +216,7 @@ describe("numericFieldSites", () => {
   it("start altitude ft 0..60000", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[2]!;
     let last = 31000;
     await expectStandardBounds({
@@ -237,7 +239,7 @@ describe("numericFieldSites", () => {
   it("start heading 0 and 1–360 with 360 folded to 0", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[3]!;
     await typeAndBlur(user, input(), "0");
     expect(onUpdate).toHaveBeenCalledWith("JAL101", { heading: 0 });
@@ -262,7 +264,7 @@ describe("numericFieldSites", () => {
   it("start ground speed kt 0..1500", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[4]!;
     let last = 450;
     await expectStandardBounds({
@@ -287,7 +289,7 @@ describe("numericFieldSites", () => {
   it("start vertical speed fpm -15000..15000", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<PositionHarness onUpdateSpy={onUpdate} />);
+    renderWithLocale(<PositionHarness onUpdateSpy={onUpdate} />);
     const input = () => screen.getAllByRole("textbox")[5]!;
     let last = 0;
     await expectStandardBounds({
@@ -335,7 +337,7 @@ describe("numericFieldSites", () => {
         />
       );
     }
-    render(<Harness />);
+    renderWithLocale(<Harness />);
     const input = () => screen.getAllByRole("textbox")[2]!;
     let last = 31000;
     await expectStandardBounds({
@@ -378,7 +380,7 @@ describe("numericFieldSites", () => {
         />
       );
     }
-    render(<Harness />);
+    renderWithLocale(<Harness />);
     const input = () => screen.getAllByRole("textbox")[3]!;
     let last = 450;
     await expectStandardBounds({
@@ -403,7 +405,7 @@ describe("numericFieldSites", () => {
         { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
       ],
     ]);
-    render(
+    renderWithLocale(
       <OdGroupSection
         origin="RJTT"
         destination="RJAA"
@@ -418,7 +420,8 @@ describe("numericFieldSites", () => {
         onRouteChange={jest.fn()}
       />
     );
-    const alt = () => screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = () =>
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     let last = 35000;
     await expectStandardBounds({
       user,
@@ -442,7 +445,7 @@ describe("numericFieldSites", () => {
         { waypoints: ["KOITO"], cruiseAltitude: 35000, cruiseSpeed: 450 },
       ],
     ]);
-    render(
+    renderWithLocale(
       <OdGroupSection
         origin="RJTT"
         destination="RJAA"
@@ -457,7 +460,8 @@ describe("numericFieldSites", () => {
         onRouteChange={jest.fn()}
       />
     );
-    const spd = () => screen.getByLabelText("Group cruise speed (kts)");
+    const spd = () =>
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"));
     let last = 450;
     await expectStandardBounds({
       user,
@@ -570,8 +574,9 @@ describe("numericFieldSites", () => {
         />
       );
     }
-    render(<Harness />);
-    const input = () => screen.getByLabelText("Spawn time (s from start)");
+    renderWithLocale(<Harness />);
+    const input = () =>
+      screen.getByLabelText(translate("ja", "fps.spawn.label"));
     let last = 0;
     await expectStandardBounds({
       user,

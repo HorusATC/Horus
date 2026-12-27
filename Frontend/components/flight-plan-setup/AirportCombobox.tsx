@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useMemo, useState } from "react";
+import { useLocale } from "@/context/localeContext";
 import {
   airportLabel,
   filterAirports,
@@ -20,6 +21,7 @@ export function AirportCombobox({
   value,
   onChange,
 }: AirportComboboxProps) {
+  const { t } = useLocale();
   const listId = useId();
   const selected = airports.find((airport) => airport.icaoCode === value);
   const [query, setQuery] = useState("");
@@ -40,7 +42,9 @@ export function AirportCombobox({
         aria-autocomplete="list"
         value={editing ? query : selected ? airportLabel(selected) : ""}
         placeholder={
-          airports.length === 0 ? "Loading airports…" : "ICAO, IATA, or name"
+          airports.length === 0
+            ? t("fps.airport.loading")
+            : t("fps.airport.placeholder")
         }
         onChange={(event) => {
           setQuery(event.target.value);
@@ -74,7 +78,7 @@ export function AirportCombobox({
         >
           {matches.length === 0 ? (
             <li className="px-3 py-2 text-xs text-[#8a7d6b]">
-              No matching airport
+              {t("fps.airport.noMatch")}
             </li>
           ) : (
             matches.map((airport) => (

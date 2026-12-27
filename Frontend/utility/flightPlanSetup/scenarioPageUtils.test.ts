@@ -111,12 +111,31 @@ describe("validateScenarioForStart", () => {
       ac("SAME", "RJTT", "RJFK", []),
       ac("SAME", "RJBB", "RJFK", []),
     ]);
-    expect(issues.some((s) => s.includes("Duplicate"))).toBe(true);
+    expect(issues).toContainEqual({
+      code: "duplicateCallsigns",
+      callsigns: "SAME",
+    });
+  });
+
+  it("sorts duplicate callsigns and lists each once", () => {
+    expect(
+      validateScenarioForStart([
+        ac("B", "RJTT", "RJFK", ["X"]),
+        ac("A", "RJTT", "RJFK", ["X"]),
+        ac("B", "RJTT", "RJFK", ["X"]),
+        ac("A", "RJTT", "RJFK", ["X"]),
+        ac("B", "RJTT", "RJFK", ["X"]),
+      ])
+    ).toEqual([{ code: "duplicateCallsigns", callsigns: "A, B" }]);
   });
 
   it("flags empty routes", () => {
-    const issues = validateScenarioForStart([ac("A", "RJTT", "RJFK", [])]);
-    expect(issues.some((s) => s.includes("Empty route"))).toBe(true);
+    const issues = validateScenarioForStart([
+      ac("A", "RJTT", "RJFK", []),
+      ac("OK", "RJTT", "RJFK", ["X"]),
+      ac("B", "RJTT", "RJFK", []),
+    ]);
+    expect(issues).toEqual([{ code: "emptyRoute", callsigns: "A, B" }]);
   });
 
   it("returns empty when valid", () => {
@@ -131,7 +150,7 @@ describe("validateScenarioForStart", () => {
       const issues = validateScenarioForStart([
         ac("A", "RJTT", "RJFK", ["X"], spawnTime),
       ]);
-      expect(issues.filter((s) => s.includes("spawnTime"))).toEqual([]);
+      expect(issues).toEqual([]);
     }
   );
 
@@ -141,11 +160,13 @@ describe("validateScenarioForStart", () => {
       const issues = validateScenarioForStart([
         ac("BAD", "RJTT", "RJFK", ["X"], spawnTime),
       ]);
-      expect(issues.some((s) => s.includes("Invalid spawnTime"))).toBe(true);
-      expect(issues.some((s) => s.includes("BAD"))).toBe(true);
-      expect(
-        issues.some((s) => s.includes(`0..${MAX_SPAWN_TIME_SECONDS}`))
-      ).toBe(true);
+      expect(issues).toEqual([
+        {
+          code: "invalidSpawnTime",
+          callsigns: "BAD",
+          max: MAX_SPAWN_TIME_SECONDS,
+        },
+      ]);
     }
   );
 
@@ -155,7 +176,7 @@ describe("validateScenarioForStart", () => {
       const bad = ac("STR", "RJTT", "RJFK", ["X"]);
       (bad as { spawnTime?: unknown }).spawnTime = spawnTime;
       const issues = validateScenarioForStart([bad]);
-      expect(issues.some((s) => s.includes("Invalid spawnTime"))).toBe(true);
+      expect(issues.map((issue) => issue.code)).toEqual(["invalidSpawnTime"]);
     }
   );
 
@@ -164,9 +185,12 @@ describe("validateScenarioForStart", () => {
       ac("BAD1", "RJTT", "RJFK", ["X"], -1),
       ac("BAD2", "RJTT", "RJFK", ["Y"], 1.5),
     ]);
-    const spawnIssue = issues.find((s) => s.includes("Invalid spawnTime"));
-    expect(spawnIssue).toBeDefined();
-    expect(spawnIssue).toContain("BAD1, BAD2");
-    expect(spawnIssue).not.toContain("BAD1BAD2");
+    expect(issues).toEqual([
+      {
+        code: "invalidSpawnTime",
+        callsigns: "BAD1, BAD2",
+        max: MAX_SPAWN_TIME_SECONDS,
+      },
+    ]);
   });
 });

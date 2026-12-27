@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "@/context/localeContext";
+import {
+  infoStatus,
+  type SetupStatus,
+} from "@/utility/flightPlanSetup/setupStatus";
 import type { ScenarioAircraft } from "@/types/scenario";
 import type { Waypoint } from "@/utility/AtsRouteManager/RouteInterfaces/Waypoint";
 import type { RadioNavigationAid } from "@/utility/AtsRouteManager/RouteInterfaces/RadioNavigationAid";
@@ -41,7 +46,7 @@ interface RoutePreviewMapProps {
   atsLowerRoutes?: Route[];
   className?: string;
   onPickRoute?: (payload: RoutePreviewPickPayload) => void;
-  onPickHint?: (message: string) => void;
+  onPickHint?: (status: SetupStatus | null) => void;
   onInitialPositionGeoChange?: (latitude: number, longitude: number) => void;
 }
 
@@ -69,6 +74,7 @@ export function RoutePreviewMap({
   onPickHint,
   onInitialPositionGeoChange,
 }: RoutePreviewMapProps) {
+  const { locale, t } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nowPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -154,13 +160,9 @@ export function RoutePreviewMap({
       ctx.fillStyle = "#6b7280";
       ctx.font = "14px monospace";
       ctx.textAlign = "center";
-      ctx.fillText("Select an aircraft to preview route", w / 2, h / 2 - 8);
+      ctx.fillText(t("fps.chart.empty1"), w / 2, h / 2 - 8);
       ctx.font = "11px monospace";
-      ctx.fillText(
-        "(table row or callsign in an expanded O/D group)",
-        w / 2,
-        h / 2 + 10
-      );
+      ctx.fillText(t("fps.chart.empty2"), w / 2, h / 2 + 10);
       return;
     }
 
@@ -240,9 +242,17 @@ export function RoutePreviewMap({
       ctx.font = "12px monospace";
       ctx.textAlign = "center";
       const centerY = h / 2;
-      ctx.fillText(`${fp.callsign}: Waypoints not found`, w / 2, centerY - 8);
+      ctx.fillText(
+        t("fps.chart.waypointsNotFound", { callsign: fp.callsign }),
+        w / 2,
+        centerY - 8
+      );
       if (missing.length > 0) {
-        ctx.fillText(`Missing: ${missing.join(", ")}`, w / 2, centerY + 8);
+        ctx.fillText(
+          t("fps.chart.missing", { fixes: missing.join(", ") }),
+          w / 2,
+          centerY + 8
+        );
       }
       const pos = toCanvas(latitude, longitude, center, range, w, h);
       const hdg = selectedAircraft.initialPosition.heading;
@@ -348,6 +358,8 @@ export function RoutePreviewMap({
     showAtsLower,
     rnavRoutes,
     atsLowerRoutes,
+    locale,
+    t,
   ]);
 
   const canvasCssOffset = useCallback(
@@ -464,7 +476,7 @@ export function RoutePreviewMap({
     );
     if (!nearest) {
       onPickHint?.(
-        `No waypoint/NAVAID/airport within ${NEAREST_FIX_MAX_KM} km of that point`
+        infoStatus("fps.chart.noNearbyFix", { km: NEAREST_FIX_MAX_KM })
       );
       return;
     }
@@ -525,9 +537,12 @@ export function RoutePreviewMap({
       </div>
       {selectedAircraft && (
         <div className="shrink-0 border-t border-white/10 px-5 py-2 text-xs text-[#d6cbb8]">
-          <span className="text-emerald-400">●</span> Origin
-          <span className="mx-2 text-rose-400">●</span> Destination
-          <span className="mx-2 text-amber-400">▲</span> Start, arrow is heading
+          <span className="text-emerald-400">●</span>{" "}
+          {t("fps.chart.legendOrigin")}
+          <span className="mx-2 text-rose-400">●</span>{" "}
+          {t("fps.chart.legendDestination")}
+          <span className="mx-2 text-amber-400">▲</span>{" "}
+          {t("fps.chart.legendStart")}
         </div>
       )}
     </div>

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/context/localeContext";
 import type { ScenarioAircraft } from "@/types/scenario";
 import { formatSpawnTimeBadge } from "@/utility/flightPlanSetup/scenarioPageUtils";
 
@@ -14,6 +17,7 @@ export function AircraftTable({
   onSelectAircraft,
   onDeleteAircraft,
 }: AircraftTableProps) {
+  const { t } = useLocale();
   return (
     <ul className="space-y-2">
       {aircraft.map((aircraftItem) => {
@@ -22,7 +26,7 @@ export function AircraftTable({
         const route =
           fp.route.length > 0
             ? fp.route.map((waypoint) => waypoint.fix).join(" · ")
-            : "Route not set";
+            : t("fps.table.routeNotSet");
         const spawnBadge = formatSpawnTimeBadge(aircraftItem.spawnTime);
         return (
           <li key={fp.callsign}>
@@ -77,7 +81,7 @@ export function AircraftTable({
                       : "text-[#c2410c] hover:underline"
                   }`}
                 >
-                  Delete
+                  {t("fps.table.delete")}
                 </button>
               )}
             </div>

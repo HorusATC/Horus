@@ -1,9 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/context/localeContext";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { RouteFixList } from "./RouteFixList";
 import { suggestRoute } from "@/utility/api/ats";
+import {
+  errorStatus,
+  infoStatus,
+  type SetupStatus,
+} from "@/utility/flightPlanSetup/setupStatus";
 import { appendFix } from "@/utility/flightPlanSetup/routeEdits";
 import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
@@ -28,7 +34,7 @@ interface AircraftRouteEditorProps {
     route: AircraftRouteDef,
     applyOptions?: { callsign: string }
   ) => void;
-  onSuggestStatus?: (status: string | null) => void;
+  onSuggestStatus?: (status: SetupStatus | null) => void;
 }
 
 const cruiseAltitudeMessages = {
@@ -44,6 +50,7 @@ export function AircraftRouteEditor({
   onApplyRoute,
   onSuggestStatus,
 }: AircraftRouteEditorProps) {
+  const { t } = useLocale();
   const [suggesting, setSuggesting] = useState(false);
   const [fixSearch, setFixSearch] = useState("");
 
@@ -109,21 +116,29 @@ export function AircraftRouteEditor({
     if (!result.ok) {
       onSuggestStatus?.(
         result.reason === "duplicate"
-          ? `${rawName.trim()} is already on this route`
-          : "Enter a fix name"
+          ? infoStatus("fps.status.fixAlreadyOnRoute", {
+              fix: rawName.trim(),
+            })
+          : infoStatus("fps.route.enterFixName")
       );
       return;
     }
     commit(result.waypoints);
     onSuggestStatus?.(
-      `Added ${result.waypoints[result.waypoints.length - 1]} to ${fp.callsign}`
+      infoStatus("fps.route.addedFix", {
+        fix: rawName.trim().toUpperCase(),
+        callsign: fp.callsign,
+      })
     );
   };
 
   const handleAtsSelect = (waypoints: string[]) => {
     commit(waypoints);
     onSuggestStatus?.(
-      `Applied ATS route to ${aircraft?.flightPlan.callsign ?? "?"} (${waypoints.length} waypoints)`
+      infoStatus("fps.route.appliedAts", {
+        callsign: aircraft?.flightPlan.callsign ?? "?",
+        count: waypoints.length,
+      })
     );
   };
 
@@ -141,13 +156,16 @@ export function AircraftRouteEditor({
         callsign: forCallsign,
       });
       onSuggestStatus?.(
-        `Suggested route for ${forCallsign} (${result.waypoints.length} waypoints)`
+        infoStatus("fps.route.suggested", {
+          callsign: forCallsign,
+          count: result.waypoints.length,
+        })
       );
     } else {
       onSuggestStatus?.(
         "error" in result
-          ? `Error: ${result.error}`
-          : "No route found for this O/D"
+          ? errorStatus("fps.status.errorDetail", { detail: result.error })
+          : infoStatus("fps.route.noRouteForOd")
       );
     }
   };
@@ -155,7 +173,7 @@ export function AircraftRouteEditor({
   if (!aircraft) {
     return (
       <div className="text-sm text-[#6b6256]">
-        Select an aircraft. The chart and this route follow that flight.
+        {t("fps.route.selectAircraft")}
       </div>
     );
   }
@@ -167,7 +185,7 @@ export function AircraftRouteEditor({
     <div className="space-y-4">
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-          Route
+          {t("fps.route.title")}
         </h2>
         <p className="mt-1 font-[family-name:var(--font-geist-mono)] text-lg text-[#1c1915]">
           {fp.callsign}
@@ -175,10 +193,7 @@ export function AircraftRouteEditor({
             {fp.departureAirport} → {fp.arrivalAirport}
           </span>
         </p>
-        <p className="mt-1 text-sm text-[#6b6256]">
-          Drag a row, or use Up and Down. Removing a fix updates the chart
-          immediately.
-        </p>
+        <p className="mt-1 text-sm text-[#6b6256]">{t("fps.route.helper")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -189,9 +204,11 @@ export function AircraftRouteEditor({
           disabled={suggesting}
           className="rounded-full bg-[#1c1915] px-4 py-2 text-sm font-semibold text-[#f4efe4] hover:bg-[#3f3830] disabled:opacity-40"
         >
-          {suggesting ? "Suggesting…" : "Suggest again"}
+          {suggesting ? t("fps.route.suggesting") : t("fps.route.suggestAgain")}
         </button>
-        <span className="text-sm text-[#8a7d6b]">or pick an airway</span>
+        <span className="text-sm text-[#8a7d6b]">
+          {t("fps.route.orPickAirway")}
+        </span>
       </div>
       <AtsRouteSearch
         originIcao={fp.departureAirport}
@@ -201,7 +218,9 @@ export function AircraftRouteEditor({
       />
       <RouteFixList waypoints={waypoints} onChange={(next) => commit(next)} />
       <div className="space-y-1">
-        <label className="block text-xs text-[#6b6256]">Add a fix</label>
+        <label className="block text-xs text-[#6b6256]">
+          {t("fps.route.addFix")}
+        </label>
         <input
           type="text"
           value={fixSearch}
@@ -216,14 +235,18 @@ export function AircraftRouteEditor({
             appendFixFromCatalog(firstMatch);
             setFixSearch("");
           }}
-          placeholder="KOI, then Enter"
+          placeholder={t("fps.route.fixPlaceholder")}
           className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 font-[family-name:var(--font-geist-mono)] text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
           autoComplete="off"
         />
         {fixNameList.length === 0 ? (
-          <p className="text-xs text-[#8a7d6b]">Fix list is still loading.</p>
+          <p className="text-xs text-[#8a7d6b]">
+            {t("fps.route.fixListLoading")}
+          </p>
         ) : fixSearch.trim() && fixSearchMatches.length === 0 ? (
-          <p className="text-xs text-[#8a7d6b]">No matching fix names.</p>
+          <p className="text-xs text-[#8a7d6b]">
+            {t("fps.route.noMatchingFix")}
+          </p>
         ) : fixSearchMatches.length > 0 ? (
           <ul
             className="max-h-40 overflow-y-auto rounded-xl border border-[#e4d8c4] bg-white font-[family-name:var(--font-geist-mono)] text-sm"
@@ -252,7 +275,7 @@ export function AircraftRouteEditor({
       <div className="grid grid-cols-2 gap-3">
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">
-            Cruise altitude (ft)
+            {t("fps.route.cruiseAlt")}
           </span>
           <NumericTextInput
             key={`alt-${fp.callsign}`}
@@ -273,7 +296,7 @@ export function AircraftRouteEditor({
         </label>
         <label>
           <span className="mb-1 block text-xs text-[#6b6256]">
-            Cruise speed (kt)
+            {t("fps.route.cruiseSpd")}
           </span>
           <NumericTextInput
             key={`spd-${fp.callsign}`}

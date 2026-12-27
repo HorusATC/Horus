@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale } from "@/context/localeContext";
 import type { ScenarioJson, ScenarioAircraft } from "@/types/scenario";
 import {
   hanedaTemplate,
@@ -37,12 +38,29 @@ import {
   groupByOd,
   validateScenarioForStart,
   type ScenarioRouteDef,
+  type ScenarioStartIssue,
 } from "@/utility/flightPlanSetup/scenarioPageUtils";
+import {
+  errorStatus,
+  formatSetupStatus,
+  infoStatus,
+  infoStatusLines,
+  type SetupStatus,
+  type StatusMessage,
+} from "@/utility/flightPlanSetup/setupStatus";
+import type { MessageKey } from "@/utility/i18n";
 
 type RouteDef = ScenarioRouteDef;
 
+const startIssueMessageKeys = {
+  duplicateCallsigns: "fps.validate.duplicateCallsigns",
+  emptyRoute: "fps.validate.emptyRoute",
+  invalidSpawnTime: "fps.validate.invalidSpawnTime",
+} as const satisfies Record<ScenarioStartIssue["code"], MessageKey>;
+
 export default function FlightPlanSetupPage() {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [scenario, setScenario] = useState<ScenarioJson>({ aircraft: [] });
   const [selectedCallsign, setSelectedCallsign] = useState<string | null>(null);
   const selectedAircraft = useMemo((): ScenarioAircraft | null => {
@@ -54,7 +72,7 @@ export default function FlightPlanSetupPage() {
       list.find((a) => a.flightPlan.callsign === selectedCallsign) ?? first
     );
   }, [scenario.aircraft, selectedCallsign]);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<SetupStatus | null>(null);
   const [starting, setStarting] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [loadingSuggest, setLoadingSuggest] = useState(false);
@@ -75,12 +93,14 @@ export default function FlightPlanSetupPage() {
     Map<string, { latitude: number; longitude: number }>
   >(new Map());
   const [airports, setAirports] = useState<AirportOption[]>([]);
-  const [atsDataError, setAtsDataError] = useState<string | null>(null);
+  const [atsDataErrorDetail, setAtsDataErrorDetail] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     loadAtsRoutes()
       .then((data) => {
-        setAtsDataError(null);
+        setAtsDataErrorDetail(null);
         setAtsRoutes({
           waypoints: data.waypoints,
           radioNavigationAids: data.radioNavigationAids,
@@ -90,9 +110,7 @@ export default function FlightPlanSetupPage() {
         });
       })
       .catch((e) => {
-        setAtsDataError(
-          `Failed to load ATS route data. ATS route suggestions and preview may be limited.\n${String(e)}`
-        );
+        setAtsDataErrorDetail(String(e));
       });
   }, []);
 
@@ -153,14 +171,18 @@ export default function FlightPlanSetupPage() {
 
   const handleLoadTemplate = useCallback(() => {
     setScenario(hanedaTemplate);
-    setStatus("Loaded Haneda template (28 aircraft)");
+    setStatus(
+      infoStatus("fps.status.loadedHanedaTemplate", {
+        count: hanedaTemplate.aircraft.length,
+      })
+    );
   }, []);
 
   const handleLoadTemplateAndSuggest = useCallback(async () => {
     const template = hanedaTemplate;
     const odPairs = groupByOd(template.aircraft);
     setLoadingSuggest(true);
-    setStatus("Loading template and suggesting routes...");
+    setStatus(infoStatus("fps.status.loadingTemplateSuggest"));
     setScenario(template);
 
     const totalOd = odPairs.length;
@@ -170,7 +192,12 @@ export default function FlightPlanSetupPage() {
         const r = await suggestRoute(p.origin, p.destination);
         completed += 1;
         setStatus(
-          `Suggesting routes… ${completed}/${totalOd} (${p.origin}→${p.destination})`
+          infoStatus("fps.status.suggestingProgress", {
+            completed,
+            total: totalOd,
+            origin: p.origin,
+            destination: p.destination,
+          })
         );
         return r;
       })
@@ -206,50 +233,73 @@ export default function FlightPlanSetupPage() {
     setScenario({ ...template, aircraft: updatedAircraft });
     setLoadingSuggest(false);
     const successCount = routeByKey.size;
-    let msg =
-      successCount === totalOd
-        ? `Loaded 28 aircraft with suggested routes (${successCount}/${totalOd} O/D)`
-        : `Loaded 28 aircraft, suggested routes for ${successCount}/${totalOd} O/D pairs`;
+    const lines: StatusMessage[] = [
+      {
+        key:
+          successCount === totalOd
+            ? "fps.status.loadedAllSuggested"
+            : "fps.status.loadedPartialSuggested",
+        vars: {
+          count: template.aircraft.length,
+          success: successCount,
+          total: totalOd,
+        },
+      },
+    ];
     if (failedPairs.length > 0) {
-      msg += `\nNo suggestion for: ${failedPairs.join(", ")}`;
+      lines.push({
+        key: "fps.status.noSuggestionFor",
+        vars: { pairs: failedPairs.join(", ") },
+      });
     }
-    setStatus(msg);
+    setStatus(infoStatusLines(lines));
   }, []);
 
   const handleImportJson = useCallback((text: string) => {
     try {
       const sc = parseScenarioJson(text);
       setScenario(sc);
-      setStatus(`Imported ${sc.aircraft.length} aircraft`);
+      setStatus(
+        infoStatus("fps.status.imported", { count: sc.aircraft.length })
+      );
     } catch (e) {
-      setStatus(`Error: ${String(e)}`);
+      setStatus(errorStatus("fps.status.errorDetail", { detail: String(e) }));
     }
   }, []);
 
   const handleExportJson = useCallback(() => {
     exportScenario(scenario);
-    setStatus("Exported to JSON");
+    setStatus(infoStatus("fps.status.exported"));
   }, [scenario]);
 
   const handleStartWithThis = useCallback(async () => {
     if (scenario.aircraft.length === 0) {
-      setStatus("Error: No aircraft to load");
+      setStatus(errorStatus("fps.status.noAircraftToLoad"));
       return;
     }
     const issues = validateScenarioForStart(scenario.aircraft);
     if (issues.length > 0) {
-      setStatus(`Error: Cannot start simulation.\n${issues.join("\n")}`);
+      setStatus(
+        errorStatus("fps.status.cannotStart", {
+          issues: issues.map(({ code, ...vars }) => ({
+            key: startIssueMessageKeys[code],
+            vars,
+          })),
+        })
+      );
       return;
     }
     setStarting(true);
-    setStatus("Loading scenario...");
+    setStatus(infoStatus("fps.status.loadingScenario"));
     const result = await loadScenarioAndStart(scenario);
     setStarting(false);
     if (result.ok) {
-      setStatus("Scenario loaded. Redirecting...");
+      setStatus(infoStatus("fps.status.loadedRedirecting"));
       router.push("/operator");
     } else {
-      setStatus(`Error: ${result.message}`);
+      setStatus(
+        errorStatus("fps.status.errorDetail", { detail: result.message })
+      );
     }
   }, [scenario, router]);
 
@@ -318,7 +368,11 @@ export default function FlightPlanSetupPage() {
       ]);
       const up = payload.fixName.trim().toUpperCase();
       if (chain.has(up)) {
-        setStatus(`${payload.fixName} is already on this route`);
+        setStatus(
+          infoStatus("fps.status.fixAlreadyOnRoute", {
+            fix: payload.fixName,
+          })
+        );
         return;
       }
       const cruise = fp.route.map((w) => w.fix);
@@ -336,10 +390,17 @@ export default function FlightPlanSetupPage() {
         cruiseSpeed: fp.cruiseSpeed,
       });
       if (payload.kind === "append") {
-        setStatus(`Appended ${payload.fixName} from preview map`);
+        setStatus(
+          infoStatus("fps.status.appendedFromPreview", {
+            fix: payload.fixName,
+          })
+        );
       } else {
         setStatus(
-          `Inserted ${payload.fixName} into cruise route at position ${payload.insertIndex + 1}`
+          infoStatus("fps.status.insertedFromPreview", {
+            fix: payload.fixName,
+            position: payload.insertIndex + 1,
+          })
         );
       }
     },
@@ -350,15 +411,20 @@ export default function FlightPlanSetupPage() {
     setSelectedCallsign(a.flightPlan.callsign);
   }, []);
 
-  const handleDeleteAircraft = useCallback((callsign: string) => {
-    if (!confirm(`Delete aircraft ${callsign}?`)) return;
-    setScenario((prev) => ({
-      ...prev,
-      aircraft: prev.aircraft.filter((a) => a.flightPlan.callsign !== callsign),
-    }));
-    setSelectedCallsign((prev) => (prev === callsign ? null : prev));
-    setStatus(`Deleted ${callsign}`);
-  }, []);
+  const handleDeleteAircraft = useCallback(
+    (callsign: string) => {
+      if (!confirm(t("fps.confirm.deleteAircraft", { callsign }))) return;
+      setScenario((prev) => ({
+        ...prev,
+        aircraft: prev.aircraft.filter(
+          (a) => a.flightPlan.callsign !== callsign
+        ),
+      }));
+      setSelectedCallsign((prev) => (prev === callsign ? null : prev));
+      setStatus(infoStatus("fps.status.deleted", { callsign }));
+    },
+    [t]
+  );
 
   const handleAddAircraft = useCallback(
     async (draft: NewAircraftDraft) => {
@@ -388,7 +454,10 @@ export default function FlightPlanSetupPage() {
       setSelectedCallsign(draft.callsign);
       setShowAddForm(false);
       setStatus(
-        `Placed ${draft.callsign} at ${draft.departureAirport}. Looking up a route…`
+        infoStatus("fps.status.placedLookingUp", {
+          callsign: draft.callsign,
+          origin: draft.departureAirport,
+        })
       );
       const result = await suggestRoute(
         draft.departureAirport,
@@ -414,13 +483,23 @@ export default function FlightPlanSetupPage() {
           }),
         }));
         setStatus(
-          `Placed ${draft.callsign} at ${draft.departureAirport} with ${fixes.length} fixes. Drag Now on the chart to move the start.`
+          infoStatus("fps.status.placedWithFixes", {
+            callsign: draft.callsign,
+            origin: draft.departureAirport,
+            count: fixes.length,
+          })
         );
         return;
       }
-      const detail = "error" in result ? result.error : "no route found";
       setStatus(
-        `Placed ${draft.callsign} at ${draft.departureAirport}. Route suggestion failed: ${detail}`
+        errorStatus("fps.status.placedSuggestFailed", {
+          callsign: draft.callsign,
+          origin: draft.departureAirport,
+          detail:
+            "error" in result
+              ? result.error
+              : { key: "fps.status.noRouteFoundDetail" },
+        })
       );
     },
     [airportPositions]
@@ -508,7 +587,13 @@ export default function FlightPlanSetupPage() {
             }}
             loadingSuggest={loadingSuggest}
             hasAircraft={scenario.aircraft.length > 0}
-            dataLoadWarning={atsDataError}
+            dataLoadWarning={
+              atsDataErrorDetail == null
+                ? null
+                : t("fps.status.atsDataLoadFailed", {
+                    detail: atsDataErrorDetail,
+                  })
+            }
           />
         </div>
         <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-5 py-5">
@@ -534,19 +619,21 @@ export default function FlightPlanSetupPage() {
               onClick={() => setShowAddForm(true)}
               className="text-sm font-semibold text-[#c2410c] hover:underline"
             >
-              Add another aircraft
+              {t("fps.action.addAnother")}
             </button>
           )}
           {scenario.aircraft.length > 0 && (
             <>
               <section className="space-y-3">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-                  Aircraft
+                  {t("fps.section.aircraft")}
                 </h2>
                 {spawnSchedule.scheduledCount > 0 && (
                   <p className="text-xs text-[#6b6256]">
-                    {spawnSchedule.immediateCount} immediate ·{" "}
-                    {spawnSchedule.scheduledCount} scheduled
+                    {t("fps.spawn.summary", {
+                      immediate: spawnSchedule.immediateCount,
+                      scheduled: spawnSchedule.scheduledCount,
+                    })}
                   </p>
                 )}
                 <AircraftTable
@@ -586,12 +673,10 @@ export default function FlightPlanSetupPage() {
           {status && (
             <p
               className={`text-sm whitespace-pre-line ${
-                status.startsWith("Error") || status.includes("failed")
-                  ? "text-[#b42318]"
-                  : "text-[#3f6212]"
+                status.error ? "text-[#b42318]" : "text-[#3f6212]"
               }`}
             >
-              {status}
+              {formatSetupStatus(locale, status)}
             </p>
           )}
           <button
@@ -602,7 +687,9 @@ export default function FlightPlanSetupPage() {
             disabled={scenario.aircraft.length === 0 || starting}
             className="w-full rounded-full bg-[#c2410c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9a3412] disabled:opacity-40"
           >
-            {starting ? "Starting…" : "Start simulation"}
+            {starting
+              ? t("fps.action.starting")
+              : t("fps.action.startSimulation")}
           </button>
           <FlightPlanSetupNav />
         </div>

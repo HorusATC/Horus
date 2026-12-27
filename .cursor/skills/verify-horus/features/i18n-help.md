@@ -43,4 +43,4 @@ drive: .cursor/skills/verify-horus/drive/i18n-help.mjs
 ## Gotchas
 
 - 初回描画は常に `ja`。localStorage の復元はマウント後。
-- Controller / Operator / Flight Plan Setup の本文はこのスライスでは未翻訳。
+- Controller / Operator は意図的に英語のまま。Flight Plan Setup の言語切替は `flight-plan-setup` で確かめる。

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { useLocale } from "@/context/localeContext";
+import type { SetupStatus } from "@/utility/flightPlanSetup/setupStatus";
 import { OdGroupSection } from "./OdGroupSection";
 import type { ScenarioAircraft } from "@/types/scenario";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
@@ -36,7 +38,7 @@ interface OdGroupListProps {
   }[];
   selectedCallsign: string | null;
   onSelectAircraft: (a: ScenarioAircraft) => void;
-  onSuggestStatus?: (status: string | null) => void;
+  onSuggestStatus?: (status: SetupStatus | null) => void;
   atsRoutes: { atsLowerRoutes: Route[]; rnavRoutes: Route[] };
   routeByOd: Map<string, RouteDef>;
   onRouteChange: (key: string, route: RouteDef) => void;
@@ -51,6 +53,7 @@ export function OdGroupList({
   routeByOd,
   onRouteChange,
 }: OdGroupListProps) {
+  const { t } = useLocale();
   const [expandedByKey, setExpandedByKey] = useState<
     Record<string, boolean | undefined>
   >({});
@@ -71,7 +74,7 @@ export function OdGroupList({
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-          Same airports, one path
+          {t("fps.od.title")}
         </h2>
         <div className="flex flex-wrap gap-2">
           <button
@@ -79,21 +82,18 @@ export function OdGroupList({
             onClick={expandAll}
             className="text-xs text-[#6b6256] underline-offset-4 hover:underline"
           >
-            Expand all
+            {t("fps.od.expandAll")}
           </button>
           <button
             type="button"
             onClick={collapseAll}
             className="text-xs text-[#6b6256] underline-offset-4 hover:underline"
           >
-            Collapse all
+            {t("fps.od.collapseAll")}
           </button>
         </div>
       </div>
-      <p className="mb-3 text-sm text-[#6b6256]">
-        Overwrites every flight that shares this origin and destination. Each
-        flight’s own route is edited above.
-      </p>
+      <p className="mb-3 text-sm text-[#6b6256]">{t("fps.od.helper")}</p>
       <div className="space-y-3">
         {odPairs.map((pair) => {
           const key = odKey(pair.origin, pair.destination);

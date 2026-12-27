@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useLocale } from "@/context/localeContext";
+import {
+  errorStatus,
+  infoStatus,
+  type SetupStatus,
+  type StatusMessage,
+} from "@/utility/flightPlanSetup/setupStatus";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { suggestRoute } from "@/utility/api/ats";
 import type { ScenarioAircraft } from "@/types/scenario";
@@ -22,7 +29,7 @@ interface OdGroupSectionProps {
   onToggleExpanded: () => void;
   selectedCallsign: string | null;
   onSelectAircraft: (a: ScenarioAircraft) => void;
-  onSuggestStatus?: (status: string | null) => void;
+  onSuggestStatus?: (status: SetupStatus | null) => void;
   atsRoutes: { atsLowerRoutes: Route[]; rnavRoutes: Route[] };
   routeByOd: Map<
     string,
@@ -54,6 +61,7 @@ export function OdGroupSection({
   routeByOd,
   onRouteChange,
 }: OdGroupSectionProps) {
+  const { t } = useLocale();
   const [suggesting, setSuggesting] = useState(false);
   const key = `${origin}→${destination}`;
   const current = routeByOd.get(key) ?? {
@@ -94,7 +102,7 @@ export function OdGroupSection({
 
   const applyResolvedCruise = (
     waypoints: string[],
-    options?: { announce?: string; skipFlush?: boolean }
+    options?: { announce?: StatusMessage; skipFlush?: boolean }
   ) => {
     const altFlush = options?.skipFlush
       ? { kind: "unchanged" as const }
@@ -159,7 +167,9 @@ export function OdGroupSection({
       cruiseSpeed: speed,
     });
     if (options?.announce) {
-      onSuggestStatus?.(options.announce);
+      onSuggestStatus?.(
+        infoStatus(options.announce.key, options.announce.vars)
+      );
     }
   };
 
@@ -174,7 +184,13 @@ export function OdGroupSection({
   const handleAtsSelect = (waypoints: string[]) => {
     setWaypointsText(waypoints.join(", "));
     applyResolvedCruise(waypoints, {
-      announce: `Applied ATS to all ${aircraft.length} in group (${waypoints.length} waypoints)`,
+      announce: {
+        key: "fps.od.appliedAts",
+        vars: {
+          count: aircraft.length,
+          waypoints: waypoints.length,
+        },
+      },
     });
   };
 
@@ -186,13 +202,19 @@ export function OdGroupSection({
     if ("waypoints" in result && result.waypoints.length > 0) {
       setWaypointsText(result.waypoints.join(", "));
       applyResolvedCruise(result.waypoints, {
-        announce: `Suggested route for all ${aircraft.length} in group (${result.waypoints.length} waypoints)`,
+        announce: {
+          key: "fps.od.suggestedAll",
+          vars: {
+            count: aircraft.length,
+            waypoints: result.waypoints.length,
+          },
+        },
       });
     } else {
       onSuggestStatus?.(
         "error" in result
-          ? `Error: ${result.error}`
-          : "No route found for this O/D"
+          ? errorStatus("fps.status.errorDetail", { detail: result.error })
+          : infoStatus("fps.route.noRouteForOd")
       );
     }
   };
@@ -209,16 +231,14 @@ export function OdGroupSection({
           {origin} → {destination}
         </span>
         <span className="text-xs text-atc-text-muted">
-          {aircraft.length} aircraft
+          {t("fps.od.aircraftCount", { count: aircraft.length })}
         </span>
       </button>
       {expanded && (
         <div className="p-4 space-y-3 border-t border-atc-border">
           {routesDiverge && (
             <p className="text-xs text-atc-warning border border-atc-warning/40 rounded px-2 py-1.5 bg-atc-warning/10">
-              Aircraft in this group do not all share the same route. Fields
-              below follow the first flight in the template order. Prefer
-              &quot;Route — callsign&quot; above for per-aircraft edits.
+              {t("fps.od.routesDiverge")}
             </p>
           )}
           <p className="text-xs text-atc-text-muted flex flex-wrap gap-x-1 gap-y-0.5">
@@ -252,11 +272,13 @@ export function OdGroupSection({
                 className="px-3 py-1.5 text-xs font-bold bg-atc-accent text-white rounded
                            hover:opacity-90 disabled:opacity-50"
               >
-                {suggesting ? "..." : "Suggest route"}
+                {suggesting
+                  ? t("fps.od.suggestingEllipsis")
+                  : t("fps.od.suggest")}
               </button>
               <span className="text-xs text-atc-text-muted font-medium">—</span>
               <span className="text-xs text-atc-text-muted">
-                or choose from ATS routes:
+                {t("fps.od.orChooseAts")}
               </span>
             </div>
             <AtsRouteSearch
@@ -286,8 +308,8 @@ export function OdGroupSection({
                   messages={cruiseAltitudeMessages}
                   onCommit={setPendingAlt}
                   onInvalidChange={setAltInvalid}
-                  title="Cruise altitude (ft)"
-                  aria-label="Group cruise altitude (ft)"
+                  title={t("fps.route.cruiseAlt")}
+                  aria-label={t("fps.od.groupCruiseAlt")}
                   className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                              text-atc-text"
                 />
@@ -300,8 +322,8 @@ export function OdGroupSection({
                   value={cruiseSpd}
                   onCommit={setPendingSpd}
                   onInvalidChange={setSpdInvalid}
-                  title="Cruise speed (kts)"
-                  aria-label="Group cruise speed (kts)"
+                  title={t("fps.route.cruiseSpd")}
+                  aria-label={t("fps.od.groupCruiseSpd")}
                   className="w-full px-2 py-1.5 text-sm bg-atc-bg border border-atc-border rounded
                              text-atc-text"
                 />
@@ -315,12 +337,10 @@ export function OdGroupSection({
               className="px-3 py-1.5 text-xs font-bold bg-atc-accent text-white rounded
                          hover:opacity-90"
             >
-              Apply same route to all {aircraft.length} aircraft
+              {t("fps.od.applyAll", { count: aircraft.length })}
             </button>
             <p className="text-xs text-atc-text-muted">
-              Overwrites every flight with this O/D. Suggest route and ATS apply
-              to the whole group immediately; use the button after manual text
-              edits only.
+              {t("fps.od.applyHelper")}
             </p>
           </div>
         </div>

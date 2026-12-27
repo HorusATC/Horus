@@ -31,6 +31,21 @@ function expectListBlocksAndRepoLink(locale: Locale) {
     ).toBe(true);
     expect(screen.queryByRole("link", { name: text })).toBeNull();
   }
+  for (const section of HELP_SECTIONS) {
+    const paragraphs = section.blocks.flatMap((block) =>
+      block.kind === "paragraph" ? [translate(locale, block.textKey)] : []
+    );
+    const node = document.getElementById(translate(locale, section.idKey));
+    for (const text of paragraphs) {
+      expect(node).toHaveTextContent(text);
+    }
+  }
+  expect(
+    document.getElementById(translate(locale, "help.what.id"))
+  ).toHaveTextContent(translate(locale, "help.what.p3"));
+  expect(
+    document.getElementById(translate(locale, "help.session.id"))
+  ).toHaveTextContent(translate(locale, "help.session.p3"));
   const openCopy = translate(locale, "help.open.p2");
   const openSection = document.getElementById(
     translate(locale, "help.open.id")

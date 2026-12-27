@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "@/context/localeContext";
 import type { ScenarioAircraft, InitialPositionDto } from "@/types/scenario";
 import { formatDisplayWholeNumber } from "@/utility/display/formatWholeNumber";
 import { NumericTextInput } from "@/components/NumericTextInput";
@@ -15,6 +16,7 @@ export function InitialPositionEditor({
   aircraft,
   onUpdate,
 }: InitialPositionEditorProps) {
+  const { t } = useLocale();
   if (!aircraft) return null;
 
   const fieldClass =
@@ -25,10 +27,10 @@ export function InitialPositionEditor({
   return (
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-        Start state
+        {t("fps.start.title")}
       </h3>
       <p className="mt-1 mb-3 text-sm text-[#6b6256]">
-        Drag Now on the chart to move {callsign}. These numbers stay in sync.
+        {t("fps.start.helper", { callsign })}
       </p>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <label>

@@ -45,6 +45,8 @@ export const jaMessages = {
     "Horus は訓練用の ATC レーダーシミュレータです。公式の管制間隔や MVA の代替ではありません。",
   "help.what.p2":
     "想定は二人運用です。Controller（管制官役）と Operator（パイロット役）が役割を分けて同じシミュレーションを扱います。",
+  "help.what.p3":
+    "Controller と Operator の画面は実際の管制卓に合わせて意図的に英語表示のままとし、トップ・使い方・Flight Plan Setup は日本語 / 英語を切り替えられます。",
   "help.start.id": "getting-started",
   "help.start.title": "はじめ方",
   "help.start.p1": "トップページから次のいずれかでシナリオを始めます。",
@@ -67,7 +69,7 @@ export const jaMessages = {
   "help.operator.id": "operator-controls",
   "help.operator.title": "Operator 操作の概要",
   "help.operator.p1":
-    "Operator 画面では選択機に対して次の操作ができます（画面ラベルは英語のままの項目が多いです）。",
+    "Operator 画面では選択機に対して次の操作ができます（実際の管制卓に合わせ、画面は意図的に英語表示です）。",
   "help.operator.li1": "高度・速度・針路の操縦目標送信",
   "help.operator.li2": "Direct To / Hold（Fix 選択または入力）",
   "help.operator.li3": "最終進入（JOIN FINAL） / 進入復行（GO AROUND）",
@@ -106,13 +108,15 @@ export const jaMessages = {
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
-    "/flight-plan-setup で機体の経路を編集します。Suggest / ATS による経路提案、spawnTime の編集、JSON の Import / Export、シナリオ投入（Start simulation）ができます。",
+    "/flight-plan-setup で機体の経路を編集します。Suggest / ATS による経路提案、spawnTime の編集、JSON の Import / Export、シナリオ投入（シミュレーション開始）ができます。画面は日本語 / 英語に対応し、ページ上部の言語切替（日本語 / EN）で切り替えられます。",
   "help.session.id": "session-recording",
   "help.session.title": "セッション記録と REPORT",
   "help.session.p1":
     "Operator の SESSION RECORDING がシナリオ load 以降の航跡・イベント要約を表示します。",
   "help.session.p2":
     "DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL) で保存できます。折りたたみ REPORT では集計 KPI と整数採点（SCORING / DEDUCTIONS）を表示し、DOWNLOAD REPORT (JSON) で保存できます。",
+  "help.session.p3":
+    "同じ SESSION RECORDING パネルの折りたたみ WEATHER ALERTS は、気象アラートの変化を時系列で一覧します。展開したときと REFRESH WEATHER ALERTS を押したときに読み込みます。",
   "help.open.id": "open-source",
   "help.open.title": "オープンソースと改変について",
   "help.open.p1":
@@ -122,6 +126,150 @@ export const jaMessages = {
   "help.open.repo": "GitHub リポジトリ（HorusATC/Horus）",
   "help.open.p4":
     "手続き・空港データなど AIP Japan 由来の内容は最新でない場合があり、政府作成ではなく、運用には使えません（各 README の AIP 注記を参照）。",
+  "fps.header.title": "フライトを計画",
+  "fps.header.emptyHint":
+    "コールサインを決めて空港を 2 つ選ぶだけ。あとはチャートが引き受けます。",
+  "fps.header.count": "この計画には {count} 機あります。",
+  "fps.action.hanedaSample": "Haneda サンプル",
+  "fps.action.suggestingRoutes": "経路を提案中…",
+  "fps.action.sampleWithRoutes": "経路付きサンプル",
+  "fps.action.import": "読み込み",
+  "fps.action.export": "書き出し",
+  "fps.action.addAnother": "機体を追加",
+  "fps.action.starting": "開始中…",
+  "fps.action.startSimulation": "シミュレーション開始",
+  "fps.nav.home": "ホーム",
+  "fps.section.aircraft": "機体",
+  "fps.spawn.summary": "即時 {immediate} 機 · 予約 {scheduled} 機",
+  "fps.status.atsDataLoadFailed":
+    "ATS 経路データを読み込めませんでした。ATS 経路の提案とプレビューが制限される場合があります。\n{detail}",
+  "fps.status.loadedHanedaTemplate":
+    "Haneda テンプレートを読み込みました（{count} 機）",
+  "fps.status.loadingTemplateSuggest":
+    "テンプレートを読み込み、経路を提案しています…",
+  "fps.status.suggestingProgress":
+    "経路を提案中… {completed}/{total}（{origin}→{destination}）",
+  "fps.status.loadedAllSuggested":
+    "{count} 機を提案経路付きで読み込みました（{success}/{total} O/D）",
+  "fps.status.loadedPartialSuggested":
+    "{count} 機を読み込み、O/D {total} 組のうち {success} 組に経路を提案しました",
+  "fps.status.noSuggestionFor": "提案なし: {pairs}",
+  "fps.status.imported": "{count} 機を読み込みました",
+  "fps.status.errorDetail": "エラー: {detail}",
+  "fps.status.exported": "JSON に書き出しました",
+  "fps.status.noAircraftToLoad": "エラー: 読み込む機体がありません",
+  "fps.status.cannotStart":
+    "エラー: シミュレーションを開始できません。\n{issues}",
+  "fps.status.loadingScenario": "シナリオを読み込んでいます…",
+  "fps.status.loadedRedirecting": "シナリオを読み込みました。画面を移動します…",
+  "fps.status.fixAlreadyOnRoute": "{fix} はすでにこの経路にあります",
+  "fps.status.appendedFromPreview": "プレビューから {fix} を末尾に追加しました",
+  "fps.status.insertedFromPreview":
+    "プレビューから {fix} を巡航経路の {position} 番目に挿入しました",
+  "fps.status.deleted": "{callsign} を削除しました",
+  "fps.status.placedLookingUp":
+    "{callsign} を {origin} に配置しました。経路を検索しています…",
+  "fps.status.placedWithFixes":
+    "{callsign} を {origin} に配置し、フィックス {count} 個の経路を設定しました。チャートの Now をドラッグすると開始位置を動かせます。",
+  "fps.status.placedSuggestFailed":
+    "{callsign} を {origin} に配置しました。経路を提案できませんでした: {detail}",
+  "fps.status.noRouteFoundDetail": "経路が見つかりません",
+  "fps.confirm.deleteAircraft": "{callsign} を削除しますか？",
+  "fps.add.error.required": "エラー: コールサイン・出発地・目的地は必須です",
+  "fps.add.error.odDiffer":
+    "エラー: 出発地と目的地には別の空港を選んでください",
+  "fps.add.error.callsignExists":
+    "エラー: コールサイン {callsign} はすでに存在します",
+  "fps.add.title": "新しいフライト",
+  "fps.add.helper": "出発空港から開始します。配置するとすぐに経路が入ります。",
+  "fps.add.callsign": "コールサイン",
+  "fps.add.origin": "出発地",
+  "fps.add.destination": "目的地",
+  "fps.add.place": "チャートに配置",
+  "fps.add.cancel": "キャンセル",
+  "fps.airport.loading": "空港を読み込み中…",
+  "fps.airport.placeholder": "ICAO・IATA・空港名",
+  "fps.airport.noMatch": "一致する空港がありません",
+  "fps.table.routeNotSet": "経路未設定",
+  "fps.table.delete": "削除",
+  "fps.route.enterFixName": "フィックス名を入力してください",
+  "fps.route.addedFix": "{callsign} に {fix} を追加しました",
+  "fps.route.appliedAts":
+    "{callsign} に ATS 経路を適用しました（ウェイポイント {count} 個）",
+  "fps.route.suggested":
+    "{callsign} に提案経路を設定しました（ウェイポイント {count} 個）",
+  "fps.route.noRouteForOd": "この O/D の経路が見つかりません",
+  "fps.route.selectAircraft":
+    "機体を選択してください。チャートとこの経路欄は選択した機体に連動します。",
+  "fps.route.title": "経路",
+  "fps.route.helper":
+    "行をドラッグするか、「上へ」「下へ」で並べ替えます。フィックスを外すとすぐにチャートへ反映されます。",
+  "fps.route.suggesting": "提案中…",
+  "fps.route.suggestAgain": "もう一度提案",
+  "fps.route.orPickAirway": "または航空路を選ぶ",
+  "fps.route.addFix": "フィックスを追加",
+  "fps.route.fixPlaceholder": "KOI と入力して Enter",
+  "fps.route.fixListLoading": "フィックス一覧を読み込み中です。",
+  "fps.route.noMatchingFix": "一致するフィックス名がありません。",
+  "fps.route.cruiseAlt": "巡航高度 (ft)",
+  "fps.route.cruiseSpd": "巡航速度 (kt)",
+  "fps.ats.filter": "経路を絞り込む",
+  "fps.ats.filterPlaceholder": "経路名または説明…",
+  "fps.ats.noMatch":
+    "一致する ATS 経路がありません。ウェイポイントを手入力してください（例: T09 なら KOITO, BOKJO, AOIKU）。",
+  "fps.ats.selectRoute": "経路を選択（{count} 件表示）:",
+  "fps.fixList.empty": "空港間のフィックスはまだありません。",
+  "fps.fixList.up": "上へ",
+  "fps.fixList.down": "下へ",
+  "fps.fixList.remove": "外す",
+  "fps.fixList.moveEarlier": "{fix} を前へ移動",
+  "fps.fixList.moveLater": "{fix} を後ろへ移動",
+  "fps.fixList.removeAria": "{fix} を外す",
+  "fps.spawn.title": "スポーン時刻",
+  "fps.spawn.helper":
+    "シミュレーション開始から {callsign} が出現するまでの秒数。0 = 即時。",
+  "fps.spawn.label": "スポーン時刻（開始からの秒数）",
+  "fps.start.title": "開始状態",
+  "fps.start.helper":
+    "チャートの Now をドラッグすると {callsign} を動かせます。下の数値も連動します。",
+  "fps.od.title": "同じ空港間をひとつの経路に",
+  "fps.od.expandAll": "すべて開く",
+  "fps.od.collapseAll": "すべて閉じる",
+  "fps.od.helper":
+    "出発地と目的地が同じ全機を上書きします。機体ごとの経路は上の欄で編集します。",
+  "fps.od.aircraftCount": "{count} 機",
+  "fps.od.routesDiverge":
+    "このグループには経路の異なる機体があります。以下の欄はテンプレート順で最初の機体の値です。機体ごとの編集には上の「経路」欄を使ってください。",
+  "fps.od.suggest": "経路を提案",
+  "fps.od.suggestingEllipsis": "...",
+  "fps.od.orChooseAts": "または ATS 経路から選択:",
+  "fps.od.groupCruiseAlt": "グループ巡航高度 (ft)",
+  "fps.od.groupCruiseSpd": "グループ巡航速度 (kt)",
+  "fps.od.applyAll": "全 {count} 機に同じ経路を適用",
+  "fps.od.applyHelper":
+    "この O/D の全機を上書きします。経路の提案と ATS 経路の選択はグループ全体へ即座に適用されるため、このボタンは手入力で編集したあとにだけ使います。",
+  "fps.od.appliedAts":
+    "グループの全 {count} 機に ATS 経路を適用しました（ウェイポイント {waypoints} 個）",
+  "fps.od.suggestedAll":
+    "グループの全 {count} 機に提案経路を設定しました（ウェイポイント {waypoints} 個）",
+  "fps.chart.title": "チャート",
+  "fps.chart.atsLower": "ATS 下層",
+  "fps.chart.helper":
+    "フィックスをクリックすると末尾に追加、緑の区間をクリックすると最寄りのフィックスを挿入します。オレンジの Now マーカーをドラッグすると開始位置が動きます。",
+  "fps.chart.empty1": "機体を選択すると経路を表示します",
+  "fps.chart.empty2": "（一覧の行、または展開した O/D グループのコールサイン）",
+  "fps.chart.waypointsNotFound": "{callsign}: ウェイポイントが見つかりません",
+  "fps.chart.missing": "未検出: {fixes}",
+  "fps.chart.legendOrigin": "出発地",
+  "fps.chart.legendDestination": "目的地",
+  "fps.chart.legendStart": "開始位置（矢印は針路）",
+  "fps.chart.noNearbyFix":
+    "その地点から {km} km 以内にウェイポイント・NAVAID・空港がありません",
+  "fps.validate.duplicateCallsigns":
+    "コールサインが重複しています: {callsigns}",
+  "fps.validate.emptyRoute": "経路が空です: {callsigns}",
+  "fps.validate.invalidSpawnTime":
+    "spawnTime が不正です: {callsigns}（0..{max} の整数）",
 } as const;
 
 export type MessageKey = keyof typeof jaMessages;
@@ -175,6 +323,8 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Horus is a training ATC radar simulator. It is not a substitute for official separation minima or MVA.",
   "help.what.p2":
     "It is designed for a two-person setup: Controller (ATC role) and Operator (pilot role) share the same simulation.",
+  "help.what.p3":
+    "The Controller and Operator screens intentionally stay in English like real ATC consoles, while the top page, this guide, and Flight Plan Setup switch between Japanese and English.",
   "help.start.id": "getting-started",
   "help.start.title": "Getting started",
   "help.start.p1": "From the top page, start a scenario in one of these ways:",
@@ -197,7 +347,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.operator.id": "operator-controls",
   "help.operator.title": "Operator controls overview",
   "help.operator.p1":
-    "On the Operator screen you can apply the following to the selected aircraft (many UI labels stay in English):",
+    "On the Operator screen you can apply the following to the selected aircraft (the screen is intentionally in English, like a real ATC console):",
   "help.operator.li1": "Altitude, speed, and heading targets",
   "help.operator.li2": "Direct To / Hold (fix pick or typed fix)",
   "help.operator.li3": "Final approach (JOIN FINAL) / go-around (GO AROUND)",
@@ -240,13 +390,15 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
-    "At /flight-plan-setup you edit aircraft routes: Suggest / ATS route search, spawnTime editing, JSON import/export, and scenario load (Start simulation).",
+    "At /flight-plan-setup you edit aircraft routes: Suggest / ATS route search, spawnTime editing, JSON import/export, and scenario load (Start simulation). The page is localized in Japanese and English; use the language switcher (日本語 / EN) at the top of the page.",
   "help.session.id": "session-recording",
   "help.session.title": "Session recording and REPORT",
   "help.session.p1":
     "Operator SESSION RECORDING shows track/event summary after scenario load.",
   "help.session.p2":
     "Save with DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL). The folded REPORT shows KPI totals and integer scoring (SCORING / DEDUCTIONS); DOWNLOAD REPORT (JSON) saves the report body.",
+  "help.session.p3":
+    "The collapsible WEATHER ALERTS timeline in the same SESSION RECORDING panel lists weather alert changes in order. It loads when expanded and when you press REFRESH WEATHER ALERTS.",
   "help.open.id": "open-source",
   "help.open.title": "Open source and modification",
   "help.open.p1":
@@ -256,6 +408,146 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.open.repo": "GitHub repository (HorusATC/Horus)",
   "help.open.p4":
     "Procedure and aerodrome data derived from AIP Japan may not be current, is not government-made, and must not be used for operational ATC (see the AIP notes in the READMEs).",
+  "fps.header.title": "Plan the flight",
+  "fps.header.emptyHint":
+    "Name the flight and pick two airports. The chart does the rest.",
+  "fps.header.count": "{count} aircraft on this plan.",
+  "fps.action.hanedaSample": "Haneda sample",
+  "fps.action.suggestingRoutes": "Suggesting routes…",
+  "fps.action.sampleWithRoutes": "Sample with routes",
+  "fps.action.import": "Import",
+  "fps.action.export": "Export",
+  "fps.action.addAnother": "Add another aircraft",
+  "fps.action.starting": "Starting…",
+  "fps.action.startSimulation": "Start simulation",
+  "fps.nav.home": "Home",
+  "fps.section.aircraft": "Aircraft",
+  "fps.spawn.summary": "{immediate} immediate · {scheduled} scheduled",
+  "fps.status.atsDataLoadFailed":
+    "Failed to load ATS route data. ATS route suggestions and preview may be limited.\n{detail}",
+  "fps.status.loadedHanedaTemplate":
+    "Loaded Haneda template ({count} aircraft)",
+  "fps.status.loadingTemplateSuggest":
+    "Loading template and suggesting routes...",
+  "fps.status.suggestingProgress":
+    "Suggesting routes… {completed}/{total} ({origin}→{destination})",
+  "fps.status.loadedAllSuggested":
+    "Loaded {count} aircraft with suggested routes ({success}/{total} O/D)",
+  "fps.status.loadedPartialSuggested":
+    "Loaded {count} aircraft, suggested routes for {success}/{total} O/D pairs",
+  "fps.status.noSuggestionFor": "No suggestion for: {pairs}",
+  "fps.status.imported": "Imported {count} aircraft",
+  "fps.status.errorDetail": "Error: {detail}",
+  "fps.status.exported": "Exported to JSON",
+  "fps.status.noAircraftToLoad": "Error: No aircraft to load",
+  "fps.status.cannotStart": "Error: Cannot start simulation.\n{issues}",
+  "fps.status.loadingScenario": "Loading scenario...",
+  "fps.status.loadedRedirecting": "Scenario loaded. Redirecting...",
+  "fps.status.fixAlreadyOnRoute": "{fix} is already on this route",
+  "fps.status.appendedFromPreview": "Appended {fix} from preview map",
+  "fps.status.insertedFromPreview":
+    "Inserted {fix} into cruise route at position {position}",
+  "fps.status.deleted": "Deleted {callsign}",
+  "fps.status.placedLookingUp":
+    "Placed {callsign} at {origin}. Looking up a route…",
+  "fps.status.placedWithFixes":
+    "Placed {callsign} at {origin} with {count} fixes. Drag Now on the chart to move the start.",
+  "fps.status.placedSuggestFailed":
+    "Placed {callsign} at {origin}. Route suggestion failed: {detail}",
+  "fps.status.noRouteFoundDetail": "no route found",
+  "fps.confirm.deleteAircraft": "Delete aircraft {callsign}?",
+  "fps.add.error.required":
+    "Error: Callsign, origin, and destination are required",
+  "fps.add.error.odDiffer": "Error: Origin and destination must differ",
+  "fps.add.error.callsignExists": "Error: Callsign {callsign} already exists",
+  "fps.add.title": "New flight",
+  "fps.add.helper":
+    "It starts at the origin airport. A route is filled in as soon as you place it.",
+  "fps.add.callsign": "Callsign",
+  "fps.add.origin": "Origin",
+  "fps.add.destination": "Destination",
+  "fps.add.place": "Place on the chart",
+  "fps.add.cancel": "Cancel",
+  "fps.airport.loading": "Loading airports…",
+  "fps.airport.placeholder": "ICAO, IATA, or name",
+  "fps.airport.noMatch": "No matching airport",
+  "fps.table.routeNotSet": "Route not set",
+  "fps.table.delete": "Delete",
+  "fps.route.enterFixName": "Enter a fix name",
+  "fps.route.addedFix": "Added {fix} to {callsign}",
+  "fps.route.appliedAts": "Applied ATS route to {callsign} ({count} waypoints)",
+  "fps.route.suggested": "Suggested route for {callsign} ({count} waypoints)",
+  "fps.route.noRouteForOd": "No route found for this O/D",
+  "fps.route.selectAircraft":
+    "Select an aircraft. The chart and this route follow that flight.",
+  "fps.route.title": "Route",
+  "fps.route.helper":
+    "Drag a row, or use Up and Down. Removing a fix updates the chart immediately.",
+  "fps.route.suggesting": "Suggesting…",
+  "fps.route.suggestAgain": "Suggest again",
+  "fps.route.orPickAirway": "or pick an airway",
+  "fps.route.addFix": "Add a fix",
+  "fps.route.fixPlaceholder": "KOI, then Enter",
+  "fps.route.fixListLoading": "Fix list is still loading.",
+  "fps.route.noMatchingFix": "No matching fix names.",
+  "fps.route.cruiseAlt": "Cruise altitude (ft)",
+  "fps.route.cruiseSpd": "Cruise speed (kt)",
+  "fps.ats.filter": "Filter routes",
+  "fps.ats.filterPlaceholder": "Route name or description…",
+  "fps.ats.noMatch":
+    "No ATS routes match. Enter waypoints manually (e.g. KOITO, BOKJO, AOIKU for T09).",
+  "fps.ats.selectRoute": "Select a route ({count} shown):",
+  "fps.fixList.empty": "No fixes between the airports yet.",
+  "fps.fixList.up": "Up",
+  "fps.fixList.down": "Down",
+  "fps.fixList.remove": "Remove",
+  "fps.fixList.moveEarlier": "Move {fix} earlier",
+  "fps.fixList.moveLater": "Move {fix} later",
+  "fps.fixList.removeAria": "Remove {fix}",
+  "fps.spawn.title": "Spawn time",
+  "fps.spawn.helper":
+    "Seconds from simulation start for {callsign}. 0 = immediate.",
+  "fps.spawn.label": "Spawn time (s from start)",
+  "fps.start.title": "Start state",
+  "fps.start.helper":
+    "Drag Now on the chart to move {callsign}. These numbers stay in sync.",
+  "fps.od.title": "Same airports, one path",
+  "fps.od.expandAll": "Expand all",
+  "fps.od.collapseAll": "Collapse all",
+  "fps.od.helper":
+    "Overwrites every flight that shares this origin and destination. Each flight’s own route is edited above.",
+  "fps.od.aircraftCount": "{count} aircraft",
+  "fps.od.routesDiverge":
+    'Aircraft in this group do not all share the same route. Fields below follow the first flight in the template order. Prefer the "Route" section above for per-aircraft edits.',
+  "fps.od.suggest": "Suggest route",
+  "fps.od.suggestingEllipsis": "...",
+  "fps.od.orChooseAts": "or choose from ATS routes:",
+  "fps.od.groupCruiseAlt": "Group cruise altitude (ft)",
+  "fps.od.groupCruiseSpd": "Group cruise speed (kt)",
+  "fps.od.applyAll": "Apply same route to all {count} aircraft",
+  "fps.od.applyHelper":
+    "Overwrites every flight with this O/D. Suggest route and ATS apply to the whole group immediately; use the button after manual text edits only.",
+  "fps.od.appliedAts":
+    "Applied ATS to all {count} in group ({waypoints} waypoints)",
+  "fps.od.suggestedAll":
+    "Suggested route for all {count} in group ({waypoints} waypoints)",
+  "fps.chart.title": "Chart",
+  "fps.chart.atsLower": "ATS lower",
+  "fps.chart.helper":
+    "Click a fix to add it at the end. Click a green leg to insert the nearest fix. Drag the orange Now marker to move where the flight starts.",
+  "fps.chart.empty1": "Select an aircraft to preview route",
+  "fps.chart.empty2": "(table row or callsign in an expanded O/D group)",
+  "fps.chart.waypointsNotFound": "{callsign}: Waypoints not found",
+  "fps.chart.missing": "Missing: {fixes}",
+  "fps.chart.legendOrigin": "Origin",
+  "fps.chart.legendDestination": "Destination",
+  "fps.chart.legendStart": "Start, arrow is heading",
+  "fps.chart.noNearbyFix":
+    "No waypoint/NAVAID/airport within {km} km of that point",
+  "fps.validate.duplicateCallsigns": "Duplicate callsigns: {callsigns}",
+  "fps.validate.emptyRoute": "Empty route: {callsigns}",
+  "fps.validate.invalidSpawnTime":
+    "Invalid spawnTime: {callsigns} (integer 0..{max})",
 };
 
 export const messagesByLocale = {

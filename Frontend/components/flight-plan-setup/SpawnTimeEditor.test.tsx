@@ -1,5 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
+import { translate } from "@/utility/i18n";
 import { SpawnTimeEditor } from "./SpawnTimeEditor";
 import type { ScenarioAircraft } from "@/types/scenario";
 import { MAX_SPAWN_TIME_SECONDS } from "@/utility/api/scenario";
@@ -32,25 +34,27 @@ function makeAircraft(spawnTime?: number | null): ScenarioAircraft {
 
 describe("SpawnTimeEditor", () => {
   it("returns null when no aircraft is selected", () => {
-    const { container } = render(
+    const { container } = renderWithLocale(
       <SpawnTimeEditor aircraft={null} onUpdate={jest.fn()} />
     );
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows IMMEDIATE preview for omitted spawnTime", () => {
-    render(<SpawnTimeEditor aircraft={makeAircraft()} onUpdate={jest.fn()} />);
+    renderWithLocale(
+      <SpawnTimeEditor aircraft={makeAircraft()} onUpdate={jest.fn()} />
+    );
     expect(screen.getByDisplayValue("0")).toBeInTheDocument();
     expect(screen.getByText("IMMEDIATE")).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Seconds from simulation start for ANA101\. 0 = immediate/
+        translate("ja", "fps.spawn.helper", { callsign: "ANA101" })
       )
     ).toBeInTheDocument();
   });
 
   it("shows T+01:00 preview for spawnTime 60", () => {
-    render(
+    renderWithLocale(
       <SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={jest.fn()} />
     );
     expect(screen.getByDisplayValue("60")).toBeInTheDocument();
@@ -60,9 +64,11 @@ describe("SpawnTimeEditor", () => {
   it("commits a valid spawnTime on blur", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<SpawnTimeEditor aircraft={makeAircraft(0)} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <SpawnTimeEditor aircraft={makeAircraft(0)} onUpdate={onUpdate} />
+    );
 
-    const input = screen.getByLabelText("Spawn time (s from start)");
+    const input = screen.getByLabelText(translate("ja", "fps.spawn.label"));
     await user.clear(input);
     await user.type(input, "90");
     await user.tab();
@@ -74,11 +80,11 @@ describe("SpawnTimeEditor", () => {
     async (text) => {
       const user = userEvent.setup();
       const onUpdate = jest.fn();
-      render(
+      renderWithLocale(
         <SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />
       );
 
-      const input = screen.getByLabelText("Spawn time (s from start)");
+      const input = screen.getByLabelText(translate("ja", "fps.spawn.label"));
       await user.clear(input);
       await user.type(input, text);
       await user.tab();
@@ -91,9 +97,11 @@ describe("SpawnTimeEditor", () => {
   it("cancels a blank blur back to the stored display", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />
+    );
 
-    const input = screen.getByLabelText("Spawn time (s from start)");
+    const input = screen.getByLabelText(translate("ja", "fps.spawn.label"));
     await user.clear(input);
     await user.tab();
     expectNothingCommitted(onUpdate);
@@ -102,18 +110,24 @@ describe("SpawnTimeEditor", () => {
 
   it("does not save when blurred without an edit", async () => {
     const onUpdate = jest.fn();
-    render(<SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />
+    );
 
-    await blurUntouched(screen.getByLabelText("Spawn time (s from start)"));
+    await blurUntouched(
+      screen.getByLabelText(translate("ja", "fps.spawn.label"))
+    );
     expectNothingCommitted(onUpdate);
   });
 
   it("accepts boundary values 0 and MAX_SPAWN_TIME_SECONDS", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <SpawnTimeEditor aircraft={makeAircraft(60)} onUpdate={onUpdate} />
+    );
 
-    const input = screen.getByLabelText("Spawn time (s from start)");
+    const input = screen.getByLabelText(translate("ja", "fps.spawn.label"));
     await user.clear(input);
     await user.type(input, "0");
     await user.tab();
@@ -138,10 +152,10 @@ describe("SpawnTimeEditor", () => {
       },
     };
 
-    const { rerender } = render(
+    const { rerender } = renderWithLocale(
       <SpawnTimeEditor aircraft={ana} onUpdate={onUpdate} />
     );
-    const input = screen.getByLabelText("Spawn time (s from start)");
+    const input = screen.getByLabelText(translate("ja", "fps.spawn.label"));
     await user.clear(input);
     await user.type(input, "-1");
     await user.tab();
