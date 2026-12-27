@@ -1521,6 +1521,10 @@ export interface components {
     WeatherCellDto: {
       /** Format: int32 */
       baseAltitudeFt?: number | null;
+      /** Format: double */
+      driftHeadingDeg?: number | null;
+      /** Format: double */
+      driftSpeedKt?: number | null;
       /** @enum {string} */
       intensity: "LIGHT" | "MODERATE" | "HEAVY" | "EXTREME";
       /** Format: double */

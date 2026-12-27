@@ -14,6 +14,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecord
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -29,6 +30,7 @@ public class SimulationTickScheduler {
     private final ScenarioSpawnScheduler scenarioSpawnScheduler;
     private final AutoSpawnScheduler autoSpawnScheduler;
     private final AircraftRepository aircraftRepository;
+    private final ScenarioWeatherStore scenarioWeatherStore;
     private volatile ScheduledFuture<?> currentFuture;
 
     public SimulationTickScheduler(
@@ -39,7 +41,8 @@ public class SimulationTickScheduler {
             SessionRecorder sessionRecorder,
             ScenarioSpawnScheduler scenarioSpawnScheduler,
             AutoSpawnScheduler autoSpawnScheduler,
-            AircraftRepository aircraftRepository) {
+            AircraftRepository aircraftRepository,
+            ScenarioWeatherStore scenarioWeatherStore) {
         this.airspaceManagement = airspaceManagement;
         this.simulationTiming = simulationTiming;
         this.simulationState = simulationState;
@@ -48,6 +51,7 @@ public class SimulationTickScheduler {
         this.scenarioSpawnScheduler = scenarioSpawnScheduler;
         this.autoSpawnScheduler = autoSpawnScheduler;
         this.aircraftRepository = aircraftRepository;
+        this.scenarioWeatherStore = scenarioWeatherStore;
     }
 
     @PostConstruct
@@ -90,6 +94,7 @@ public class SimulationTickScheduler {
                 () -> aircraftRepository.findAll().size(),
                 this::reservedCallsigns);
         airspaceManagement.nextStep(simulationTiming.getSimDeltaSeconds());
+        scenarioWeatherStore.advance(simulationTiming.getSimDeltaSeconds());
         sessionRecorder.recordTick();
     }
 

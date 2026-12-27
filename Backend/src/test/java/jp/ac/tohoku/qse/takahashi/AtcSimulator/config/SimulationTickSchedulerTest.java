@@ -25,6 +25,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnSchedule
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
 
 class SimulationTickSchedulerTest {
 
@@ -34,6 +35,7 @@ class SimulationTickSchedulerTest {
     private ScenarioSpawnScheduler scenarioSpawnScheduler;
     private AutoSpawnScheduler autoSpawnScheduler;
     private AircraftRepository aircraftRepository;
+    private ScenarioWeatherStore scenarioWeatherStore;
     private SimulationState simulationState;
     private SimulationTickScheduler scheduler;
 
@@ -50,6 +52,7 @@ class SimulationTickSchedulerTest {
         aircraftRepository = mock(AircraftRepository.class);
         when(aircraftRepository.findAll()).thenReturn(List.of());
         when(scenarioSpawnScheduler.snapshot()).thenReturn(List.of());
+        scenarioWeatherStore = mock(ScenarioWeatherStore.class);
         simulationState = new SimulationState();
         ThreadPoolTaskScheduler taskScheduler = new ThreadPoolTaskScheduler();
         taskScheduler.initialize();
@@ -61,7 +64,8 @@ class SimulationTickSchedulerTest {
                 sessionRecorder,
                 scenarioSpawnScheduler,
                 autoSpawnScheduler,
-                aircraftRepository);
+                aircraftRepository,
+                scenarioWeatherStore);
         simulationState.pause();
     }
 
@@ -79,6 +83,7 @@ class SimulationTickSchedulerTest {
         verify(autoSpawnScheduler, never())
                 .releaseDue(any(BooleanSupplier.class), any(LongSupplier.class), any(IntSupplier.class), any(Supplier.class));
         verify(airspaceManagement, never()).nextStep(org.mockito.ArgumentMatchers.anyDouble());
+        verify(scenarioWeatherStore, never()).advance(org.mockito.ArgumentMatchers.anyDouble());
         verify(sessionRecorder, never()).recordTick();
     }
 
@@ -87,21 +92,27 @@ class SimulationTickSchedulerTest {
         simulationState.start();
         scheduler.tick();
         var inOrder = org.mockito.Mockito.inOrder(
-                scenarioSpawnScheduler, autoSpawnScheduler, airspaceManagement, sessionRecorder);
+                scenarioSpawnScheduler,
+                autoSpawnScheduler,
+                airspaceManagement,
+                scenarioWeatherStore,
+                sessionRecorder);
         ArgumentCaptor<BooleanSupplier> running = ArgumentCaptor.forClass(BooleanSupplier.class);
         ArgumentCaptor<LongSupplier> simTime = ArgumentCaptor.forClass(LongSupplier.class);
         inOrder.verify(scenarioSpawnScheduler).releaseDueSpawns(running.capture(), simTime.capture());
         inOrder.verify(autoSpawnScheduler)
                 .releaseDue(any(BooleanSupplier.class), any(LongSupplier.class), any(IntSupplier.class), any(Supplier.class));
         inOrder.verify(airspaceManagement).nextStep(1.0);
+        inOrder.verify(scenarioWeatherStore).advance(1.0);
         inOrder.verify(sessionRecorder).recordTick();
         verify(scenarioSpawnScheduler, times(1))
                 .releaseDueSpawns(any(BooleanSupplier.class), any(LongSupplier.class));
         verify(autoSpawnScheduler, times(1))
                 .releaseDue(any(BooleanSupplier.class), any(LongSupplier.class), any(IntSupplier.class), any(Supplier.class));
         verify(airspaceManagement, times(1)).nextStep(1.0);
+        verify(scenarioWeatherStore, times(1)).advance(1.0);
         verify(sessionRecorder, times(1)).recordTick();
-        verifyNoMoreInteractions(airspaceManagement, scenarioSpawnScheduler, autoSpawnScheduler);
+        verifyNoMoreInteractions(airspaceManagement, scenarioSpawnScheduler, autoSpawnScheduler, scenarioWeatherStore);
         org.assertj.core.api.Assertions.assertThat(running.getValue().getAsBoolean()).isTrue();
         org.assertj.core.api.Assertions.assertThat(simTime.getValue().getAsLong()).isEqualTo(7L);
     }

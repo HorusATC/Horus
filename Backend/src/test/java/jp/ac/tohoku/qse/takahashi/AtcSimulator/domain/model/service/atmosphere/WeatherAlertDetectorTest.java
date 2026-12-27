@@ -255,6 +255,63 @@ class WeatherAlertDetectorTest {
     }
 
     @Test
+    void stationaryCellRegressionPredictedUnchanged() {
+        cells.set(List.of(cell(5.0, WeatherCellIntensity.MODERATE, 0, 60000)));
+        double groundSpeedKt = 300.0;
+        double nmIn120s = groundSpeedKt * (WeatherAlertDetector.PREDICTION_HORIZON_SECONDS / 3600.0);
+        double distanceNm = nmIn120s + 5.0 - 0.05;
+        double[] start = GeodeticUtils.offsetPointNm(CELL_LAT, CELL_LON, 270.0, distanceNm);
+        Aircraft aircraft = aircraft("STATREG", start[0], start[1], 10000, 90, groundSpeedKt, 0);
+
+        WeatherAlert alert = detector.detectAlert(aircraft);
+
+        assertNotNull(alert);
+        assertEquals(WeatherAlertTrigger.PREDICTED, alert.trigger());
+    }
+
+    @Test
+    void driftingCellSweepingOntoStationaryAircraftIsPredicted() {
+        double radiusNm = 5.0;
+        double driftSpeedKt = 150.0;
+        double distanceNm = radiusNm + 3.0;
+        double[] cellAnchor = GeodeticUtils.offsetPointNm(CELL_LAT, CELL_LON, 270.0, distanceNm);
+        cells.set(List.of(new WeatherCell(
+                cellAnchor[0],
+                cellAnchor[1],
+                radiusNm,
+                WeatherCellIntensity.HEAVY,
+                0,
+                60000,
+                driftSpeedKt,
+                90.0)));
+        Aircraft aircraft = aircraft("SWEEP", CELL_LAT, CELL_LON, 10000, 0, 0, 0);
+
+        WeatherAlert alert = detector.detectAlert(aircraft);
+
+        assertNotNull(alert);
+        assertEquals(WeatherAlertTrigger.PREDICTED, alert.trigger());
+        assertEquals(WeatherCellIntensity.HEAVY, alert.intensity());
+    }
+
+    @Test
+    void coMovingParallelOutsideRadiusDoesNotAlert() {
+        double radiusNm = 5.0;
+        double[] cellCenter = GeodeticUtils.offsetPointNm(CELL_LAT, CELL_LON, 0.0, radiusNm + 2.0);
+        cells.set(List.of(new WeatherCell(
+                cellCenter[0],
+                cellCenter[1],
+                radiusNm,
+                WeatherCellIntensity.HEAVY,
+                0,
+                60000,
+                300.0,
+                90.0)));
+        Aircraft aircraft = aircraft("COMOVE", CELL_LAT, CELL_LON, 10000, 90, 300, 0);
+
+        assertNull(detector.detectAlert(aircraft));
+    }
+
+    @Test
     void noCellsOmitsWeatherAlertKeyInLocationDtoJson() throws Exception {
         cells.set(List.of());
         AircraftLocationDto dto = new AircraftLocationDto(

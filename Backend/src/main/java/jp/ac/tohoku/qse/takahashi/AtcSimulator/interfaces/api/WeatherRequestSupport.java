@@ -94,6 +94,28 @@ public class WeatherRequestSupport {
                                         + i
                                         + "]: baseAltitudeFt must be less than or equal to topAltitudeFt")));
             }
+            Double driftSpeedKt = cell.driftSpeedKt();
+            Double driftHeadingDeg = cell.driftHeadingDeg();
+            if (driftSpeedKt != null && driftSpeedKt > 0.0 && driftHeadingDeg == null) {
+                return PrepareOutcome.fail(ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "weather.cells["
+                                        + i
+                                        + "]: driftHeadingDeg is required when driftSpeedKt is greater than 0")));
+            }
+            if (driftHeadingDeg != null && driftSpeedKt == null) {
+                return PrepareOutcome.fail(ResponseEntity.badRequest()
+                        .body(Map.of(
+                                "success",
+                                false,
+                                "message",
+                                "weather.cells["
+                                        + i
+                                        + "]: driftSpeedKt is required when driftHeadingDeg is set")));
+            }
         }
 
         List<WeatherCell> cells = new ArrayList<>(cellDtos.size());
@@ -104,7 +126,9 @@ public class WeatherRequestSupport {
                     cell.radiusNm(),
                     cell.intensity(),
                     cell.baseAltitudeFt(),
-                    cell.topAltitudeFt()));
+                    cell.topAltitudeFt(),
+                    cell.driftSpeedKt(),
+                    cell.driftHeadingDeg()));
         }
 
         List<WindProfileLevelDto> profileDtos = weather.windProfile();

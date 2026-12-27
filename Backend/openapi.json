@@ -3338,6 +3338,18 @@
             "maximum" : 60000,
             "minimum" : 0
           },
+          "driftHeadingDeg" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "maximum" : 360.0,
+            "minimum" : 0.0
+          },
+          "driftSpeedKt" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "maximum" : 150.0,
+            "minimum" : 0.0
+          },
           "intensity" : {
             "type" : "string",
             "enum" : [ "LIGHT", "MODERATE", "HEAVY", "EXTREME" ]

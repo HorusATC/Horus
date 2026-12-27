@@ -411,6 +411,105 @@ class ScenarioWeatherLoadIntegrationTest {
         assertThat(snapshotWeather().get("cells")).isEqualTo(List.of());
     }
 
+    @Test
+    @DisplayName("valid drift fields round-trip on load and GET omits null drift keys")
+    void validDriftFieldsRoundTripAndOmittedStayOmitted() {
+        Map<String, Object> drifting = cell(35.5, 139.8, 10.0, "MODERATE", 1000, 20000);
+        drifting.put("driftSpeedKt", 45.0);
+        drifting.put("driftHeadingDeg", 270.0);
+        Map<String, Object> stationary = cell(34.0, 138.0, 5.0, "LIGHT", null, null);
+        ResponseEntity<Map> load = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("drift-load", aircraft("DRIFT0", 34.0, 138.0), List.of(drifting, stationary)),
+                Map.class);
+        assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Map> weather =
+                restTemplate.getForEntity(baseUrl() + "/api/scenario/weather", Map.class);
+        assertThat(weather.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<Map<String, Object>> cells = (List<Map<String, Object>>) weather.getBody().get("cells");
+        assertThat(cells.get(0)).containsEntry("driftSpeedKt", 45.0);
+        assertThat(cells.get(0)).containsEntry("driftHeadingDeg", 270.0);
+        assertThat(cells.get(1)).doesNotContainKey("driftSpeedKt");
+        assertThat(cells.get(1)).doesNotContainKey("driftHeadingDeg");
+    }
+
+    @Test
+    @DisplayName("driftSpeedKt out of range returns VALIDATION_ERROR")
+    void driftSpeedOutOfRangeValidationError() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        Map<String, Object> bad = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        bad.put("driftSpeedKt", 150.1);
+        bad.put("driftHeadingDeg", 90.0);
+        assertRejectedConstraint(List.of(bad), "weather.cells[0].driftSpeedKt", beforeWeather);
+    }
+
+    @Test
+    @DisplayName("driftHeadingDeg out of range returns VALIDATION_ERROR")
+    void driftHeadingOutOfRangeValidationError() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        Map<String, Object> bad = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        bad.put("driftSpeedKt", 10.0);
+        bad.put("driftHeadingDeg", 360.1);
+        assertRejectedConstraint(List.of(bad), "weather.cells[0].driftHeadingDeg", beforeWeather);
+    }
+
+    @Test
+    @DisplayName("driftSpeedKt greater than 0 without driftHeadingDeg returns success false")
+    void driftSpeedWithoutHeadingBusinessError() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        Map<String, Object> bad = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        bad.put("driftSpeedKt", 12.0);
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("drift-no-hdg", aircraft("OTHER", 34.1, 138.1), List.of(bad)),
+                Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).containsEntry("success", false);
+        assertThat(response.getBody().get("message"))
+                .isEqualTo("weather.cells[0]: driftHeadingDeg is required when driftSpeedKt is greater than 0");
+        assertThat(response.getBody()).doesNotContainKey("errorCode");
+        assertThat(snapshotWeather()).isEqualTo(beforeWeather);
+    }
+
+    @Test
+    @DisplayName("driftHeadingDeg without driftSpeedKt returns success false")
+    void driftHeadingWithoutSpeedBusinessError() {
+        seedWeatherCells();
+        Map beforeWeather = snapshotWeather();
+        Map<String, Object> bad = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        bad.put("driftHeadingDeg", 180.0);
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("drift-no-spd", aircraft("OTHER", 34.1, 138.1), List.of(bad)),
+                Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).containsEntry("success", false);
+        assertThat(response.getBody().get("message"))
+                .isEqualTo("weather.cells[0]: driftSpeedKt is required when driftHeadingDeg is set");
+        assertThat(response.getBody()).doesNotContainKey("errorCode");
+        assertThat(snapshotWeather()).isEqualTo(beforeWeather);
+    }
+
+    @Test
+    @DisplayName("driftSpeedKt zero with heading is accepted as stationary metadata")
+    void zeroDriftSpeedWithHeadingAccepted() {
+        Map<String, Object> zero = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        zero.put("driftSpeedKt", 0.0);
+        zero.put("driftHeadingDeg", 45.0);
+        ResponseEntity<Map> load = restTemplate.postForEntity(
+                baseUrl() + "/api/scenario/load",
+                loadWithWeather("zero-drift", aircraft("ZERO0", 34.0, 138.0), List.of(zero)),
+                Map.class);
+        assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<Map<String, Object>> cells = (List<Map<String, Object>>) snapshotWeather().get("cells");
+        assertThat(cells.get(0)).containsEntry("driftSpeedKt", 0.0);
+        assertThat(cells.get(0)).containsEntry("driftHeadingDeg", 45.0);
+    }
+
     private void assertRejectedConstraint(
             List<Map<String, Object>> cells, String errorKey, Map beforeWeather) {
         ResponseEntity<Map> response = restTemplate.postForEntity(

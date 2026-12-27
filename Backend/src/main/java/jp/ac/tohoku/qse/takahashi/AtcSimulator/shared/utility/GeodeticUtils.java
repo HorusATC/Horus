@@ -226,11 +226,15 @@ public final class GeodeticUtils {
         double lonRad = Math.toRadians(longitudeDeg);
         double brng = Math.toRadians(bearingDeg);
         double angDist = distanceNm / EARTH_RADIUS_NM;
-        double lat2 = Math.asin(Math.sin(latRad) * Math.cos(angDist)
-                + Math.cos(latRad) * Math.sin(angDist) * Math.cos(brng));
+        double sinLat2 = Math.sin(latRad) * Math.cos(angDist)
+                + Math.cos(latRad) * Math.sin(angDist) * Math.cos(brng);
+        sinLat2 = Math.max(-1.0, Math.min(1.0, sinLat2));
+        double lat2 = Math.asin(sinLat2);
         double lon2 = lonRad + Math.atan2(
                 Math.sin(brng) * Math.sin(angDist) * Math.cos(latRad),
                 Math.cos(angDist) - Math.sin(latRad) * Math.sin(lat2));
-        return new double[] {Math.toDegrees(lat2), Math.toDegrees(lon2)};
+        double lonDeg = Math.toDegrees(lon2);
+        lonDeg = ((lonDeg + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+        return new double[] {Math.toDegrees(lat2), lonDeg};
     }
 }
