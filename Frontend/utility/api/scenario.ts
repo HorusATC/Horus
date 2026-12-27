@@ -103,10 +103,8 @@ export function weatherCellConstraintIssue(
     }
   }
   if (
-    values.baseAltitudeFt !== null &&
-    values.topAltitudeFt !== null &&
-    String(values.baseAltitudeFt).padStart(5, "0") >
-      String(values.topAltitudeFt).padStart(5, "0")
+    (values.baseAltitudeFt ?? WEATHER_ALTITUDE_FT_MIN) >
+    (values.topAltitudeFt ?? WEATHER_ALTITUDE_FT_MAX)
   ) {
     return "baseAboveTop";
   }

@@ -70,20 +70,6 @@ describe("weatherCellConstraintIssue", () => {
     expect(
       weatherCellConstraintIssue({
         ...valid,
-        baseAltitudeFt: 900,
-        topAltitudeFt: 1000,
-      })
-    ).toBeNull();
-    expect(
-      weatherCellConstraintIssue({
-        ...valid,
-        baseAltitudeFt: 9999,
-        topAltitudeFt: 10000,
-      })
-    ).toBeNull();
-    expect(
-      weatherCellConstraintIssue({
-        ...valid,
         baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
         topAltitudeFt: WEATHER_ALTITUDE_FT_MAX - 1,
       })
@@ -131,6 +117,13 @@ describe("weatherCellConstraintIssue", () => {
       weatherCellConstraintIssue({
         ...valid,
         baseAltitudeFt: null,
+        topAltitudeFt: null,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: null,
         topAltitudeFt: 5000,
       })
     ).toBeNull();
@@ -138,6 +131,20 @@ describe("weatherCellConstraintIssue", () => {
       weatherCellConstraintIssue({
         ...valid,
         baseAltitudeFt: 5000,
+        topAltitudeFt: null,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: null,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MIN,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
         topAltitudeFt: null,
       })
     ).toBeNull();
