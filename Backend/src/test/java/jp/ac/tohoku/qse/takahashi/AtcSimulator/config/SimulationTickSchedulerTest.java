@@ -116,4 +116,15 @@ class SimulationTickSchedulerTest {
         org.assertj.core.api.Assertions.assertThat(running.getValue().getAsBoolean()).isTrue();
         org.assertj.core.api.Assertions.assertThat(simTime.getValue().getAsLong()).isEqualTo(7L);
     }
+
+    @Test
+    void runningTickPassesSameSimDeltaToAirspaceAndWeatherEvenIfTimingChangesMidTick() {
+        when(simulationTiming.getSimDeltaSeconds()).thenReturn(1.5, 9.0);
+        simulationState.start();
+        scheduler.tick();
+        verify(airspaceManagement, times(1)).nextStep(1.5);
+        verify(scenarioWeatherStore, times(1)).advance(1.5);
+        verify(airspaceManagement, never()).nextStep(9.0);
+        verify(scenarioWeatherStore, never()).advance(9.0);
+    }
 }

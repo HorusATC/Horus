@@ -376,6 +376,34 @@ class ScenarioWeatherUpdateIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT driftHeadingDeg out of range returns VALIDATION_ERROR like load")
+    void putDriftHeadingOutOfRange() {
+        seedLoadWithCells(List.of(cell(35.0, 139.0, 12.0, "HEAVY", 2000, 18000)));
+        Map beforeWeather = snapshotWeather();
+        assertPutDriftHeadingRejected(360.5, beforeWeather);
+        assertPutDriftHeadingRejected(-0.1, beforeWeather);
+    }
+
+    private void assertPutDriftHeadingRejected(double driftHeadingDeg, Map beforeWeather) {
+        Map<String, Object> bad = cell(35.0, 139.0, 5.0, "LIGHT", null, null);
+        bad.put("driftSpeedKt", 10.0);
+        bad.put("driftHeadingDeg", driftHeadingDeg);
+
+        HttpMethod put = HttpMethod.PUT;
+        ResponseEntity<Map> response = restTemplate.exchange(
+                baseUrl() + "/api/scenario/weather",
+                put,
+                new HttpEntity<>(Map.of("cells", List.of(bad))),
+                Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).containsEntry("errorCode", "VALIDATION_ERROR");
+        Object errorsObj = response.getBody().get("errors");
+        assertThat(errorsObj).isInstanceOf(Map.class);
+        assertThat(((Map<?, ?>) errorsObj).containsKey("weather.cells[0].driftHeadingDeg")).isTrue();
+        assertThat(snapshotWeather()).isEqualTo(beforeWeather);
+    }
+
+    @Test
     @DisplayName("PUT driftSpeedKt greater than 0 without heading returns success false")
     void putDriftSpeedWithoutHeading() {
         seedLoadWithCells(List.of(cell(35.0, 139.0, 12.0, "HEAVY", 2000, 18000)));
