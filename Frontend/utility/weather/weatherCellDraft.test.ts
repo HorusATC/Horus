@@ -573,5 +573,25 @@ describe("weatherCellDraft", () => {
         driftHeadingDeg: null,
       })
     ).toBe("#1 LIGHT 1, 2 · 3 NM");
+    const headingOnly = formatWeatherCellListLine(0, {
+      latitude: 1,
+      longitude: 2,
+      radiusNm: 3,
+      intensity: "LIGHT",
+      driftHeadingDeg: 90,
+    });
+    expect(headingOnly).toBe("#1 LIGHT 1, 2 · 3 NM");
+    expect(headingOnly).not.toContain("drift");
+    expect(headingOnly).not.toContain("undefined");
+    const headingOnlyUndefinedSpeed = formatWeatherCellListLine(0, {
+      latitude: 1,
+      longitude: 2,
+      radiusNm: 3,
+      intensity: "LIGHT",
+      driftSpeedKt: undefined,
+      driftHeadingDeg: 90,
+    });
+    expect(headingOnlyUndefinedSpeed).toBe("#1 LIGHT 1, 2 · 3 NM");
+    expect(headingOnlyUndefinedSpeed).not.toContain("drift");
   });
 });

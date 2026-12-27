@@ -452,7 +452,7 @@ function assertWeatherCell(value: unknown, index: number): void {
     WEATHER_DRIFT_HEADING_DEG_MIN,
     WEATHER_DRIFT_HEADING_DEG_MAX
   );
-  if (driftSpeedKt !== null && driftSpeedKt > 0 && driftHeadingDeg === null) {
+  if ((driftSpeedKt ?? 0) > 0 && driftHeadingDeg === null) {
     throw new Error(
       `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`
     );

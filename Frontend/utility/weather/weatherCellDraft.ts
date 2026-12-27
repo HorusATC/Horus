@@ -139,11 +139,7 @@ export function parseWeatherCellDraft(
   if (!driftHeading.ok) {
     return driftHeading;
   }
-  if (
-    typeof driftSpeed.value === "number" &&
-    driftSpeed.value > 0 &&
-    driftHeading.value === undefined
-  ) {
+  if ((driftSpeed.value ?? 0) > 0 && driftHeading.value === undefined) {
     return {
       ok: false,
       message: "Drift heading is required when drift speed is greater than 0",
@@ -211,10 +207,12 @@ export function formatWeatherCellListLine(
   }
   const driftSpeed = cell.driftSpeedKt;
   const driftHeading = cell.driftHeadingDeg;
-  if (typeof driftSpeed === "number" && typeof driftHeading === "number") {
+  const hasDriftSpeed = typeof driftSpeed === "number";
+  const hasDriftHeading = typeof driftHeading === "number";
+  if (hasDriftSpeed && hasDriftHeading) {
     return `${line} · drift ${driftSpeed} kt / ${formatDriftHeadingDeg(driftHeading)}`;
   }
-  if (typeof driftSpeed === "number") {
+  if (hasDriftSpeed) {
     return `${line} · drift ${driftSpeed} kt`;
   }
   return line;
