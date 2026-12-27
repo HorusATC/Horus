@@ -18,7 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AircraftFactory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioService;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.types.commercial.CommercialAircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureVaConstraint;
@@ -45,6 +45,8 @@ class MsawAlertIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private ScenarioService scenarioService;
@@ -59,13 +61,13 @@ class MsawAlertIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
     }
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
     }
 

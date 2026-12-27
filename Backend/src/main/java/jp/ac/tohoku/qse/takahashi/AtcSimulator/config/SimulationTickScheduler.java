@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
@@ -24,6 +23,7 @@ public class SimulationTickScheduler {
 
     private final AirspaceManagement airspaceManagement;
     private final SimulationTiming simulationTiming;
+    private final SimulationState simulationState;
     private final ThreadPoolTaskScheduler taskScheduler;
     private final SessionRecorder sessionRecorder;
     private final ScenarioSpawnScheduler scenarioSpawnScheduler;
@@ -34,6 +34,7 @@ public class SimulationTickScheduler {
     public SimulationTickScheduler(
             AirspaceManagement airspaceManagement,
             SimulationTiming simulationTiming,
+            SimulationState simulationState,
             ThreadPoolTaskScheduler simulationTaskScheduler,
             SessionRecorder sessionRecorder,
             ScenarioSpawnScheduler scenarioSpawnScheduler,
@@ -41,6 +42,7 @@ public class SimulationTickScheduler {
             AircraftRepository aircraftRepository) {
         this.airspaceManagement = airspaceManagement;
         this.simulationTiming = simulationTiming;
+        this.simulationState = simulationState;
         this.taskScheduler = simulationTaskScheduler;
         this.sessionRecorder = sessionRecorder;
         this.scenarioSpawnScheduler = scenarioSpawnScheduler;
@@ -75,15 +77,15 @@ public class SimulationTickScheduler {
     }
 
     public void tick() {
-        if (!GlobalVariables.isSimulationRunning) {
+        if (!simulationState.isRunning()) {
             return;
         }
         // Read isRunning + sim clock inside the scheduler lock so a tick blocked during reload
         // cannot release the new queue with a stale pre-reset sim time.
         scenarioSpawnScheduler.releaseDueSpawns(
-                () -> GlobalVariables.isSimulationRunning, sessionRecorder::currentSimTimeSeconds);
+                simulationState::isRunning, sessionRecorder::currentSimTimeSeconds);
         autoSpawnScheduler.releaseDue(
-                () -> GlobalVariables.isSimulationRunning,
+                simulationState::isRunning,
                 sessionRecorder::currentSimTimeSeconds,
                 () -> aircraftRepository.findAll().size(),
                 this::reservedCallsigns);

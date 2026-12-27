@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: 🔄 In Progress（スライス 1 Done: [20261227-backend-testability-slice1](../20261227-backend-testability-slice1/spec.md)；スライス 2 Done: [20261227-backend-testability-slice2](../20261227-backend-testability-slice2/spec.md)）
+- **Status**: 🔄 In Progress（スライス 1–4 Done: [slice1](../20261227-backend-testability-slice1/spec.md) / [slice2](../20261227-backend-testability-slice2/spec.md) / [slice3](../20261227-backend-testability-slice3/spec.md) / [slice4](../20261227-backend-testability-slice4/spec.md)）
 - **Date**: 2026-03-17
 - **関連**: [spec/spec.md](../spec.md) 技術的負債 T-5
 
@@ -65,7 +65,7 @@ application 層で interface の有無が混在している。
 | `ConflictAlertService` | interface を定義し、`ConflictAlertServiceImpl` に実装を移す。既存の `ConflictAlertService` は実装クラスにリネーム |
 | `ConflictDetector` | interface `ConflictDetector` を domain 層に定義し、既存実装を `ConflictDetectorImpl` 等にリネーム |
 | `RouteSuggestionService` | domain に `RouteDataRepository`（または既存拡張）を定義し、`getWaypoints()`, `getAtsLowerRoutes()`, `findAirportPositionByIcao()` を含める。`RouteSuggestionService` はこの interface に依存 |
-| `SimulationService` | `SimulationStateProvider` 等の interface を導入し、`GlobalVariables` への直接参照を抽象化。テスト用実装で状態を差し替え可能にする |
+| `SimulationService` / 実行フラグ | ✅ スライス 4: 具象 `@Component` `SimulationState`（interface なし）。`GlobalVariables` 削除 |
 
 #### 2. モック化容易性の向上
 
@@ -114,9 +114,9 @@ application 層で interface の有無が混在している。
 - [x] DTO マッピング系 allow-list エントリが解消され `LAYER_ALLOW_LIST` が空（スライス 3）
 - [x] `ProcedureSpawnSupport` が `ProcedureDirectory` に依存する（スライス 3）
 - [x] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である（スライス 1）
-- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1・2・3）
+- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1–4）
 - [x] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）（スライス 1）
-- [ ] `SimulationService` のテストで、シミュレーション状態をモックで制御可能である（任意・Phase 4）
+- [x] シミュレーション実行フラグを注入可能な `SimulationState` で制御できる（スライス 4）
 
 ---
 
@@ -164,25 +164,22 @@ application 層で interface の有無が混在している。
 5. `TestFixtures`（`wp` / `route` / `rp` / `airport` / `riskAssessment`）。関連テストへ寄せ済み。
 6. （任意・未着手）`AircraftTestHelper`
 
-### Phase 4: SimulationService の状態抽象化（任意・未着手）
+### Phase 4: Simulation 実行フラグの注入化 — ✅ スライス 4（[20261227-backend-testability-slice4](../20261227-backend-testability-slice4/spec.md)）
 
-7. `SimulationStateProvider` の導入
-   - `isSimulationRunning()` 等の interface を定義
-   - `GlobalVariables` をラップする実装と、テスト用のモック可能実装を用意
-   - `SimulationService` を `SimulationStateProvider` に依存する形に変更
+7. 具象 `@Component` `SimulationState`（`isRunning` / `start` / `pause`）。interface / facade なし。`GlobalVariables` 削除。Controller / TickScheduler / テストが bean を参照。
 
 ### 残り（スライス未着手）
 
-- `GlobalVariables` / `SimulationStateProvider` 抽象化（Phase 4）
 - ConflictDetector / ConflictAlertService の interface 化（Phase 1）
+- （任意）`AircraftTestHelper`
 
 ---
 
 ## 検証
 
-- [ ] `./gradlew test` が通る
-- [ ] `./gradlew spotlessCheck` が通る
-- [ ] 既存の統合テスト（`BackendRedesignIntegrationTest` 等）が通る
+- [x] `./gradlew test` が通る（スライス 1–4）
+- [x] `./gradlew spotlessCheck` が通る（スライス 1–4）
+- [x] 既存の統合テスト（`BackendRedesignIntegrationTest` 等）が通る（スライス 1–4）
 - [ ] 手動でアプリケーション起動・主要フローが動作することを確認
 
 ---

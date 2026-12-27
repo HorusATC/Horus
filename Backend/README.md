@@ -325,7 +325,9 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   └── aircraft/
 │       └── AircraftRadarServiceImpl.java
 ├── config/
-│   ├── globals/
+│   ├── SimulationState.java           # シミュレーション実行/一時停止（注入可能）
+│   ├── SimulationTiming.java          # 速度倍率・ティック間隔
+│   ├── SimulationTickScheduler.java   # 壁時計ティック
 │   ├── AtcSimulatorApplicationConfig.java
 │   ├── AtcSimulatorDomainConfig.java  # ドメイン Bean・スケジューラ設定
 │   ├── ConflictDetectionConfig.java
@@ -558,6 +560,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
    - APIエンドポイントのテスト
    - シナリオのテスト
    - 手動 `tick()` 駆動の auto-spawn / 段階スポーン統合テスト（`ScheduledScenarioSpawnIntegrationTest` / `AutoSpawnIntegrationTest` / `ScenarioAutoSpawnLoadIntegrationTest`）は `@BeforeEach` で背景 `SimulationTickScheduler` を shutdown＋drainし、`@AfterEach` で `reschedule()` する（[spec/20261227-deflake-tick-scheduler-tests](../spec/20261227-deflake-tick-scheduler-tests/spec.md)）
+   - シミュレーション実行フラグは `SimulationState`（`isRunning` / `start` / `pause`）。統合テストは `@Autowired`、単体は `new SimulationState()`（[spec/20261227-backend-testability-slice4](../spec/20261227-backend-testability-slice4/spec.md)）
 
 ### ★ コンフリクト検出機能のテスト実行
 

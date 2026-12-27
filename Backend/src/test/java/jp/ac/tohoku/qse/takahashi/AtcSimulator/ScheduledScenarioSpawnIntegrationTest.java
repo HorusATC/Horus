@@ -21,8 +21,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
@@ -36,6 +36,8 @@ class ScheduledScenarioSpawnIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -58,7 +60,7 @@ class ScheduledScenarioSpawnIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
                 simulationTickScheduler, simulationTaskScheduler);
         aircraftRepository.clear();
@@ -67,7 +69,7 @@ class ScheduledScenarioSpawnIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         simulationTickScheduler.reschedule();
@@ -265,7 +267,7 @@ class ScheduledScenarioSpawnIntegrationTest {
                                 aircraft("T5", 5, 35.05, 139.05))),
                 Map.class);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         // 3 ticks → simTime=3; T3 not released until the tick that starts at simTime=3
         for (int i = 0; i < 3; i++) {
             simulationTickScheduler.tick();
@@ -299,13 +301,13 @@ class ScheduledScenarioSpawnIntegrationTest {
         List<Map<String, Object>> midItems = (List<Map<String, Object>>) mid.getBody().get("scheduled");
         assertThat(midItems.get(0)).containsEntry("remainingSeconds", 1);
 
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         simulationTickScheduler.tick();
         assertThat(sessionRecorder.currentSimTimeSeconds()).isEqualTo(4);
         assertThat(aircraftRepository.isAircraftExist(new Callsign("T5"))).isFalse();
         assertThat(scenarioSpawnScheduler.scheduledCount()).isEqualTo(1);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick(); // simTime 4→5
         assertThat(aircraftRepository.isAircraftExist(new Callsign("T5"))).isFalse();
         simulationTickScheduler.tick(); // starts at 5 → releases T5, simTime=6
@@ -331,7 +333,7 @@ class ScheduledScenarioSpawnIntegrationTest {
                                 aircraft("FIRST", 2, 35.2, 139.2))),
                 Map.class);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick(); // 0→1
         simulationTickScheduler.tick(); // 1→2
         assertThat(aircraftRepository.isAircraftExist(new Callsign("SECOND"))).isFalse();
@@ -385,7 +387,7 @@ class ScheduledScenarioSpawnIntegrationTest {
                 Map.class);
         assertThat(aircraftRepository.isAircraftExist(new Callsign("COLLIDE"))).isTrue();
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick();
         simulationTickScheduler.tick();
         simulationTickScheduler.tick(); // starts at simTime=2
@@ -436,7 +438,7 @@ class ScheduledScenarioSpawnIntegrationTest {
         assertThat(load.getBody()).containsEntry("scheduledCount", 1);
         assertThat(aircraftRepository.isAircraftExist(new Callsign("JAL901"))).isFalse();
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick();
         simulationTickScheduler.tick();
         assertThat(aircraftRepository.isAircraftExist(new Callsign("JAL901"))).isFalse();
@@ -460,7 +462,7 @@ class ScheduledScenarioSpawnIntegrationTest {
                                 aircraft("R2", 2, 35.02, 139.02))),
                 Map.class);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick();
         simulationTickScheduler.tick();
         simulationTickScheduler.tick(); // releases R2 at simTime=2, then simTime=3
@@ -482,7 +484,7 @@ class ScheduledScenarioSpawnIntegrationTest {
                         "aircraft", List.of(aircraft("S4", 4, 35.0, 139.0))),
                 Map.class);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 4; i++) {
             assertThat(aircraftRepository.isAircraftExist(new Callsign("S4"))).isFalse();
             simulationTickScheduler.tick();

@@ -24,7 +24,7 @@ import org.springframework.http.ResponseEntity;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
@@ -40,6 +40,8 @@ class ScenarioWeatherLoadIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -62,7 +64,7 @@ class ScenarioWeatherLoadIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -72,7 +74,7 @@ class ScenarioWeatherLoadIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -126,7 +128,7 @@ class ScenarioWeatherLoadIntegrationTest {
                 loadWithWeather("with-cells", aircraft("BASE0", 34.0, 138.0), List.of(withAltitudes, withoutAltitudes)),
                 Map.class);
         assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
 
         ResponseEntity<Map> weather =
                 restTemplate.getForEntity(baseUrl() + "/api/scenario/weather", Map.class);
@@ -173,13 +175,13 @@ class ScenarioWeatherLoadIntegrationTest {
         ResponseEntity<Void> start =
                 restTemplate.postForEntity(baseUrl() + "/simulation/start", null, Void.class);
         assertThat(start.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(GlobalVariables.isSimulationRunning).isTrue();
+        assertThat(simulationState.isRunning()).isTrue();
         assertThat(snapshotWeather()).containsEntry("cellCount", 1);
 
         ResponseEntity<Void> pause =
                 restTemplate.postForEntity(baseUrl() + "/simulation/pause", null, Void.class);
         assertThat(pause.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
         assertThat(snapshotWeather()).containsEntry("cellCount", 1);
     }
 
