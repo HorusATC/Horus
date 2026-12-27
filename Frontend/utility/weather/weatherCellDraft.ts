@@ -72,6 +72,29 @@ function parseOptionalDriftField(
   return { ok: true, value: parsed.value };
 }
 
+export function weatherCellDraftFromCell(
+  cell: WeatherCell
+): WeatherCellDraftFields {
+  return {
+    latitude: String(cell.latitude),
+    longitude: String(cell.longitude),
+    radiusNm: String(cell.radiusNm),
+    intensity: cell.intensity,
+    baseAltitudeFt:
+      typeof cell.baseAltitudeFt === "number"
+        ? String(cell.baseAltitudeFt)
+        : "",
+    topAltitudeFt:
+      typeof cell.topAltitudeFt === "number" ? String(cell.topAltitudeFt) : "",
+    driftSpeedKt:
+      typeof cell.driftSpeedKt === "number" ? String(cell.driftSpeedKt) : "",
+    driftHeadingDeg:
+      typeof cell.driftHeadingDeg === "number"
+        ? String(cell.driftHeadingDeg)
+        : "",
+  };
+}
+
 export function parseWeatherCellDraft(
   draft: WeatherCellDraftFields
 ): { ok: true; cell: WeatherCell } | { ok: false; message: string } {

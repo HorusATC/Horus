@@ -8,7 +8,6 @@ import {
   updateWeather,
   weatherCellsLoadErrorMessage,
   type WeatherCell,
-  type WeatherIntensity,
 } from "@/utility/api/weather";
 import {
   DEFAULT_WEATHER_CELL_DRAFT,
@@ -16,6 +15,7 @@ import {
   canAddWeatherCell,
   formatWeatherCellListLine,
   parseWeatherCellDraft,
+  weatherCellDraftFromCell,
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
 import {
@@ -23,31 +23,175 @@ import {
   initialWeatherRequestInFlight,
   initialWeatherRequestUnlocked,
   nextWeatherListGeneration,
+  canStartWeatherCellEdit,
   planWeatherCellAdd,
+  planWeatherCellEdit,
   planWeatherCellRemove,
+  reconcileWeatherEditingIndex,
   runWeatherMountLoad,
   runWeatherMutationCompletion,
   shouldApplyWeatherPollResult,
   shouldCommitWeatherMutationResult,
   tryAcquireWeatherRequestLock,
+  weatherEditKeepsFreshCoordinate,
 } from "@/utility/weather/weatherCellMutation";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
+
+const CELL_NO_LONGER_EXISTS = "Cell no longer exists";
+
+type DraftFieldChange = (
+  field: keyof WeatherCellDraftFields,
+  value: string
+) => void;
+
+const WeatherCellDraftInputs: React.FC<{
+  draft: WeatherCellDraftFields;
+  testIdPrefix: string;
+  onFieldChange: DraftFieldChange;
+}> = ({ draft, testIdPrefix, onFieldChange }) => {
+  const inputClassName =
+    "mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent";
+  const labelClassName =
+    "block text-[10px] font-mono text-atc-text-muted tracking-wider";
+  return (
+    <div className="flex flex-col space-y-2">
+      <label className={labelClassName}>
+        LATITUDE
+        <input
+          type="text"
+          inputMode="decimal"
+          data-testid={`${testIdPrefix}-latitude-input`}
+          value={draft.latitude}
+          onChange={(event) => {
+            onFieldChange("latitude", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        LONGITUDE
+        <input
+          type="text"
+          inputMode="decimal"
+          data-testid={`${testIdPrefix}-longitude-input`}
+          value={draft.longitude}
+          onChange={(event) => {
+            onFieldChange("longitude", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        RADIUS (NM)
+        <input
+          type="text"
+          inputMode="decimal"
+          data-testid={`${testIdPrefix}-radius-input`}
+          value={draft.radiusNm}
+          onChange={(event) => {
+            onFieldChange("radiusNm", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        INTENSITY
+        <select
+          data-testid={`${testIdPrefix}-intensity-select`}
+          className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text focus:outline-none focus:border-atc-accent"
+          value={draft.intensity}
+          onChange={(event) => {
+            onFieldChange("intensity", event.target.value);
+          }}
+        >
+          {WEATHER_INTENSITIES.map((intensity) => (
+            <option key={intensity} value={intensity}>
+              {intensity}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={labelClassName}>
+        BASE ALT (FT)
+        <input
+          type="text"
+          inputMode="numeric"
+          data-testid={`${testIdPrefix}-base-altitude-input`}
+          value={draft.baseAltitudeFt}
+          onChange={(event) => {
+            onFieldChange("baseAltitudeFt", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        TOP ALT (FT)
+        <input
+          type="text"
+          inputMode="numeric"
+          data-testid={`${testIdPrefix}-top-altitude-input`}
+          value={draft.topAltitudeFt}
+          onChange={(event) => {
+            onFieldChange("topAltitudeFt", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        DRIFT SPEED (KT)
+        <input
+          type="text"
+          inputMode="decimal"
+          data-testid={`${testIdPrefix}-drift-speed-input`}
+          value={draft.driftSpeedKt}
+          onChange={(event) => {
+            onFieldChange("driftSpeedKt", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+      <label className={labelClassName}>
+        DRIFT HDG (DEG)
+        <input
+          type="text"
+          inputMode="decimal"
+          data-testid={`${testIdPrefix}-drift-heading-input`}
+          value={draft.driftHeadingDeg}
+          onChange={(event) => {
+            onFieldChange("driftHeadingDeg", event.target.value);
+          }}
+          className={inputClassName}
+        />
+      </label>
+    </div>
+  );
+};
 
 const WeatherCellsPanel: React.FC = () => {
   const [cells, setCells] = useState<WeatherCell[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   const [requestInFlight, setRequestInFlight] = useState(
     initialWeatherRequestInFlight()
   );
   const [draft, setDraft] = useState<WeatherCellDraftFields>(
     DEFAULT_WEATHER_CELL_DRAFT
   );
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<WeatherCellDraftFields>(
+    DEFAULT_WEATHER_CELL_DRAFT
+  );
+  const [editCoordinateBaseline, setEditCoordinateBaseline] = useState<{
+    latitude: string;
+    longitude: string;
+  } | null>(null);
   const aliveRef = useRef(initialWeatherPanelAlive());
   const requestLockRef = useRef(initialWeatherRequestUnlocked());
   const listGenerationRef = useRef(0);
   const pollInFlightRef = useRef(initialWeatherRequestUnlocked());
+  const editingIndexRef = useRef<number | null>(null);
 
   const bumpListGeneration = () => {
     listGenerationRef.current = nextWeatherListGeneration(
@@ -55,16 +199,41 @@ const WeatherCellsPanel: React.FC = () => {
     );
   };
 
-  const applyWeatherCells = (next: WeatherCell[]) => {
+  const closeEditor = () => {
+    editingIndexRef.current = null;
+    setEditingIndex(null);
+    setEditError(null);
+    setEditCoordinateBaseline(null);
+  };
+
+  const applyWeatherCells = (
+    next: WeatherCell[],
+    options?: { removedIndex?: number }
+  ) => {
     bumpListGeneration();
     setCells(next);
     setLoadError(null);
-    setActionError(null);
+    const nextEditingIndex = reconcileWeatherEditingIndex(
+      editingIndexRef.current as number,
+      next.length,
+      options?.removedIndex !== undefined
+        ? { removedIndex: options.removedIndex }
+        : undefined
+    );
+    if (typeof nextEditingIndex === "number") {
+      editingIndexRef.current = nextEditingIndex;
+      setEditingIndex(nextEditingIndex);
+      return;
+    }
+    closeEditor();
   };
+
+  const applyWeatherCellsRef = useRef(applyWeatherCells);
+  applyWeatherCellsRef.current = applyWeatherCells;
 
   const beginRequest = (): boolean => {
     if (!tryAcquireWeatherRequestLock(requestLockRef)) {
-      return false;
+      return tryAcquireWeatherRequestLock(requestLockRef);
     }
     bumpListGeneration();
     setRequestInFlight(initialWeatherRequestInFlight());
@@ -91,12 +260,7 @@ const WeatherCellsPanel: React.FC = () => {
         result,
         {
           onSuccess: (nextCells) => {
-            listGenerationRef.current = nextWeatherListGeneration(
-              listGenerationRef.current
-            );
-            setCells(nextCells);
-            setLoadError(null);
-            setActionError(null);
+            applyWeatherCellsRef.current(nextCells);
           },
           onError: (message) => {
             setLoadError(weatherCellsLoadErrorMessage(message));
@@ -135,11 +299,7 @@ const WeatherCellsPanel: React.FC = () => {
             return;
           }
           if (result.ok) {
-            listGenerationRef.current = nextWeatherListGeneration(
-              listGenerationRef.current
-            );
-            setCells(result.data.cells);
-            setLoadError(null);
+            applyWeatherCellsRef.current(result.data.cells);
           }
         })
         .finally(() => {
@@ -191,6 +351,7 @@ const WeatherCellsPanel: React.FC = () => {
     if (requestLockRef.current || cells.length === 0) {
       return;
     }
+    closeEditor();
     void mutateCells([]);
   };
 
@@ -216,7 +377,16 @@ const WeatherCellsPanel: React.FC = () => {
       endRequest();
       return;
     }
-    await putWeatherCells(plan.cells);
+    const result = await updateWeather(plan.cells);
+    runWeatherMutationCompletion(aliveRef.current, result, {
+      onSettled: endRequest,
+      onSuccess: (nextCells) => {
+        applyWeatherCells(nextCells, { removedIndex: index });
+      },
+      onError: (message) => {
+        setActionError(englishWeatherActionMessage(message, 400));
+      },
+    });
   };
 
   const onAddCell = async () => {
@@ -249,9 +419,103 @@ const WeatherCellsPanel: React.FC = () => {
     await putWeatherCells(plan.cells);
   };
 
+  const onStartEdit = (index: number) => {
+    if (!canStartWeatherCellEdit(requestLockRef.current, editingIndex)) {
+      return;
+    }
+    const prefilled = weatherCellDraftFromCell(cells[index]!);
+    editingIndexRef.current = index;
+    setEditingIndex(index);
+    setEditDraft(prefilled);
+    setEditCoordinateBaseline({
+      latitude: prefilled.latitude,
+      longitude: prefilled.longitude,
+    });
+    setEditError(null);
+  };
+
+  const onCancelEdit = () => {
+    closeEditor();
+  };
+
+  const onSaveEdit = async (
+    index: number,
+    baseline: { latitude: string; longitude: string }
+  ) => {
+    const parsed = parseWeatherCellDraft(editDraft);
+    if (!parsed.ok) {
+      setEditError(parsed.message);
+      return;
+    }
+    if (!beginRequest()) return;
+    setActionError(null);
+    setEditError(null);
+    const keepFreshLatitude = weatherEditKeepsFreshCoordinate(
+      baseline.latitude,
+      editDraft.latitude
+    );
+    const keepFreshLongitude = weatherEditKeepsFreshCoordinate(
+      baseline.longitude,
+      editDraft.longitude
+    );
+    const fresh = await fetchWeather();
+    if (!shouldCommitWeatherMutationResult(aliveRef.current)) {
+      return;
+    }
+    if (!fresh.ok) {
+      endRequest();
+      if (fresh.kind === "aborted") {
+        return;
+      }
+      setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      return;
+    }
+    const plan = planWeatherCellEdit(
+      fresh.data.cells,
+      index,
+      parsed.cell,
+      keepFreshLatitude,
+      keepFreshLongitude
+    );
+    if (plan.kind === "index-out-of-range") {
+      applyWeatherCells(plan.cells);
+      setActionError(CELL_NO_LONGER_EXISTS);
+      endRequest();
+      return;
+    }
+    const result = await updateWeather(plan.cells);
+    runWeatherMutationCompletion(aliveRef.current, result, {
+      onSettled: endRequest,
+      onSuccess: (nextCells) => {
+        applyWeatherCells(nextCells);
+        closeEditor();
+      },
+      onError: (message) => {
+        setActionError(englishWeatherActionMessage(message, 400));
+      },
+    });
+  };
+
+  const onAddDraftFieldChange: DraftFieldChange = (field, value) => {
+    setDraft((current) => ({
+      ...current,
+      [field]: value,
+    }));
+    setDraftError(null);
+  };
+
+  const onEditDraftFieldChange: DraftFieldChange = (field, value) => {
+    setEditDraft((current) => ({
+      ...current,
+      [field]: value,
+    }));
+    setEditError(null);
+  };
+
   const atCellCap = !canAddWeatherCell(cells.length);
   const mutationsDisabled = requestInFlight;
   const clearDisabled = mutationsDisabled || cells.length === 0;
+  const editOpen = editCoordinateBaseline !== null;
 
   return (
     <div
@@ -321,7 +585,7 @@ const WeatherCellsPanel: React.FC = () => {
         >
           {cells.map((cell, index) => (
             <li
-              key={`${cell.latitude},${cell.longitude},${cell.radiusNm},${cell.intensity},${index}`}
+              key={`weather-cells-row-${index}`}
               data-testid={`weather-cells-row-${index}`}
               className="border-t border-atc-border/60 pt-2 first:border-t-0 first:pt-0"
             >
@@ -332,168 +596,103 @@ const WeatherCellsPanel: React.FC = () => {
                 >
                   {formatWeatherCellListLine(index, cell)}
                 </span>
-                <button
-                  type="button"
-                  data-testid={`weather-cells-remove-button-${index}`}
-                  disabled={mutationsDisabled}
-                  onClick={() => {
-                    void onRemove(index);
-                  }}
-                  className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
-                             bg-atc-surface-elevated border border-atc-border rounded text-atc-text
-                             hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
-                             focus:ring-offset-1 focus:ring-offset-atc-bg
-                             disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  REMOVE
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid={`weather-cells-edit-button-${index}`}
+                    disabled={
+                      mutationsDisabled || (editOpen && editingIndex !== index)
+                    }
+                    onClick={() => {
+                      onStartEdit(index);
+                    }}
+                    className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
+                               bg-atc-surface-elevated border border-atc-border rounded text-atc-text
+                               hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
+                               focus:ring-offset-1 focus:ring-offset-atc-bg
+                               disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    EDIT
+                  </button>
+                  <button
+                    type="button"
+                    data-testid={`weather-cells-remove-button-${index}`}
+                    disabled={mutationsDisabled}
+                    onClick={() => {
+                      void onRemove(index);
+                    }}
+                    className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
+                               bg-atc-surface-elevated border border-atc-border rounded text-atc-text
+                               hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
+                               focus:ring-offset-1 focus:ring-offset-atc-bg
+                               disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    REMOVE
+                  </button>
+                </div>
               </div>
+              {editingIndex === index ? (
+                <div
+                  data-testid={`weather-cells-edit-form-${index}`}
+                  className="mt-2 flex flex-col space-y-2"
+                >
+                  <WeatherCellDraftInputs
+                    draft={editDraft}
+                    testIdPrefix="weather-cells-edit"
+                    onFieldChange={onEditDraftFieldChange}
+                  />
+                  {editError !== null ? (
+                    <p
+                      role="alert"
+                      data-testid="weather-cells-edit-error"
+                      className="text-[10px] font-mono text-atc-danger text-center"
+                    >
+                      {editError}
+                    </p>
+                  ) : null}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-testid="weather-cells-edit-save-button"
+                      disabled={mutationsDisabled}
+                      onClick={() => {
+                        void onSaveEdit(index, editCoordinateBaseline!);
+                      }}
+                      className="flex-1 px-2 py-1 text-[10px] font-mono tracking-wider font-bold
+                                 bg-atc-accent text-white rounded border border-transparent
+                                 hover:bg-atc-accent-hover focus:outline-none focus:ring-2 focus:ring-atc-accent
+                                 focus:ring-offset-1 focus:ring-offset-atc-bg
+                                 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      SAVE
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="weather-cells-edit-cancel-button"
+                      disabled={mutationsDisabled}
+                      onClick={onCancelEdit}
+                      className="flex-1 px-2 py-1 text-[10px] font-mono tracking-wider font-bold
+                                 bg-atc-surface-elevated border border-atc-border rounded text-atc-text
+                                 hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
+                                 focus:ring-offset-1 focus:ring-offset-atc-bg
+                                 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      CANCEL
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </li>
           ))}
         </ol>
       )}
 
-      <div className="flex flex-col space-y-2 mb-3">
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          LATITUDE
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="weather-cells-latitude-input"
-            value={draft.latitude}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                latitude: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          LONGITUDE
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="weather-cells-longitude-input"
-            value={draft.longitude}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                longitude: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          RADIUS (NM)
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="weather-cells-radius-input"
-            value={draft.radiusNm}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                radiusNm: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          INTENSITY
-          <select
-            data-testid="weather-cells-intensity-select"
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text focus:outline-none focus:border-atc-accent"
-            value={draft.intensity}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                intensity: event.target.value as WeatherIntensity,
-              }));
-              setDraftError(null);
-            }}
-          >
-            {WEATHER_INTENSITIES.map((intensity) => (
-              <option key={intensity} value={intensity}>
-                {intensity}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          BASE ALT (FT)
-          <input
-            type="text"
-            inputMode="numeric"
-            data-testid="weather-cells-base-altitude-input"
-            value={draft.baseAltitudeFt}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                baseAltitudeFt: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          TOP ALT (FT)
-          <input
-            type="text"
-            inputMode="numeric"
-            data-testid="weather-cells-top-altitude-input"
-            value={draft.topAltitudeFt}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                topAltitudeFt: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          DRIFT SPEED (KT)
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="weather-cells-drift-speed-input"
-            value={draft.driftSpeedKt}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                driftSpeedKt: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
-        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
-          DRIFT HDG (DEG)
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="weather-cells-drift-heading-input"
-            value={draft.driftHeadingDeg}
-            onChange={(event) => {
-              setDraft((current) => ({
-                ...current,
-                driftHeadingDeg: event.target.value,
-              }));
-              setDraftError(null);
-            }}
-            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
-          />
-        </label>
+      <div className="mb-3">
+        <WeatherCellDraftInputs
+          draft={draft}
+          testIdPrefix="weather-cells"
+          onFieldChange={onAddDraftFieldChange}
+        />
       </div>
 
       {atCellCap ? (

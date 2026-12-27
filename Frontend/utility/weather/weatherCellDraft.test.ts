@@ -6,9 +6,94 @@ import {
   formatWeatherCellListLine,
   isWeatherAltitudeBandInvalid,
   parseWeatherCellDraft,
+  weatherCellDraftFromCell,
 } from "./weatherCellDraft";
 
 describe("weatherCellDraft", () => {
+  it("prefills a draft from a cell with full-precision coordinates and blank optionals", () => {
+    const preciseLatitude = 35.54999812768139;
+    const preciseLongitude = 139.88130829413612;
+    expect(
+      weatherCellDraftFromCell({
+        latitude: preciseLatitude,
+        longitude: preciseLongitude,
+        radiusNm: 10,
+        intensity: "MODERATE",
+      })
+    ).toEqual({
+      latitude: String(preciseLatitude),
+      longitude: String(preciseLongitude),
+      radiusNm: "10",
+      intensity: "MODERATE",
+      baseAltitudeFt: "",
+      topAltitudeFt: "",
+      driftSpeedKt: "",
+      driftHeadingDeg: "",
+    });
+    expect(String(preciseLatitude)).not.toBe(preciseLatitude.toFixed(4));
+    expect(String(preciseLongitude)).not.toBe(preciseLongitude.toFixed(4));
+    expect(
+      weatherCellDraftFromCell({
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 12.5,
+        intensity: "HEAVY",
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 8000,
+        driftSpeedKt: 25,
+        driftHeadingDeg: 90,
+      })
+    ).toEqual({
+      latitude: "35.55",
+      longitude: "139.78",
+      radiusNm: "12.5",
+      intensity: "HEAVY",
+      baseAltitudeFt: "1000",
+      topAltitudeFt: "8000",
+      driftSpeedKt: "25",
+      driftHeadingDeg: "90",
+    });
+    expect(
+      weatherCellDraftFromCell({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        baseAltitudeFt: null,
+        topAltitudeFt: null,
+        driftSpeedKt: null,
+        driftHeadingDeg: null,
+      })
+    ).toEqual({
+      latitude: "1",
+      longitude: "2",
+      radiusNm: "3",
+      intensity: "LIGHT",
+      baseAltitudeFt: "",
+      topAltitudeFt: "",
+      driftSpeedKt: "",
+      driftHeadingDeg: "",
+    });
+    expect(
+      weatherCellDraftFromCell({
+        latitude: 0,
+        longitude: 0,
+        radiusNm: 0.5,
+        intensity: "EXTREME",
+        driftSpeedKt: 0,
+      })
+    ).toEqual({
+      latitude: "0",
+      longitude: "0",
+      radiusNm: "0.5",
+      intensity: "EXTREME",
+      baseAltitudeFt: "",
+      topAltitudeFt: "",
+      driftSpeedKt: "0",
+      driftHeadingDeg: "",
+    });
+  });
+
   it("exposes defaults matching Tokyo approach and MODERATE", () => {
     expect(DEFAULT_WEATHER_CELL_DRAFT).toEqual({
       latitude: "35.55",
