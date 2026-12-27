@@ -1,4 +1,7 @@
-import type { WeatherCell } from "@/utility/api/weather";
+import {
+  weatherCellsLoadErrorMessage,
+  type WeatherCell,
+} from "@/utility/api/weather";
 import { canAddWeatherCell } from "@/utility/weather/weatherCellDraft";
 
 type WeatherCellAddPlan =
@@ -30,4 +33,22 @@ export function planWeatherCellRemove(
     kind: "put",
     cells: freshCells.filter((_, cellIndex) => cellIndex !== index),
   };
+}
+
+export function shouldApplyWeatherPollResult(state: {
+  alive: boolean;
+  aborted: boolean;
+  locked: boolean;
+}): boolean {
+  return state.alive && !state.aborted && !state.locked;
+}
+
+export function weatherMutationFetchErrorMessage(
+  kind: string,
+  message: string
+): string | null {
+  if (kind === "aborted") {
+    return null;
+  }
+  return weatherCellsLoadErrorMessage(message);
 }

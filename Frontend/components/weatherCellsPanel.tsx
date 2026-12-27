@@ -21,6 +21,8 @@ import {
 import {
   planWeatherCellAdd,
   planWeatherCellRemove,
+  shouldApplyWeatherPollResult,
+  weatherMutationFetchErrorMessage,
 } from "@/utility/weather/weatherCellMutation";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
@@ -87,9 +89,11 @@ const WeatherCellsPanel: React.FC = () => {
       }
       void fetchWeather(pollAbortController.signal).then((result) => {
         if (
-          !aliveRef.current ||
-          pollAbortController.signal.aborted ||
-          requestLockRef.current
+          !shouldApplyWeatherPollResult({
+            alive: aliveRef.current,
+            aborted: pollAbortController.signal.aborted,
+            locked: requestLockRef.current,
+          })
         ) {
           return;
         }
@@ -171,8 +175,12 @@ const WeatherCellsPanel: React.FC = () => {
     }
     if (!fresh.ok) {
       endRequest();
-      if (fresh.kind !== "aborted") {
-        setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      const fetchError = weatherMutationFetchErrorMessage(
+        fresh.kind,
+        fresh.message
+      );
+      if (fetchError !== null) {
+        setActionError(fetchError);
       }
       return;
     }
@@ -205,8 +213,12 @@ const WeatherCellsPanel: React.FC = () => {
     }
     if (!fresh.ok) {
       endRequest();
-      if (fresh.kind !== "aborted") {
-        setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      const fetchError = weatherMutationFetchErrorMessage(
+        fresh.kind,
+        fresh.message
+      );
+      if (fetchError !== null) {
+        setActionError(fetchError);
       }
       return;
     }

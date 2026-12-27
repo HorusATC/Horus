@@ -1,6 +1,8 @@
 import {
   planWeatherCellAdd,
   planWeatherCellRemove,
+  shouldApplyWeatherPollResult,
+  weatherMutationFetchErrorMessage,
 } from "@/utility/weather/weatherCellMutation";
 import { MAX_WEATHER_CELLS } from "@/utility/weather/weatherCellDraft";
 import type { WeatherCell } from "@/utility/api/weather";
@@ -58,5 +60,55 @@ describe("planWeatherCellRemove", () => {
       kind: "index-out-of-range",
       cells: fresh,
     });
+  });
+});
+
+describe("shouldApplyWeatherPollResult", () => {
+  it("applies only when alive, not aborted, and unlocked", () => {
+    expect(
+      shouldApplyWeatherPollResult({
+        alive: true,
+        aborted: false,
+        locked: false,
+      })
+    ).toBe(true);
+    expect(
+      shouldApplyWeatherPollResult({
+        alive: false,
+        aborted: false,
+        locked: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldApplyWeatherPollResult({
+        alive: true,
+        aborted: true,
+        locked: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldApplyWeatherPollResult({
+        alive: true,
+        aborted: false,
+        locked: true,
+      })
+    ).toBe(false);
+  });
+});
+
+describe("weatherMutationFetchErrorMessage", () => {
+  it("returns null for aborted fetches", () => {
+    expect(weatherMutationFetchErrorMessage("aborted", "Request aborted")).toBe(
+      null
+    );
+  });
+
+  it("returns the English load error for non-aborted failures", () => {
+    expect(weatherMutationFetchErrorMessage("http-error", "HTTP 500")).toBe(
+      "HTTP 500"
+    );
+    expect(
+      weatherMutationFetchErrorMessage("http-error", "気象の読込に失敗しました")
+    ).toBe("Failed to load weather cells");
   });
 });

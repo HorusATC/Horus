@@ -942,6 +942,239 @@ describe("WeatherCellsPanel", () => {
     ).not.toHaveTextContent("HTTP 0");
   });
 
+  it("shows an English error when ADD pre-mutation GET fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 503",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "HTTP 503"
+    );
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
+  });
+
+  it("keeps the list quiet when ADD pre-mutation GET is aborted", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "aborted",
+        message: "Request aborted",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
+  });
+
+  it("keeps the list quiet when REMOVE pre-mutation GET is aborted", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "aborted",
+        message: "Request aborted",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
+  it("does not apply a late poll result after unmount", async () => {
+    let resolvePoll: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePoll = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    view?.unmount();
+    view = null;
+    resolvePoll?.({
+      ok: true,
+      data: { cellCount: 1, cells: [driftedCell] },
+    });
+    await settle();
+    expect(screen.queryByTestId("weather-cells-panel")).toBeNull();
+  });
+
+  it("does not apply a poll result that resolves while a mutation is locked", async () => {
+    let resolvePoll: ((value: unknown) => void) | undefined;
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePoll = resolve;
+          })
+      )
+      .mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    resolvePoll?.({
+      ok: true,
+      data: { cellCount: 1, cells: [driftedCell] },
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+    resolveUpdate?.({ ok: true, data: emptyWeather });
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
+  });
+
+  it("ignores invalid ADD drafts while a mutation holds the request lock", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
+      target: { value: "999" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(screen.queryByTestId("weather-cells-draft-error")).toBeNull();
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    await settle();
+  });
+
+  it("does not finish ADD after unmount during the pre-mutation GET", async () => {
+    let resolveFresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFresh = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    view?.unmount();
+    view = null;
+    resolveFresh?.({ ok: true, data: emptyWeather });
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
+  });
+
+  it("does not finish REMOVE after unmount during the pre-mutation GET", async () => {
+    let resolveFresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFresh = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    view?.unmount();
+    view = null;
+    resolveFresh?.({ ok: true, data: oneCellWeather });
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
+  });
+
+  it("does not call beginRequest again when REMOVE is clicked under the lock", async () => {
+    let resolveRefresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    expect(updateWeather).not.toHaveBeenCalled();
+    resolveRefresh?.({ ok: true, data: oneCellWeather });
+    await settle();
+  });
+
+  it("does not call beginRequest again when ADD is clicked under the lock after parse", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    const callsDuringAdd = fetchWeather.mock.calls.length;
+    expect(callsDuringAdd).toBe(callsAfterMount + 1);
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsDuringAdd);
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    await settle();
+  });
+
   it("serializes requests with requestLockRef without a mutation epoch", async () => {
     let resolveUpdate: ((value: unknown) => void) | undefined;
     updateWeather.mockImplementationOnce(
