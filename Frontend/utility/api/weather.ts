@@ -1,4 +1,8 @@
-import type { components } from "@/types/api.generated";
+import {
+  formatWindProfileLevelLine,
+  parseWindProfileLevels,
+  type WindProfileLevel,
+} from "@/utility/api/windProfile";
 
 export const WEATHER_TIMEOUT_MS = 5000;
 
@@ -20,7 +24,8 @@ export type WeatherCell = {
   topAltitudeFt?: number | null;
 };
 
-export type WindProfileLevel = components["schemas"]["WindProfileLevelDto"];
+export type { WindProfileLevel };
+export { formatWindProfileLevelLine };
 
 type WeatherResponse = {
   cellCount: number;
@@ -46,42 +51,6 @@ function isOptionalAltitude(value: unknown): boolean {
   );
 }
 
-function parseWindProfileLevels(
-  value: unknown
-): WindProfileLevel[] | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (!Array.isArray(value) || value.length === 0) {
-    return undefined;
-  }
-  const levels: WindProfileLevel[] = [];
-  for (const entry of value) {
-    if (entry === null || typeof entry !== "object") {
-      return undefined;
-    }
-    const item = entry as Record<string, unknown>;
-    if (
-      !Number.isInteger(item.altitudeFt) ||
-      !Number.isInteger(item.directionDeg) ||
-      !Number.isInteger(item.speedKt)
-    ) {
-      return undefined;
-    }
-    levels.push({
-      altitudeFt: item.altitudeFt as number,
-      directionDeg: item.directionDeg as number,
-      speedKt: item.speedKt as number,
-    });
-  }
-  levels.sort((a, b) => a.altitudeFt - b.altitudeFt);
-  return levels;
-}
-
-export function formatWindProfileLevelLine(level: WindProfileLevel): string {
-  return `${level.altitudeFt}ft ${level.directionDeg}° ${level.speedKt}kt`;
-}
-
 export function parseWeatherResponse(value: unknown): WeatherResponse | null {
   if (value === null || typeof value !== "object") {
     return null;
@@ -101,20 +70,15 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       return null;
     }
     const item = entry as Record<string, unknown>;
-    const latitude = item.latitude;
-    const longitude = item.longitude;
-    const radiusNm = item.radiusNm;
-    const intensity = item.intensity;
+    const latitude = item.latitude as number;
+    const longitude = item.longitude as number;
+    const radiusNm = item.radiusNm as number;
     if (
-      typeof latitude !== "number" ||
-      typeof longitude !== "number" ||
-      typeof radiusNm !== "number" ||
-      typeof intensity !== "string" ||
       !Number.isFinite(latitude) ||
       !Number.isFinite(longitude) ||
       !Number.isFinite(radiusNm) ||
       radiusNm <= 0 ||
-      !INTENSITY_SET.has(intensity) ||
+      !INTENSITY_SET.has(item.intensity as string) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
       !isOptionalAltitude(item.topAltitudeFt)
     ) {
@@ -124,7 +88,7 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       latitude,
       longitude,
       radiusNm,
-      intensity: intensity as WeatherIntensity,
+      intensity: item.intensity as WeatherIntensity,
       baseAltitudeFt:
         item.baseAltitudeFt === undefined
           ? null
@@ -136,12 +100,11 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     });
   }
 
-  const parsed: WeatherResponse = { cellCount, cells };
   const windProfile = parseWindProfileLevels(root.windProfile);
-  if (windProfile !== undefined) {
-    parsed.windProfile = windProfile;
+  if (windProfile === null) {
+    return { cellCount, cells };
   }
-  return parsed;
+  return { cellCount, cells, windProfile };
 }
 
 export async function fetchWeather(
