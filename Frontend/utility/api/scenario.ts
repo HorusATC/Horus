@@ -403,7 +403,7 @@ function assertWeatherCell(value: unknown, index: number): void {
     prefix
   );
   if (!(baseAltitudeFt === null || topAltitudeFt === null)) {
-    if (baseAltitudeFt > topAltitudeFt) {
+    if (baseAltitudeFt.valueOf() > topAltitudeFt.valueOf()) {
       throw new Error(
         `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
       );
