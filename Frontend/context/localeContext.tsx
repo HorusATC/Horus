@@ -34,15 +34,15 @@ export const LocaleProvider: React.FC<{ children: ReactNode }> = ({
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
   useEffect(() => {
-    const stored = readStoredLocale();
+    const stored = readStoredLocale(window.localStorage);
     setLocaleState(stored);
-    applyDocumentLang(stored);
+    applyDocumentLang(stored, document.documentElement);
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    writeStoredLocale(next);
-    applyDocumentLang(next);
+    void writeStoredLocale(next, window.localStorage);
+    applyDocumentLang(next, document.documentElement);
   }, []);
 
   const t = useCallback(

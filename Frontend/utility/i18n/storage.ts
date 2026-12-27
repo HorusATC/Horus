@@ -5,35 +5,32 @@ import {
   type Locale,
 } from "./locales";
 
-export function readStoredLocale(): Locale {
-  if (typeof window === "undefined") {
-    return DEFAULT_LOCALE;
-  }
+type LangRoot = { lang: string };
+
+export function readStoredLocale(storage: Storage): Locale {
   try {
-    const raw = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (raw != null && isLocale(raw)) {
-      return raw;
+    const raw = storage.getItem(LOCALE_STORAGE_KEY);
+    if (raw == null) {
+      return DEFAULT_LOCALE;
     }
+    if (!isLocale(raw)) {
+      return DEFAULT_LOCALE;
+    }
+    return raw;
   } catch {
     return DEFAULT_LOCALE;
   }
-  return DEFAULT_LOCALE;
 }
 
-export function writeStoredLocale(locale: Locale): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+export function writeStoredLocale(locale: Locale, storage: Storage): boolean {
   try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    storage.setItem(LOCALE_STORAGE_KEY, locale);
+    return true;
   } catch {
-    return;
+    return false;
   }
 }
 
-export function applyDocumentLang(locale: Locale): void {
-  if (typeof document === "undefined") {
-    return;
-  }
-  document.documentElement.lang = locale;
+export function applyDocumentLang(locale: Locale, root: LangRoot): void {
+  root.lang = locale;
 }
