@@ -180,4 +180,35 @@ describe("FlightPlanSetupPage", () => {
     );
     expect(loadAtsRoutesMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    [
+      { waypoints: ["KOITO", "BOKJO"] },
+      /^JAL999 を RJTT に配置し、フィックス 2 個の経路を設定しました。/,
+      INFO_CLASS,
+    ],
+    [
+      { waypoints: [] },
+      /^JAL999 を RJTT に配置しました。経路を提案できませんでした: 経路が見つかりません$/,
+      ERROR_CLASS,
+    ],
+  ])("places a flight and reports %j", async (result, text, className) => {
+    const user = userEvent.setup();
+    suggestRouteMock.mockResolvedValue(result);
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve([
+          { icaoCode: "RJAA", latitude: 35.7, longitude: 140.3 },
+          { icaoCode: "RJTT", latitude: 35.5, longitude: 139.7 },
+        ]),
+    });
+    await renderPage();
+    await screen.findAllByPlaceholderText("ICAO・IATA・空港名");
+    await user.type(screen.getByLabelText("コールサイン"), "jal999");
+    await user.type(screen.getByLabelText("出発地"), "rjtt{Enter}");
+    await user.type(screen.getByLabelText("目的地"), "rjaa{Enter}");
+    await user.click(screen.getByRole("button", { name: "チャートに配置" }));
+    expect(await screen.findByText(text)).toHaveClass(className);
+  });
 });
