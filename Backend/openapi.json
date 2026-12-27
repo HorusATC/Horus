@@ -1264,6 +1264,32 @@
           }
         },
         "tags" : [ "scenario-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateWeather",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScenarioWeatherUpdateRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
       }
     },
     "/api/session/events.jsonl" : {
@@ -2811,6 +2837,18 @@
           }
         },
         "required" : [ "cellCount", "cells" ]
+      },
+      "ScenarioWeatherUpdateRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherCellDto"
+            }
+          }
+        },
+        "required" : [ "cells" ]
       },
       "ScheduledSpawnItemDto" : {
         "type" : "object",

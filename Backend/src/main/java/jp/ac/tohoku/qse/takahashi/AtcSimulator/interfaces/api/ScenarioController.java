@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,6 +37,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AutoSpawnStartRequ
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherBlockDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherResponseDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherUpdateRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItemDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnsResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WeatherCellDto;
@@ -52,6 +54,7 @@ public class ScenarioController {
     private static final Logger logger = LoggerFactory.getLogger(ScenarioController.class);
     private static final int MAX_SPAWN_TIME_SECONDS = 86400;
     private static final String LOAD_INSTANCE = "uri=/api/scenario/load";
+    private static final String WEATHER_INSTANCE = "uri=/api/scenario/weather";
 
     private final AircraftRepository aircraftRepository;
     private final FlightPlanFromDtoConverter flightPlanConverter;
@@ -296,6 +299,21 @@ public class ScenarioController {
 
     @GetMapping(path = "/weather", produces = "application/json")
     public ScenarioWeatherResponseDto weather() {
+        return buildWeatherResponse();
+    }
+
+    @PutMapping(path = "/weather", consumes = "application/json", produces = "application/json")
+    public ResponseEntity<?> updateWeather(@Valid @RequestBody ScenarioWeatherUpdateRequestDto request) {
+        WeatherRequestSupport.PrepareOutcome weatherPrepare = weatherRequestSupport.prepare(
+                new ScenarioWeatherBlockDto(request.cells(), null), WEATHER_INSTANCE);
+        if (weatherPrepare.failed()) {
+            return weatherPrepare.error();
+        }
+        scenarioWeatherStore.replaceAll(weatherPrepare.cells());
+        return ResponseEntity.ok(buildWeatherResponse());
+    }
+
+    private ScenarioWeatherResponseDto buildWeatherResponse() {
         List<WeatherCell> cells = scenarioWeatherStore.currentCells();
         List<WeatherCellDto> items = new ArrayList<>(cells.size());
         for (WeatherCell cell : cells) {

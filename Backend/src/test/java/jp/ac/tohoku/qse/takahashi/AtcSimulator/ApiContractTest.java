@@ -50,11 +50,11 @@ class ApiContractTest {
     private static final Path BACKEND_TEST_DIR =
             Paths.get("src/test/java").toAbsolutePath().normalize();
 
-    /** Expected raw IntegrationTest call sites (hold validation + EFC + location holding.pattern + ATIS + depart + SID/STAR + wake H-M + scheduled spawn + emergency flag + sector handoff + auto-spawn + asPublished hold + scenario autoSpawn load + scenario weather load + scenario wind profile). */
-    private static final int EXPECTED_BACKEND_RAW_CALLS = 348;
+    /** Expected raw IntegrationTest call sites (hold validation + EFC + location holding.pattern + ATIS + depart + SID/STAR + wake H-M + scheduled spawn + emergency flag + sector handoff + auto-spawn + asPublished hold + scenario autoSpawn load + scenario weather load + scenario wind profile + scenario weather PUT). */
+    private static final int EXPECTED_BACKEND_RAW_CALLS = 365;
 
     /** Expected unique keys after normalizing callsigns/airport ICAO to Spring path variables. */
-    private static final int EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS = 35;
+    private static final int EXPECTED_BACKEND_NORMALIZED_UNIQUE_KEYS = 37;
 
     @Test
     void allBackendTestCallsShouldMatchActualSpringMappings() throws IOException {
