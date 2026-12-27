@@ -75,6 +75,7 @@
 - **Frontend context / components / app**: LocaleProvider、LanguageSwitcher、HelpGuide、トップ、layout、`/help`
 - **Frontend scenario catalog**: ラベル／要約を MessageKey 化
 - **Docs**: 本 spec、`Frontend/README.md`
+- **Docs / verify**: `.cursor/skills/verify-horus/features/i18n-help.md`（`Frontend/app/help/page.tsx` の FEATURE 請求項）、drive `i18n-help.mjs`；sample-scenarios drive は要約の `機`/`aircraft` 両対応
 - **触れない**: `Backend/**`、`openapi.json`、`api.generated.ts`、`spec/spec.md`、ルート `README.md`、Controller/Operator/Flight Plan Setup 画面本体、並行レーンの session weather alert 関連ファイル
 
 ---
