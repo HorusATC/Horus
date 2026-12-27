@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.SpawnWithFlightPlanDto;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 

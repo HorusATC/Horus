@@ -23,13 +23,13 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.departure.In
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.AirportCatalog;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.InitialPositionDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioAtisSeedDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioDepartDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.DefaultAirports;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.CreateAircraftDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.FlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.InitialPositionDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.ScenarioDepartDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.SpawnWithFlightPlanDto;
 
 @Component
 public class ScenarioAircraftSpawnSupport {

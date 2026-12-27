@@ -32,8 +32,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.Msa
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawTrigger;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.AircraftRepositoryInMemory;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AircraftLocationDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictStatisticsDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.AircraftLocationDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.ConflictStatisticsDto;
 
 class AircraftMaxRiskCharacterizationTest {
 
@@ -229,7 +229,7 @@ class AircraftMaxRiskCharacterizationTest {
     }
 
     private static Aircraft aircraft(String callsign, double lat, double lon, int altFt) {
-        return AircraftFactory.createCommercialAircraft(new jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto(
+        return AircraftFactory.createCommercialAircraft(new jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.CreateAircraftDto(
                 callsign, lat, lon, altFt, 250, 0, 90,
                 "B738", "HND", "RJTT", "NRT", "RJAA", "2026-12-13T00:00:00Z"));
     }

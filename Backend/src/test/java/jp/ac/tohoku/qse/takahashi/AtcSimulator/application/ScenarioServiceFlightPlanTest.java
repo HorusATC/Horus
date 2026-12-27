@@ -48,7 +48,7 @@ class ScenarioServiceFlightPlanTest {
     @BeforeEach
     void setUp() {
         Aircraft aircraft = AircraftFactory.createCommercialAircraft(
-                new jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto(
+                new jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.CreateAircraftDto(
                         "FP01", 35.0, 139.0, 5000, 250, 0, 90,
                         "B738", "HND", "RJTT", "NRT", "RJAA", "2024-12-13T14:30:00Z"
                 ));

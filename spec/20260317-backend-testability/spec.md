@@ -111,10 +111,12 @@ application 層で interface の有無が混在している。
 - [ ] `ConflictAlertService`, `ConflictDetector` が interface に依存する形でテスト可能である
 - [x] `RouteSuggestionService` が interface に依存する形でテスト可能である（スライス 1）
 - [x] `MsawDetector` / `AtisService` が domain データソース interface に依存する（スライス 2）
+- [x] DTO マッピング系 allow-list エントリが解消され `LAYER_ALLOW_LIST` が空（スライス 3）
+- [x] `ProcedureSpawnSupport` が `ProcedureDirectory` に依存する（スライス 3）
 - [x] `TestFixtures`（または相当）で `Waypoint`, `Route`, `RiskAssessment` のファクトリが利用可能である（スライス 1）
-- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1・2）
+- [x] 既存の単体テストがすべて通り、リグレッションがない（スライス 1・2・3）
 - [x] `RouteSuggestionService` が domain 定義の repository interface に依存する（infrastructure の具象クラスに直接依存しない）（スライス 1）
-- [ ] `SimulationService` のテストで、シミュレーション状態をモックで制御可能である（任意・Phase 2）
+- [ ] `SimulationService` のテストで、シミュレーション状態をモックで制御可能である（任意・Phase 4）
 
 ---
 
@@ -153,6 +155,10 @@ application 層で interface の有無が混在している。
 
 4b. `MsaDataSource` / `RunwayDataSource` / `AirportDirectory` を domain に定義。`MsaArea` / `MsaLatLon` を domain へ移動。カタログが実装。`MsawDetector` / `AtisService` は interface のみに依存。ArchUnit allow-list から当該 2 エントリを削除（7 → 5）。
 
+### Phase 2c: DTO 共有配置 + ProcedureSpawnSupport DIP — ✅ スライス 3（[20261227-backend-testability-slice3](../20261227-backend-testability-slice3/spec.md)）
+
+4c. application が参照する DTO を `shared/dto` へ純移動。`ProcedureDirectory` を domain に定義し `ProcedureCatalog` が実装、`ProcedureSpawnSupport` が依存。`LAYER_ALLOW_LIST` を空にする（5 → 0）。
+
 ### Phase 3: テストヘルパーの整備 — ✅ スライス 1（コア）
 
 5. `TestFixtures`（`wp` / `route` / `rp` / `airport` / `riskAssessment`）。関連テストへ寄せ済み。
@@ -167,8 +173,7 @@ application 層で interface の有無が混在している。
 
 ### 残り（スライス未着手）
 
-- DTO マッピング系 allow-list エントリ（`GetAllAircraftLocationsWithRiskUseCase` / `AircraftFactory` / `ConflictAlertService` / `FlightPlanFromDtoConverter` / `ProcedureSpawnSupport`）
-- `GlobalVariables` / SimulationState 抽象化
+- `GlobalVariables` / `SimulationStateProvider` 抽象化（Phase 4）
 - ConflictDetector / ConflictAlertService の interface 化（Phase 1）
 
 ---
