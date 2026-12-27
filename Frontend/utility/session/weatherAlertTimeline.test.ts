@@ -111,6 +111,22 @@ describe("parseWeatherAlertChanges", () => {
     ]);
   });
 
+  it("accepts numeric wallTime from Jackson timestamps", () => {
+    expect(
+      parseWeatherAlertChanges(
+        weatherLine({ wallTime: 1798347998.021025279, callsign: "JAL512" })
+      )
+    ).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "1798347998.021025279",
+        callsign: "JAL512",
+        from: null,
+        to: { intensity: "HEAVY", trigger: "INSIDE" },
+      },
+    ]);
+  });
+
   it("accepts JSON with surrounding whitespace", () => {
     expect(parseWeatherAlertChanges(`  ${weatherLine()}  \n`)).toEqual([
       {
@@ -164,7 +180,8 @@ describe("parseWeatherAlertChanges", () => {
       weatherLine({ simTimeSeconds: 1.5 }),
       weatherLine({ simTimeSeconds: "3" }),
       weatherLine({ wallTime: "" }),
-      weatherLine({ wallTime: 1 }),
+      weatherLine({ wallTime: true }),
+      weatherLine({ wallTime: Number.NaN }),
       weatherLine({ fromIntensity: "HEAVY", fromTrigger: null }),
       weatherLine({ fromIntensity: null, fromTrigger: "INSIDE" }),
       weatherLine({ toIntensity: "LIGHT", toTrigger: "INSIDE" }),

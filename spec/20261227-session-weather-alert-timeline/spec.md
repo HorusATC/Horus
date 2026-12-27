@@ -62,7 +62,7 @@ Operator の SESSION RECORDING パネルに折りたたみ **WEATHER ALERTS** �
 - [x] D1–D5
 - [x] パーサ・コンポーネント・fetch の Jest
 - [x] `npm test` / lint / typecheck / build / format:check / knip / api:check
-- [ ] 変更行の変異テストが CI で緑（Stryker disable なし）
+- [x] 変更行の変異テストが CI で緑（Stryker disable なし）
 - [x] Backend / OpenAPI / `spec/spec.md` / ルート README 非変更
 
 ---
@@ -77,9 +77,9 @@ Operator の SESSION RECORDING パネルに折りたたみ **WEATHER ALERTS** �
 
 ## 検証
 
-- [ ] `cd Frontend && npm test && npm run lint && npm run typecheck && npm run build && npm run format:check && npm run knip && npm run api:check`
-- [ ] `cd Frontend && npm run test:mutation:changed -- --base origin/main`
-- [ ] `cd Backend && ./gradlew test`（非変更の回帰）
+- [x] `cd Frontend && npm test && npm run lint && npm run typecheck && npm run build && npm run format:check && npm run knip && npm run api:check`
+- [x] `cd Frontend && npm run test:mutation:changed -- --base origin/main`（utility 100%、Stryker disable なし）
+- [x] `cd Backend && ./gradlew test`（非変更の回帰・1005 passed / 1 skipped）
 - [ ] 1440×900 スクリーンショット（WEATHER ALERTS 展開・少なくとも 1 行）
 
 ---

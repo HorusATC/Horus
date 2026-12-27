@@ -32,6 +32,16 @@ const UNPARSED_LINE_PLACEHOLDER = {
   toTrigger: "INSIDE",
 } as const;
 
+function normalizeWallTime(value: unknown): string | null {
+  if (typeof value === "string" && value.length > 0) {
+    return value;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value);
+  }
+  return null;
+}
+
 function parseAlertSide(
   intensity: unknown,
   trigger: unknown
@@ -60,11 +70,8 @@ function coerceWeatherAlertChange(
   if (!Number.isSafeInteger(simTimeSeconds) || Number(simTimeSeconds) < 0) {
     return null;
   }
-  const wallTime = record.wallTime;
-  if (typeof wallTime !== "string") {
-    return null;
-  }
-  if (wallTime === "") {
+  const wallTime = normalizeWallTime(record.wallTime);
+  if (wallTime === null) {
     return null;
   }
   const callsign = record.callsign;
