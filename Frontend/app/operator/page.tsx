@@ -29,6 +29,7 @@ import SimulationControlButtons from "@/components/simulationControlButtons";
 import ScheduledSpawnsPanel from "@/components/scheduledSpawnsPanel";
 import AutoSpawnPanel from "@/components/autoSpawnPanel";
 import SessionRecordingPanel from "@/components/sessionRecordingPanel";
+import WeatherCellsPanel from "@/components/weatherCellsPanel";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
 import AtisPanel from "@/components/atisPanel";
 import SeparationViolationAlerts from "@/components/separationViolationAlerts";
@@ -93,6 +94,7 @@ export default function OperatorPage() {
                                       <ScheduledSpawnsPanel />
                                       <AutoSpawnPanel />
                                       <SessionRecordingPanel />
+                                      <WeatherCellsPanel />
                                     </div>
                                   </div>
                                 </div>

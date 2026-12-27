@@ -41,12 +41,26 @@ describe("Operator control panel layout (unchanged contract)", () => {
     const scheduled = source.indexOf("<ScheduledSpawnsPanel", settingsArea);
     const autoSpawn = source.indexOf("<AutoSpawnPanel", settingsArea);
     const session = source.indexOf("<SessionRecordingPanel", settingsArea);
-    const settingsClose = source.indexOf("</div>", session);
+    const weather = source.indexOf("<WeatherCellsPanel", settingsArea);
+    const settingsClose = source.indexOf("</div>", weather);
     expect(simulation).toBeGreaterThan(settingsArea);
     expect(scheduled).toBeGreaterThan(simulation);
     expect(autoSpawn).toBeGreaterThan(scheduled);
     expect(session).toBeGreaterThan(autoSpawn);
-    expect(settingsClose).toBeGreaterThan(session);
+    expect(weather).toBeGreaterThan(session);
+    expect(settingsClose).toBeGreaterThan(weather);
+  });
+
+  it("places WeatherCellsPanel immediately after SessionRecordingPanel", () => {
+    const settingsArea = source.indexOf("{/* Settings Area */}");
+    const session = source.indexOf("<SessionRecordingPanel", settingsArea);
+    const weather = source.indexOf("<WeatherCellsPanel", settingsArea);
+    expect(session).toBeGreaterThan(settingsArea);
+    expect(weather).toBeGreaterThan(session);
+    const sessionTagEnd = source.indexOf("/>", session);
+    expect(sessionTagEnd).toBeGreaterThan(session);
+    expect(source.slice(sessionTagEnd + 2, weather).trim()).toBe("");
+    expect(source).toMatch(/from "@\/components\/weatherCellsPanel"/);
   });
 
   it("imports ScheduledSpawnsPanel on Operator and not on Controller side panel", () => {
@@ -96,5 +110,15 @@ describe("Operator control panel layout (unchanged contract)", () => {
     const controllerSource = fs.readFileSync(controllerPath, "utf8");
     expect(controllerSource).not.toMatch(/SessionRecordingPanel/);
     expect(controllerSource).not.toMatch(/sessionRecordingPanel/);
+  });
+
+  it("does not import WeatherCellsPanel on the Controller side panel", () => {
+    const controllerPath = path.join(
+      __dirname,
+      "../../components/controllerSidePanel.tsx"
+    );
+    const controllerSource = fs.readFileSync(controllerPath, "utf8");
+    expect(controllerSource).not.toMatch(/WeatherCellsPanel/);
+    expect(controllerSource).not.toMatch(/weatherCellsPanel/);
   });
 });
