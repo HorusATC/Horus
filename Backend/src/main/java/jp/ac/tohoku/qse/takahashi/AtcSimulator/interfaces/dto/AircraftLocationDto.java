@@ -44,7 +44,8 @@ public record AircraftLocationDto(
      * Remaining flight-plan fixes with coordinates for radar polylines (SID/STAR assign).
      * Omitted when the aircraft has no flight plan.
      */
-    List<FlightPlanRoutePointDto> flightPlanRoute
+    List<FlightPlanRoutePointDto> flightPlanRoute,
+    WeatherAlertDto weatherAlert
 ) {
     public record PositionDto(double latitude, double longitude, double altitude) {}
     public record VectorDto(double heading, double groundSpeed, double verticalSpeed, double track) {}
@@ -58,6 +59,10 @@ public record AircraftLocationDto(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "MSA", "LOW" }) String type,
             double msaFt,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "CURRENT", "PREDICTED" }) String trigger) {}
+
+    public record WeatherAlertDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "MODERATE", "HEAVY", "EXTREME" }) String intensity,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "INSIDE", "PREDICTED" }) String trigger) {}
 
     /**
      * Instructed holding racetrack from the single backend geometry definition.

@@ -858,6 +858,7 @@ export interface components {
       type: string;
       unreachableAltitudeConstraints?: string[];
       vector: components["schemas"]["VectorDto"];
+      weatherAlert?: components["schemas"]["WeatherAlertDto"];
     };
     AltitudeConstraintRequestDto: {
       /** Format: int32 */
@@ -1505,6 +1506,12 @@ export interface components {
       track: number;
       /** Format: double */
       verticalSpeed: number;
+    };
+    WeatherAlertDto: {
+      /** @enum {string} */
+      intensity: "MODERATE" | "HEAVY" | "EXTREME";
+      /** @enum {string} */
+      trigger: "INSIDE" | "PREDICTED";
     };
     WeatherCellDto: {
       /** Format: int32 */

@@ -18,6 +18,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.A
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.fix.FixPositionRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.UniformWindField;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherCellProvider;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindField;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindFieldProvider;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
@@ -40,9 +42,19 @@ public class AtcSimulatorDomainConfig {
             AircraftRepository aircraftRepository,
             ConflictAlertService conflictAlertService,
             MsawDetector msawDetector,
+            WeatherAlertDetector weatherAlertDetector,
             SessionRecorder sessionRecorder) {
         return new GetAllAircraftLocationsWithRiskUseCase(
-                aircraftRepository, conflictAlertService, msawDetector, sessionRecorder);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                sessionRecorder);
+    }
+
+    @Bean
+    public WeatherAlertDetector weatherAlertDetector(WeatherCellProvider weatherCellProvider) {
+        return new WeatherAlertDetector(weatherCellProvider);
     }
 
     @Bean

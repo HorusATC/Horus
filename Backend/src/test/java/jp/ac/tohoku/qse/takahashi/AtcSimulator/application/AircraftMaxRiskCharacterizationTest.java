@@ -22,6 +22,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecord
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.TrackSample;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
@@ -63,8 +64,10 @@ class AircraftMaxRiskCharacterizationTest {
                 msawDetector,
                 Clock.fixed(T0, ZoneOffset.UTC),
                 SessionLimits.DEFAULT);
+        WeatherAlertDetector weatherAlertDetector = mock(WeatherAlertDetector.class);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
         locationsUseCase = new GetAllAircraftLocationsWithRiskUseCase(
-                aircraftRepository, conflictAlertService, msawDetector, recorder);
+                aircraftRepository, conflictAlertService, msawDetector, weatherAlertDetector, recorder);
     }
 
     @Test

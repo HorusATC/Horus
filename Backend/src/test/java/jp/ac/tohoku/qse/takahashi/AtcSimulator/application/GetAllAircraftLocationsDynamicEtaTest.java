@@ -26,6 +26,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Ho
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.WaypointAction;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WeatherAlertDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.AircraftAttributes.Altitude;
@@ -73,8 +74,14 @@ class GetAllAircraftLocationsDynamicEtaTest {
                 msawDetector,
                 Clock.fixed(T0, ZoneOffset.UTC),
                 SessionLimits.DEFAULT);
+        WeatherAlertDetector weatherAlertDetector = mock(WeatherAlertDetector.class);
+        when(weatherAlertDetector.detectAlert(any())).thenReturn(null);
         locationsUseCase = new GetAllAircraftLocationsWithRiskUseCase(
-                aircraftRepository, conflictAlertService, msawDetector, sessionRecorder);
+                aircraftRepository,
+                conflictAlertService,
+                msawDetector,
+                weatherAlertDetector,
+                sessionRecorder);
     }
 
     @Test
