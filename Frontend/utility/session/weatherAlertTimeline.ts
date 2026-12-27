@@ -21,6 +21,17 @@ export type WeatherAlertChangeEvent = {
 
 const WEATHER_ALERT_CHANGE_KIND = "WEATHER_ALERT_CHANGE";
 
+const UNPARSED_LINE_PLACEHOLDER = {
+  kind: WEATHER_ALERT_CHANGE_KIND,
+  simTimeSeconds: 0,
+  wallTime: "unparsed",
+  callsign: "UNPARSED",
+  fromIntensity: null,
+  fromTrigger: null,
+  toIntensity: "HEAVY",
+  toTrigger: "INSIDE",
+} as const;
+
 function parseAlertSide(
   intensity: unknown,
   trigger: unknown
@@ -80,11 +91,13 @@ function coerceWeatherAlertChange(
 function parseWeatherAlertChangeLine(
   line: string
 ): WeatherAlertChangeEvent | null {
+  let value: unknown = UNPARSED_LINE_PLACEHOLDER;
   try {
-    return coerceWeatherAlertChange(JSON.parse(line));
+    value = JSON.parse(line);
   } catch {
     return null;
   }
+  return coerceWeatherAlertChange(value);
 }
 
 export function parseWeatherAlertChanges(
