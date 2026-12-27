@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { renderWithLocale } from "@/test-utils/renderWithLocale";
 import loadAtsRoutes from "@/utility/AtsRouteManager/atsRoutesLoader";
 import { suggestRoute } from "@/utility/api/ats";
-import { hanedaTemplate, loadScenarioAndStart } from "@/utility/api/scenario";
+import {
+  exportScenario,
+  hanedaTemplate,
+  loadScenarioAndStart,
+} from "@/utility/api/scenario";
 import { translate } from "@/utility/i18n";
 import FlightPlanSetupPage from "./page";
 
@@ -19,11 +23,22 @@ jest.mock("@/utility/api/scenario", () => ({
     "@/utility/api/scenario"
   ),
   loadScenarioAndStart: jest.fn(),
+  exportScenario: jest.fn(),
 }));
+jest.mock("@/components/flight-plan-setup", () => {
+  const actual = jest.requireActual<
+    typeof import("@/components/flight-plan-setup")
+  >("@/components/flight-plan-setup");
+  return {
+    ...actual,
+    WeatherEditor: () => null,
+  };
+});
 
 const loadAtsRoutesMock = jest.mocked(loadAtsRoutes);
 const suggestRouteMock = jest.mocked(suggestRoute);
 const loadScenarioAndStartMock = jest.mocked(loadScenarioAndStart);
+const exportScenarioMock = jest.mocked(exportScenario);
 
 const ERROR_CLASS = "text-[#b42318]";
 const INFO_CLASS = "text-[#3f6212]";
@@ -56,6 +71,7 @@ describe("FlightPlanSetupPage", () => {
     loadScenarioAndStartMock
       .mockReset()
       .mockResolvedValue({ ok: true, message: "Scenario loaded" });
+    exportScenarioMock.mockReset();
   });
 
   afterEach(() => {
