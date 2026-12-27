@@ -16,7 +16,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTiming;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.CreateAircraftDto;
 
 /**
  * Measures wall-clock time of one {@link AirspaceManagement#nextStep(double)} with many aircraft.

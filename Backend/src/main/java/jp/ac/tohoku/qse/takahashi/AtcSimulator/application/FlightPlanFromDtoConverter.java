@@ -16,8 +16,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Aircraft
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.AirportIcao;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Position.FixPosition;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanWaypointDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.FlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.FlightPlanWaypointDto;
 
 @Component
 public class FlightPlanFromDtoConverter {

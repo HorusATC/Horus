@@ -1,4 +1,4 @@
-package jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto;
+package jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.WakeTurbulenceCategory;
 

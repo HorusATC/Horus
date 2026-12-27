@@ -11,9 +11,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.Con
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictAlertDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ConflictStatisticsDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WakeCategoryCode;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.ConflictAlertDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.ConflictStatisticsDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.WakeCategoryCode;
 
 /**
  * コンフリクトアラート機能のアプリケーションサービス
