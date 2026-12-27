@@ -1,3 +1,5 @@
+import type { components } from "@/types/api.generated";
+
 export const WEATHER_TIMEOUT_MS = 5000;
 
 export const WEATHER_INTENSITIES = [
@@ -18,9 +20,12 @@ export type WeatherCell = {
   topAltitudeFt?: number | null;
 };
 
+export type WindProfileLevel = components["schemas"]["WindProfileLevelDto"];
+
 type WeatherResponse = {
   cellCount: number;
   cells: WeatherCell[];
+  windProfile?: WindProfileLevel[];
 };
 
 type WeatherFailureKind =
@@ -39,6 +44,42 @@ function isOptionalAltitude(value: unknown): boolean {
   return (
     value === undefined || value === null || Number.isFinite(value as number)
   );
+}
+
+function parseWindProfileLevels(
+  value: unknown
+): WindProfileLevel[] | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || value.length === 0) {
+    return undefined;
+  }
+  const levels: WindProfileLevel[] = [];
+  for (const entry of value) {
+    if (entry === null || typeof entry !== "object") {
+      return undefined;
+    }
+    const item = entry as Record<string, unknown>;
+    if (
+      !Number.isInteger(item.altitudeFt) ||
+      !Number.isInteger(item.directionDeg) ||
+      !Number.isInteger(item.speedKt)
+    ) {
+      return undefined;
+    }
+    levels.push({
+      altitudeFt: item.altitudeFt as number,
+      directionDeg: item.directionDeg as number,
+      speedKt: item.speedKt as number,
+    });
+  }
+  levels.sort((a, b) => a.altitudeFt - b.altitudeFt);
+  return levels;
+}
+
+export function formatWindProfileLevelLine(level: WindProfileLevel): string {
+  return `${level.altitudeFt}ft ${level.directionDeg}° ${level.speedKt}kt`;
 }
 
 export function parseWeatherResponse(value: unknown): WeatherResponse | null {
@@ -87,7 +128,12 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
     });
   }
 
-  return { cellCount, cells };
+  const parsed: WeatherResponse = { cellCount, cells };
+  const windProfile = parseWindProfileLevels(root.windProfile);
+  if (windProfile !== undefined) {
+    parsed.windProfile = windProfile;
+  }
+  return parsed;
 }
 
 export async function fetchWeather(

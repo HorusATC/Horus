@@ -1,8 +1,13 @@
-import { fetchWeather, type WeatherCell } from "@/utility/api/weather";
+import {
+  fetchWeather,
+  type WeatherCell,
+  type WindProfileLevel,
+} from "@/utility/api/weather";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 type WeatherPollHandlers = {
   onCellsUpdated: (cells: WeatherCell[]) => void;
+  onWindProfileUpdated?: (levels: WindProfileLevel[]) => void;
 };
 
 export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
@@ -21,6 +26,7 @@ export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
         }
         if (result.ok) {
           handlers.onCellsUpdated(result.data.cells);
+          handlers.onWindProfileUpdated?.(result.data.windProfile ?? []);
         }
       })
       .finally(() => {

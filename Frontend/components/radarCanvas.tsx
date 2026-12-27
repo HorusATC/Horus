@@ -82,7 +82,8 @@ const RadarCanvas: React.FC = () => {
   const rangeRingsSettingRef = useRef(rangeRingsSetting);
   const { enabled: compassRoseEnabled } = useCompassRoseSetting();
   const compassRoseEnabledRef = useRef(compassRoseEnabled);
-  const { enabled: weatherDisplayEnabled } = useWeatherDisplaySetting();
+  const { enabled: weatherDisplayEnabled, setWindProfile } =
+    useWeatherDisplaySetting();
   const weatherDisplayEnabledRef = useRef(weatherDisplayEnabled);
   const weatherCellsRef = useRef<WeatherCell[]>([]);
   const { trackHistoryDisplaySetting } = useTrackHistoryDisplaySetting();
@@ -172,6 +173,9 @@ const RadarCanvas: React.FC = () => {
       onCellsUpdated: (cells) => {
         weatherCellsRef.current = cells;
       },
+      onWindProfileUpdated: (levels) => {
+        setWindProfile(levels);
+      },
     });
 
     const onMouseDown = (event: MouseEvent) =>
@@ -216,7 +220,7 @@ const RadarCanvas: React.FC = () => {
       });
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [canvasRefs]);
+  }, [canvasRefs, setWindProfile]);
 
   useEffect(() => {
     if (!atsRouteData) return;

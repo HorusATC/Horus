@@ -1,6 +1,7 @@
 import {
   WEATHER_TIMEOUT_MS,
   fetchWeather,
+  formatWindProfileLevelLine,
   parseWeatherResponse,
 } from "./weather";
 
@@ -315,6 +316,111 @@ describe("parseWeatherResponse", () => {
     },
   ])("rejects invalid payload %#", (value) => {
     expect(parseWeatherResponse(value)).toBeNull();
+  });
+
+  it("includes a present windProfile sorted by ascending altitude", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+        windProfile: [
+          { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+          { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+        ],
+      })
+    ).toEqual({
+      cellCount: 0,
+      cells: [],
+      windProfile: [
+        { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+        { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+      ],
+    });
+  });
+
+  it("omits windProfile when the key is absent", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+      })
+    ).toEqual({ cellCount: 0, cells: [] });
+  });
+
+  it("omits windProfile when the value is null", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+        windProfile: null,
+      })
+    ).toEqual({ cellCount: 0, cells: [] });
+  });
+
+  it("omits windProfile when the array is empty", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+        windProfile: [],
+      })
+    ).toEqual({ cellCount: 0, cells: [] });
+  });
+
+  it("ignores a malformed windProfile without failing valid cells", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 5,
+            intensity: "LIGHT",
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+          },
+        ],
+        windProfile: [
+          { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+          { altitudeFt: "bad", directionDeg: 270, speedKt: 20 },
+        ],
+      })
+    ).toEqual({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "LIGHT",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+        },
+      ],
+    });
+  });
+
+  it("ignores a non-array windProfile without failing valid cells", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 0,
+        cells: [],
+        windProfile: "not-an-array",
+      })
+    ).toEqual({ cellCount: 0, cells: [] });
+  });
+});
+
+describe("formatWindProfileLevelLine", () => {
+  it("formats altitude direction and speed", () => {
+    expect(
+      formatWindProfileLevelLine({
+        altitudeFt: 3000,
+        directionDeg: 240,
+        speedKt: 15,
+      })
+    ).toBe("3000ft 240° 15kt");
   });
 });
 
