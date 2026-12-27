@@ -490,32 +490,6 @@ export function assertAtisSeeds(value: unknown): void {
   }
 }
 
-function assertOptionalAltitudeFtField(
-  record: Record<string, unknown>,
-  field: string,
-  prefix: string
-): number | null {
-  const value = record[field];
-  if (value === undefined || value === null) {
-    return null;
-  }
-  if (typeof value !== "number") {
-    throw new Error(
-      `${prefix}.${field}: expected a number (got ${typeof value})`
-    );
-  }
-  if (!Number.isFinite(value)) {
-    throw new Error(`${prefix}.${field}: must be a finite number`);
-  }
-  assertInt32Number(value, `${prefix}.${field}`);
-  if (value < WEATHER_ALTITUDE_FT_MIN || value > WEATHER_ALTITUDE_FT_MAX) {
-    throw new Error(
-      `${prefix}.${field}: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
-    );
-  }
-  return value;
-}
-
 function assertOptionalDriftNumberField(
   record: Record<string, unknown>,
   field: string,
@@ -541,80 +515,77 @@ function assertOptionalDriftNumberField(
   return value;
 }
 
+const WEATHER_CELL_CONSTRAINT_MESSAGE: Record<
+  WeatherCellConstraintIssue,
+  (prefix: string) => string
+> = {
+  latitude: (prefix) => `${prefix}.latitude: must be in [-90, 90]`,
+  longitude: (prefix) => `${prefix}.longitude: must be in [-180, 180]`,
+  radiusNm: (prefix) =>
+    `${prefix}.radiusNm: must be in [${WEATHER_RADIUS_NM_MIN}, ${WEATHER_RADIUS_NM_MAX}]`,
+  intensity: (prefix) =>
+    `${prefix}.intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`,
+  baseAltitudeFt: (prefix) =>
+    `${prefix}.baseAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`,
+  topAltitudeFt: (prefix) =>
+    `${prefix}.topAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`,
+  baseAboveTop: (prefix) =>
+    `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`,
+  driftSpeedKt: (prefix) =>
+    `${prefix}.driftSpeedKt: must be in [${WEATHER_DRIFT_SPEED_KT_MIN}, ${WEATHER_DRIFT_SPEED_KT_MAX}]`,
+  driftHeadingDeg: (prefix) =>
+    `${prefix}.driftHeadingDeg: must be in [${WEATHER_DRIFT_HEADING_DEG_MIN}, ${WEATHER_DRIFT_HEADING_DEG_MAX}]`,
+  driftHeadingRequired: (prefix) =>
+    `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`,
+  driftSpeedRequired: (prefix) =>
+    `${prefix}: driftSpeedKt is required when driftHeadingDeg is set`,
+};
+
+const WIND_LEVEL_CONSTRAINT_MESSAGE: Record<
+  WindProfileLevelConstraintIssue,
+  (prefix: string) => string
+> = {
+  altitudeFt: (prefix) =>
+    `${prefix}.altitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`,
+  directionDeg: (prefix) =>
+    `${prefix}.directionDeg: must be in [${WIND_DIRECTION_DEG_MIN}, ${WIND_DIRECTION_DEG_MAX}]`,
+  speedKt: (prefix) =>
+    `${prefix}.speedKt: must be in [${WIND_SPEED_KT_MIN}, ${WIND_SPEED_KT_MAX}]`,
+};
+
 function throwWeatherCellConstraint(
   prefix: string,
   issue: WeatherCellConstraintIssue
 ): never {
-  switch (issue) {
-    case "latitude":
-      throw new Error(`${prefix}.latitude: must be in [-90, 90]`);
-    case "longitude":
-      throw new Error(`${prefix}.longitude: must be in [-180, 180]`);
-    case "radiusNm":
-      throw new Error(
-        `${prefix}.radiusNm: must be in [${WEATHER_RADIUS_NM_MIN}, ${WEATHER_RADIUS_NM_MAX}]`
-      );
-    case "intensity":
-      throw new Error(
-        `${prefix}.intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`
-      );
-    case "baseAltitudeFt":
-      throw new Error(
-        `${prefix}.baseAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
-      );
-    case "topAltitudeFt":
-      throw new Error(
-        `${prefix}.topAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
-      );
-    case "baseAboveTop":
-      throw new Error(
-        `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
-      );
-    case "driftSpeedKt":
-      throw new Error(
-        `${prefix}.driftSpeedKt: must be in [${WEATHER_DRIFT_SPEED_KT_MIN}, ${WEATHER_DRIFT_SPEED_KT_MAX}]`
-      );
-    case "driftHeadingDeg":
-      throw new Error(
-        `${prefix}.driftHeadingDeg: must be in [${WEATHER_DRIFT_HEADING_DEG_MIN}, ${WEATHER_DRIFT_HEADING_DEG_MAX}]`
-      );
-    case "driftHeadingRequired":
-      throw new Error(
-        `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`
-      );
-    case "driftSpeedRequired":
-      throw new Error(
-        `${prefix}: driftSpeedKt is required when driftHeadingDeg is set`
-      );
-    default: {
-      const _exhaustive: never = issue;
-      throw new Error(String(_exhaustive));
-    }
-  }
+  throw new Error(WEATHER_CELL_CONSTRAINT_MESSAGE[issue](prefix));
 }
 
 function throwWindProfileLevelConstraint(
   prefix: string,
   issue: WindProfileLevelConstraintIssue
 ): never {
-  switch (issue) {
-    case "altitudeFt":
-      throw new Error(
-        `${prefix}.altitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
-      );
-    case "directionDeg":
-      throw new Error(
-        `${prefix}.directionDeg: must be in [${WIND_DIRECTION_DEG_MIN}, ${WIND_DIRECTION_DEG_MAX}]`
-      );
-    case "speedKt":
-      throw new Error(
-        `${prefix}.speedKt: must be in [${WIND_SPEED_KT_MIN}, ${WIND_SPEED_KT_MAX}]`
-      );
-    default: {
-      const _exhaustive: never = issue;
-      throw new Error(String(_exhaustive));
-    }
+  throw new Error(WIND_LEVEL_CONSTRAINT_MESSAGE[issue](prefix));
+}
+
+function readOptionalWeatherAltitudeFt(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string
+): number | null {
+  const value = record[field];
+  if (value === undefined || value === null) {
+    return null;
   }
+  if (typeof value !== "number") {
+    throw new Error(
+      `${prefix}.${field}: expected a number (got ${typeof value})`
+    );
+  }
+  if (!Number.isFinite(value)) {
+    throw new Error(`${prefix}.${field}: must be a finite number`);
+  }
+  assertInt32Number(value, `${prefix}.${field}`);
+  return value;
 }
 
 function assertWeatherCell(value: unknown, index: number): void {
@@ -635,12 +606,12 @@ function assertWeatherCell(value: unknown, index: number): void {
       `${prefix}.intensity: expected a string (got ${typeof intensity})`
     );
   }
-  const baseAltitudeFt = assertOptionalAltitudeFtField(
+  const baseAltitudeFt = readOptionalWeatherAltitudeFt(
     cell,
     "baseAltitudeFt",
     prefix
   );
-  const topAltitudeFt = assertOptionalAltitudeFtField(
+  const topAltitudeFt = readOptionalWeatherAltitudeFt(
     cell,
     "topAltitudeFt",
     prefix

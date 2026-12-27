@@ -1,0 +1,174 @@
+import {
+  WEATHER_ALTITUDE_FT_MAX,
+  WEATHER_DRIFT_SPEED_KT_MAX,
+  WEATHER_RADIUS_NM_MAX,
+  assertWeather,
+  weatherCellConstraintIssue,
+  windProfileAscendingIssue,
+  windProfileLevelConstraintIssue,
+} from "./scenario";
+
+const valid = {
+  latitude: 35,
+  longitude: 139,
+  radiusNm: 10,
+  intensity: "MODERATE",
+  baseAltitudeFt: null as number | null,
+  topAltitudeFt: null as number | null,
+  driftSpeedKt: null as number | null,
+  driftHeadingDeg: null as number | null,
+};
+
+describe("weatherCellConstraintIssue", () => {
+  it("rejects out-of-range coordinates radius and intensity", () => {
+    expect(weatherCellConstraintIssue({ ...valid, latitude: 91 })).toBe(
+      "latitude"
+    );
+    expect(weatherCellConstraintIssue({ ...valid, longitude: -181 })).toBe(
+      "longitude"
+    );
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        radiusNm: WEATHER_RADIUS_NM_MAX + 1,
+      })
+    ).toBe("radiusNm");
+    expect(weatherCellConstraintIssue({ ...valid, intensity: "GALE" })).toBe(
+      "intensity"
+    );
+  });
+
+  it("rejects invalid altitude bands and drift pairing", () => {
+    expect(weatherCellConstraintIssue({ ...valid, baseAltitudeFt: 1.5 })).toBe(
+      "baseAltitudeFt"
+    );
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX + 1,
+      })
+    ).toBe("baseAltitudeFt");
+    expect(weatherCellConstraintIssue({ ...valid, topAltitudeFt: -1 })).toBe(
+      "topAltitudeFt"
+    );
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: 2000,
+        topAltitudeFt: 1000,
+      })
+    ).toBe("baseAboveTop");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MAX + 1,
+      })
+    ).toBe("driftSpeedKt");
+    expect(weatherCellConstraintIssue({ ...valid, driftHeadingDeg: 400 })).toBe(
+      "driftHeadingDeg"
+    );
+    expect(weatherCellConstraintIssue({ ...valid, driftSpeedKt: 10 })).toBe(
+      "driftHeadingRequired"
+    );
+    expect(weatherCellConstraintIssue({ ...valid, driftHeadingDeg: 90 })).toBe(
+      "driftSpeedRequired"
+    );
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftSpeedKt: Number.NaN,
+      })
+    ).toBe("driftSpeedKt");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        driftHeadingDeg: Number.POSITIVE_INFINITY,
+      })
+    ).toBe("driftHeadingDeg");
+  });
+
+  it("accepts valid cells including zero drift speed with heading", () => {
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: 0,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
+        driftSpeedKt: 0,
+        driftHeadingDeg: 360,
+      })
+    ).toBeNull();
+  });
+});
+
+describe("windProfileLevelConstraintIssue", () => {
+  it("rejects non-integers and out-of-range fields", () => {
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: 1.5,
+        directionDeg: 90,
+        speedKt: 10,
+      })
+    ).toBe("altitudeFt");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: 0,
+        directionDeg: 0,
+        speedKt: 10,
+      })
+    ).toBe("directionDeg");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: 0,
+        directionDeg: 90,
+        speedKt: 100,
+      })
+    ).toBe("speedKt");
+  });
+});
+
+describe("windProfileAscendingIssue", () => {
+  it("rejects non-ascending and sparse altitudes", () => {
+    expect(windProfileAscendingIssue([0, 1000])).toBeNull();
+    expect(windProfileAscendingIssue([0, 0])).toBe("notAscending");
+    expect(windProfileAscendingIssue([1000, 0])).toBe("notAscending");
+    expect(
+      windProfileAscendingIssue([undefined as unknown as number, 10])
+    ).toBe("notAscending");
+    expect(
+      windProfileAscendingIssue([10, undefined as unknown as number])
+    ).toBe("notAscending");
+  });
+});
+
+describe("assertWeather uses shared constraint messages", () => {
+  it("rejects out-of-range cell altitudes via the shared constraint", () => {
+    expect(() =>
+      assertWeather({
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 10,
+            intensity: "LIGHT",
+            baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX + 1,
+          },
+        ],
+      })
+    ).toThrow(
+      `Invalid weather.cells[0].baseAltitudeFt: must be in [0, ${WEATHER_ALTITUDE_FT_MAX}]`
+    );
+    expect(() =>
+      assertWeather({
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 10,
+            intensity: "LIGHT",
+            topAltitudeFt: -1,
+          },
+        ],
+      })
+    ).toThrow("Invalid weather.cells[0].topAltitudeFt: must be in [0, 60000]");
+  });
+});

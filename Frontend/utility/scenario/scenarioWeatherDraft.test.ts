@@ -1,6 +1,8 @@
 import {
   DEFAULT_FPS_WEATHER_CELL_DRAFT,
   DEFAULT_FPS_WIND_LEVEL_DRAFT,
+  allocateWeatherRowId,
+  formatWeatherCellSummary,
   mergeScenarioWeatherBlock,
   parseWeatherCellDraftFields,
   parseWindLevelDraftFields,
@@ -286,5 +288,136 @@ describe("scenarioWeatherDraft", () => {
     };
     const again = parseScenarioJson(toScenarioJsonString(scenario));
     expect(again.weather).toEqual(weather);
+  });
+});
+
+describe("scenarioWeatherDraft helpers", () => {
+  beforeEach(() => {
+    resetWeatherRowIdCounterForTests();
+  });
+
+  it("resets and increments stable row ids", () => {
+    expect(allocateWeatherRowId()).toBe("wx-row-1");
+    expect(allocateWeatherRowId()).toBe("wx-row-2");
+    resetWeatherRowIdCounterForTests();
+    expect(allocateWeatherRowId()).toBe("wx-row-1");
+  });
+
+  it("maps null and undefined optional cell fields to blank drafts", () => {
+    expect(
+      weatherCellToDraft({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        baseAltitudeFt: null,
+        topAltitudeFt: undefined,
+        driftSpeedKt: null,
+        driftHeadingDeg: undefined,
+      })
+    ).toEqual({
+      latitude: "1",
+      longitude: "2",
+      radiusNm: "3",
+      intensity: "LIGHT",
+      baseAltitudeFt: "",
+      topAltitudeFt: "",
+      driftSpeedKt: "",
+      driftHeadingDeg: "",
+    });
+  });
+
+  it("treats whitespace-only optional drift as omitted", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      driftSpeedKt: "   ",
+      driftHeadingDeg: "\t",
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+      },
+    });
+  });
+
+  it("formats cell summaries for altitude and drift variants", () => {
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+      })
+    ).toBe("LIGHT 1, 2 · 3 NM");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        baseAltitudeFt: 100,
+        topAltitudeFt: 200,
+      })
+    ).toBe("LIGHT 1, 2 · 3 NM · 100–200 ft");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        baseAltitudeFt: 100,
+      })
+    ).toBe("LIGHT 1, 2 · 3 NM · base 100 ft");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        topAltitudeFt: 200,
+      })
+    ).toBe("LIGHT 1, 2 · 3 NM · top 200 ft");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "HEAVY",
+        driftSpeedKt: 12,
+        driftHeadingDeg: 90,
+      })
+    ).toBe("HEAVY 1, 2 · 3 NM · drift 12 kt / 90");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "HEAVY",
+        driftSpeedKt: 12,
+      })
+    ).toBe("HEAVY 1, 2 · 3 NM · drift 12 kt");
+  });
+
+  it("merges wind-only weather and preserves extras", () => {
+    expect(
+      mergeScenarioWeatherBlock({
+        previous: undefined,
+        cells: [],
+        windProfile: [sampleLevel],
+      })
+    ).toEqual({ cells: [], windProfile: [sampleLevel] });
+    expect(
+      mergeScenarioWeatherBlock({
+        previous: { cells: [], note: "x" } as ScenarioWeatherBlock & {
+          note: string;
+        },
+        cells: [sampleCell],
+        windProfile: [],
+      })
+    ).toEqual({ note: "x", cells: [sampleCell] });
   });
 });

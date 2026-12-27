@@ -19,9 +19,7 @@ import {
   WIND_SPEED_KT_MIN,
   weatherCellConstraintIssue,
   windProfileAscendingIssue,
-  windProfileLevelConstraintIssue,
   type WeatherCellConstraintIssue,
-  type WindProfileLevelConstraintIssue,
 } from "@/utility/api/scenario";
 
 export type ScenarioWeatherCell = components["schemas"]["WeatherCellDto"];
@@ -113,13 +111,6 @@ const CELL_ISSUE_MESSAGE: Record<WeatherCellConstraintIssue, MessageKey> = {
   driftHeadingRequired: "fps.weather.error.driftHeadingRequired",
   driftSpeedRequired: "fps.weather.error.driftSpeedRequired",
 };
-
-const WIND_ISSUE_MESSAGE: Record<WindProfileLevelConstraintIssue, MessageKey> =
-  {
-    altitudeFt: "fps.weather.error.altitudeFt",
-    directionDeg: "fps.weather.error.directionDeg",
-    speedKt: "fps.weather.error.speedKt",
-  };
 
 let nextRowId = 1;
 
@@ -340,12 +331,6 @@ export function parseWindLevelDraftFields(
     directionDeg: directionDeg.ok ? directionDeg.value : WIND_DIRECTION_DEG_MIN,
     speedKt: speedKt.ok ? speedKt.value : 0,
   };
-
-  const issue = windProfileLevelConstraintIssue(level);
-  if (issue !== null) {
-    errors[issue] = WIND_ISSUE_MESSAGE[issue];
-    return { ok: false, errors };
-  }
 
   const mergedAltitudes = [...siblingAltitudesFt, level.altitudeFt].sort(
     (left, right) => left - right
