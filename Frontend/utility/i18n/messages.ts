@@ -58,6 +58,7 @@ export const jaMessages = {
     "「LOAD SCENARIO JSON FILE」でシナリオ JSON を読み込む（例: tokyo-weather-scenario.json）。",
   "help.start.li4":
     "Flight Plan Setup（/flight-plan-setup）で経路を組み立てて投入する。",
+  "help.start.imgAlt": "トップページのサンプル開始ボタンと JSON 読込",
   "help.roles.id": "roles",
   "help.roles.title": "役割",
   "help.roles.p1":
@@ -66,6 +67,7 @@ export const jaMessages = {
     "Operator: 管制官の音声指示を復唱しながら入力し、バックエンドへ送信して機体を動かす。",
   "help.roles.p3":
     "推奨は二人で Controller と Operator を分担する運用です。一人で試すときはブラウザを二つ開き、一方を /controller、他方を /operator にすると同じセッションを扱えます。",
+  "help.roles.imgAlt": "Controller の指示メモ（INSTRUCTION MEMO）入力欄",
   "help.operator.id": "operator-controls",
   "help.operator.title": "Operator 操作の概要",
   "help.operator.p1":
@@ -85,6 +87,9 @@ export const jaMessages = {
   "help.operator.li12": "段階スポーン保留の表示（SCHEDULED SPAWNS）",
   "help.operator.li13": "定期自動スポーン（AUTO SPAWN）",
   "help.operator.li14": "セッション記録と REPORT（SESSION RECORDING）",
+  "help.operator.imgAltControls":
+    "Operator の高度・速度・針路入力と EXECUTE COMMAND",
+  "help.operator.imgAlt": "Operator の AUTO SPAWN パネル",
   "help.radar.id": "reading-radar",
   "help.radar.title": "レーダーの読み方",
   "help.radar.p1":
@@ -95,6 +100,7 @@ export const jaMessages = {
   "help.radar.li3":
     "気象セル進入 — データブロックの WX / WX?（気象セル塗りトグルとは独立）",
   "help.radar.li4": "UNABLE ALT — SID/STAR 公示高度制約に届かないときの短い印",
+  "help.radar.imgAlt": "Controller レーダー上の交通とデータブロック",
   "help.weather.id": "weather",
   "help.weather.title": "気象",
   "help.weather.p1":
@@ -105,10 +111,12 @@ export const jaMessages = {
     "任意の windProfile があるときは高度ごとの風を読取専用で表示します。",
   "help.weather.p4":
     "デモは public/samples/tokyo-weather-scenario.json を「LOAD SCENARIO JSON FILE」で読めます（トップのサンプルボタンにはありません）。",
+  "help.weather.imgAlt": "レーダー上の気象セル塗りレイヤー",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
     "/flight-plan-setup で機体の経路を編集します。Suggest / ATS による経路提案、spawnTime の編集、JSON の Import / Export、シナリオ投入（シミュレーション開始）ができます。画面は日本語 / 英語に対応し、ページ上部の言語切替（日本語 / EN）で切り替えられます。",
+  "help.fps.imgAlt": "Flight Plan Setup の経路編集画面",
   "help.session.id": "session-recording",
   "help.session.title": "セッション記録と REPORT",
   "help.session.p1":
@@ -117,6 +125,7 @@ export const jaMessages = {
     "DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL) で保存できます。折りたたみ REPORT では集計 KPI と整数採点（SCORING / DEDUCTIONS）を表示し、DOWNLOAD REPORT (JSON) で保存できます。",
   "help.session.p3":
     "同じ SESSION RECORDING パネルの折りたたみ WEATHER ALERTS は、気象アラートの変化を時系列で一覧します。展開したときと REFRESH WEATHER ALERTS を押したときに読み込みます。",
+  "help.session.imgAlt": "SESSION RECORDING パネルと展開した WEATHER ALERTS",
   "help.open.id": "open-source",
   "help.open.title": "オープンソースと改変について",
   "help.open.p1":
@@ -336,6 +345,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Load a scenario JSON via “LOAD SCENARIO JSON FILE” (e.g. tokyo-weather-scenario.json).",
   "help.start.li4":
     "Build and load a scenario in Flight Plan Setup (/flight-plan-setup).",
+  "help.start.imgAlt": "Home page sample start buttons and JSON load",
   "help.roles.id": "roles",
   "help.roles.title": "Roles",
   "help.roles.p1":
@@ -344,6 +354,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Operator: reads back, enters instructions, and sends them to the backend to move aircraft.",
   "help.roles.p3":
     "The recommended flow is two people. For solo use, open two browser windows — one on /controller and one on /operator — against the same session.",
+  "help.roles.imgAlt": "Controller instruction memo (INSTRUCTION MEMO) inputs",
   "help.operator.id": "operator-controls",
   "help.operator.title": "Operator controls overview",
   "help.operator.p1":
@@ -364,6 +375,9 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.operator.li12": "Scheduled spawn queue (SCHEDULED SPAWNS)",
   "help.operator.li13": "Auto spawn (AUTO SPAWN)",
   "help.operator.li14": "Session recording and REPORT (SESSION RECORDING)",
+  "help.operator.imgAltControls":
+    "Operator altitude, speed, and heading inputs with EXECUTE COMMAND",
+  "help.operator.imgAlt": "Operator AUTO SPAWN panel",
   "help.radar.id": "reading-radar",
   "help.radar.title": "Reading the radar",
   "help.radar.p1":
@@ -377,6 +391,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Weather cell alerts — data-block WX / WX? (independent of the weather-cell paint toggle)",
   "help.radar.li4":
     "UNABLE ALT — short mark when a SID/STAR published altitude constraint is unreachable",
+  "help.radar.imgAlt": "Controller radar with traffic and a data block",
   "help.weather.id": "weather",
   "help.weather.title": "Weather",
   "help.weather.p1":
@@ -387,10 +402,12 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "When a windProfile is present, wind by altitude is shown read-only.",
   "help.weather.p4":
     "Load the demo via “LOAD SCENARIO JSON FILE” from public/samples/tokyo-weather-scenario.json (not a top-page sample button).",
+  "help.weather.imgAlt": "Weather cell paint layer on the radar",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
     "At /flight-plan-setup you edit aircraft routes: Suggest / ATS route search, spawnTime editing, JSON import/export, and scenario load (Start simulation). The page is localized in Japanese and English; use the language switcher (日本語 / EN) at the top of the page.",
+  "help.fps.imgAlt": "Flight Plan Setup route editing screen",
   "help.session.id": "session-recording",
   "help.session.title": "Session recording and REPORT",
   "help.session.p1":
@@ -399,6 +416,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Save with DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL). The folded REPORT shows KPI totals and integer scoring (SCORING / DEDUCTIONS); DOWNLOAD REPORT (JSON) saves the report body.",
   "help.session.p3":
     "The collapsible WEATHER ALERTS timeline in the same SESSION RECORDING panel lists weather alert changes in order. It loads when expanded and when you press REFRESH WEATHER ALERTS.",
+  "help.session.imgAlt": "SESSION RECORDING panel with WEATHER ALERTS expanded",
   "help.open.id": "open-source",
   "help.open.title": "Open source and modification",
   "help.open.p1":

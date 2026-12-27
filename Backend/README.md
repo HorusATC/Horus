@@ -218,6 +218,7 @@ npm run dev
 
 - ブラウザ: http://localhost:3333
 - フロントエンドは同一オリジン `/api/*` を呼び、Next.js の `rewrites` が `BACKEND_SERVER_IP` / `BACKEND_SERVER_PORT` の本バックエンドへ転送する（転送先はビルド時決定。`npm run dev` は起動時の環境変数。`.env.local` で変更可）
+- アプリ内使い方ガイド `/help` の画面キャプチャ再生成は Frontend の `npm run help:screenshots`（本 Backend の API 契約は不変。[spec/20261227-help-screenshots](../spec/20261227-help-screenshots/spec.md)）
 
 ### 連携確認の手順
 
@@ -573,6 +574,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
    - APIエンドポイントのテスト
    - シナリオのテスト
    - 手動 `tick()` 駆動の auto-spawn / 段階スポーン統合テスト（`ScheduledScenarioSpawnIntegrationTest` / `AutoSpawnIntegrationTest` / `ScenarioAutoSpawnLoadIntegrationTest`）は `@BeforeEach` で背景 `SimulationTickScheduler` を shutdown＋drainし、`@AfterEach` で `reschedule()` する（[spec/20261227-deflake-tick-scheduler-tests](../spec/20261227-deflake-tick-scheduler-tests/spec.md)）
+   - `SimulationSpeedIntegrationTest` も同じ隔離＋手動 `tick()` で機体移動を断言する（壁時計 `Thread.sleep` なし。[spec/20261227-test-reliability](../spec/20261227-test-reliability/spec.md)）
    - シミュレーション実行フラグは `SimulationState`（`isRunning` / `start` / `pause`）。統合テストは `@Autowired`、単体は `new SimulationState()`（[spec/20261227-backend-testability-slice4](../spec/20261227-backend-testability-slice4/spec.md)）
    - コンフリクト検出は `ConflictDetector` / `ConflictAlertService` interface。実装は `*Impl`。単体は `new ConflictDetectorImpl()` / `new ConflictAlertServiceImpl(...)`、統合は `@Autowired`（[spec/20261227-backend-testability-slice5](../spec/20261227-backend-testability-slice5/spec.md)）
 

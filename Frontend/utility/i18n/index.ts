@@ -7,3 +7,8 @@ export {
   applyDocumentLang,
 } from "./storage";
 export { HELP_SECTIONS } from "./helpSections";
+export {
+  helpScreenshotBasenames,
+  helpScreenshotCssDimensions,
+  resolveHelpScreenshotSrc,
+} from "./helpScreenshots";

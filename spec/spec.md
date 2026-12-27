@@ -208,6 +208,8 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | テスト信頼性（[20261227-test-reliability](20261227-test-reliability/spec.md)、spec-114）。`SimulationSpeedIntegrationTest` の壁時計 sleep を手動 `tick()`＋背景隔離へ置換。`/help` キャプチャ script の重複・`_probe` 掃除と locale 別寸法。本番・OpenAPI 非変更。 |
+| 2026-12-27 | `/help` 使い方ガイドへのスクリーンショット埋め込み（[20261227-help-screenshots](20261227-help-screenshots/spec.md)、spec-113）。`npm run help:screenshots` で Playwright 再生成、`public/help/*.webp`、ロケール別（トップ / Flight Plan Setup）と共有画像。Backend / OpenAPI 非変更。 |
 | 2026-12-27 | 日本海岸線の詳細化（[20261227-japan-coastline-detail](20261227-japan-coastline-detail/spec.md)、spec-112）。`japan-outline.json` を Natural Earth 1:10m land（public domain）由来の均一簡略化へ差し替え（API 形不変）。鬱陵島・バタン諸島側を除外。チャート海岸線コントラストを上げる。再生成は `Backend/scripts/generate_japan_outline.py`。 |
 | 2026-12-27 | Flight Plan Setup の i18n（ja/en）（[20261227-i18n-flight-plan-setup](20261227-i18n-flight-plan-setup/spec.md)、spec-111）。`fps.*` 辞書・ページ上部の言語切替・メッセージキーで保持するステータス（ロケール切替で再描画）。Controller / Operator と共有 `NumericTextInput` は意図的に英語のまま。`/help` に言語方針と WEATHER ALERTS の説明を追加。Backend 非変更。 |
 | 2026-12-27 | 研究・実験向け改変歓迎の明示（[20261227-open-modification-notice](20261227-open-modification-notice/spec.md)、spec-110）。ルート／Frontend／Backend README のライセンス節と `/help` 最終セクション（ja/en・TOC 9）。`LICENSE` 本文不変。 |
