@@ -402,10 +402,12 @@ function assertWeatherCell(value: unknown, index: number): void {
     "topAltitudeFt",
     prefix
   );
+  const presentAltitudes = [baseAltitudeFt, topAltitudeFt].filter(
+    (altitude): altitude is number => typeof altitude === "number"
+  );
   if (
-    baseAltitudeFt !== null &&
-    topAltitudeFt !== null &&
-    baseAltitudeFt > topAltitudeFt
+    presentAltitudes.length === 2 &&
+    presentAltitudes[0] > presentAltitudes[1]
   ) {
     throw new Error(
       `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`

@@ -409,6 +409,139 @@ describe("assertWeather / scenario weather block", () => {
       })
     ).toThrow(/radiusNm/);
   });
+
+  it.each([
+    ["null", null],
+    ["array", []],
+    ["string", "cell"],
+  ] as const)("rejects %s weather cell entry", (_label, cell) => {
+    expect(() => scenarioFromUnknown(withWeather({ cells: [cell] }))).toThrow(
+      "Invalid weather.cells[0]: expected a non-null object"
+    );
+  });
+
+  it("rejects non-string intensity with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [{ ...validCell, intensity: 1 }] })
+      )
+    ).toThrow(
+      "Invalid weather.cells[0].intensity: expected a string (got number)"
+    );
+  });
+
+  it("rejects unknown intensity with the full enum list", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [{ ...validCell, intensity: "NOPE" }] })
+      )
+    ).toThrow(
+      `Invalid weather.cells[0].intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`
+    );
+  });
+
+  it.each([
+    ["baseAltitudeFt", "x"],
+    ["topAltitudeFt", true],
+  ] as const)("rejects non-number optional altitude %s", (field, bad) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [{ ...validCell, [field]: bad }] })
+      )
+    ).toThrow(
+      `Invalid weather.cells[0].${field}: expected a number (got ${typeof bad})`
+    );
+  });
+
+  it.each([
+    ["baseAltitudeFt", Number.NaN],
+    ["topAltitudeFt", Number.POSITIVE_INFINITY],
+  ] as const)("rejects non-finite optional altitude %s", (field, bad) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [{ ...validCell, [field]: bad }] })
+      )
+    ).toThrow(`Invalid weather.cells[0].${field}: must be a finite number`);
+  });
+
+  it("rejects non-integer optional altitude with field path", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [{ ...validCell, baseAltitudeFt: 1.5 }] })
+      )
+    ).toThrow("Invalid weather.cells[0].baseAltitudeFt: must be an integer");
+  });
+
+  it("accepts only baseAltitudeFt without topAltitudeFt", () => {
+    const cell = {
+      latitude: 35.0,
+      longitude: 139.0,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      baseAltitudeFt: 5000,
+    };
+    const value = withWeather({ cells: [cell] });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("accepts only topAltitudeFt without baseAltitudeFt", () => {
+    const cell = {
+      latitude: 35.0,
+      longitude: 139.0,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+      topAltitudeFt: 5000,
+    };
+    const value = withWeather({ cells: [cell] });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it.each([
+    ["null", null],
+    ["array", []],
+    ["string", "level"],
+  ] as const)("rejects %s windProfile entry", (_label, level) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [validCell], windProfile: [level] })
+      )
+    ).toThrow("Invalid weather.windProfile[0]: expected a non-null object");
+  });
+
+  it("rejects non-array windProfile with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({ cells: [validCell], windProfile: "nope" })
+      )
+    ).toThrow("Invalid weather.windProfile: expected an array (got string)");
+  });
+
+  it("rejects non-array cells with exact type message", () => {
+    expect(() => scenarioFromUnknown(withWeather({ cells: 3 }))).toThrow(
+      "Invalid weather.cells: expected an array (got number)"
+    );
+  });
+
+  it("rejects array weather root with exact array token", () => {
+    expect(() => scenarioFromUnknown(withWeather([]))).toThrow(
+      "Invalid weather: expected a non-null object (got array)"
+    );
+  });
+
+  it.each([
+    ["altitudeFt", 1.5],
+    ["directionDeg", 1.5],
+    ["speedKt", 1.5],
+  ] as const)("rejects non-integer wind %s with field path", (field, bad) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [validCell],
+          windProfile: [{ ...validWindLevel, [field]: bad }],
+        })
+      )
+    ).toThrow(`Invalid weather.windProfile[0].${field}: must be an integer`);
+  });
 });
 
 describe("assertAutoSpawn / scenario autoSpawn block", () => {
@@ -631,5 +764,140 @@ describe("assertAutoSpawn / scenario autoSpawn block", () => {
         templates: [],
       })
     ).toThrow(/intervalSeconds/);
+  });
+
+  it("rejects missing templates", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          intervalSeconds: 60,
+          maxAircraft: 10,
+        })
+      )
+    ).toThrow("Invalid autoSpawn.templates: missing");
+  });
+
+  it("rejects null templates with exact null token", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          intervalSeconds: 60,
+          maxAircraft: 10,
+          templates: null,
+        })
+      )
+    ).toThrow("Invalid autoSpawn.templates: expected an array (got null)");
+  });
+
+  it("rejects non-array templates with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          intervalSeconds: 60,
+          maxAircraft: 10,
+          templates: "nope",
+        })
+      )
+    ).toThrow("Invalid autoSpawn.templates: expected an array (got string)");
+  });
+
+  it.each([
+    ["null", null],
+    ["number", 1],
+    ["string", "tmpl"],
+  ] as const)("rejects %s template entry", (_label, template) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({ ...validAutoSpawn, templates: [template] })
+      )
+    ).toThrow(
+      "Invalid autoSpawn.templates: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects missing flightPlan on template", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          ...validAutoSpawn,
+          templates: [{ initialPosition: validAircraft.initialPosition }],
+        })
+      )
+    ).toThrow(
+      "Invalid autoSpawn.templates: each must have flightPlan and initialPosition"
+    );
+  });
+
+  it("rejects array autoSpawn root with exact array token", () => {
+    expect(() => scenarioFromUnknown(withAutoSpawn([]))).toThrow(
+      "Invalid autoSpawn: expected a non-null object (got array)"
+    );
+  });
+
+  it("rejects non-number seed with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(withAutoSpawn({ ...validAutoSpawn, seed: "7" }))
+    ).toThrow("Invalid autoSpawn.seed: expected a number (got string)");
+  });
+
+  it("rejects non-finite seed", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({ ...validAutoSpawn, seed: Number.NaN })
+      )
+    ).toThrow("Invalid autoSpawn.seed: must be a finite number");
+  });
+
+  it("rejects non-array templateWeights with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({ ...validAutoSpawn, templateWeights: "nope" })
+      )
+    ).toThrow(
+      "Invalid autoSpawn.templateWeights: expected an array (got string)"
+    );
+  });
+
+  it("rejects undefined templateWeights element", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          ...validAutoSpawn,
+          templateWeights: [undefined],
+        })
+      )
+    ).toThrow("Invalid autoSpawn.templateWeights[0]: missing");
+  });
+
+  it("rejects non-number templateWeights element with exact type message", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          ...validAutoSpawn,
+          templateWeights: ["1"],
+        })
+      )
+    ).toThrow(
+      "Invalid autoSpawn.templateWeights[0]: expected a number (got string)"
+    );
+  });
+
+  it("rejects non-finite templateWeights element", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({
+          ...validAutoSpawn,
+          templateWeights: [Number.POSITIVE_INFINITY],
+        })
+      )
+    ).toThrow("Invalid autoSpawn.templateWeights[0]: must be a finite number");
+  });
+
+  it("rejects non-integer intervalSeconds with field path", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withAutoSpawn({ ...validAutoSpawn, intervalSeconds: 5.5 })
+      )
+    ).toThrow("Invalid autoSpawn.intervalSeconds: must be an integer");
   });
 });
