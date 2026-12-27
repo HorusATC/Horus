@@ -27,8 +27,6 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.Con
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.conflict.ConflictDetector.ConflictPair;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.msaw.MsawDetector;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AircraftMaxRisk;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AppliedHorizontalSeparation;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.HorizontalMinimumKind;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.RiskAssessment;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlert;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
@@ -227,9 +225,7 @@ class AircraftMaxRiskCharacterizationTest {
     }
 
     private static RiskAssessment risk(double level) {
-        return new RiskAssessment(
-                level, 120.0, 3.0, 800.0, false,
-                AppliedHorizontalSeparation.base(3.0, HorizontalMinimumKind.TERMINAL));
+        return jp.ac.tohoku.qse.takahashi.AtcSimulator.TestFixtures.riskAssessment(level);
     }
 
     private static Aircraft aircraft(String callsign, double lat, double lon, int altFt) {

@@ -16,9 +16,9 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.RunwayCatalog;
 class RouteSuggestionServiceClasspathDataTest {
 
     private static void assertAStarOk(String origin, String destination) {
-        AtsRouteFixPositionRepository repository = new AtsRouteFixPositionRepository();
         AirportCatalog airportCatalog = new AirportCatalog(new RunwayCatalog());
-        RouteSuggestionService service = new RouteSuggestionService(repository, airportCatalog);
+        AtsRouteFixPositionRepository repository = new AtsRouteFixPositionRepository(airportCatalog);
+        RouteSuggestionService service = new RouteSuggestionService(repository);
         RouteSuggestionService.SuggestResult result = service.suggestRouteWithReason(
                 AirportIcao.of(origin), AirportIcao.of(destination));
         assertThat(result.waypoints()).as("%s–%s waypoint count", origin, destination).hasSizeGreaterThan(2);
