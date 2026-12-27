@@ -167,7 +167,7 @@ Frontend/
 │   ├── autoSpawnPanel.tsx # 定期自動スポーンの開始・停止・加重・状態表示（Operator 専用。常時表示）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
 │   ├── weatherCellsPanel.tsx # ライブ気象セルの ADD / REMOVE / CLEAR / 任意ドリフト（Operator 専用。PUT /api/scenario/weather）
-│   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・採点 SCORING/DEDUCTIONS・JSON 保存）
+│   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・採点 SCORING/DEDUCTIONS・任意 WEATHER ALERTS KPI / WEATHER AIRCRAFT・JSON 保存）
 │   ├── sessionWeatherAlertSection.tsx # SESSION RECORDING 内の折りたたみ WEATHER ALERTS（events.jsonl の WEATHER_ALERT_CHANGE 一覧）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
 │   ├── instructionMemo.tsx # 指示メモ（Controller 専用）
@@ -438,7 +438,7 @@ Operator 専用（`/operator` 右パネルの SCHEDULED SPAWNS と SESSION RECOR
 
 ### 11. セッション記録 (SessionRecordingPanel)
 
-Operator 専用（`/operator` 右パネルの AUTO SPAWN 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）と機数・操作・STCA/MSAW の件数と継続秒を表示する（スコア／等級は API 値をそのまま表示し、クライアントでは再計算しない）。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。REPORT 直下の折りたたみ **WEATHER ALERTS**（既定は閉じる）は展開時と `REFRESH WEATHER ALERTS` でのみ `events.jsonl` を取得し、`WEATHER_ALERT_CHANGE` をファイル順で sim 時刻・callsign・`INTENSITY/TRIGGER` の from → to（欠如は `—`）として一覧する（他 kind・不正行はスキップ。クライアントは `utility/api/session.ts` の `fetchSessionEventsText` と `utility/session/weatherAlertTimeline.ts`。[spec/20261227-session-weather-alert-timeline](../spec/20261227-session-weather-alert-timeline/spec.md)）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
+Operator 専用（`/operator` 右パネルの AUTO SPAWN 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）と機数・操作・STCA/MSAW の件数と継続秒、および任意の `weather` があるとき `WEATHER ALERTS` KPI（EPISODES IN/PRED・ALERT 秒・PEAK）と非空時の `WEATHER AIRCRAFT` 行を表示する（スコア／等級は API 値をそのまま表示し、クライアントでは再計算しない。気象は採点非連動。[spec/20261227-session-report-weather](../spec/20261227-session-report-weather/spec.md)）。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。REPORT 直下の折りたたみ **WEATHER ALERTS**（既定は閉じる）は展開時と `REFRESH WEATHER ALERTS` でのみ `events.jsonl` を取得し、`WEATHER_ALERT_CHANGE` をファイル順で sim 時刻・callsign・`INTENSITY/TRIGGER` の from → to（欠如は `—`）として一覧する（他 kind・不正行はスキップ。クライアントは `utility/api/session.ts` の `fetchSessionEventsText` と `utility/session/weatherAlertTimeline.ts`。[spec/20261227-session-weather-alert-timeline](../spec/20261227-session-weather-alert-timeline/spec.md)）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
 
 ### 11b. ライブ気象セル (WeatherCellsPanel)
 
@@ -491,7 +491,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `GET /api/session/summary` - セッション記録の要約（シナリオ名・開始時刻・件数・上限）
 - `GET /api/session/tracks.csv` - 航跡サンプル（CSV）
 - `GET /api/session/events.jsonl` - 操作・警報イベント（JSONL。`WEATHER_ALERT_CHANGE` は Operator WEATHER ALERTS で一覧）
-- `GET /api/session/report` - セッション集計（操作・STCA/MSAW の件数と継続秒）と整数採点（`scoring`・等級 A–F・減点内訳）。Operator REPORT で表示
+- `GET /api/session/report` - セッション集計（操作・STCA/MSAW/気象の件数と継続秒）と整数採点（`scoring`・等級 A–F・減点内訳）。加算 `weather` は Operator REPORT の WEATHER ALERTS KPI / WEATHER AIRCRAFT で表示（欠如時は非表示。採点非連動）
 - `GET /api/ats/route/all` - ATS 経路・Fix・日本海岸線（`japanOutline`: `[[lat, lon], ...][]`。Natural Earth 1:10m land 由来・public domain。再生成は Backend README / `Backend/scripts/generate_japan_outline.py`。形は不変。Flight Plan Setup チャートは経路・フィックスの下に海岸線を描く）取得
 - `GET /api/ats/route/suggest?origin=&destination=` - A\* による空港間経路提案
 

@@ -74,6 +74,30 @@ const activeReport: ActiveSessionReport = {
       },
     ],
   },
+  weather: {
+    episodeCount: 1,
+    insideEpisodeCount: 1,
+    predictedOnlyEpisodeCount: 0,
+    totalAlertSeconds: 30,
+    insideSeconds: 20,
+    predictedSeconds: 10,
+    peakIntensity: "HEAVY",
+    aircraft: [
+      {
+        callsign: "JAL512",
+        episodeCount: 1,
+        insideEpisodeCount: 1,
+        predictedOnlyEpisodeCount: 0,
+        totalAlertSeconds: 30,
+        insideSeconds: 20,
+        predictedSeconds: 10,
+        peakIntensity: "HEAVY",
+        firstSimTimeSeconds: 3,
+        lastSimTimeSeconds: 32,
+        activeAtEnd: true,
+      },
+    ],
+  },
   scoring: {
     rulesVersion: "v1",
     baseScore: 100,
@@ -263,9 +287,20 @@ describe("SessionReportSection", () => {
     expect(screen.getByText("ALERT 4s (W 3 / R 1)")).toBeInTheDocument();
     expect(screen.getByText("SEP VIOL 0s")).toBeInTheDocument();
     expect(screen.getByText("ALERT 2s (LOW 1 / MSA 1)")).toBeInTheDocument();
+    expect(screen.getByText("WEATHER ALERTS")).toBeInTheDocument();
+    expect(screen.getByText("EPISODES 1 (IN 1 / PRED 0)")).toBeInTheDocument();
+    expect(
+      screen.getByText("ALERT 30s (IN 20s / PRED 10s)")
+    ).toBeInTheDocument();
+    expect(screen.getByText("PEAK HEAVY")).toBeInTheDocument();
     expect(screen.getByText("ANA123 – JAL456")).toBeInTheDocument();
-    expect(screen.getByText("ACTIVE")).toBeInTheDocument();
+    expect(screen.getAllByText("ACTIVE")).toHaveLength(2);
     expect(screen.getByText(/RED_CONFLICT/)).toBeInTheDocument();
+    expect(screen.getByText("WEATHER AIRCRAFT")).toBeInTheDocument();
+    expect(screen.getByText("JAL512")).toBeInTheDocument();
+    expect(
+      screen.getByText("EP 1 · IN 20s / PRED 10s / TOTAL 30s · HEAVY")
+    ).toBeInTheDocument();
     expect(screen.queryByText("firstSimTimeSeconds")).not.toBeInTheDocument();
     expect(
       screen.getByText("/api/aircraft/control/{callsign}")
@@ -273,6 +308,50 @@ describe("SessionReportSection", () => {
     expect(
       screen.getByRole("button", { name: /DOWNLOAD REPORT \(JSON\)/i })
     ).toBeEnabled();
+  });
+
+  it("omits weather summary when weather is absent", async () => {
+    const withoutWeather = { ...activeReport };
+    delete withoutWeather.weather;
+    fetchSessionReport.mockResolvedValue({
+      kind: "ok",
+      session: { kind: "active", report: withoutWeather },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    await screen.findByText("AS OF SIM 00:00:12");
+    expect(screen.queryByText("WEATHER ALERTS")).not.toBeInTheDocument();
+    expect(screen.queryByText("WEATHER AIRCRAFT")).not.toBeInTheDocument();
+    expect(screen.queryByText("PEAK")).not.toBeInTheDocument();
+  });
+
+  it("shows peak dash when weather peakIntensity is null", async () => {
+    fetchSessionReport.mockResolvedValue({
+      kind: "ok",
+      session: {
+        kind: "active",
+        report: {
+          ...activeReport,
+          weather: {
+            episodeCount: 0,
+            insideEpisodeCount: 0,
+            predictedOnlyEpisodeCount: 0,
+            totalAlertSeconds: 0,
+            insideSeconds: 0,
+            predictedSeconds: 0,
+            peakIntensity: null,
+            aircraft: [],
+          },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole("button", { name: /^REPORT/ }));
+    await screen.findByText("WEATHER ALERTS");
+    expect(screen.getByText("PEAK —")).toBeInTheDocument();
+    expect(screen.queryByText("WEATHER AIRCRAFT")).not.toBeInTheDocument();
   });
 
   it("shows TRUNCATED notice when truncated is true", async () => {

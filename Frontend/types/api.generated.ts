@@ -1406,6 +1406,7 @@ export interface components {
       /** Format: int64 */
       trackSampleCount: number;
       truncated: boolean;
+      weather?: components["schemas"]["WeatherDto"];
     };
     SessionSummary: {
       /** Format: int64 */
@@ -1512,6 +1513,28 @@ export interface components {
       /** Format: double */
       verticalSpeed: number;
     };
+    WeatherAircraftDto: {
+      activeAtEnd: boolean;
+      callsign: string;
+      /** Format: int64 */
+      episodeCount: number;
+      /** Format: int64 */
+      firstSimTimeSeconds: number;
+      /** Format: int64 */
+      insideEpisodeCount: number;
+      /** Format: int64 */
+      insideSeconds: number;
+      /** Format: int64 */
+      lastSimTimeSeconds: number;
+      /** @enum {string} */
+      peakIntensity: "MODERATE" | "HEAVY" | "EXTREME";
+      /** Format: int64 */
+      predictedOnlyEpisodeCount: number;
+      /** Format: int64 */
+      predictedSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
+    };
     WeatherAlertDto: {
       /** @enum {string} */
       intensity: "MODERATE" | "HEAVY" | "EXTREME";
@@ -1535,6 +1558,23 @@ export interface components {
       radiusNm: number;
       /** Format: int32 */
       topAltitudeFt?: number | null;
+    };
+    WeatherDto: {
+      aircraft: components["schemas"]["WeatherAircraftDto"][];
+      /** Format: int64 */
+      episodeCount: number;
+      /** Format: int64 */
+      insideEpisodeCount: number;
+      /** Format: int64 */
+      insideSeconds: number;
+      /** @enum {string|null} */
+      peakIntensity?: "MODERATE" | "HEAVY" | "EXTREME" | null;
+      /** Format: int64 */
+      predictedOnlyEpisodeCount: number;
+      /** Format: int64 */
+      predictedSeconds: number;
+      /** Format: int64 */
+      totalAlertSeconds: number;
     };
     WindDto: {
       /** Format: int32 */

@@ -306,6 +306,16 @@ function ReportBody({ report }: { report: ActiveSessionReport }) {
           `ALERT ${report.msaw.totalAlertSeconds}s (LOW ${report.msaw.lowSeconds} / MSA ${report.msaw.msaSeconds})`,
         ]}
       />
+      {report.weather ? (
+        <KpiBlock
+          title="WEATHER ALERTS"
+          lines={[
+            `EPISODES ${report.weather.episodeCount} (IN ${report.weather.insideEpisodeCount} / PRED ${report.weather.predictedOnlyEpisodeCount})`,
+            `ALERT ${report.weather.totalAlertSeconds}s (IN ${report.weather.insideSeconds}s / PRED ${report.weather.predictedSeconds}s)`,
+            `PEAK ${report.weather.peakIntensity ?? "—"}`,
+          ]}
+        />
+      ) : null}
 
       {report.stca.pairs.length > 0 ? (
         <Breakdown title="STCA PAIRS">
@@ -343,6 +353,27 @@ function ReportBody({ report }: { report: ActiveSessionReport }) {
               </div>
               <div className="text-atc-text/70">
                 {`EP ${row.episodeCount} · LOW ${row.lowSeconds}s / MSA ${row.msaSeconds}s / TOTAL ${row.totalAlertSeconds}s`}
+              </div>
+            </div>
+          ))}
+        </Breakdown>
+      ) : null}
+
+      {report.weather && report.weather.aircraft.length > 0 ? (
+        <Breakdown title="WEATHER AIRCRAFT">
+          {report.weather.aircraft.map((row) => (
+            <div
+              key={row.callsign}
+              className="space-y-0.5 border-b border-atc-border/40 pb-1 last:border-0 last:pb-0"
+            >
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="min-w-0 truncate font-bold">
+                  {row.callsign}
+                </span>
+                {row.activeAtEnd ? <ActiveBadge /> : null}
+              </div>
+              <div className="text-atc-text/70">
+                {`EP ${row.episodeCount} · IN ${row.insideSeconds}s / PRED ${row.predictedSeconds}s / TOTAL ${row.totalAlertSeconds}s · ${row.peakIntensity}`}
               </div>
             </div>
           ))}
