@@ -30,7 +30,7 @@ export type WeatherAlertBannerContent = {
   moreCount: number;
 };
 
-export type WeatherAlertBannerAircraft = {
+type WeatherAlertBannerAircraft = {
   callsign: string;
   weatherAlert?: WeatherAlertDto | null;
 };
