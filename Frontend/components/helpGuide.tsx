@@ -1,0 +1,89 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { LanguageSwitcher } from "@/components/languageSwitcher";
+import { useLocale } from "@/context/localeContext";
+import { HELP_SECTIONS } from "@/utility/i18n";
+
+export function HelpGuide() {
+  const { t } = useLocale();
+
+  return (
+    <div className="min-h-screen bg-atc-bg text-atc-text">
+      <div className="max-w-3xl mx-auto px-6 py-10 space-y-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="text-sm font-mono text-atc-accent hover:text-atc-accent-hover transition-colors"
+          >
+            {t("help.back")}
+          </Link>
+          <LanguageSwitcher />
+        </div>
+
+        <header className="space-y-3">
+          <h1 className="font-mono text-3xl font-bold tracking-wider">
+            {t("help.title")}
+          </h1>
+        </header>
+
+        <nav aria-label={t("help.toc")} className="space-y-2">
+          <h2 className="font-mono text-sm tracking-wider text-atc-text-muted">
+            {t("help.toc")}
+          </h2>
+          <ol className="list-decimal list-inside space-y-1 text-sm font-mono">
+            {HELP_SECTIONS.map((section) => {
+              const id = t(section.idKey);
+              return (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    className="text-atc-accent hover:text-atc-accent-hover transition-colors"
+                  >
+                    {t(section.titleKey)}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="space-y-12">
+          {HELP_SECTIONS.map((section) => {
+            const id = t(section.idKey);
+            return (
+              <section key={id} id={id} className="scroll-mt-8 space-y-4">
+                <h2 className="font-mono text-xl font-bold tracking-wider border-b border-atc-border pb-2">
+                  {t(section.titleKey)}
+                </h2>
+                {section.blocks.map((block, index) => {
+                  if (block.kind === "paragraph") {
+                    return (
+                      <p
+                        key={`${id}-p-${index}`}
+                        className="text-sm leading-relaxed text-atc-text-muted"
+                      >
+                        {t(block.textKey)}
+                      </p>
+                    );
+                  }
+                  return (
+                    <ul
+                      key={`${id}-ul-${index}`}
+                      className="list-disc list-inside space-y-2 text-sm leading-relaxed text-atc-text-muted"
+                    >
+                      {block.itemKeys.map((itemKey) => (
+                        <li key={itemKey}>{t(itemKey)}</li>
+                      ))}
+                    </ul>
+                  );
+                })}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

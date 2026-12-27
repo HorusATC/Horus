@@ -11,7 +11,9 @@ export default async function drive(t) {
   const advertised = await starters.evaluateAll((els) =>
     els.map((e) =>
       Number(
-        /(\d+) aircraft/.exec(e.nextElementSibling?.textContent ?? "")?.[1]
+        /(\d+)\s*(?:aircraft|機)/.exec(
+          e.nextElementSibling?.textContent ?? ""
+        )?.[1]
       )
     )
   );

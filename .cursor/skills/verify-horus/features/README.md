@@ -11,6 +11,7 @@
 ## Features
 
 - [サンプルシナリオの開始](./sample-scenarios.md)
+- [言語切替とアプリ内使い方ガイド](./i18n-help.md)
 - [Operator の指示入力（高度・速度・針路）](./operator-instruction.md)
 - [シミュレーションの開始・停止・倍速](./simulation-control.md)
 - [ATIS（使用滑走路・風）](./atis-runway.md)

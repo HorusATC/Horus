@@ -23,7 +23,7 @@ drive: .cursor/skills/verify-horus/drive/sample-scenarios.mjs
 ## Sub-features
 
 - `samples-listed` START ボタンが 5 つと JSON ファイル入力が 1 つある。
-- `sample-count-matches-label` 各ボタン横の「N aircraft」と、押した後の位置 API の機数が一致する。
+- `sample-count-matches-label` 各ボタン横の「N aircraft」/「N 機」と、押した後の位置 API の機数が一致する。
 - `arrival-atis-runway` 既定サンプルの RJTT 使用滑走路が 34L。
 - `positions-move` 既定サンプルの開始後、機の位置が動く。
 - `json-upload` `LOAD SCENARIO JSON FILE` で出発サンプル JSON を読み込むと 1 機になる。
