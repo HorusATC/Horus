@@ -574,28 +574,16 @@ function parseWeather(value: unknown): WeatherSchema | null {
     peakIntensity,
     aircraft,
   } = value;
-  if (!isNonNegativeSafeInteger(episodeCount)) {
-    return null;
-  }
-  if (!isNonNegativeSafeInteger(insideEpisodeCount)) {
-    return null;
-  }
-  if (!isNonNegativeSafeInteger(predictedOnlyEpisodeCount)) {
-    return null;
-  }
-  if (!isNonNegativeSafeInteger(totalAlertSeconds)) {
-    return null;
-  }
-  if (!isNonNegativeSafeInteger(insideSeconds)) {
-    return null;
-  }
-  if (!isNonNegativeSafeInteger(predictedSeconds)) {
-    return null;
-  }
-  if (peakIntensity !== null && !isWeatherPeakIntensity(peakIntensity)) {
-    return null;
-  }
-  if (!Array.isArray(aircraft)) {
+  if (
+    !isNonNegativeSafeInteger(episodeCount) ||
+    !isNonNegativeSafeInteger(insideEpisodeCount) ||
+    !isNonNegativeSafeInteger(predictedOnlyEpisodeCount) ||
+    !isNonNegativeSafeInteger(totalAlertSeconds) ||
+    !isNonNegativeSafeInteger(insideSeconds) ||
+    !isNonNegativeSafeInteger(predictedSeconds) ||
+    (peakIntensity !== null && !isWeatherPeakIntensity(peakIntensity)) ||
+    !Array.isArray(aircraft)
+  ) {
     return null;
   }
   const rows: WeatherAircraftSchema[] = [];
@@ -791,7 +779,7 @@ export function parseSessionReport(value: unknown): ParsedSessionReport | null {
       operatorInputs: parsedOperatorInputs,
       stca: parsedStca,
       msaw: parsedMsaw,
-      ...(parsedWeather !== undefined ? { weather: parsedWeather } : {}),
+      weather: parsedWeather,
       scoring: parsedScoring,
     },
   };

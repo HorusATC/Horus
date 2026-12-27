@@ -556,7 +556,7 @@ describe("parseSessionReport", () => {
     delete withoutWeather.weather;
     expect(parseSessionReport(withoutWeather)).toEqual({
       kind: "active",
-      report: withoutWeather,
+      report: { ...withoutWeather, weather: undefined },
     });
   });
 
@@ -567,6 +567,24 @@ describe("parseSessionReport", () => {
       report: withEmptyWeather,
     });
   });
+
+  it.each(["MODERATE", "HEAVY", "EXTREME"] as const)(
+    "accepts weather peakIntensity %s",
+    (peakIntensity) => {
+      const withPeak = {
+        ...activeReport,
+        weather: {
+          ...activeReport.weather!,
+          peakIntensity,
+          aircraft: [{ ...activeReport.weather!.aircraft[0], peakIntensity }],
+        },
+      };
+      expect(parseSessionReport(withPeak)).toEqual({
+        kind: "active",
+        report: withPeak,
+      });
+    }
+  );
 
   it("accepts scenarioName null with startedAtUtc string as active", () => {
     const unnamed = { ...activeReport, scenarioName: null };
@@ -1396,6 +1414,38 @@ describe("parseSessionReport", () => {
       { ...activeReport, weather: { ...emptyWeather, episodeCount: -1 } },
     ],
     [
+      "weather negative insideEpisodeCount",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, insideEpisodeCount: -1 },
+      },
+    ],
+    [
+      "weather negative predictedOnlyEpisodeCount",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, predictedOnlyEpisodeCount: -1 },
+      },
+    ],
+    [
+      "weather negative totalAlertSeconds",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, totalAlertSeconds: -1 },
+      },
+    ],
+    [
+      "weather negative insideSeconds",
+      { ...activeReport, weather: { ...emptyWeather, insideSeconds: -1 } },
+    ],
+    [
+      "weather negative predictedSeconds",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, predictedSeconds: -1 },
+      },
+    ],
+    [
       "weather invalid peakIntensity",
       {
         ...activeReport,
@@ -1414,6 +1464,30 @@ describe("parseSessionReport", () => {
       { ...activeReport, weather: { ...emptyWeather, aircraft: {} } },
     ],
     [
+      "weather aircraft null entry",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [null],
+        },
+      },
+    ],
+    [
+      "weather aircraft undefined entry",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [undefined],
+        },
+      },
+    ],
+    [
       "weather aircraft empty callsign",
       {
         ...activeReport,
@@ -1425,6 +1499,142 @@ describe("parseSessionReport", () => {
             {
               ...activeReport.weather!.aircraft[0],
               callsign: "",
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative episodeCount",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              episodeCount: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative insideEpisodeCount",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              insideEpisodeCount: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative predictedOnlyEpisodeCount",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              predictedOnlyEpisodeCount: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative totalAlertSeconds",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              totalAlertSeconds: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative insideSeconds",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              insideSeconds: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative predictedSeconds",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              predictedSeconds: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative firstSimTimeSeconds",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              firstSimTimeSeconds: -1,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft negative lastSimTimeSeconds",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              lastSimTimeSeconds: -1,
             },
           ],
         },
