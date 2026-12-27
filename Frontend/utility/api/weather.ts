@@ -101,22 +101,30 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       return null;
     }
     const item = entry as Record<string, unknown>;
+    const latitude = item.latitude;
+    const longitude = item.longitude;
+    const radiusNm = item.radiusNm;
+    const intensity = item.intensity;
     if (
-      !Number.isFinite(item.latitude as number) ||
-      !Number.isFinite(item.longitude as number) ||
-      !Number.isFinite(item.radiusNm as number) ||
-      (item.radiusNm as number) <= 0 ||
-      !INTENSITY_SET.has(item.intensity as string) ||
+      typeof latitude !== "number" ||
+      typeof longitude !== "number" ||
+      typeof radiusNm !== "number" ||
+      typeof intensity !== "string" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      !Number.isFinite(radiusNm) ||
+      radiusNm <= 0 ||
+      !INTENSITY_SET.has(intensity) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
       !isOptionalAltitude(item.topAltitudeFt)
     ) {
       return null;
     }
     cells.push({
-      latitude: item.latitude as number,
-      longitude: item.longitude as number,
-      radiusNm: item.radiusNm as number,
-      intensity: item.intensity as WeatherIntensity,
+      latitude,
+      longitude,
+      radiusNm,
+      intensity: intensity as WeatherIntensity,
       baseAltitudeFt:
         item.baseAltitudeFt === undefined
           ? null
