@@ -205,7 +205,7 @@ Frontend/
 | START TOKYO APPROACH SAMPLE (東京アプローチ 3 機)   | 3    | `public/samples/tokyo-approach-scenario.json` | 東京アプローチ訓練（旧形式。ATIS 既定 16R） |
 | START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)  | 28   | `data/haneda-template.json`                   | 羽田混雑・開始直後から STCA                 |
 
-`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。`public/samples/tokyo-staggered-arrival.json` は段階スポーン（`spawnTime` 0 / 60 / 120）デモ用で、Home の 6 本目ボタンにはせず `BUNDLED_JSON_NOT_IN_CATALOG` に登録する（「LOAD SCENARIO JSON FILE」または Flight Plan Setup の Import から読む。Setup 上では `IMMEDIATE` / `T+01:00` / `T+02:00` バッジと `SpawnTimeEditor` で編集できる）。
+`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。`public/samples/tokyo-staggered-arrival.json` は段階スポーン（`spawnTime` 0 / 60 / 120）デモ用で、Home の 6 本目ボタンにはせず `BUNDLED_JSON_NOT_IN_CATALOG` に登録する（「LOAD SCENARIO JSON FILE」または Flight Plan Setup の Import から読む。Setup 上では `IMMEDIATE` / `T+01:00` / `T+02:00` バッジと `SpawnTimeEditor` で編集できる）。`public/samples/tokyo-weather-scenario.json` は東京アプローチ交通に気象セル（強度混在・一部に高度帯）と `windProfile`（高度昇順）を載せたデモで、同様にカタログ外（`weather-cells-and-wind-profile-demo-not-on-home-catalog`）。「LOAD SCENARIO JSON FILE」から読み、レーダーの気象セル塗りと風プロファイル読出し・`weatherAlert` を確認できる（[spec/20261227-sample-weather-scenario](../spec/20261227-sample-weather-scenario/spec.md)）。
 
 **デザイン特徴**:
 

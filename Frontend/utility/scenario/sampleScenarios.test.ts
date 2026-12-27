@@ -124,4 +124,19 @@ describe("SAMPLE_SCENARIOS catalog", () => {
       expect(ac.flightPlan.arrivalAirport).toMatch(/^RJ/);
     }
   });
+
+  it("parses tokyo-weather-scenario.json with non-empty cells and windProfile", () => {
+    const weatherPath = "public/samples/tokyo-weather-scenario.json";
+    expect(BUNDLED_JSON_NOT_IN_CATALOG[weatherPath]).toBe(
+      "weather-cells-and-wind-profile-demo-not-on-home-catalog"
+    );
+    const raw = JSON.parse(
+      readFileSync(path.join(frontendRoot, weatherPath), "utf8")
+    ) as unknown;
+    const parsed = scenarioFromUnknown(raw);
+    expect(parsed.aircraft).toHaveLength(3);
+    expect(parsed.weather).toBeDefined();
+    expect(parsed.weather?.cells.length).toBeGreaterThan(0);
+    expect(parsed.weather?.windProfile?.length).toBeGreaterThan(0);
+  });
 });
