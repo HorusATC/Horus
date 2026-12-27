@@ -18,107 +18,173 @@ import {
   parseWeatherCellDraft,
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
+import {
+  initialWeatherPanelAlive,
+  initialWeatherRequestInFlight,
+  initialWeatherRequestUnlocked,
+  nextWeatherListGeneration,
+  planWeatherCellAdd,
+  planWeatherCellRemove,
+  runWeatherMountLoad,
+  runWeatherMutationCompletion,
+  shouldApplyWeatherPollResult,
+  shouldCommitWeatherMutationResult,
+  tryAcquireWeatherRequestLock,
+} from "@/utility/weather/weatherCellMutation";
+import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 const WeatherCellsPanel: React.FC = () => {
   const [cells, setCells] = useState<WeatherCell[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
-  const [requestInFlight, setRequestInFlight] = useState(true);
+  const [requestInFlight, setRequestInFlight] = useState(
+    initialWeatherRequestInFlight()
+  );
   const [draft, setDraft] = useState<WeatherCellDraftFields>(
     DEFAULT_WEATHER_CELL_DRAFT
   );
-  const aliveRef = useRef(true);
-  const requestLockRef = useRef(false);
+  const aliveRef = useRef(initialWeatherPanelAlive());
+  const requestLockRef = useRef(initialWeatherRequestUnlocked());
+  const listGenerationRef = useRef(0);
+  const pollInFlightRef = useRef(initialWeatherRequestUnlocked());
+
+  const bumpListGeneration = () => {
+    listGenerationRef.current = nextWeatherListGeneration(
+      listGenerationRef.current
+    );
+  };
 
   const applyWeatherCells = (next: WeatherCell[]) => {
+    bumpListGeneration();
     setCells(next);
     setLoadError(null);
     setActionError(null);
   };
 
   const beginRequest = (): boolean => {
-    if (requestLockRef.current) {
+    if (!tryAcquireWeatherRequestLock(requestLockRef)) {
       return false;
     }
-    requestLockRef.current = true;
-    setRequestInFlight(true);
+    bumpListGeneration();
+    setRequestInFlight(initialWeatherRequestInFlight());
     return true;
   };
 
   const endRequest = () => {
-    requestLockRef.current = false;
-    if (aliveRef.current) {
-      setRequestInFlight(false);
-    }
+    requestLockRef.current = initialWeatherRequestUnlocked();
+    setRequestInFlight(initialWeatherRequestUnlocked());
   };
 
   useEffect(() => {
-    aliveRef.current = true;
+    aliveRef.current = initialWeatherPanelAlive();
     const abortController = new AbortController();
-    requestLockRef.current = true;
-    setRequestInFlight(true);
+    requestLockRef.current = initialWeatherRequestInFlight();
+    setRequestInFlight(initialWeatherRequestInFlight());
     const loadOnMount = async () => {
       const result = await fetchWeather(abortController.signal);
-      if (!aliveRef.current || abortController.signal.aborted) {
-        return;
-      }
-      if (result.ok) {
-        applyWeatherCells(result.data.cells);
-        endRequest();
-        return;
-      }
-      if (result.kind !== "aborted") {
-        setLoadError(weatherCellsLoadErrorMessage(result.message));
-      }
-      endRequest();
+      runWeatherMountLoad(
+        {
+          alive: aliveRef.current,
+          aborted: abortController.signal.aborted,
+        },
+        result,
+        {
+          onSuccess: (nextCells) => {
+            listGenerationRef.current = nextWeatherListGeneration(
+              listGenerationRef.current
+            );
+            setCells(nextCells);
+            setLoadError(null);
+            setActionError(null);
+          },
+          onError: (message) => {
+            setLoadError(weatherCellsLoadErrorMessage(message));
+          },
+          onSettled: () => {
+            requestLockRef.current = initialWeatherRequestUnlocked();
+            setRequestInFlight(initialWeatherRequestUnlocked());
+          },
+        }
+      );
     };
     void loadOnMount();
+
+    const pollAbortController = new AbortController();
+    const pollIntervalId = setInterval(() => {
+      if (
+        requestLockRef.current ||
+        pollInFlightRef.current ||
+        pollAbortController.signal.aborted
+      ) {
+        return;
+      }
+      pollInFlightRef.current = true;
+      const startedGeneration = listGenerationRef.current;
+      void fetchWeather(pollAbortController.signal)
+        .then((result) => {
+          if (
+            !shouldApplyWeatherPollResult({
+              alive: aliveRef.current,
+              aborted: pollAbortController.signal.aborted,
+              locked: requestLockRef.current,
+              startedGeneration,
+              currentGeneration: listGenerationRef.current,
+            })
+          ) {
+            return;
+          }
+          if (result.ok) {
+            listGenerationRef.current = nextWeatherListGeneration(
+              listGenerationRef.current
+            );
+            setCells(result.data.cells);
+            setLoadError(null);
+          }
+        })
+        .finally(() => {
+          pollInFlightRef.current = initialWeatherRequestUnlocked();
+        });
+    }, GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+
     return () => {
       aliveRef.current = false;
-      requestLockRef.current = false;
+      requestLockRef.current = initialWeatherRequestUnlocked();
       abortController.abort();
+      clearInterval(pollIntervalId);
+      pollAbortController.abort();
     };
   }, []);
+  const putWeatherCells = async (nextCells: WeatherCell[]) => {
+    const result = await updateWeather(nextCells);
+    runWeatherMutationCompletion(aliveRef.current, result, {
+      onSettled: endRequest,
+      onSuccess: applyWeatherCells,
+      onError: (message) => {
+        setActionError(englishWeatherActionMessage(message, 400));
+      },
+    });
+  };
 
   const mutateCells = async (nextCells: WeatherCell[]) => {
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
-    const result = await updateWeather(nextCells);
-    if (!aliveRef.current) {
-      return;
-    }
-    endRequest();
-    if (result.ok) {
-      applyWeatherCells(result.data.cells);
-      return;
-    }
-    if (result.kind !== "aborted") {
-      setActionError(englishWeatherActionMessage(result.message, 400));
-    }
+    await putWeatherCells(nextCells);
   };
 
   const onRefresh = async () => {
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
     const result = await fetchWeather();
-    if (!aliveRef.current) {
-      return;
-    }
-    endRequest();
-    if (result.ok) {
-      applyWeatherCells(result.data.cells);
-      return;
-    }
-    if (result.kind !== "aborted") {
-      setLoadError(weatherCellsLoadErrorMessage(result.message));
-    }
+    runWeatherMutationCompletion(aliveRef.current, result, {
+      onSettled: endRequest,
+      onSuccess: applyWeatherCells,
+      onError: (message) => {
+        setLoadError(weatherCellsLoadErrorMessage(message));
+      },
+    });
   };
 
   const onClearAll = () => {
@@ -128,24 +194,59 @@ const WeatherCellsPanel: React.FC = () => {
     void mutateCells([]);
   };
 
-  const onRemove = (index: number) => {
-    if (requestLockRef.current) {
+  const onRemove = async (index: number) => {
+    if (!beginRequest()) return;
+    setActionError(null);
+    setDraftError(null);
+    const fresh = await fetchWeather();
+    if (!shouldCommitWeatherMutationResult(aliveRef.current)) {
       return;
     }
-    void mutateCells(cells.filter((_, cellIndex) => cellIndex !== index));
+    if (!fresh.ok) {
+      endRequest();
+      if (fresh.kind === "aborted") {
+        return;
+      }
+      setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      return;
+    }
+    const plan = planWeatherCellRemove(fresh.data.cells, index);
+    if (plan.kind === "index-out-of-range") {
+      applyWeatherCells(plan.cells);
+      endRequest();
+      return;
+    }
+    await putWeatherCells(plan.cells);
   };
 
-  const onAddCell = () => {
-    if (requestLockRef.current || !canAddWeatherCell(cells.length)) {
-      return;
-    }
+  const onAddCell = async () => {
     const parsed = parseWeatherCellDraft(draft);
     if (!parsed.ok) {
       setDraftError(parsed.message);
       return;
     }
+    if (!beginRequest()) return;
+    setActionError(null);
     setDraftError(null);
-    void mutateCells([...cells, parsed.cell]);
+    const fresh = await fetchWeather();
+    if (!shouldCommitWeatherMutationResult(aliveRef.current)) {
+      return;
+    }
+    if (!fresh.ok) {
+      endRequest();
+      if (fresh.kind === "aborted") {
+        return;
+      }
+      setActionError(weatherCellsLoadErrorMessage(fresh.message));
+      return;
+    }
+    const plan = planWeatherCellAdd(fresh.data.cells, parsed.cell);
+    if (plan.kind === "at-cap") {
+      applyWeatherCells(plan.cells);
+      endRequest();
+      return;
+    }
+    await putWeatherCells(plan.cells);
   };
 
   const atCellCap = !canAddWeatherCell(cells.length);
@@ -235,7 +336,9 @@ const WeatherCellsPanel: React.FC = () => {
                   type="button"
                   data-testid={`weather-cells-remove-button-${index}`}
                   disabled={mutationsDisabled}
-                  onClick={() => onRemove(index)}
+                  onClick={() => {
+                    void onRemove(index);
+                  }}
                   className="shrink-0 px-2 py-0.5 text-[10px] font-mono tracking-wider font-bold
                              bg-atc-surface-elevated border border-atc-border rounded text-atc-text
                              hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
@@ -416,7 +519,9 @@ const WeatherCellsPanel: React.FC = () => {
         type="button"
         data-testid="weather-cells-add-button"
         disabled={mutationsDisabled || atCellCap}
-        onClick={onAddCell}
+        onClick={() => {
+          void onAddCell();
+        }}
         className="w-full px-3 py-2 bg-atc-accent text-white font-bold text-xs
                    rounded border border-transparent font-mono tracking-wider
                    transition-colors duration-200
