@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
+import { translate } from "@/utility/i18n";
 import { OdGroupSection } from "./OdGroupSection";
 import type { ScenarioAircraft } from "@/types/scenario";
 import { expectNothingCommitted } from "@/test-utils/commit";
@@ -53,7 +55,7 @@ function renderGroup(
   routeByOd: Map<string, GroupRoute>,
   onRouteChange = jest.fn()
 ) {
-  render(
+  renderWithLocale(
     <OdGroupSection
       origin="RJTT"
       destination="RJAA"
@@ -236,12 +238,14 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     const onRouteChange = renderGroup(initialMap());
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     expect(alt).toHaveAttribute("type", "text");
     await user.clear(alt);
     await user.type(alt, "32000");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {
@@ -256,12 +260,14 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
     const onRouteChange = renderGroup(initialMap());
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     expect(alt).toHaveAttribute("inputmode", "numeric");
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expect(
@@ -275,18 +281,20 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expectNothingCommitted(onRouteChange);
@@ -300,26 +308,30 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expectNothingCommitted(onRouteChange);
 
-    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    const spd = screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"));
     await user.clear(spd);
     await user.type(spd, "460");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {
@@ -340,22 +352,24 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("T4b: rejected -100 partial Apply keeps the draft and message after routeByOd update", async () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, "-100");
     await user.tab();
-    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    const spd = screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"));
     await user.clear(spd);
     await user.type(spd, "460");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {
@@ -375,18 +389,20 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("T6a: clears group cruise altitude error when the field is edited", async () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -400,13 +416,15 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
 
   it("T6b: clears group cruise altitude error when the O/D group switches", async () => {
     const user = userEvent.setup();
-    render(<SwitchableOdGroup onRouteChange={jest.fn()} />);
+    renderWithLocale(<SwitchableOdGroup onRouteChange={jest.fn()} />);
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -416,26 +434,28 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
-      "32000"
-    );
+    expect(
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"))
+    ).toHaveValue("32000");
   });
 
   it("T6c: clears group cruise altitude error after a successful Apply", async () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -444,7 +464,9 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     await user.clear(alt);
     await user.type(alt, "32000");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(onRouteChange).toHaveBeenCalledWith(
       KEY,
@@ -459,18 +481,20 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
-    render(
+    renderWithLocale(
       <ControllableOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -486,7 +510,9 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
 
     // Draft === stored → not rejected; success path must clear the error.
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
@@ -497,7 +523,7 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
     expect(STORED_ALT).not.toBe(37000);
-    render(
+    renderWithLocale(
       <ControllableOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
@@ -507,15 +533,17 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     await user.click(
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
-    expect(screen.getByLabelText("Group cruise altitude (ft)")).toHaveValue(
-      "37000"
-    );
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
-      "480"
-    );
+    expect(
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"))
+    ).toHaveValue("37000");
+    expect(
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"))
+    ).toHaveValue("480");
 
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {
       waypoints: ["KOITO"],
@@ -528,18 +556,20 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
     expect(REJECTED_ALT).not.toBe(37000);
-    render(
+    renderWithLocale(
       <ControllableOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -552,15 +582,17 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
-      "480"
-    );
+    expect(
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"))
+    ).toHaveValue("480");
 
-    const spd = screen.getByLabelText("Group cruise speed (kts)");
+    const spd = screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"));
     await user.clear(spd);
     await user.type(spd, "490");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {
       waypoints: ["KOITO"],
@@ -573,18 +605,20 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("clears rejected flag on edit so a later saved routeByOd syncs altitude", async () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <ControllableOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
@@ -606,23 +640,27 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
   it("clears rejected flag on successful Apply so a later saved routeByOd syncs altitude", async () => {
     const user = userEvent.setup();
     const onRouteChange = jest.fn();
-    render(
+    renderWithLocale(
       <ControllableOdGroup
         initialRouteByOd={initialMap()}
         onRouteChange={onRouteChange}
       />
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     await user.clear(alt);
     await user.type(alt, "32000");
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
@@ -632,9 +670,9 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
     expect(alt).toHaveValue("37000");
-    expect(screen.getByLabelText("Group cruise speed (kts)")).toHaveValue(
-      "480"
-    );
+    expect(
+      screen.getByLabelText(translate("ja", "fps.od.groupCruiseSpd"))
+    ).toHaveValue("480");
   });
 
   it("keeps an untouched fractional cruise altitude on apply (M3 / T7)", async () => {
@@ -647,11 +685,13 @@ describe("OdGroupSection cruise altitude 100 ft step", () => {
       })
     );
 
-    const alt = screen.getByLabelText("Group cruise altitude (ft)");
+    const alt = screen.getByLabelText(translate("ja", "fps.od.groupCruiseAlt"));
     expect(alt).toHaveValue("31000.4");
     expect(31000.4).not.toBe(31000);
     await user.click(
-      screen.getByRole("button", { name: /Apply same route to all/i })
+      screen.getByRole("button", {
+        name: translate("ja", "fps.od.applyAll", { count: aircraft.length }),
+      })
     );
 
     expect(onRouteChange).toHaveBeenCalledWith(KEY, {

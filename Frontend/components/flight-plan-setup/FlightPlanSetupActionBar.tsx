@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
+import { useLocale } from "@/context/localeContext";
 
 interface FlightPlanSetupActionBarProps {
   onLoadTemplate: () => void;
@@ -21,6 +22,7 @@ export function FlightPlanSetupActionBar({
   hasAircraft,
   dataLoadWarning,
 }: FlightPlanSetupActionBarProps) {
+  const { t } = useLocale();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,7 +48,7 @@ export function FlightPlanSetupActionBar({
           disabled={loadingSuggest}
           className={toolClass}
         >
-          Haneda sample
+          {t("fps.action.hanedaSample")}
         </button>
         {onLoadTemplateAndSuggest && (
           <button
@@ -55,7 +57,9 @@ export function FlightPlanSetupActionBar({
             disabled={loadingSuggest}
             className={toolClass}
           >
-            {loadingSuggest ? "Suggesting routes…" : "Sample with routes"}
+            {loadingSuggest
+              ? t("fps.action.suggestingRoutes")
+              : t("fps.action.sampleWithRoutes")}
           </button>
         )}
         <button
@@ -63,7 +67,7 @@ export function FlightPlanSetupActionBar({
           onClick={() => fileInputRef.current?.click()}
           className={toolClass}
         >
-          Import
+          {t("fps.action.import")}
         </button>
         <input
           ref={fileInputRef}
@@ -78,7 +82,7 @@ export function FlightPlanSetupActionBar({
           disabled={!hasAircraft}
           className={toolClass}
         >
-          Export
+          {t("fps.action.export")}
         </button>
       </div>
       {dataLoadWarning && (

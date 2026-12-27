@@ -22,6 +22,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     blocks: [
       { kind: "paragraph", textKey: "help.what.p1" },
       { kind: "paragraph", textKey: "help.what.p2" },
+      { kind: "paragraph", textKey: "help.what.p3" },
     ],
   },
   {
@@ -113,6 +114,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     blocks: [
       { kind: "paragraph", textKey: "help.session.p1" },
       { kind: "paragraph", textKey: "help.session.p2" },
+      { kind: "paragraph", textKey: "help.session.p3" },
     ],
   },
   {

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "@/context/localeContext";
 import type { ScenarioAircraft } from "@/types/scenario";
 
 interface RoutePreviewMapChromeProps {
@@ -18,12 +19,13 @@ export function RoutePreviewMapChrome({
   onShowRnavAirways,
   onShowAtsLower,
 }: RoutePreviewMapChromeProps) {
+  const { t } = useLocale();
   const callsign = selectedAircraft?.flightPlan.callsign;
   return (
     <div className="shrink-0 space-y-2 border-b border-white/10 bg-[#1c1915]/80 px-5 py-4 text-[#f4efe4] backdrop-blur-sm">
       <div className="flex items-baseline justify-between gap-4">
         <h3 className="font-[family-name:var(--font-geist-sans)] text-lg font-semibold">
-          Chart
+          {t("fps.chart.title")}
           {callsign && (
             <span className="ml-2 font-[family-name:var(--font-geist-mono)] text-sm font-normal text-[#d6cbb8]">
               {callsign}
@@ -45,14 +47,11 @@ export function RoutePreviewMapChrome({
               checked={showAtsLower}
               onChange={(event) => onShowAtsLower(event.target.checked)}
             />
-            ATS lower
+            {t("fps.chart.atsLower")}
           </label>
         </div>
       </div>
-      <p className="max-w-xl text-sm text-[#d6cbb8]">
-        Click a fix to add it at the end. Click a green leg to insert the
-        nearest fix. Drag the orange Now marker to move where the flight starts.
-      </p>
+      <p className="max-w-xl text-sm text-[#d6cbb8]">{t("fps.chart.helper")}</p>
     </div>
   );
 }

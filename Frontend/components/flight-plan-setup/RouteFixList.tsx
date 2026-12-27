@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useLocale } from "@/context/localeContext";
 import { moveItem } from "@/utility/flightPlanSetup/routeEdits";
 
 interface RouteFixListProps {
@@ -9,12 +10,13 @@ interface RouteFixListProps {
 }
 
 export function RouteFixList({ waypoints, onChange }: RouteFixListProps) {
+  const { t } = useLocale();
   const [dragFrom, setDragFrom] = useState<number | null>(null);
 
   if (waypoints.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-[#d9cdb8] px-3 py-4 text-sm text-[#8a7d6b]">
-        No fixes between the airports yet.
+        {t("fps.fixList.empty")}
       </p>
     );
   }
@@ -42,31 +44,31 @@ export function RouteFixList({ waypoints, onChange }: RouteFixListProps) {
           </span>
           <button
             type="button"
-            aria-label={`Move ${fix} earlier`}
+            aria-label={t("fps.fixList.moveEarlier", { fix })}
             disabled={index === 0}
             onClick={() => onChange(moveItem(waypoints, index, index - 1))}
             className="text-xs text-[#8a7d6b] hover:text-[#1c1915] disabled:opacity-30"
           >
-            Up
+            {t("fps.fixList.up")}
           </button>
           <button
             type="button"
-            aria-label={`Move ${fix} later`}
+            aria-label={t("fps.fixList.moveLater", { fix })}
             disabled={index === waypoints.length - 1}
             onClick={() => onChange(moveItem(waypoints, index, index + 1))}
             className="text-xs text-[#8a7d6b] hover:text-[#1c1915] disabled:opacity-30"
           >
-            Down
+            {t("fps.fixList.down")}
           </button>
           <button
             type="button"
-            aria-label={`Remove ${fix}`}
+            aria-label={t("fps.fixList.removeAria", { fix })}
             onClick={() =>
               onChange(waypoints.filter((_, itemIndex) => itemIndex !== index))
             }
             className="text-xs text-[#c2410c] hover:underline"
           >
-            Remove
+            {t("fps.fixList.remove")}
           </button>
         </li>
       ))}

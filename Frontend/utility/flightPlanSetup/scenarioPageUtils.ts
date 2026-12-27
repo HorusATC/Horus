@@ -8,6 +8,11 @@ export type ScenarioRouteDef = {
   cruiseSpeed: number;
 };
 
+export type ScenarioStartIssue =
+  | { code: "duplicateCallsigns"; callsigns: string }
+  | { code: "emptyRoute"; callsigns: string }
+  | { code: "invalidSpawnTime"; callsigns: string; max: number };
+
 function isImmediateSpawnTime(spawnTime: number | null | undefined): boolean {
   return spawnTime == null || spawnTime === 0;
 }
@@ -87,8 +92,8 @@ export function deriveRouteByOd(
 
 export function validateScenarioForStart(
   aircraft: ScenarioAircraft[]
-): string[] {
-  const issues: string[] = [];
+): ScenarioStartIssue[] {
+  const issues: ScenarioStartIssue[] = [];
   const callsigns = aircraft.map((a) => a.flightPlan.callsign);
   const seen = new Set<string>();
   const dups = new Set<string>();
@@ -97,20 +102,25 @@ export function validateScenarioForStart(
     seen.add(c);
   }
   if (dups.size > 0) {
-    issues.push(`Duplicate callsigns: ${Array.from(dups).sort().join(", ")}`);
+    issues.push({
+      code: "duplicateCallsigns",
+      callsigns: Array.from(dups).sort().join(", "),
+    });
   }
   const emptyRoute = aircraft.filter((a) => a.flightPlan.route.length === 0);
   if (emptyRoute.length > 0) {
-    issues.push(
-      `Empty route: ${emptyRoute.map((a) => a.flightPlan.callsign).join(", ")}`
-    );
+    issues.push({
+      code: "emptyRoute",
+      callsigns: emptyRoute.map((a) => a.flightPlan.callsign).join(", "),
+    });
   }
   const badSpawn = aircraft.filter((a) => !isValidSpawnTime(a.spawnTime));
   if (badSpawn.length > 0) {
-    const labels = badSpawn.map((a) => a.flightPlan.callsign).join(", ");
-    issues.push(
-      `Invalid spawnTime: ${labels} (integer 0..${MAX_SPAWN_TIME_SECONDS})`
-    );
+    issues.push({
+      code: "invalidSpawnTime",
+      callsigns: badSpawn.map((a) => a.flightPlan.callsign).join(", "),
+      max: MAX_SPAWN_TIME_SECONDS,
+    });
   }
   return issues;
 }

@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { useLocale } from "@/context/localeContext";
+import {
+  errorStatus,
+  type SetupStatus,
+} from "@/utility/flightPlanSetup/setupStatus";
 import { AirportCombobox } from "./AirportCombobox";
 import type { AirportOption } from "./airportOption";
 
@@ -15,7 +20,7 @@ interface AddAircraftFormProps {
   airports: readonly AirportOption[];
   onSubmit: (draft: NewAircraftDraft) => void;
   onCancel?: () => void;
-  onStatus?: (msg: string | null) => void;
+  onStatus?: (status: SetupStatus | null) => void;
 }
 
 export function AddAircraftForm({
@@ -25,6 +30,7 @@ export function AddAircraftForm({
   onCancel,
   onStatus,
 }: AddAircraftFormProps) {
+  const { t } = useLocale();
   const [callsign, setCallsign] = useState("");
   const [departureAirport, setDepartureAirport] = useState("");
   const [arrivalAirport, setArrivalAirport] = useState("");
@@ -34,15 +40,17 @@ export function AddAircraftForm({
       event.preventDefault();
       const cs = callsign.trim().toUpperCase();
       if (!cs || !departureAirport || !arrivalAirport) {
-        onStatus?.("Error: Callsign, origin, and destination are required");
+        onStatus?.(errorStatus(t("fps.add.error.required")));
         return;
       }
       if (departureAirport === arrivalAirport) {
-        onStatus?.("Error: Origin and destination must differ");
+        onStatus?.(errorStatus(t("fps.add.error.odDiffer")));
         return;
       }
       if (existingCallsigns.includes(cs)) {
-        onStatus?.(`Error: Callsign ${cs} already exists`);
+        onStatus?.(
+          errorStatus(t("fps.add.error.callsignExists", { callsign: cs }))
+        );
         return;
       }
       onSubmit({
@@ -58,6 +66,7 @@ export function AddAircraftForm({
       existingCallsigns,
       onStatus,
       onSubmit,
+      t,
     ]
   );
 
@@ -65,15 +74,14 @@ export function AddAircraftForm({
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-          New flight
+          {t("fps.add.title")}
         </h2>
-        <p className="mt-1 text-sm text-[#6b6256]">
-          It starts at the origin airport. A route is filled in as soon as you
-          place it.
-        </p>
+        <p className="mt-1 text-sm text-[#6b6256]">{t("fps.add.helper")}</p>
       </div>
       <label className="block">
-        <span className="mb-1 block text-xs text-[#6b6256]">Callsign</span>
+        <span className="mb-1 block text-xs text-[#6b6256]">
+          {t("fps.add.callsign")}
+        </span>
         <input
           type="text"
           value={callsign}
@@ -84,13 +92,13 @@ export function AddAircraftForm({
         />
       </label>
       <AirportCombobox
-        label="Origin"
+        label={t("fps.add.origin")}
         airports={airports}
         value={departureAirport}
         onChange={setDepartureAirport}
       />
       <AirportCombobox
-        label="Destination"
+        label={t("fps.add.destination")}
         airports={airports}
         value={arrivalAirport}
         onChange={setArrivalAirport}
@@ -100,7 +108,7 @@ export function AddAircraftForm({
           type="submit"
           className="rounded-full bg-[#1c1915] px-4 py-2 text-sm font-semibold text-[#f4efe4] hover:bg-[#3f3830]"
         >
-          Place on the chart
+          {t("fps.add.place")}
         </button>
         {onCancel && (
           <button
@@ -108,7 +116,7 @@ export function AddAircraftForm({
             onClick={onCancel}
             className="px-3 py-2 text-sm text-[#6b6256] hover:text-[#1c1915]"
           >
-            Cancel
+            {t("fps.add.cancel")}
           </button>
         )}
       </div>

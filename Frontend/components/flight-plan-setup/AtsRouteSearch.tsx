@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useLocale } from "@/context/localeContext";
 import type { Route } from "@/utility/AtsRouteManager/RouteInterfaces/Route";
 
 interface AtsRouteSearchProps {
@@ -16,6 +17,7 @@ export function AtsRouteSearch({
   atsRoutes,
   onSelect,
 }: AtsRouteSearchProps) {
+  const { t } = useLocale();
   const [query, setQuery] = useState("");
   const origin = originIcao.toUpperCase();
   const dest = destinationIcao.toUpperCase();
@@ -52,19 +54,16 @@ export function AtsRouteSearch({
     return (
       <div className="space-y-2">
         <label className="block text-xs text-[#6b6256]">
-          <span className="block mb-1">Filter routes</span>
+          <span className="block mb-1">{t("fps.ats.filter")}</span>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Route name or description…"
+            placeholder={t("fps.ats.filterPlaceholder")}
             className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
           />
         </label>
-        <p className="text-xs text-[#8a7d6b]">
-          No ATS routes match. Enter waypoints manually (e.g. KOITO, BOKJO,
-          AOIKU for T09).
-        </p>
+        <p className="text-xs text-[#8a7d6b]">{t("fps.ats.noMatch")}</p>
       </div>
     );
   }
@@ -72,17 +71,17 @@ export function AtsRouteSearch({
   return (
     <div className="space-y-2">
       <label className="block text-xs text-[#6b6256]">
-        <span className="block mb-1">Filter routes</span>
+        <span className="block mb-1">{t("fps.ats.filter")}</span>
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Route name or description…"
+          placeholder={t("fps.ats.filterPlaceholder")}
           className="w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]"
         />
       </label>
       <p className="text-xs text-[#8a7d6b]">
-        Select a route ({matches.length} shown):
+        {t("fps.ats.selectRoute", { count: matches.length })}
       </p>
       <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto pr-1">
         {matches.map((r, idx) => {

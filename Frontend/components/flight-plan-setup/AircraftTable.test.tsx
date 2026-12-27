@@ -1,5 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
+import { translate } from "@/utility/i18n";
 import { AircraftTable } from "./AircraftTable";
 import type { ScenarioAircraft } from "@/types/scenario";
 
@@ -39,7 +41,7 @@ describe("AircraftTable", () => {
     ["60", 60, "T+01:00"],
     ["3665", 3665, "T+01:01:05"],
   ] as const)("shows %s spawnTime as %s badge", (_label, spawnTime, badge) => {
-    render(
+    renderWithLocale(
       <AircraftTable
         aircraft={[makeAircraft("TEST01", spawnTime)]}
         selectedCallsign={null}
@@ -50,7 +52,7 @@ describe("AircraftTable", () => {
   });
 
   it("renders staggered badges for a mixed list", () => {
-    render(
+    renderWithLocale(
       <AircraftTable
         aircraft={[
           makeAircraft("JAL512", 0),
@@ -70,7 +72,7 @@ describe("AircraftTable", () => {
     const user = userEvent.setup();
     const onSelect = jest.fn();
     const ac = makeAircraft("ANA101", 60);
-    render(
+    renderWithLocale(
       <AircraftTable
         aircraft={[ac]}
         selectedCallsign={null}
@@ -84,7 +86,7 @@ describe("AircraftTable", () => {
   it("deletes when Delete is clicked", async () => {
     const user = userEvent.setup();
     const onDelete = jest.fn();
-    render(
+    renderWithLocale(
       <AircraftTable
         aircraft={[makeAircraft("ANA101", 60)]}
         selectedCallsign={null}
@@ -92,7 +94,9 @@ describe("AircraftTable", () => {
         onDeleteAircraft={onDelete}
       />
     );
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(
+      screen.getByRole("button", { name: translate("ja", "fps.table.delete") })
+    );
     expect(onDelete).toHaveBeenCalledWith("ANA101");
   });
 });

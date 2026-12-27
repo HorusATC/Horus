@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "@/context/localeContext";
 import type { ScenarioAircraft } from "@/types/scenario";
 import { NumericTextInput } from "@/components/NumericTextInput";
 import { numericFieldRules } from "@/utility/input/numericFieldRules";
@@ -12,6 +13,7 @@ interface SpawnTimeEditorProps {
 }
 
 export function SpawnTimeEditor({ aircraft, onUpdate }: SpawnTimeEditorProps) {
+  const { t } = useLocale();
   if (!aircraft) return null;
 
   const fieldClass =
@@ -22,21 +24,21 @@ export function SpawnTimeEditor({ aircraft, onUpdate }: SpawnTimeEditorProps) {
   return (
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a7d6b]">
-        Spawn time
+        {t("fps.spawn.title")}
       </h3>
       <p className="mt-1 mb-3 text-sm text-[#6b6256]">
-        Seconds from simulation start for {callsign}. 0 = immediate.
+        {t("fps.spawn.helper", { callsign })}
       </p>
       <label>
         <span className="mb-1 block text-xs text-[#6b6256]">
-          Spawn time (s from start)
+          {t("fps.spawn.label")}
         </span>
         <NumericTextInput
           key={`${callsign}-spawnTime`}
           rule={numericFieldRules.spawnTimeSeconds}
           value={spawnTime}
           onCommit={(value) => onUpdate(callsign, value)}
-          aria-label="Spawn time (s from start)"
+          aria-label={t("fps.spawn.label")}
           className={fieldClass}
         />
       </label>

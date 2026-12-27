@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | Flight Plan Setup の i18n（ja/en）（[20261227-i18n-flight-plan-setup](20261227-i18n-flight-plan-setup/spec.md)、spec-111）。`fps.*` 辞書・ページ上部の言語切替・型付きステータス。Controller / Operator と共有 `NumericTextInput` は意図的に英語のまま。`/help` に言語方針と WEATHER ALERTS の説明を追加。Backend 非変更。 |
 | 2026-12-27 | 研究・実験向け改変歓迎の明示（[20261227-open-modification-notice](20261227-open-modification-notice/spec.md)、spec-110）。ルート／Frontend／Backend README のライセンス節と `/help` 最終セクション（ja/en・TOC 9）。`LICENSE` 本文不変。 |
 | 2026-12-27 | Frontend i18n 基盤（ja/en）とアプリ内使い方ガイド `/help`（[20261227-i18n-usage-guide](20261227-i18n-usage-guide/spec.md)、spec-109 / PR [#239](https://github.com/HorusATC/Horus/pull/239)）。型付き辞書・LocaleProvider・言語切替。Controller / Operator / Flight Plan Setup 本文は後続。 |
 | 2026-12-27 | セッション気象アラート・タイムライン（[20261227-session-weather-alert-timeline](20261227-session-weather-alert-timeline/spec.md)、spec-108 / 6-3・5-2 / PR [#238](https://github.com/HorusATC/Horus/pull/238)）。Operator SESSION RECORDING に折りたたみ WEATHER ALERTS。`events.jsonl` の `WEATHER_ALERT_CHANGE` を一覧。REPORT・採点・Backend 非変更。 |

@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
+import { translate } from "@/utility/i18n";
 import {
   AircraftRouteEditor,
   type AircraftRouteDef,
@@ -170,7 +172,7 @@ describe("AircraftRouteEditor", () => {
         cruiseAltitude: 30999.6,
       },
     };
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={noisy}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -179,7 +181,9 @@ describe("AircraftRouteEditor", () => {
       />
     );
     expect(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     ).toHaveValue("31000");
   });
 
@@ -192,7 +196,7 @@ describe("AircraftRouteEditor", () => {
         cruiseAltitude: 30999.6,
       },
     };
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={noisy}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -202,7 +206,9 @@ describe("AircraftRouteEditor", () => {
     );
 
     await blurUntouched(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     );
     expectNothingCommitted(onApplyRoute);
   });
@@ -218,7 +224,7 @@ describe("AircraftRouteEditor", () => {
         cruiseSpeed: 450,
       },
     };
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={noisy}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -228,10 +234,14 @@ describe("AircraftRouteEditor", () => {
     );
 
     await user.clear(
-      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseSpd"),
+      })
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Cruise speed (kt)" }),
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseSpd"),
+      }),
       "460"
     );
     await user.tab();
@@ -255,7 +265,7 @@ describe("AircraftRouteEditor", () => {
         cruiseAltitude: 30999.6,
       },
     };
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={noisy}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -265,7 +275,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     expect(alt).toHaveAttribute("type", "text");
     await user.clear(alt);
@@ -285,7 +295,7 @@ describe("AircraftRouteEditor", () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={baseAircraft}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -295,7 +305,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     expect(alt).toHaveAttribute("inputmode", "numeric");
     await user.clear(alt);
@@ -312,7 +322,7 @@ describe("AircraftRouteEditor", () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
-    render(
+    renderWithLocale(
       <StatefulAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -320,14 +330,16 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.tab();
     expectNothingCommitted(onApplyRoute);
 
-    const spd = screen.getByRole("textbox", { name: "Cruise speed (kt)" });
+    const spd = screen.getByRole("textbox", {
+      name: translate("ja", "fps.route.cruiseSpd"),
+    });
     await user.clear(spd);
     await user.type(spd, "460");
     await user.tab();
@@ -353,7 +365,7 @@ describe("AircraftRouteEditor", () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
-    render(
+    renderWithLocale(
       <StatefulAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -361,14 +373,18 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.tab();
     onApplyRoute.mockClear();
 
-    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("ja", "fps.fixList.moveLater", { fix: "KOITO" }),
+      })
+    );
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
         waypoints: ["BOKJO", "KOITO"],
@@ -391,7 +407,7 @@ describe("AircraftRouteEditor", () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(REJECTED_ALT);
-    render(
+    renderWithLocale(
       <StatefulAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -399,14 +415,16 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
     await user.tab();
     onApplyRoute.mockClear();
 
-    const fixInput = screen.getByPlaceholderText("KOI, then Enter");
+    const fixInput = screen.getByPlaceholderText(
+      translate("ja", "fps.route.fixPlaceholder")
+    );
     await user.type(fixInput, "AOIKU");
     await user.click(screen.getByRole("button", { name: "AOIKU" }));
     expect(onApplyRoute).toHaveBeenCalledWith(
@@ -426,7 +444,7 @@ describe("AircraftRouteEditor", () => {
   it("T3: rejects cruise -100 with a range message and does not save", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <StatefulAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -434,7 +452,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, "-100");
@@ -448,7 +466,9 @@ describe("AircraftRouteEditor", () => {
     expect(alt).toHaveValue("-100");
     expectNothingCommitted(onApplyRoute);
 
-    const spd = screen.getByRole("textbox", { name: "Cruise speed (kt)" });
+    const spd = screen.getByRole("textbox", {
+      name: translate("ja", "fps.route.cruiseSpd"),
+    });
     await user.clear(spd);
     await user.type(spd, "460");
     await user.tab();
@@ -470,7 +490,7 @@ describe("AircraftRouteEditor", () => {
   it("rejects cruise 0 with a range message and does not save", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={baseAircraft}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -480,7 +500,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, "0");
@@ -500,7 +520,7 @@ describe("AircraftRouteEditor", () => {
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(37000);
     expect(450).not.toBe(480);
-    render(
+    renderWithLocale(
       <ControllableAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -511,13 +531,21 @@ describe("AircraftRouteEditor", () => {
       screen.getByRole("button", { name: "Push saved 37000/480" })
     );
     expect(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     ).toHaveValue("37000");
     expect(
-      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseSpd"),
+      })
     ).toHaveValue("480");
 
-    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("ja", "fps.fixList.moveLater", { fix: "KOITO" }),
+      })
+    );
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
         waypoints: ["BOKJO", "KOITO"],
@@ -533,7 +561,7 @@ describe("AircraftRouteEditor", () => {
     const onApplyRoute = jest.fn();
     expect(STORED_ALT).not.toBe(37000);
     expect(REJECTED_ALT).not.toBe(37000);
-    render(
+    renderWithLocale(
       <ControllableAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -541,7 +569,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
@@ -558,11 +586,17 @@ describe("AircraftRouteEditor", () => {
       screen.getByText(/Altitude must be a multiple of 100 ft/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseSpd"),
+      })
     ).toHaveValue("480");
 
     onApplyRoute.mockClear();
-    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("ja", "fps.fixList.moveLater", { fix: "KOITO" }),
+      })
+    );
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
         waypoints: ["BOKJO", "KOITO"],
@@ -581,7 +615,7 @@ describe("AircraftRouteEditor", () => {
   it("clears rejected flag on edit so a later saved prop syncs altitude", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <ControllableAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -589,7 +623,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
@@ -612,7 +646,7 @@ describe("AircraftRouteEditor", () => {
   it("clears rejected flag on successful altitude save so a later saved prop syncs", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <ControllableAircraftRouteEditor
         initial={baseAircraft}
         onApplyRoute={onApplyRoute}
@@ -620,7 +654,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
@@ -638,14 +672,16 @@ describe("AircraftRouteEditor", () => {
     );
     expect(alt).toHaveValue("37000");
     expect(
-      screen.getByRole("textbox", { name: "Cruise speed (kt)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseSpd"),
+      })
     ).toHaveValue("480");
   });
 
   it("T6: clears cruise altitude error on edit, aircraft switch, and success", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <SwitchableAircraftRouteEditor
         first={baseAircraft}
         second={otherAircraft}
@@ -654,7 +690,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(alt);
     await user.type(alt, String(REJECTED_ALT));
@@ -680,12 +716,14 @@ describe("AircraftRouteEditor", () => {
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     ).toHaveValue("35000");
 
     await user.click(screen.getByRole("button", { name: "Select first" }));
     const altAgain = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     await user.clear(altAgain);
     await user.type(altAgain, String(REJECTED_ALT));
@@ -715,7 +753,7 @@ describe("AircraftRouteEditor", () => {
         cruiseAltitude: 31000.4,
       },
     };
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={noisy}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -725,7 +763,7 @@ describe("AircraftRouteEditor", () => {
     );
 
     const alt = screen.getByRole("textbox", {
-      name: "Cruise altitude (ft)",
+      name: translate("ja", "fps.route.cruiseAlt"),
     });
     expect(alt).toHaveValue("31000");
     expect(31000).not.toBe(31000.4);
@@ -739,7 +777,7 @@ describe("AircraftRouteEditor", () => {
   it("reorders a fix without a separate apply step", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={baseAircraft}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -749,9 +787,13 @@ describe("AircraftRouteEditor", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /apply waypoint/i })
+      screen.queryByRole("button", { name: /apply waypoint|適用/i })
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Move KOITO later" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("ja", "fps.fixList.moveLater", { fix: "KOITO" }),
+      })
+    );
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
         waypoints: ["BOKJO", "KOITO"],
@@ -765,7 +807,7 @@ describe("AircraftRouteEditor", () => {
   it("restores the stored cruise altitude when the field is left empty (abort)", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={baseAircraft}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -775,23 +817,31 @@ describe("AircraftRouteEditor", () => {
     );
 
     await user.clear(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     );
     expectNothingCommitted(onApplyRoute);
     await user.tab();
     expectNothingCommitted(onApplyRoute);
     expect(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     ).toHaveValue(String(STORED_ALT));
     expect(
       screen.queryByText(/Altitude must be a multiple of 100 ft/i)
     ).not.toBeInTheDocument();
 
     await user.clear(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" })
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      })
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Cruise altitude (ft)" }),
+      screen.getByRole("textbox", {
+        name: translate("ja", "fps.route.cruiseAlt"),
+      }),
       "32000"
     );
     await user.tab();
@@ -808,7 +858,7 @@ describe("AircraftRouteEditor", () => {
   it("removes a fix immediately", async () => {
     const user = userEvent.setup();
     const onApplyRoute = jest.fn();
-    render(
+    renderWithLocale(
       <AircraftRouteEditor
         aircraft={baseAircraft}
         atsRoutes={{ atsLowerRoutes: [], rnavRoutes: [] }}
@@ -817,7 +867,11 @@ describe("AircraftRouteEditor", () => {
       />
     );
 
-    await user.click(screen.getByRole("button", { name: "Remove BOKJO" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("ja", "fps.fixList.removeAria", { fix: "BOKJO" }),
+      })
+    );
     expect(onApplyRoute).toHaveBeenCalledWith(
       {
         waypoints: ["KOITO"],

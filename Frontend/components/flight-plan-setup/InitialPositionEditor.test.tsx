@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithLocale } from "@/test-utils/renderWithLocale";
 import { InitialPositionEditor } from "./InitialPositionEditor";
 import type { ScenarioAircraft } from "@/types/scenario";
 import { blurUntouched, expectNothingCommitted } from "@/test-utils/commit";
@@ -25,13 +26,17 @@ const aircraft: ScenarioAircraft = {
 
 describe("InitialPositionEditor", () => {
   it("shows start altitude as whole feet", () => {
-    render(<InitialPositionEditor aircraft={aircraft} onUpdate={jest.fn()} />);
+    renderWithLocale(
+      <InitialPositionEditor aircraft={aircraft} onUpdate={jest.fn()} />
+    );
     expect(screen.getByDisplayValue("31000")).toBeInTheDocument();
   });
 
   it("does not save when Alt is blurred without an edit", async () => {
     const onUpdate = jest.fn();
-    render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />
+    );
 
     await blurUntouched(screen.getByDisplayValue("31000"));
     expectNothingCommitted(onUpdate);
@@ -40,7 +45,9 @@ describe("InitialPositionEditor", () => {
   it("keeps the original altitude when another field is edited", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />
+    );
 
     const hdg = screen.getByDisplayValue("90");
     await user.clear(hdg);
@@ -53,7 +60,9 @@ describe("InitialPositionEditor", () => {
   it("saves a newly typed start altitude", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
-    render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
+    renderWithLocale(
+      <InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />
+    );
 
     const alt = screen.getByDisplayValue("31000");
     await user.clear(alt);
@@ -67,7 +76,9 @@ describe("InitialPositionEditor", () => {
     async (value) => {
       const user = userEvent.setup();
       const onUpdate = jest.fn();
-      render(<InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />);
+      renderWithLocale(
+        <InitialPositionEditor aircraft={aircraft} onUpdate={onUpdate} />
+      );
 
       const alt = screen.getByDisplayValue("31000");
       expect(alt).not.toHaveAttribute("step", "100");
@@ -98,7 +109,7 @@ describe("InitialPositionEditor", () => {
       jal202.initialPosition.latitude
     );
 
-    const { rerender } = render(
+    const { rerender } = renderWithLocale(
       <InitialPositionEditor aircraft={ana101} onUpdate={onUpdate} />
     );
     const lat = screen.getByDisplayValue("35.5");
