@@ -1,8 +1,6 @@
-import {
-  isWeatherAlertIntensity,
-  isWeatherAlertTrigger,
-  type WeatherAlertIntensity,
-  type WeatherAlertTrigger,
+import type {
+  WeatherAlertIntensity,
+  WeatherAlertTrigger,
 } from "@/utility/aircraft/weatherAlert";
 import { formatSimTime } from "@/utility/session/sessionRecording";
 
@@ -42,14 +40,16 @@ function normalizeWallTime(value: unknown): string | null {
   return null;
 }
 
-function narrowOptionalString(value: unknown): string | null | undefined {
-  if (typeof value === "string") {
-    return value;
-  }
-  if (value === null) {
-    return null;
-  }
-  return undefined;
+function isRecordedWeatherAlertIntensity(
+  value: unknown
+): value is WeatherAlertIntensity {
+  return value === "MODERATE" || value === "HEAVY" || value === "EXTREME";
+}
+
+function isRecordedWeatherAlertTrigger(
+  value: unknown
+): value is WeatherAlertTrigger {
+  return value === "INSIDE" || value === "PREDICTED";
 }
 
 function parseAlertSide(
@@ -59,15 +59,13 @@ function parseAlertSide(
   if (intensity === null && trigger === null) {
     return null;
   }
-  const intensityValue = narrowOptionalString(intensity);
-  const triggerValue = narrowOptionalString(trigger);
   if (
-    !isWeatherAlertIntensity(intensityValue) ||
-    !isWeatherAlertTrigger(triggerValue)
+    !isRecordedWeatherAlertIntensity(intensity) ||
+    !isRecordedWeatherAlertTrigger(trigger)
   ) {
     return undefined;
   }
-  return { intensity: intensityValue, trigger: triggerValue };
+  return { intensity, trigger };
 }
 
 function coerceWeatherAlertChange(

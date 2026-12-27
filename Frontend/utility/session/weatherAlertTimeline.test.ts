@@ -187,6 +187,9 @@ describe("parseWeatherAlertChanges", () => {
       weatherLine({ toIntensity: "LIGHT", toTrigger: "INSIDE" }),
       weatherLine({ toIntensity: "HEAVY", toTrigger: "CURRENT" }),
       weatherLine({ toIntensity: 1, toTrigger: "INSIDE" }),
+      weatherLine({ toIntensity: "HEAVY", toTrigger: 1 }),
+      weatherLine({ fromIntensity: 1, fromTrigger: "INSIDE" }),
+      weatherLine({ fromIntensity: "HEAVY", fromTrigger: 1 }),
       weatherLine({ callsign: "OK001" }),
     ].join("\n");
     expect(parseWeatherAlertChanges(text)).toEqual([
