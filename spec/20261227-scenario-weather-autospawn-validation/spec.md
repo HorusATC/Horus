@@ -2,7 +2,7 @@
 
 ## メタデータ
 
-- **Status**: In Progress（Frontend）
+- **Status**: Done（Frontend）
 - **Author**: Cursor Agent（PdM 決定 D1–D5 反映）
 - **Date**: 2026-12-27
 - **親 / 関連**: [spec/20260308-json-export-import](../20260308-json-export-import/spec.md)、[20261220-scenario-initial-position-validation](../20261220-scenario-initial-position-validation/spec.md)（spec-71）、[20261226-scenario-flight-plan-validation](../20261226-scenario-flight-plan-validation/spec.md)（spec-72）、[20261227-scenario-optional-fields-validation](../20261227-scenario-optional-fields-validation/spec.md)（spec-73）、[20261227-scenario-auto-spawn-block](../20261227-scenario-auto-spawn-block/spec.md)、[20261227-wind-profile](../20261227-wind-profile/spec.md)、ロードマップ [spec/spec.md](../spec.md) Phase 1-2
@@ -40,8 +40,8 @@ spec-71〜73 と同型の薄いスライス。Backend 契約とサンプル（`t
    - カタログ存在・手続き解決・Jackson スカラー強制は対象外（spec-73 と同じ）。
 2. **D2 Absent/null**: `weather` / `autoSpawn` の省略・`null` は追加検査なし。同梱シナリオ JSON（`Frontend/data/*`・`Frontend/public/samples/*`、`tokyo-weather-scenario.json` 含む）は従来どおり `parseScenarioJson` で通る。
 3. **D3 Messages**: 既存の field-path 英語診断（例: `Invalid weather.cells[2].radiusNm: ...`）。最初のエラーで throw（現行どおり収集しない）。
-4. **D4 Tests**: `Frontend/utility/api/scenario.test.ts`（または sibling）。Stryker 変更行 Survived/NoCoverage = 0。UI 変更なし。
-5. **D5 Docs**: 本 spec・`spec/spec.md`・`Frontend/README.md`（必要なら root README）・session wiki・PR 本文ゲート。
+4. **D4 Tests**: `Frontend/utility/api/scenario.test.ts` と sibling `scenario.weatherAutoSpawn.test.ts`。Stryker 変更行 Survived/NoCoverage = 0。UI 変更なし。
+5. **D5 Docs**: 本 spec・`spec/spec.md`・`Frontend/README.md`・root README・session wiki・PR 本文ゲート。
 
 ### 検討した他案（Alternatives Considered）
 
@@ -57,15 +57,15 @@ spec-71〜73 と同型の薄いスライス。Backend 契約とサンプル（`t
 
 ## 完了条件（Success Criteria）
 
-- [ ] `weather` / `autoSpawn` の形状・型・範囲・順序・件数・加重を拒否／受理（just-valid / just-invalid）
-- [ ] 省略・`null` は追加検査なし。同梱シナリオが parse / round-trip できる
-- [ ] Frontend テスト・lint・tsc・build・変異ゲートが緑。Backend / OpenAPI / `weather.ts` 非変更
+- [x] `weather` / `autoSpawn` の形状・型・範囲・順序・件数・加重を拒否／受理（just-valid / just-invalid）
+- [x] 省略・`null` は追加検査なし。同梱シナリオが parse / round-trip できる
+- [x] Frontend テスト・lint・tsc・build・変異ゲートが緑。Backend / OpenAPI / `weather.ts` 非変更
 
 ---
 
 ## 影響範囲
 
-- **Frontend**: `utility/api/scenario.ts`、`utility/api/scenario.test.ts`
+- **Frontend**: `utility/api/scenario.ts`、`utility/api/scenario.test.ts`、`utility/api/scenario.weatherAutoSpawn.test.ts`
 - **ドキュメント**: 本 spec、`spec/spec.md`、Frontend/root README
 - **非対象**: `Backend/**`、OpenAPI、`utility/api/weather.ts`、`utility/weather/*`、`weatherCellsPanel`、`app/operator/page.tsx`、公開シグネチャ
 
@@ -81,9 +81,9 @@ spec-71〜73 と同型の薄いスライス。Backend 契約とサンプル（`t
 
 ## 検証
 
-- [ ] `npm test` / `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm run test:mutation:changed`
-- [ ] `cd Backend && ./gradlew test`（非変更の回帰）
-- [ ] 同梱シナリオ・境界値の parse
+- [x] `npm test` / `npm run lint` / `npx tsc --noEmit` / `npm run build` / `npm run test:mutation:changed`
+- [x] `cd Backend && ./gradlew test`（非変更の回帰）
+- [x] 同梱シナリオ・境界値の parse
 
 ---
 
