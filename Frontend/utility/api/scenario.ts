@@ -42,6 +42,154 @@ const WEATHER_CELL_INTENSITY_SET: ReadonlySet<string> = new Set(
   WEATHER_CELL_INTENSITIES
 );
 
+type WeatherCellParsedValues = {
+  latitude: number;
+  longitude: number;
+  radiusNm: number;
+  intensity: string;
+  baseAltitudeFt: number | null;
+  topAltitudeFt: number | null;
+  driftSpeedKt: number | null;
+  driftHeadingDeg: number | null;
+};
+
+export type WeatherCellConstraintIssue =
+  | "latitude"
+  | "longitude"
+  | "radiusNm"
+  | "intensity"
+  | "baseAltitudeFt"
+  | "topAltitudeFt"
+  | "baseAboveTop"
+  | "driftSpeedKt"
+  | "driftHeadingDeg"
+  | "driftHeadingRequired"
+  | "driftSpeedRequired";
+
+export function weatherCellConstraintIssue(
+  values: WeatherCellParsedValues
+): WeatherCellConstraintIssue | null {
+  if (values.latitude < -90 || values.latitude > 90) {
+    return "latitude";
+  }
+  if (values.longitude < -180 || values.longitude > 180) {
+    return "longitude";
+  }
+  if (
+    values.radiusNm < WEATHER_RADIUS_NM_MIN ||
+    values.radiusNm > WEATHER_RADIUS_NM_MAX
+  ) {
+    return "radiusNm";
+  }
+  if (!WEATHER_CELL_INTENSITY_SET.has(values.intensity)) {
+    return "intensity";
+  }
+  if (values.baseAltitudeFt !== null) {
+    if (
+      !Number.isInteger(values.baseAltitudeFt) ||
+      values.baseAltitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+      values.baseAltitudeFt > WEATHER_ALTITUDE_FT_MAX
+    ) {
+      return "baseAltitudeFt";
+    }
+  }
+  if (values.topAltitudeFt !== null) {
+    if (
+      !Number.isInteger(values.topAltitudeFt) ||
+      values.topAltitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+      values.topAltitudeFt > WEATHER_ALTITUDE_FT_MAX
+    ) {
+      return "topAltitudeFt";
+    }
+  }
+  if (
+    values.baseAltitudeFt !== null &&
+    values.topAltitudeFt !== null &&
+    values.baseAltitudeFt > values.topAltitudeFt
+  ) {
+    return "baseAboveTop";
+  }
+  if (values.driftSpeedKt !== null) {
+    if (
+      !Number.isFinite(values.driftSpeedKt) ||
+      values.driftSpeedKt < WEATHER_DRIFT_SPEED_KT_MIN ||
+      values.driftSpeedKt > WEATHER_DRIFT_SPEED_KT_MAX
+    ) {
+      return "driftSpeedKt";
+    }
+  }
+  if (values.driftHeadingDeg !== null) {
+    if (
+      !Number.isFinite(values.driftHeadingDeg) ||
+      values.driftHeadingDeg < WEATHER_DRIFT_HEADING_DEG_MIN ||
+      values.driftHeadingDeg > WEATHER_DRIFT_HEADING_DEG_MAX
+    ) {
+      return "driftHeadingDeg";
+    }
+  }
+  if ((values.driftSpeedKt ?? 0) > 0 && values.driftHeadingDeg === null) {
+    return "driftHeadingRequired";
+  }
+  if (values.driftHeadingDeg !== null && values.driftSpeedKt === null) {
+    return "driftSpeedRequired";
+  }
+  return null;
+}
+
+type WindProfileLevelParsedValues = {
+  altitudeFt: number;
+  directionDeg: number;
+  speedKt: number;
+};
+
+export type WindProfileLevelConstraintIssue =
+  | "altitudeFt"
+  | "directionDeg"
+  | "speedKt";
+
+export function windProfileLevelConstraintIssue(
+  values: WindProfileLevelParsedValues
+): WindProfileLevelConstraintIssue | null {
+  if (
+    !Number.isInteger(values.altitudeFt) ||
+    values.altitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+    values.altitudeFt > WEATHER_ALTITUDE_FT_MAX
+  ) {
+    return "altitudeFt";
+  }
+  if (
+    !Number.isInteger(values.directionDeg) ||
+    values.directionDeg < WIND_DIRECTION_DEG_MIN ||
+    values.directionDeg > WIND_DIRECTION_DEG_MAX
+  ) {
+    return "directionDeg";
+  }
+  if (
+    !Number.isInteger(values.speedKt) ||
+    values.speedKt < WIND_SPEED_KT_MIN ||
+    values.speedKt > WIND_SPEED_KT_MAX
+  ) {
+    return "speedKt";
+  }
+  return null;
+}
+
+export function windProfileAscendingIssue(
+  altitudesFt: readonly number[]
+): "notAscending" | null {
+  for (let i = 1; i < altitudesFt.length; i++) {
+    const previous = altitudesFt[i - 1];
+    const current = altitudesFt[i];
+    if (previous === undefined || current === undefined) {
+      return "notAscending";
+    }
+    if (current <= previous) {
+      return "notAscending";
+    }
+  }
+  return null;
+}
+
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
   if (x === null || typeof x !== "object") {
     return false;
@@ -393,20 +541,91 @@ function assertOptionalDriftNumberField(
   return value;
 }
 
+function throwWeatherCellConstraint(
+  prefix: string,
+  issue: WeatherCellConstraintIssue
+): never {
+  switch (issue) {
+    case "latitude":
+      throw new Error(`${prefix}.latitude: must be in [-90, 90]`);
+    case "longitude":
+      throw new Error(`${prefix}.longitude: must be in [-180, 180]`);
+    case "radiusNm":
+      throw new Error(
+        `${prefix}.radiusNm: must be in [${WEATHER_RADIUS_NM_MIN}, ${WEATHER_RADIUS_NM_MAX}]`
+      );
+    case "intensity":
+      throw new Error(
+        `${prefix}.intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`
+      );
+    case "baseAltitudeFt":
+      throw new Error(
+        `${prefix}.baseAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
+      );
+    case "topAltitudeFt":
+      throw new Error(
+        `${prefix}.topAltitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
+      );
+    case "baseAboveTop":
+      throw new Error(
+        `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
+      );
+    case "driftSpeedKt":
+      throw new Error(
+        `${prefix}.driftSpeedKt: must be in [${WEATHER_DRIFT_SPEED_KT_MIN}, ${WEATHER_DRIFT_SPEED_KT_MAX}]`
+      );
+    case "driftHeadingDeg":
+      throw new Error(
+        `${prefix}.driftHeadingDeg: must be in [${WEATHER_DRIFT_HEADING_DEG_MIN}, ${WEATHER_DRIFT_HEADING_DEG_MAX}]`
+      );
+    case "driftHeadingRequired":
+      throw new Error(
+        `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`
+      );
+    case "driftSpeedRequired":
+      throw new Error(
+        `${prefix}: driftSpeedKt is required when driftHeadingDeg is set`
+      );
+    default: {
+      const _exhaustive: never = issue;
+      throw new Error(String(_exhaustive));
+    }
+  }
+}
+
+function throwWindProfileLevelConstraint(
+  prefix: string,
+  issue: WindProfileLevelConstraintIssue
+): never {
+  switch (issue) {
+    case "altitudeFt":
+      throw new Error(
+        `${prefix}.altitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
+      );
+    case "directionDeg":
+      throw new Error(
+        `${prefix}.directionDeg: must be in [${WIND_DIRECTION_DEG_MIN}, ${WIND_DIRECTION_DEG_MAX}]`
+      );
+    case "speedKt":
+      throw new Error(
+        `${prefix}.speedKt: must be in [${WIND_SPEED_KT_MIN}, ${WIND_SPEED_KT_MAX}]`
+      );
+    default: {
+      const _exhaustive: never = issue;
+      throw new Error(String(_exhaustive));
+    }
+  }
+}
+
 function assertWeatherCell(value: unknown, index: number): void {
   const prefix = `Invalid weather.cells[${index}]`;
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${prefix}: expected a non-null object`);
   }
   const cell = value as Record<string, unknown>;
-  assertLatLonField(cell, "latitude", -90, 90, prefix);
-  assertLatLonField(cell, "longitude", -180, 180, prefix);
+  const latitude = assertFiniteNumberField(cell, "latitude", prefix);
+  const longitude = assertFiniteNumberField(cell, "longitude", prefix);
   const radiusNm = assertFiniteNumberField(cell, "radiusNm", prefix);
-  if (radiusNm < WEATHER_RADIUS_NM_MIN || radiusNm > WEATHER_RADIUS_NM_MAX) {
-    throw new Error(
-      `${prefix}.radiusNm: must be in [${WEATHER_RADIUS_NM_MIN}, ${WEATHER_RADIUS_NM_MAX}]`
-    );
-  }
   const intensity = cell.intensity;
   if (intensity === undefined) {
     throw new Error(`${prefix}.intensity: missing`);
@@ -414,11 +633,6 @@ function assertWeatherCell(value: unknown, index: number): void {
   if (typeof intensity !== "string") {
     throw new Error(
       `${prefix}.intensity: expected a string (got ${typeof intensity})`
-    );
-  }
-  if (!WEATHER_CELL_INTENSITY_SET.has(intensity)) {
-    throw new Error(
-      `${prefix}.intensity: must be one of ${WEATHER_CELL_INTENSITIES.join(", ")}`
     );
   }
   const baseAltitudeFt = assertOptionalAltitudeFtField(
@@ -431,36 +645,32 @@ function assertWeatherCell(value: unknown, index: number): void {
     "topAltitudeFt",
     prefix
   );
-  if (!(baseAltitudeFt === null || topAltitudeFt === null)) {
-    if (baseAltitudeFt.valueOf() > topAltitudeFt.valueOf()) {
-      throw new Error(
-        `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
-      );
-    }
-  }
   const driftSpeedKt = assertOptionalDriftNumberField(
     cell,
     "driftSpeedKt",
     prefix,
-    WEATHER_DRIFT_SPEED_KT_MIN,
-    WEATHER_DRIFT_SPEED_KT_MAX
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY
   );
   const driftHeadingDeg = assertOptionalDriftNumberField(
     cell,
     "driftHeadingDeg",
     prefix,
-    WEATHER_DRIFT_HEADING_DEG_MIN,
-    WEATHER_DRIFT_HEADING_DEG_MAX
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY
   );
-  if ((driftSpeedKt ?? 0) > 0 && driftHeadingDeg === null) {
-    throw new Error(
-      `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`
-    );
-  }
-  if (driftHeadingDeg !== null && driftSpeedKt === null) {
-    throw new Error(
-      `${prefix}: driftSpeedKt is required when driftHeadingDeg is set`
-    );
+  const issue = weatherCellConstraintIssue({
+    latitude,
+    longitude,
+    radiusNm,
+    intensity,
+    baseAltitudeFt,
+    topAltitudeFt,
+    driftSpeedKt,
+    driftHeadingDeg,
+  });
+  if (issue !== null) {
+    throwWeatherCellConstraint(prefix, issue);
   }
 }
 
@@ -472,30 +682,17 @@ function assertWindProfileLevel(value: unknown, index: number): void {
   const level = value as Record<string, unknown>;
   const altitudeFt = assertFiniteNumberField(level, "altitudeFt", prefix);
   assertInt32Number(altitudeFt, `${prefix}.altitudeFt`);
-  if (
-    altitudeFt < WEATHER_ALTITUDE_FT_MIN ||
-    altitudeFt > WEATHER_ALTITUDE_FT_MAX
-  ) {
-    throw new Error(
-      `${prefix}.altitudeFt: must be in [${WEATHER_ALTITUDE_FT_MIN}, ${WEATHER_ALTITUDE_FT_MAX}]`
-    );
-  }
   const directionDeg = assertFiniteNumberField(level, "directionDeg", prefix);
   assertInt32Number(directionDeg, `${prefix}.directionDeg`);
-  if (
-    directionDeg < WIND_DIRECTION_DEG_MIN ||
-    directionDeg > WIND_DIRECTION_DEG_MAX
-  ) {
-    throw new Error(
-      `${prefix}.directionDeg: must be in [${WIND_DIRECTION_DEG_MIN}, ${WIND_DIRECTION_DEG_MAX}]`
-    );
-  }
   const speedKt = assertFiniteNumberField(level, "speedKt", prefix);
   assertInt32Number(speedKt, `${prefix}.speedKt`);
-  if (speedKt < WIND_SPEED_KT_MIN || speedKt > WIND_SPEED_KT_MAX) {
-    throw new Error(
-      `${prefix}.speedKt: must be in [${WIND_SPEED_KT_MIN}, ${WIND_SPEED_KT_MAX}]`
-    );
+  const issue = windProfileLevelConstraintIssue({
+    altitudeFt,
+    directionDeg,
+    speedKt,
+  });
+  if (issue !== null) {
+    throwWindProfileLevelConstraint(prefix, issue);
   }
 }
 
@@ -541,16 +738,13 @@ export function assertWeather(value: unknown): void {
   for (let i = 0; i < weather.windProfile.length; i++) {
     assertWindProfileLevel(weather.windProfile[i], i);
   }
-  for (let i = 1; i < weather.windProfile.length; i++) {
-    const previous = (weather.windProfile[i - 1] as Record<string, unknown>)
-      .altitudeFt as number;
-    const current = (weather.windProfile[i] as Record<string, unknown>)
-      .altitudeFt as number;
-    if (current <= previous) {
-      throw new Error(
-        "Invalid weather.windProfile: altitudes must be strictly ascending"
-      );
-    }
+  const altitudes = weather.windProfile.map(
+    (entry) => (entry as Record<string, unknown>).altitudeFt as number
+  );
+  if (windProfileAscendingIssue(altitudes) !== null) {
+    throw new Error(
+      "Invalid weather.windProfile: altitudes must be strictly ascending"
+    );
   }
 }
 

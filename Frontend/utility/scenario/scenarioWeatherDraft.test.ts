@@ -1,0 +1,290 @@
+import {
+  DEFAULT_FPS_WEATHER_CELL_DRAFT,
+  DEFAULT_FPS_WIND_LEVEL_DRAFT,
+  mergeScenarioWeatherBlock,
+  parseWeatherCellDraftFields,
+  parseWindLevelDraftFields,
+  resetWeatherRowIdCounterForTests,
+  sortWindLevelsAscending,
+  weatherCellToDraft,
+  windLevelToDraft,
+  type ScenarioWeatherBlock,
+  type ScenarioWeatherCell,
+  type ScenarioWindLevel,
+} from "./scenarioWeatherDraft";
+import {
+  toScenarioJsonString,
+  parseScenarioJson,
+} from "@/utility/api/scenario";
+import type { ScenarioJson } from "@/types/scenario";
+
+const sampleCell: ScenarioWeatherCell = {
+  latitude: 35.5,
+  longitude: 139.8,
+  radiusNm: 12,
+  intensity: "HEAVY",
+  baseAltitudeFt: 1000,
+  topAltitudeFt: 20000,
+  driftSpeedKt: 25,
+  driftHeadingDeg: 90,
+};
+
+const sampleLevel: ScenarioWindLevel = {
+  altitudeFt: 3000,
+  directionDeg: 270,
+  speedKt: 15,
+};
+
+describe("scenarioWeatherDraft", () => {
+  beforeEach(() => {
+    resetWeatherRowIdCounterForTests();
+  });
+
+  it("round-trips a cell draft including drift", () => {
+    const draft = weatherCellToDraft(sampleCell);
+    const parsed = parseWeatherCellDraftFields(draft);
+    expect(parsed).toEqual({ ok: true, cell: sampleCell });
+  });
+
+  it("omits blank optional cell fields", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      latitude: "35.1",
+      longitude: "139.2",
+      radiusNm: "8",
+      intensity: "LIGHT",
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.1,
+        longitude: 139.2,
+        radiusNm: 8,
+        intensity: "LIGHT",
+      },
+    });
+  });
+
+  it("reports per-field cell validation errors", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      latitude: "91",
+      longitude: "200",
+      radiusNm: "0.1",
+      intensity: "GALE",
+      baseAltitudeFt: "1.5",
+      topAltitudeFt: "-1",
+      driftSpeedKt: "200",
+      driftHeadingDeg: "400",
+    });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) {
+      return;
+    }
+    expect(parsed.errors.latitude).toBe("fps.weather.error.latitude");
+    expect(parsed.errors.longitude).toBe("fps.weather.error.longitude");
+    expect(parsed.errors.radiusNm).toBe("fps.weather.error.radiusNm");
+    expect(parsed.errors.intensity).toBe("fps.weather.error.intensity");
+    expect(parsed.errors.baseAltitudeFt).toBe(
+      "fps.weather.error.baseAltitudeFt"
+    );
+    expect(parsed.errors.topAltitudeFt).toBe("fps.weather.error.topAltitudeFt");
+    expect(parsed.errors.driftSpeedKt).toBe("fps.weather.error.driftSpeedKt");
+    expect(parsed.errors.driftHeadingDeg).toBe(
+      "fps.weather.error.driftHeadingDeg"
+    );
+  });
+
+  it("requires drift heading when speed is greater than zero", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      driftSpeedKt: "10",
+      driftHeadingDeg: "",
+    });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) {
+      return;
+    }
+    expect(parsed.errors.driftHeadingDeg).toBe(
+      "fps.weather.error.driftHeadingRequired"
+    );
+  });
+
+  it("requires drift speed when heading is set", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      driftSpeedKt: "",
+      driftHeadingDeg: "90",
+    });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) {
+      return;
+    }
+    expect(parsed.errors.driftSpeedKt).toBe(
+      "fps.weather.error.driftSpeedRequired"
+    );
+  });
+
+  it("rejects base above top", () => {
+    const parsed = parseWeatherCellDraftFields({
+      ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      baseAltitudeFt: "20000",
+      topAltitudeFt: "1000",
+    });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) {
+      return;
+    }
+    expect(parsed.errors.form).toBe("fps.weather.error.baseAboveTop");
+  });
+
+  it("round-trips a wind level draft", () => {
+    const draft = windLevelToDraft(sampleLevel);
+    const parsed = parseWindLevelDraftFields(draft, []);
+    expect(parsed).toEqual({ ok: true, level: sampleLevel });
+  });
+
+  it("rejects wind field errors and duplicate altitudes", () => {
+    const bad = parseWindLevelDraftFields(
+      {
+        altitudeFt: "x",
+        directionDeg: "0",
+        speedKt: "100",
+      },
+      []
+    );
+    expect(bad.ok).toBe(false);
+    if (bad.ok) {
+      return;
+    }
+    expect(bad.errors.altitudeFt).toBe("fps.weather.error.altitudeFt");
+    expect(bad.errors.directionDeg).toBe("fps.weather.error.directionDeg");
+    expect(bad.errors.speedKt).toBe("fps.weather.error.speedKt");
+
+    const duplicate = parseWindLevelDraftFields(
+      { ...DEFAULT_FPS_WIND_LEVEL_DRAFT, altitudeFt: "3000" },
+      [3000]
+    );
+    expect(duplicate.ok).toBe(false);
+    if (duplicate.ok) {
+      return;
+    }
+    expect(duplicate.errors.form).toBe(
+      "fps.weather.error.altitudeNotAscending"
+    );
+  });
+
+  it("sorts wind levels ascending by altitude", () => {
+    const sorted = sortWindLevelsAscending([
+      { altitudeFt: 10000, directionDeg: 180, speedKt: 20 },
+      { altitudeFt: 0, directionDeg: 90, speedKt: 5 },
+    ]);
+    expect(sorted.map((level) => level.altitudeFt)).toEqual([0, 10000]);
+  });
+
+  it("omits weather when cells and wind are empty", () => {
+    expect(
+      mergeScenarioWeatherBlock({
+        previous: undefined,
+        cells: [],
+        windProfile: [],
+      })
+    ).toBeUndefined();
+  });
+
+  it("removes weather when the last cell and level are cleared", () => {
+    const previous: ScenarioWeatherBlock = {
+      cells: [sampleCell],
+      windProfile: [sampleLevel],
+    };
+    expect(
+      mergeScenarioWeatherBlock({
+        previous,
+        cells: [],
+        windProfile: [],
+      })
+    ).toBeUndefined();
+  });
+
+  it("keeps weather when extras remain after clearing cells and wind", () => {
+    const previous = {
+      cells: [sampleCell],
+      windProfile: [sampleLevel],
+      note: "keep",
+    } as ScenarioWeatherBlock & { note: string };
+    expect(
+      mergeScenarioWeatherBlock({
+        previous,
+        cells: [],
+        windProfile: [],
+      })
+    ).toEqual({ note: "keep", cells: [] });
+  });
+
+  it("exports scenarios without weather byte-for-byte", () => {
+    const scenario: ScenarioJson = {
+      aircraft: [
+        {
+          flightPlan: {
+            callsign: "JAL101",
+            departureAirport: "RJTT",
+            arrivalAirport: "RJAA",
+            cruiseAltitude: 31000,
+            cruiseSpeed: 450,
+            route: [{ fix: "KOITO", action: "CONTINUE" }],
+          },
+          initialPosition: {
+            latitude: 35.5,
+            longitude: 139.8,
+            altitude: 31000,
+            heading: 90,
+            groundSpeed: 450,
+            verticalSpeed: 0,
+          },
+        },
+      ],
+    };
+    const exported = toScenarioJsonString(scenario);
+    expect(exported).toBe(
+      toScenarioJsonString({ aircraft: scenario.aircraft })
+    );
+    expect(exported.includes('"weather"')).toBe(false);
+    expect(parseScenarioJson(exported)).toEqual(scenario);
+  });
+
+  it("round-trips weather through scenario JSON", () => {
+    const weather = mergeScenarioWeatherBlock({
+      previous: undefined,
+      cells: [sampleCell],
+      windProfile: [
+        sampleLevel,
+        { altitudeFt: 10000, directionDeg: 250, speedKt: 30 },
+      ],
+    });
+    const scenario: ScenarioJson = {
+      aircraft: [
+        {
+          flightPlan: {
+            callsign: "JAL101",
+            departureAirport: "RJTT",
+            arrivalAirport: "RJAA",
+            cruiseAltitude: 31000,
+            cruiseSpeed: 450,
+            route: [{ fix: "KOITO", action: "CONTINUE" }],
+          },
+          initialPosition: {
+            latitude: 35.5,
+            longitude: 139.8,
+            altitude: 31000,
+            heading: 90,
+            groundSpeed: 450,
+            verticalSpeed: 0,
+          },
+        },
+      ],
+      weather,
+    };
+    const again = parseScenarioJson(toScenarioJsonString(scenario));
+    expect(again.weather).toEqual(weather);
+  });
+});
