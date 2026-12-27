@@ -550,6 +550,19 @@ describe("WeatherCellsPanel", () => {
       "role",
       "alert"
     );
+    expect(screen.getByTestId("weather-cells-add-button")).not.toBeDisabled();
+  });
+
+  it("stays quiet when the mount load result is aborted", async () => {
+    fetchWeather.mockResolvedValue({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    mountPanel();
+    await settle();
+    expect(screen.queryByTestId("weather-cells-load-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-add-button")).not.toBeDisabled();
   });
 
   it("disables REMOVE while a REFRESH is pending so a stale read cannot restore removed cells", async () => {
@@ -641,6 +654,7 @@ describe("WeatherCellsPanel", () => {
     fireEvent.click(addButton);
     await settle();
     expect(updateWeather).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("weather-cells-add-button")).toBeDisabled();
     resolveUpdate?.({ ok: true, data: oneCellWeather });
     await settle();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
@@ -1117,6 +1131,72 @@ describe("WeatherCellsPanel", () => {
     expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
     resolvePoll?.({ ok: true, data: oneCellWeather });
     await settle();
+  });
+
+  it("starts a later poll only after the previous poll finally clears in-flight", async () => {
+    let resolveFirstPoll: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 1,
+          cells: [
+            {
+              ...driftedCell,
+              latitude: 35.55,
+              longitude: 139.78,
+            },
+          ],
+        },
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirstPoll = resolve;
+          })
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [driftedCell] },
+      });
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    resolveFirstPoll?.({
+      ok: true,
+      data: {
+        cellCount: 1,
+        cells: [
+          {
+            ...driftedCell,
+            latitude: 35.6,
+            longitude: 139.8,
+          },
+        ],
+      },
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6000, 139.8000 · 10 NM · drift 40 kt / 090"
+    );
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 2);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6501, 139.8902 · 10 NM · drift 40 kt / 090"
+    );
   });
 
   it("does not let an older poll overwrite a newer list generation", async () => {

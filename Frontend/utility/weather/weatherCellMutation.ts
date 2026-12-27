@@ -9,6 +9,81 @@ type WeatherCellRemovePlan =
   | { kind: "put"; cells: WeatherCell[] }
   | { kind: "index-out-of-range"; cells: WeatherCell[] };
 
+type WeatherMountLoadResult =
+  | { ok: true; data: { cells: WeatherCell[] } }
+  | { ok: false; kind: string; message: string };
+
+type WeatherMountLoadActions = {
+  onSuccess: (cells: WeatherCell[]) => void;
+  onError: (message: string) => void;
+  onSettled: () => void;
+};
+
+export function initialWeatherRequestUnlocked(): boolean {
+  return false;
+}
+
+export function initialWeatherPanelAlive(): boolean {
+  return true;
+}
+
+export function initialWeatherRequestInFlight(): boolean {
+  return !initialWeatherRequestUnlocked();
+}
+
+export function tryAcquireWeatherRequestLock(lockRef: {
+  current: boolean;
+}): boolean {
+  if (lockRef.current) {
+    return false;
+  }
+  lockRef.current = true;
+  return true;
+}
+
+export function shouldCommitWeatherMutationResult(alive: boolean): boolean {
+  return alive;
+}
+
+export function shouldApplyWeatherMountResult(state: {
+  alive: boolean;
+  aborted: boolean;
+}): boolean {
+  return state.alive && !state.aborted;
+}
+
+export function runWeatherMountLoad(
+  state: { alive: boolean; aborted: boolean },
+  result: WeatherMountLoadResult,
+  actions: WeatherMountLoadActions
+): void {
+  if (!shouldApplyWeatherMountResult(state)) {
+    return;
+  }
+  if (result.ok) {
+    actions.onSuccess(result.data.cells);
+  } else if (result.kind !== "aborted") {
+    actions.onError(result.message);
+  }
+  actions.onSettled();
+}
+
+export function runWeatherMutationCompletion(
+  alive: boolean,
+  result: WeatherMountLoadResult,
+  actions: WeatherMountLoadActions
+): void {
+  if (!shouldCommitWeatherMutationResult(alive)) {
+    return;
+  }
+  actions.onSettled();
+  if (result.ok) {
+    actions.onSuccess(result.data.cells);
+  } else if (result.kind !== "aborted") {
+    actions.onError(result.message);
+  }
+}
+
 export function planWeatherCellAdd(
   freshCells: WeatherCell[],
   newCell: WeatherCell
@@ -30,6 +105,10 @@ export function planWeatherCellRemove(
     kind: "put",
     cells: freshCells.filter((_, cellIndex) => cellIndex !== index),
   };
+}
+
+export function nextWeatherListGeneration(current: number): number {
+  return current + 1;
 }
 
 export function shouldApplyWeatherPollResult(state: {
