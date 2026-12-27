@@ -2,6 +2,7 @@ import {
   DEFAULT_WEATHER_CELL_DRAFT,
   MAX_WEATHER_CELLS,
   canAddWeatherCell,
+  formatDriftHeadingDeg,
   formatWeatherCellListLine,
   isWeatherAltitudeBandInvalid,
   parseWeatherCellDraft,
@@ -310,7 +311,7 @@ describe("weatherCellDraft", () => {
         radiusNm: 10,
         intensity: "MODERATE",
       })
-    ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toBe("#1 MODERATE 35.5500, 139.7800 · 10 NM");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 35.55,
@@ -320,7 +321,7 @@ describe("weatherCellDraft", () => {
         baseAltitudeFt: null,
         topAltitudeFt: null,
       })
-    ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toBe("#1 MODERATE 35.5500, 139.7800 · 10 NM");
     expect(
       formatWeatherCellListLine(1, {
         latitude: 35.5,
@@ -330,7 +331,7 @@ describe("weatherCellDraft", () => {
         baseAltitudeFt: 1000,
         topAltitudeFt: 25000,
       })
-    ).toBe("#2 HEAVY 35.5, 139.7 · 12.5 NM · 1000–25000 ft");
+    ).toBe("#2 HEAVY 35.5000, 139.7000 · 12.5 NM · 1000–25000 ft");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 1,
@@ -339,7 +340,7 @@ describe("weatherCellDraft", () => {
         intensity: "LIGHT",
         baseAltitudeFt: 500,
       })
-    ).toBe("#1 LIGHT 1, 2 · 3 NM · base 500 ft");
+    ).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM · base 500 ft");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 1,
@@ -348,7 +349,7 @@ describe("weatherCellDraft", () => {
         intensity: "EXTREME",
         topAltitudeFt: 9000,
       })
-    ).toBe("#1 EXTREME 1, 2 · 3 NM · top 9000 ft");
+    ).toBe("#1 EXTREME 1.0000, 2.0000 · 3 NM · top 9000 ft");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 1,
@@ -358,7 +359,58 @@ describe("weatherCellDraft", () => {
         baseAltitudeFt: 0,
         topAltitudeFt: 0,
       })
-    ).toBe("#1 LIGHT 1, 2 · 3 NM · 0–0 ft");
+    ).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM · 0–0 ft");
+  });
+
+  it("formats list coordinates to fixed 4 decimals without changing cell values", () => {
+    const advected = {
+      latitude: 35.54999812768139,
+      longitude: 139.88130829413613,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      driftSpeedKt: 25,
+      driftHeadingDeg: 90,
+    };
+    expect(formatWeatherCellListLine(0, advected)).toBe(
+      "#1 MODERATE 35.5500, 139.8813 · 10 NM · drift 25 kt / 090"
+    );
+    expect(advected.latitude).toBe(35.54999812768139);
+    expect(advected.longitude).toBe(139.88130829413613);
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: -35.55,
+        longitude: -179.99995,
+        radiusNm: 10,
+        intensity: "LIGHT",
+      })
+    ).toBe("#1 LIGHT -35.5500, -180.0000 · 10 NM");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: -12.34567,
+        longitude: 179.99994,
+        radiusNm: 5,
+        intensity: "HEAVY",
+      })
+    ).toBe("#1 HEAVY -12.3457, 179.9999 · 5 NM");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+      })
+    ).toBe("#1 MODERATE 35.5500, 139.7800 · 10 NM");
+  });
+
+  it.each([
+    [0, "000"],
+    [90, "090"],
+    [9.5, "009.5"],
+    [90.25, "090.25"],
+    [360, "360"],
+    [0.5, "000.5"],
+  ] as const)("formats drift heading %s as %s", (heading, expected) => {
+    expect(formatDriftHeadingDeg(heading)).toBe(expected);
   });
 
   it.each([
@@ -539,7 +591,7 @@ describe("weatherCellDraft", () => {
         driftSpeedKt: 25,
         driftHeadingDeg: 90,
       })
-    ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM · drift 25 kt / 090");
+    ).toBe("#1 MODERATE 35.5500, 139.7800 · 10 NM · drift 25 kt / 090");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 35.55,
@@ -549,10 +601,10 @@ describe("weatherCellDraft", () => {
         baseAltitudeFt: 1000,
         topAltitudeFt: 8000,
         driftSpeedKt: 25,
-        driftHeadingDeg: 90,
+        driftHeadingDeg: 9.5,
       })
     ).toBe(
-      "#1 MODERATE 35.55, 139.78 · 10 NM · 1000–8000 ft · drift 25 kt / 090"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM · 1000–8000 ft · drift 25 kt / 009.5"
     );
     expect(
       formatWeatherCellListLine(0, {
@@ -562,7 +614,7 @@ describe("weatherCellDraft", () => {
         intensity: "LIGHT",
         driftSpeedKt: 0,
       })
-    ).toBe("#1 LIGHT 1, 2 · 3 NM · drift 0 kt");
+    ).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM · drift 0 kt");
     expect(
       formatWeatherCellListLine(0, {
         latitude: 1,
@@ -572,7 +624,7 @@ describe("weatherCellDraft", () => {
         driftSpeedKt: null,
         driftHeadingDeg: null,
       })
-    ).toBe("#1 LIGHT 1, 2 · 3 NM");
+    ).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM");
     const headingOnly = formatWeatherCellListLine(0, {
       latitude: 1,
       longitude: 2,
@@ -580,7 +632,7 @@ describe("weatherCellDraft", () => {
       intensity: "LIGHT",
       driftHeadingDeg: 90,
     });
-    expect(headingOnly).toBe("#1 LIGHT 1, 2 · 3 NM");
+    expect(headingOnly).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM");
     expect(headingOnly).not.toContain("drift");
     expect(headingOnly).not.toContain("undefined");
     const headingOnlyUndefinedSpeed = formatWeatherCellListLine(0, {
@@ -591,7 +643,7 @@ describe("weatherCellDraft", () => {
       driftSpeedKt: undefined,
       driftHeadingDeg: 90,
     });
-    expect(headingOnlyUndefinedSpeed).toBe("#1 LIGHT 1, 2 · 3 NM");
+    expect(headingOnlyUndefinedSpeed).toBe("#1 LIGHT 1.0000, 2.0000 · 3 NM");
     expect(headingOnlyUndefinedSpeed).not.toContain("drift");
   });
 });

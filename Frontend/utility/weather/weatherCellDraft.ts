@@ -184,15 +184,24 @@ export function canAddWeatherCell(cellCount: number): boolean {
   return cellCount < MAX_WEATHER_CELLS;
 }
 
-function formatDriftHeadingDeg(headingDeg: number): string {
-  return String(headingDeg).padStart(3, "0");
+export function formatDriftHeadingDeg(headingDeg: number): string {
+  const text = String(headingDeg);
+  const decimalIndex = text.indexOf(".");
+  if (decimalIndex < 0) {
+    return text.padStart(3, "0");
+  }
+  return `${text.slice(0, decimalIndex).padStart(3, "0")}${text.slice(decimalIndex)}`;
+}
+
+function formatWeatherCellCoordinate(value: number): string {
+  return value.toFixed(4);
 }
 
 export function formatWeatherCellListLine(
   index: number,
   cell: WeatherCell
 ): string {
-  const head = `#${index + 1} ${cell.intensity} ${cell.latitude}, ${cell.longitude} · ${cell.radiusNm} NM`;
+  const head = `#${index + 1} ${cell.intensity} ${formatWeatherCellCoordinate(cell.latitude)}, ${formatWeatherCellCoordinate(cell.longitude)} · ${cell.radiusNm} NM`;
   const base = cell.baseAltitudeFt;
   const top = cell.topAltitudeFt;
   const hasBase = typeof base === "number";

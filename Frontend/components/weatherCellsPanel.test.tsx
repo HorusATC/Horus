@@ -60,7 +60,7 @@ describe("WeatherCellsPanel", () => {
     mountPanel();
     expect(await screen.findByTestId("weather-cells-list")).toBeTruthy();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
     expect(screen.getByText("WEATHER CELLS (1)")).toBeTruthy();
     expect(fetchWeather).toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe("WeatherCellsPanel", () => {
     ]);
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("ignores aborted updateWeather results without changing the list", async () => {
@@ -120,7 +120,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
@@ -183,7 +183,7 @@ describe("WeatherCellsPanel", () => {
       "alert"
     );
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
@@ -225,7 +225,7 @@ describe("WeatherCellsPanel", () => {
     fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("shows load errors with role alert", async () => {
@@ -295,7 +295,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-1")
-    ).toHaveTextContent("#2 HEAVY 35.6, 139.8 · 8 NM");
+    ).toHaveTextContent("#2 HEAVY 35.6000, 139.8000 · 8 NM");
   });
 
   it("disables ADD CELL while the mount load is pending", async () => {
@@ -332,7 +332,7 @@ describe("WeatherCellsPanel", () => {
     resolveUpdate?.({ ok: true, data: oneCellWeather });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("removes the selected cell from a multi-cell list", async () => {
@@ -369,7 +369,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 35.6, 139.8 · 8 NM");
+    ).toHaveTextContent("#1 HEAVY 35.6000, 139.8000 · 8 NM");
     expect(screen.queryByTestId("weather-cells-row-1")).toBeNull();
   });
 
@@ -425,7 +425,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 34.1, 138.2 · 12.5 NM · 1000–8000 ft");
+    ).toHaveTextContent("#1 HEAVY 34.1000, 138.2000 · 12.5 NM · 1000–8000 ft");
   });
 
   it("shows an English rejection when the API returns Japanese text", async () => {
@@ -442,7 +442,7 @@ describe("WeatherCellsPanel", () => {
       await screen.findByTestId("weather-cells-action-error")
     ).toHaveTextContent("Weather update rejected (HTTP 400)");
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
@@ -514,7 +514,7 @@ describe("WeatherCellsPanel", () => {
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
     ).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM · drift 25 kt / 090"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM · drift 25 kt / 090"
     );
   });
 
@@ -652,6 +652,6 @@ describe("WeatherCellsPanel", () => {
     resolveUpdate?.({ ok: true, data: oneCellWeather });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 });
