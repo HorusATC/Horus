@@ -1,6 +1,7 @@
 import {
   downloadSessionReport,
   downloadSessionResource,
+  fetchSessionEventsText,
   fetchSessionReport,
   fetchSessionSummary,
   readJsonUnknown,
@@ -745,6 +746,195 @@ describe("fetchSessionReport", () => {
     );
     global.fetch = fetchMock;
     const pending = fetchSessionReport();
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      SESSION_SUMMARY_TIMEOUT_MS
+    );
+    timeoutCallbacks[0]?.();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+});
+
+describe("fetchSessionEventsText", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("returns the JSONL body text", async () => {
+    const body =
+      '{"kind":"WEATHER_ALERT_CHANGE","simTimeSeconds":3,"callsign":"JAL512"}\n';
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response(body, { status: 200 }));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "ok",
+      text: body,
+    });
+  });
+
+  it("returns empty text for an empty body", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(new Response("", { status: 200 }));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "ok",
+      text: "",
+    });
+  });
+
+  it("maps 500 Internal Server Error to unreachable", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse("Internal Server Error", 500));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("maps 500 JSON body to http-error", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(textResponse('{"error":"UNEXPECTED_ERROR"}', 500));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "http-error", status: 500 },
+    });
+  });
+
+  it("maps 404 to http-error", async () => {
+    global.fetch = jest.fn().mockResolvedValue(textResponse("missing", 404));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "http-error", status: 404 },
+    });
+  });
+
+  it("maps fetch exceptions to unreachable", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("network"));
+    await expect(fetchSessionEventsText()).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("issues only GET to /api/session/events.jsonl", async () => {
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(new Response("", { status: 200 }));
+    global.fetch = fetchMock;
+    await fetchSessionEventsText();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/session/events.jsonl",
+      expect.objectContaining({
+        method: "GET",
+        headers: {
+          Accept: "application/x-ndjson, application/json, text/plain",
+        },
+        cache: "no-store",
+      })
+    );
+  });
+
+  it("returns unreachable when the external signal is already aborted", async () => {
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn();
+    global.fetch = fetchMock;
+    await expect(fetchSessionEventsText(AbortSignal.abort())).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fetches successfully when a live external signal is provided", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest
+      .fn()
+      .mockResolvedValue(new Response("ok\n", { status: 200 }));
+    global.fetch = fetchMock;
+    await expect(fetchSessionEventsText(controller.signal)).resolves.toEqual({
+      kind: "ok",
+      text: "ok\n",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
+  });
+
+  it("returns unreachable when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionEventsText(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      kind: "error",
+      failure: { reason: "unreachable" },
+    });
+  });
+
+  it("returns unreachable when the events request times out", async () => {
+    const timeoutCallbacks: Array<() => void> = [];
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((
+      handler: TimerHandler
+    ) => {
+      if (typeof handler === "function") {
+        timeoutCallbacks.push(handler as () => void);
+      }
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as unknown as typeof setTimeout);
+    jest.spyOn(global, "clearTimeout").mockImplementation(() => undefined);
+
+    const fetchMock: jest.MockedFunction<typeof fetch> = jest.fn(
+      (_url, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (signal == null) {
+            return;
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException("The operation was aborted.", "AbortError")
+            );
+          };
+          if (signal.aborted) {
+            onAbort();
+            return;
+          }
+          signal.addEventListener("abort", onAbort);
+        })
+    );
+    global.fetch = fetchMock;
+    const pending = fetchSessionEventsText();
     expect(setSpy).toHaveBeenCalledWith(
       expect.any(Function),
       SESSION_SUMMARY_TIMEOUT_MS
