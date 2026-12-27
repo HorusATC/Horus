@@ -183,6 +183,47 @@ export async function fetchSessionReport(
   }
 }
 
+export async function fetchSessionEventsText(
+  externalSignal?: AbortSignal
+): Promise<
+  { kind: "ok"; text: string } | { kind: "error"; failure: SessionFetchFailure }
+> {
+  const controller = new AbortController();
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (externalSignal !== undefined) {
+    if (externalSignal.aborted) {
+      return { kind: "error", failure: { reason: "unreachable" } };
+    }
+    externalSignal.addEventListener("abort", onExternalAbort);
+  }
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    SESSION_SUMMARY_TIMEOUT_MS
+  );
+  try {
+    const response = await fetch("/api/session/events.jsonl", {
+      method: "GET",
+      headers: { Accept: "application/x-ndjson, application/json, text/plain" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return { kind: "error", failure: await classifyHttpFailure(response) };
+    }
+    const text = await response.text();
+    return { kind: "ok", text };
+  } catch {
+    return { kind: "error", failure: { reason: "unreachable" } };
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal !== undefined) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
 export async function downloadSessionReport(): Promise<
   { kind: "ok" } | { kind: "error"; failure: SessionDownloadFailure }
 > {

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import SessionReportSection from "@/components/sessionReportSection";
+import SessionWeatherAlertSection from "@/components/sessionWeatherAlertSection";
 import {
   downloadSessionReport,
   downloadSessionResource,
@@ -228,6 +229,7 @@ const SessionRecordingPanel: React.FC = () => {
             void onDownloadReport();
           }}
         />
+        <SessionWeatherAlertSection startedAtUtc={startedAtUtc} />
       </div>
     </div>
   );
