@@ -103,8 +103,7 @@ export function weatherCellConstraintIssue(
     }
   }
   if (
-    values.baseAltitudeFt !== null &&
-    values.topAltitudeFt !== null &&
+    !(values.baseAltitudeFt === null || values.topAltitudeFt === null) &&
     values.baseAltitudeFt > values.topAltitudeFt
   ) {
     return "baseAboveTop";

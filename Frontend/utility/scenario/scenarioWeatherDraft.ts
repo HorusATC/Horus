@@ -254,25 +254,20 @@ export function parseWeatherCellDraftFields(
     driftSpeedKt,
     driftHeadingDeg,
   });
-  if (issue !== null) {
-    const fieldByIssue: Record<
-      WeatherCellConstraintIssue,
-      WeatherCellDraftField
-    > = {
-      latitude: "latitude",
-      longitude: "longitude",
-      radiusNm: "radiusNm",
-      intensity: "intensity",
-      baseAltitudeFt: "baseAltitudeFt",
-      topAltitudeFt: "topAltitudeFt",
-      baseAboveTop: "form",
-      driftSpeedKt: "driftSpeedKt",
-      driftHeadingDeg: "driftHeadingDeg",
-      driftHeadingRequired: "driftHeadingDeg",
-      driftSpeedRequired: "driftSpeedKt",
-    };
-    errors[fieldByIssue[issue]] = CELL_ISSUE_MESSAGE[issue];
+  if (issue === "baseAboveTop") {
+    errors.form = CELL_ISSUE_MESSAGE[issue];
     return { ok: false, errors };
+  }
+  if (issue === "driftHeadingRequired") {
+    errors.driftHeadingDeg = CELL_ISSUE_MESSAGE[issue];
+    return { ok: false, errors };
+  }
+  if (issue === "driftSpeedRequired") {
+    errors.driftSpeedKt = CELL_ISSUE_MESSAGE[issue];
+    return { ok: false, errors };
+  }
+  if (issue !== null) {
+    throw new Error(`unexpected weather cell constraint: ${issue}`);
   }
 
   const cell: ScenarioWeatherCell = {
@@ -352,10 +347,9 @@ export function mergeScenarioWeatherBlock(input: {
   cells: readonly ScenarioWeatherCell[];
   windProfile: readonly ScenarioWindLevel[];
 }): ScenarioWeatherBlock | undefined {
-  const previousRecord: Record<string, unknown> = {};
-  if (input.previous !== undefined) {
-    Object.assign(previousRecord, input.previous);
-  }
+  const previousRecord = {
+    ...(input.previous as Record<string, unknown> | undefined),
+  };
   delete previousRecord.cells;
   delete previousRecord.windProfile;
 
