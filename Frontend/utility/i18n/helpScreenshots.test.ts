@@ -88,23 +88,23 @@ describe("helpScreenshots", () => {
   });
 
   it("uses each locale file dimensions for ja/en pairs", () => {
-    const shot = helpScreenshot(
-      {
-        kind: "locale",
-        ja: "home-ja.webp",
-        en: "home-en.webp",
-      },
-      "help.start.imgAlt"
-    );
-    const ja = helpScreenshotDimensions["home-ja.webp"];
-    const en = helpScreenshotDimensions["home-en.webp"];
-    expect(helpScreenshotCssDimensions(shot.src, "ja")).toEqual({
-      cssWidth: ja.width / HELP_SCREENSHOT_DEVICE_SCALE,
-      cssHeight: ja.height / HELP_SCREENSHOT_DEVICE_SCALE,
+    const src = {
+      kind: "locale" as const,
+      ja: "fixture-ja.webp",
+      en: "fixture-en.webp",
+    };
+    const dimensions = {
+      "fixture-ja.webp": { width: 200, height: 100 },
+      "fixture-en.webp": { width: 400, height: 300 },
+    };
+    const shot = helpScreenshot(src, "help.start.imgAlt", dimensions);
+    expect(helpScreenshotCssDimensions(shot.src, "ja", dimensions)).toEqual({
+      cssWidth: 200 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 100 / HELP_SCREENSHOT_DEVICE_SCALE,
     });
-    expect(helpScreenshotCssDimensions(shot.src, "en")).toEqual({
-      cssWidth: en.width / HELP_SCREENSHOT_DEVICE_SCALE,
-      cssHeight: en.height / HELP_SCREENSHOT_DEVICE_SCALE,
+    expect(helpScreenshotCssDimensions(shot.src, "en", dimensions)).toEqual({
+      cssWidth: 400 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 300 / HELP_SCREENSHOT_DEVICE_SCALE,
     });
   });
 

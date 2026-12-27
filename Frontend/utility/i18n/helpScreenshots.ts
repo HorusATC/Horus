@@ -14,14 +14,17 @@ export type HelpScreenshot = {
   readonly altKey: MessageKey;
 };
 
-type DimensionMap = {
+type HelpScreenshotDimensionMap = {
   readonly [file: string]: { readonly width: number; readonly height: number };
 };
 
-const DIMENSIONS = helpScreenshotDimensions as DimensionMap;
+const DIMENSIONS = helpScreenshotDimensions as HelpScreenshotDimensionMap;
 
-function dimensionsFor(file: string): { width: number; height: number } {
-  const entry = DIMENSIONS[file];
+function dimensionsFor(
+  file: string,
+  dimensions: HelpScreenshotDimensionMap
+): { width: number; height: number } {
+  const entry = dimensions[file];
   if (!entry) {
     throw new Error(`missing help screenshot dimensions for ${file}`);
   }
@@ -30,23 +33,25 @@ function dimensionsFor(file: string): { width: number; height: number } {
 
 export function helpScreenshot(
   src: HelpScreenshotSrc,
-  altKey: MessageKey
+  altKey: MessageKey,
+  dimensions: HelpScreenshotDimensionMap = DIMENSIONS
 ): HelpScreenshot {
   if (src.kind === "shared") {
-    dimensionsFor(src.file);
+    dimensionsFor(src.file, dimensions);
   } else {
-    dimensionsFor(src.ja);
-    dimensionsFor(src.en);
+    dimensionsFor(src.ja, dimensions);
+    dimensionsFor(src.en, dimensions);
   }
   return { src, altKey };
 }
 
 export function helpScreenshotCssDimensions(
   src: HelpScreenshotSrc,
-  locale: Locale
+  locale: Locale,
+  dimensions: HelpScreenshotDimensionMap = DIMENSIONS
 ): { cssWidth: number; cssHeight: number } {
   const file = src.kind === "shared" ? src.file : src[locale];
-  const { width, height } = dimensionsFor(file);
+  const { width, height } = dimensionsFor(file, dimensions);
   return {
     cssWidth: width / HELP_SCREENSHOT_DEVICE_SCALE,
     cssHeight: height / HELP_SCREENSHOT_DEVICE_SCALE,

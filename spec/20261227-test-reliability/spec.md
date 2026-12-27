@@ -113,7 +113,7 @@
   - `ScheduledScenarioSpawnIntegrationTest`: 20/20、avg 7.94 s（min 7.61 / max 8.38）
   - `SimulationSpeedIntegrationTest`: 20/20、avg 7.58 s（min 7.42 / max 7.80）
 - `./gradlew spotlessCheck test`: tests=1006 failures=0 errors=0 skipped=1 passed=1005
-- Frontend: `npm test` 155 suites / 1899 tests pass; `npm run build` OK
+- Frontend: `npm test` 155 suites / 1900 tests pass; `npm run build` OK
 - `Backend/src/main/**` / OpenAPI: 差分なし
 
 ---
