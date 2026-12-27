@@ -1,0 +1,150 @@
+import {
+  WEATHER_INTENSITIES,
+  type WeatherCell,
+  type WeatherIntensity,
+} from "@/utility/api/weather";
+import { parseNumericText } from "@/utility/input/parseNumericText";
+
+export const MAX_WEATHER_CELLS = 20;
+
+export const DEFAULT_WEATHER_CELL_DRAFT = {
+  latitude: "35.55",
+  longitude: "139.78",
+  radiusNm: "10",
+  intensity: "MODERATE" as WeatherIntensity,
+  baseAltitudeFt: "",
+  topAltitudeFt: "",
+};
+
+export type WeatherCellDraftFields = {
+  latitude: string;
+  longitude: string;
+  radiusNm: string;
+  intensity: string;
+  baseAltitudeFt: string;
+  topAltitudeFt: string;
+};
+
+export type WeatherCellDraftParseResult =
+  | { ok: true; cell: WeatherCell }
+  | { ok: false; message: string };
+
+const LATITUDE_RULE = { kind: "decimal", min: -90, max: 90 } as const;
+const LONGITUDE_RULE = { kind: "decimal", min: -180, max: 180 } as const;
+const RADIUS_RULE = { kind: "decimal", min: 0.5, max: 200 } as const;
+const ALTITUDE_RULE = { kind: "integer", min: 0, max: 60000 } as const;
+
+const INTENSITY_SET: ReadonlySet<string> = new Set(WEATHER_INTENSITIES);
+
+function parseOptionalAltitudeFt(
+  text: string,
+  fieldLabel: string
+): { ok: true; value: number | undefined } | { ok: false; message: string } {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return { ok: true, value: undefined };
+  }
+  const parsed = parseNumericText(trimmed, ALTITUDE_RULE);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      message: `${fieldLabel} must be a whole number from 0 to 60000`,
+    };
+  }
+  return { ok: true, value: parsed.value };
+}
+
+export function parseWeatherCellDraft(
+  draft: WeatherCellDraftFields
+): WeatherCellDraftParseResult {
+  const latitude = parseNumericText(draft.latitude, LATITUDE_RULE);
+  if (!latitude.ok) {
+    return {
+      ok: false,
+      message: "Latitude must be a number from -90 to 90",
+    };
+  }
+  const longitude = parseNumericText(draft.longitude, LONGITUDE_RULE);
+  if (!longitude.ok) {
+    return {
+      ok: false,
+      message: "Longitude must be a number from -180 to 180",
+    };
+  }
+  const radiusNm = parseNumericText(draft.radiusNm, RADIUS_RULE);
+  if (!radiusNm.ok) {
+    return {
+      ok: false,
+      message: "Radius must be a number from 0.5 to 200 NM",
+    };
+  }
+  if (!INTENSITY_SET.has(draft.intensity)) {
+    return {
+      ok: false,
+      message: "Intensity must be LIGHT, MODERATE, HEAVY, or EXTREME",
+    };
+  }
+  const baseAltitude = parseOptionalAltitudeFt(
+    draft.baseAltitudeFt,
+    "Base altitude"
+  );
+  if (!baseAltitude.ok) {
+    return baseAltitude;
+  }
+  const topAltitude = parseOptionalAltitudeFt(
+    draft.topAltitudeFt,
+    "Top altitude"
+  );
+  if (!topAltitude.ok) {
+    return topAltitude;
+  }
+  if (
+    baseAltitude.value !== undefined &&
+    topAltitude.value !== undefined &&
+    baseAltitude.value > topAltitude.value
+  ) {
+    return {
+      ok: false,
+      message: "Base altitude must be less than or equal to top altitude",
+    };
+  }
+
+  const cell: WeatherCell = {
+    latitude: latitude.value,
+    longitude: longitude.value,
+    radiusNm: radiusNm.value,
+    intensity: draft.intensity as WeatherIntensity,
+  };
+  if (baseAltitude.value !== undefined) {
+    cell.baseAltitudeFt = baseAltitude.value;
+  }
+  if (topAltitude.value !== undefined) {
+    cell.topAltitudeFt = topAltitude.value;
+  }
+  return { ok: true, cell };
+}
+
+export function canAddWeatherCell(cellCount: number): boolean {
+  return cellCount < MAX_WEATHER_CELLS;
+}
+
+export function formatWeatherCellListLine(
+  index: number,
+  cell: WeatherCell
+): string {
+  const head = `#${index + 1} ${cell.intensity} ${cell.latitude}, ${cell.longitude} · ${cell.radiusNm} NM`;
+  const base = cell.baseAltitudeFt;
+  const top = cell.topAltitudeFt;
+  const hasBase = base !== undefined && base !== null;
+  const hasTop = top !== undefined && top !== null;
+  if (hasBase && hasTop) {
+    return `${head} · ${base}–${top} ft`;
+  }
+  if (hasBase) {
+    return `${head} · base ${base} ft`;
+  }
+  if (hasTop) {
+    return `${head} · top ${top} ft`;
+  }
+  return head;
+}

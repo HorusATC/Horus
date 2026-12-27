@@ -2,6 +2,7 @@ import {
   WEATHER_TIMEOUT_MS,
   fetchWeather,
   parseWeatherResponse,
+  updateWeather,
 } from "./weather";
 
 const validBody = {
@@ -563,5 +564,232 @@ describe("fetchWeather", () => {
       "abort",
       expect.any(Function)
     );
+  });
+});
+
+describe("updateWeather", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("returns ok with parsed data for 200", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(jsonResponse(validBody));
+    global.fetch = fetchMock;
+    const cells = [
+      {
+        latitude: 35.5,
+        longitude: 139.7,
+        radiusNm: 12.5,
+        intensity: "LIGHT" as const,
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 25000,
+      },
+      {
+        latitude: 35.2,
+        longitude: 139.4,
+        radiusNm: 8,
+        intensity: "HEAVY" as const,
+        baseAltitudeFt: null,
+        topAltitudeFt: null,
+      },
+    ];
+    await expect(updateWeather(cells)).resolves.toEqual({
+      ok: true,
+      data: validBody,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/scenario/weather",
+      expect.objectContaining({
+        method: "PUT",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      })
+    );
+    const firstCall = fetchMock.mock.calls[0] as
+      | [string, RequestInit]
+      | undefined;
+    expect(JSON.parse(String(firstCall![1].body))).toEqual({
+      cells: [
+        {
+          latitude: 35.5,
+          longitude: 139.7,
+          radiusNm: 12.5,
+          intensity: "LIGHT",
+          baseAltitudeFt: 1000,
+          topAltitudeFt: 25000,
+        },
+        {
+          latitude: 35.2,
+          longitude: 139.4,
+          radiusNm: 8,
+          intensity: "HEAVY",
+        },
+      ],
+    });
+  });
+
+  it("omits undefined optional altitude keys in the request body", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      jsonResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35.55,
+            longitude: 139.78,
+            radiusNm: 10,
+            intensity: "MODERATE",
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+          },
+        ],
+      })
+    );
+    global.fetch = fetchMock;
+    await updateWeather([
+      {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+      },
+    ]);
+    const firstCall = fetchMock.mock.calls[0] as
+      | [string, RequestInit]
+      | undefined;
+    expect(JSON.parse(String(firstCall![1].body))).toEqual({
+      cells: [
+        {
+          latitude: 35.55,
+          longitude: 139.78,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+      ],
+    });
+  });
+
+  it("prefers body.message on 400", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(
+          { message: "weather.cells too many", detail: "ignored" },
+          400
+        )
+      );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "weather.cells too many",
+    });
+  });
+
+  it("falls back to body.detail on 400 when message is absent", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ detail: "入力データの検証に失敗しました" }, 400)
+      );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "入力データの検証に失敗しました",
+    });
+  });
+
+  it("falls back to HTTP status when error JSON has neither message nor detail", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(jsonResponse({ error: "bad" }, 500));
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "HTTP 500",
+    });
+  });
+
+  it("maps invalid JSON on 200 to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response("not-json", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid JSON",
+    });
+  });
+
+  it("maps schema failure to invalid-response", async () => {
+    global.fetch = jest.fn().mockResolvedValue(jsonResponse({ cellCount: 0 }));
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "invalid-response",
+      message: "Invalid weather schema",
+    });
+  });
+
+  it("maps network throw to network", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "network",
+      message: "Request timed out or failed",
+    });
+  });
+
+  it("returns aborted when the external signal is already aborted", async () => {
+    global.fetch = jest.fn();
+    const signal = AbortSignal.abort();
+    await expect(updateWeather([], signal)).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("returns aborted when the external signal aborts in flight", async () => {
+    const controller = new AbortController();
+    global.fetch = jest.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = updateWeather([], controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      kind: "aborted",
+      message: "Request aborted",
+    });
+  });
+
+  it("maps timeout abort to network", async () => {
+    jest.useFakeTimers();
+    global.fetch = jest.fn().mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const pending = updateWeather([]);
+    await jest.advanceTimersByTimeAsync(WEATHER_TIMEOUT_MS);
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      kind: "network",
+      message: "Request timed out or failed",
+    });
   });
 });

@@ -39,11 +39,46 @@ type WeatherFailureKind =
   | "invalid-response"
   | "aborted";
 
-type WeatherResult =
+export type WeatherResult =
   | { ok: true; data: WeatherResponse }
   | { ok: false; kind: WeatherFailureKind; message: string };
 
 const INTENSITY_SET: ReadonlySet<string> = new Set(WEATHER_INTENSITIES);
+
+function weatherCellRequestBody(cell: WeatherCell): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    latitude: cell.latitude,
+    longitude: cell.longitude,
+    radiusNm: cell.radiusNm,
+    intensity: cell.intensity,
+  };
+  if (cell.baseAltitudeFt !== undefined && cell.baseAltitudeFt !== null) {
+    body.baseAltitudeFt = cell.baseAltitudeFt;
+  }
+  if (cell.topAltitudeFt !== undefined && cell.topAltitudeFt !== null) {
+    body.topAltitudeFt = cell.topAltitudeFt;
+  }
+  return body;
+}
+
+function readWeatherHttpErrorMessage(text: string, status: number): string {
+  const fallback = `HTTP ${status}`;
+  try {
+    const parsed = JSON.parse(text) as {
+      message?: unknown;
+      detail?: unknown;
+    };
+    if (typeof parsed.message === "string") {
+      return parsed.message;
+    }
+    if (typeof parsed.detail === "string") {
+      return parsed.detail;
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function isOptionalAltitude(value: unknown): boolean {
   return (
@@ -135,6 +170,81 @@ export async function fetchWeather(
         ok: false,
         kind: "http-error",
         message: `HTTP ${response.status}`,
+      };
+    }
+    const bodyText = await response.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(bodyText) as unknown;
+    } catch {
+      return {
+        ok: false,
+        kind: "invalid-response",
+        message: "Invalid JSON",
+      };
+    }
+    const data = parseWeatherResponse(parsed);
+    if (data === null) {
+      return {
+        ok: false,
+        kind: "invalid-response",
+        message: "Invalid weather schema",
+      };
+    }
+    return { ok: true, data };
+  } catch {
+    if (externalSignal?.aborted) {
+      return { ok: false, kind: "aborted", message: "Request aborted" };
+    }
+    return {
+      ok: false,
+      kind: "network",
+      message: "Request timed out or failed",
+    };
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal !== undefined) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+export async function updateWeather(
+  cells: WeatherCell[],
+  externalSignal?: AbortSignal
+): Promise<WeatherResult> {
+  if (externalSignal?.aborted) {
+    return { ok: false, kind: "aborted", message: "Request aborted" };
+  }
+
+  const controller = new AbortController();
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (externalSignal !== undefined) {
+    externalSignal.addEventListener("abort", onExternalAbort);
+  }
+  const timeoutId = setTimeout(() => controller.abort(), WEATHER_TIMEOUT_MS);
+
+  try {
+    const response = await fetch("/api/scenario/weather", {
+      method: "PUT",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+      signal: controller.signal,
+      body: JSON.stringify({
+        cells: cells.map(weatherCellRequestBody),
+      }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      return {
+        ok: false,
+        kind: "http-error",
+        message: readWeatherHttpErrorMessage(text, response.status),
       };
     }
     const bodyText = await response.text();

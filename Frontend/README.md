@@ -163,6 +163,7 @@ Frontend/
 │   ├── scheduledSpawnsPanel.tsx # 段階スポーン保留キュー（Operator 専用。scheduledCount=0 では非表示）
 │   ├── autoSpawnPanel.tsx # 定期自動スポーンの開始・停止・加重・状態表示（Operator 専用。常時表示）
 │   ├── sessionRecordingPanel.tsx # セッション記録の要約表示と CSV / JSONL / REPORT JSON ダウンロード（Operator 専用）
+│   ├── weatherCellsPanel.tsx # ライブ気象セルの ADD / REMOVE / CLEAR（Operator 専用。PUT /api/scenario/weather）
 │   ├── sessionReportSection.tsx # SESSION RECORDING 内の折りたたみ REPORT（集計 KPI・採点 SCORING/DEDUCTIONS・JSON 保存）
 │   ├── sessionWeatherAlertSection.tsx # SESSION RECORDING 内の折りたたみ WEATHER ALERTS（events.jsonl の WEATHER_ALERT_CHANGE 一覧）
 │   ├── controllerSidePanel.tsx # Controller 右パネル（短い画面でもメモ入力可視、設定は下）
@@ -435,6 +436,10 @@ Operator 専用（`/operator` 右パネルの SCHEDULED SPAWNS と SESSION RECOR
 
 Operator 専用（`/operator` 右パネルの AUTO SPAWN 直下）。`GET /api/session/summary` を約 3 秒ごとにポーリングし、シナリオ名・開始時刻（UTC）・シミュレーション時間・航跡サンプル数・イベント数を表示する。`DOWNLOAD TRACKS (CSV)` / `DOWNLOAD EVENTS (JSONL)` で同一オリジンの `/api/session/tracks.csv`・`/api/session/events.jsonl` を取得し保存する（Next.js `rewrites` が Backend へ転送）。折りたたみ **REPORT**（既定は閉じる）は `GET /api/session/report` をオンデマンド取得し、整数採点（`SCORING`・等級 A–F・5 行 `DEDUCTIONS`）と機数・操作・STCA/MSAW の件数と継続秒を表示する（スコア／等級は API 値をそのまま表示し、クライアントでは再計算しない）。`DOWNLOAD REPORT (JSON)` は再 GET した応答本文をそのまま `horus-session-<slug>-<stamp>-report.json` で保存する（CSV/JSONL と共有の二重ダウンロードガード）。REPORT 直下の折りたたみ **WEATHER ALERTS**（既定は閉じる）は展開時と `REFRESH WEATHER ALERTS` でのみ `events.jsonl` を取得し、`WEATHER_ALERT_CHANGE` をファイル順で sim 時刻・callsign・`INTENSITY/TRIGGER` の from → to（欠如は `—`）として一覧する（他 kind・不正行はスキップ。クライアントは `utility/api/session.ts` の `fetchSessionEventsText` と `utility/session/weatherAlertTimeline.ts`。[spec/20261227-session-weather-alert-timeline](../spec/20261227-session-weather-alert-timeline/spec.md)）。Backend 停止時は `BACKEND UNREACHABLE`、未 load は `NO SESSION`、航跡 0 件は CSV のみ disabled。満杯時は約 50 MB をブラウザメモリに載せる。新しいシナリオ load で記録は置き換わる。
 
+### 11b. ライブ気象セル (WeatherCellsPanel)
+
+Operator 専用（`/operator` 右パネルの SESSION RECORDING 直下。常時表示。Controller には出さない）。マウント時に `GET /api/scenario/weather`（`fetchWeather`）でアクティブセルを読み、件数と一覧（`#n INTENSITY lat, lon · radius NM`＋任意高度帯）を表示する。`ADD CELL` は下書き（既定 lat 35.55 / lon 139.78 / radius 10 NM / MODERATE。高度は空欄可）をクライアント検証してから `PUT /api/scenario/weather`（`updateWeather`）で既存＋1 件を置換する。`REMOVE` / `CLEAR ALL` も同じ PUT（空配列で全クリア）。成功時のみサーバ応答で一覧を更新し、失敗時は一覧を変えず `role="alert"`。`REFRESH` は再 GET。最大 20 件で ADD を無効化し上限通知を出す。入力は `type="text"`（lat/lon/radius は `inputMode="decimal"`、高度は `inputMode="numeric"`）と強度 `<select>`（`<input type="number">` 禁止）。RadarCanvas は既存の 1 秒 `startWeatherPoll` で塗りを追従する（本パネルはキャンバスを直接触らない）。クライアントは `utility/api/weather.ts` と `utility/weather/weatherCellDraft.ts`。[spec/20261227-weather-cells-operator-ui](../spec/20261227-weather-cells-operator-ui/spec.md)。
+
 ## 状態管理
 
 React Context APIを使用して、以下の状態を管理しています：
@@ -460,7 +465,7 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
 - `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
 - `GET /api/scenario/weather` - シナリオ気象（`cellCount` / `cells[]`。読込時のみ任意 `windProfile`。RadarCanvas はセルを地図に描き、非空の `windProfile` はレーダー表示の気象セル設定直下に読取専用表示。マウント時＋`LOCATION_UPDATE_INTERVAL` でポーリング。失敗時は前回セル／プロファイル保持）
-- `PUT /api/scenario/weather` - セッション中の気象セル置換（ボディ `{ cells }`。成功時は GET 同形。風プロファイル非変更。本 Frontend は未使用・ポーリングで追従）
+- `PUT /api/scenario/weather` - セッション中の気象セル置換（ボディ `{ cells }`。成功時は GET 同形。風プロファイル非変更。Operator `WeatherCellsPanel` が `updateWeather` で利用。RadarCanvas はポーリングで追従）
 - `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`。任意 `templateWeights` 1..10 を UI から送受信）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
