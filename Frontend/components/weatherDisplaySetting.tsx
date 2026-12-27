@@ -20,7 +20,7 @@ const WeatherDisplaySetting = ({
     <>
       <div className="flex items-center justify-between mb-2">
         <label className="font-bold text-atc-text font-mono tracking-wider text-xs">
-          気象セル:
+          WEATHER CELLS:
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -29,7 +29,7 @@ const WeatherDisplaySetting = ({
             onChange={(e) => setEnabled(e.target.checked)}
             className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
           />
-          <span className="text-atc-text text-xs">表示</span>
+          <span className="text-atc-text text-xs">SHOW</span>
         </label>
       </div>
       {enabled ? (
@@ -38,7 +38,7 @@ const WeatherDisplaySetting = ({
             htmlFor="weatherAltitudeBand"
             className="text-atc-text-muted font-mono text-xs"
           >
-            高度帯:
+            ALTITUDE BAND:
           </label>
           <select
             id="weatherAltitudeBand"
@@ -63,7 +63,7 @@ const WeatherDisplaySetting = ({
           data-testid="wind-profile-readout"
           className="font-mono text-atc-text text-xs tracking-wider space-y-0.5 mb-2"
         >
-          <div className="font-bold">風プロファイル:</div>
+          <div className="font-bold">WIND PROFILE:</div>
           {windProfile.map((level) => (
             <div
               key={`${level.altitudeFt}-${level.directionDeg}-${level.speedKt}`}

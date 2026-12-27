@@ -26,10 +26,10 @@ const VelocityVectorLookaheadSetting = ({
           htmlFor="velocityVectorLookahead"
           className="font-bold text-atc-text font-mono tracking-wider text-xs shrink-0"
         >
-          速度ベクトル予測時間:
+          VELOCITY VECTOR LOOKAHEAD:
         </label>
         <span className="text-atc-text font-mono text-xs tabular-nums">
-          {durationMinutes} 分
+          {durationMinutes} min
         </span>
       </div>
       <input
@@ -46,8 +46,8 @@ const VelocityVectorLookaheadSetting = ({
                    [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-atc-accent"
       />
       <div className="flex justify-between text-[10px] font-mono text-atc-text-muted">
-        <span>{VELOCITY_VECTOR_LOOKAHEAD_MIN_MINUTES}分</span>
-        <span>{VELOCITY_VECTOR_LOOKAHEAD_MAX_MINUTES}分</span>
+        <span>{VELOCITY_VECTOR_LOOKAHEAD_MIN_MINUTES} min</span>
+        <span>{VELOCITY_VECTOR_LOOKAHEAD_MAX_MINUTES} min</span>
       </div>
     </div>
   );

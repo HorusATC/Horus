@@ -24,8 +24,8 @@ describe("TrackHistoryDisplaySetting", () => {
         <SettingProbe />
       </TrackHistoryDisplaySettingProvider>
     );
-    expect(screen.getByLabelText("点数:")).toHaveValue("3");
-    expect(screen.getByLabelText("間隔:")).toHaveValue("10");
+    expect(screen.getByLabelText("DOTS:")).toHaveValue("3");
+    expect(screen.getByLabelText("INTERVAL:")).toHaveValue("10");
     expect(screen.getByTestId("setting-state")).toHaveTextContent("3:10");
   });
 
@@ -39,14 +39,14 @@ describe("TrackHistoryDisplaySetting", () => {
     );
 
     await act(async () => {
-      await user.selectOptions(screen.getByLabelText("点数:"), "5");
+      await user.selectOptions(screen.getByLabelText("DOTS:"), "5");
     });
     await act(async () => {
-      await user.selectOptions(screen.getByLabelText("間隔:"), "20");
+      await user.selectOptions(screen.getByLabelText("INTERVAL:"), "20");
     });
 
-    expect(screen.getByLabelText("点数:")).toHaveValue("5");
-    expect(screen.getByLabelText("間隔:")).toHaveValue("20");
+    expect(screen.getByLabelText("DOTS:")).toHaveValue("5");
+    expect(screen.getByLabelText("INTERVAL:")).toHaveValue("20");
     expect(screen.getByTestId("setting-state")).toHaveTextContent("5:20");
   });
 
@@ -59,7 +59,7 @@ describe("TrackHistoryDisplaySetting", () => {
       </TrackHistoryDisplaySettingProvider>
     );
     await act(async () => {
-      await user.selectOptions(screen.getByLabelText("点数:"), "0");
+      await user.selectOptions(screen.getByLabelText("DOTS:"), "0");
     });
     expect(screen.getByTestId("setting-state")).toHaveTextContent("0:10");
   });

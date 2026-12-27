@@ -12,7 +12,7 @@ const RangeRingsSetting = ({ embedded = false }: { embedded?: boolean }) => {
     <>
       <div className="flex items-center justify-between mb-2">
         <label className="font-bold text-atc-text font-mono tracking-wider text-xs">
-          レンジリング:
+          RANGE RINGS:
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -26,7 +26,7 @@ const RangeRingsSetting = ({ embedded = false }: { embedded?: boolean }) => {
             }
             className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
           />
-          <span className="text-atc-text text-xs">表示</span>
+          <span className="text-atc-text text-xs">SHOW</span>
         </label>
       </div>
       {rangeRingsSetting.enabled && (
@@ -35,7 +35,7 @@ const RangeRingsSetting = ({ embedded = false }: { embedded?: boolean }) => {
             htmlFor="rangeRingsInterval"
             className="text-atc-text-muted font-mono text-xs"
           >
-            間隔:
+            INTERVAL:
           </label>
           <select
             id="rangeRingsInterval"

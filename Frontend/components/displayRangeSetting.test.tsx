@@ -11,7 +11,7 @@ describe("DisplayRangeSetting", () => {
         <DisplayRangeSetting />
       </DisplayRangeProvider>
     );
-    const input = screen.getByLabelText(/表示範囲/);
+    const input = screen.getByLabelText(/DISPLAY RANGE/);
     const bar = container.querySelector(".bg-atc-accent") as HTMLElement;
     const widthBefore = bar.style.width;
     expect(screen.getByText(/Current: 400km/)).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("DisplayRangeSetting", () => {
         <DisplayRangeSetting />
       </DisplayRangeProvider>
     );
-    const input = screen.getByLabelText(/表示範囲/);
+    const input = screen.getByLabelText(/DISPLAY RANGE/);
     const bar = container.querySelector(".bg-atc-accent") as HTMLElement;
     const widthBefore = bar.style.width;
     await user.clear(input);
@@ -49,7 +49,7 @@ describe("DisplayRangeSetting", () => {
         <DisplayRangeSetting />
       </DisplayRangeProvider>
     );
-    const input = screen.getByLabelText(/表示範囲/);
+    const input = screen.getByLabelText(/DISPLAY RANGE/);
     await user.clear(input);
     await user.type(input, "5");
     await user.tab();

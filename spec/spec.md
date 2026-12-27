@@ -44,7 +44,7 @@
 | 領域 | 代表パス | 内容 |
 |------|-----------|------|
 | レーダー | `Frontend/components/radarCanvas.tsx` | ポーリング、`drawRangeRings`、方位目盛、速度ベクトル、`DrawAircraft` |
-| 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts`、`trackHistoryDisplaySettingContext` | クライアント記録・間引き表示（点数・間隔は「レーダー表示」で変更、既定 3 点・10 秒） |
+| 軌跡ドット | `aircraftClass.ts`（`positionHistory`）、`drawAircraft.ts`、`trackHistoryDisplaySamples.ts`、`trackHistoryDisplaySettingContext` | クライアント記録・間引き表示（点数・間隔は「RADAR DISPLAY」で変更、既定 3 点・10 秒） |
 | レンジリング | `rangeRingsSettingContext.tsx`、`rangeRingsSetting.tsx`、`routeRenderer.ts`（`drawRangeRings`） | 有効化・間隔 NM、`radarCanvas` から描画。ラベルは東側／方位目盛 ON 時は北東 |
 | 方位目盛 | `compassRoseSettingContext.tsx`、`compassRoseSetting.tsx`、`compassRose/compassRose.ts` | 真方位ティック／ラベル（north-up）、`radarCanvas` から描画 |
 | 速度ベクトル時間 | `velocityVectorLookaheadContext.tsx`、`radarCanvas.tsx` | 先読み時間（分）をベクトル長に反映 |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | Controller / Operator 表示設定・バナーの残日本語ラベルを英語化（[20261227-controller-operator-english-labels](20261227-controller-operator-english-labels/spec.md)、spec-123）。`RADAR DISPLAY` / `DATA BLOCK` ほか。MSAW 通報用語は維持。Backend / OpenAPI 非変更。 |
 | 2026-12-27 | セッションレポート気象サマリ（[20261227-session-report-weather](20261227-session-report-weather/spec.md)、spec-121 / 5-3・6-3）。`GET /api/session/report` に加算 `weather`（エピソード・INSIDE/PRED 秒・peakIntensity）。Operator REPORT に WEATHER ALERTS KPI / WEATHER AIRCRAFT。採点非連動。 |
 | 2026-12-27 | 気象セル・レーダー 5 分予報ベクター（[20261227-weather-drift-radar-vector](20261227-weather-drift-radar-vector/spec.md)、spec-119 / 6-3 / #70）。ドリフト中セルに破線予報円・矢印・`HHH/SS`。静止パス非変更。Backend / OpenAPI 非変更。 |
 | 2026-12-27 | Operator 気象セル・ドリフト UI（[20261227-weather-cell-drift-ui](20261227-weather-cell-drift-ui/spec.md)、spec-117b / 6-3 / #70）。WEATHER CELLS に任意 DRIFT SPEED / HDG。Import `assertWeather` 同境界。REMOVE/ADD でドリフト保持。Backend / OpenAPI 非変更。 |

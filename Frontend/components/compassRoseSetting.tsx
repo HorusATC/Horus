@@ -8,7 +8,7 @@ const CompassRoseSetting = ({ embedded = false }: { embedded?: boolean }) => {
   const content = (
     <div className="flex items-center justify-between mb-2">
       <label className="font-bold text-atc-text font-mono tracking-wider text-xs">
-        方位目盛:
+        COMPASS ROSE:
       </label>
       <label className="flex items-center gap-2 cursor-pointer">
         <input
@@ -17,7 +17,7 @@ const CompassRoseSetting = ({ embedded = false }: { embedded?: boolean }) => {
           onChange={(e) => setEnabled(e.target.checked)}
           className="rounded border-atc-border bg-atc-surface-elevated text-atc-accent focus:ring-atc-accent"
         />
-        <span className="text-atc-text text-xs">表示</span>
+        <span className="text-atc-text text-xs">SHOW</span>
       </label>
     </div>
   );

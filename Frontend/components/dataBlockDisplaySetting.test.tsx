@@ -6,7 +6,7 @@ import { DataBlockDisplaySettingProvider } from "@/context/dataBlockDisplaySetti
 async function expandPanel(
   user: ReturnType<typeof userEvent.setup>
 ): Promise<void> {
-  await user.click(screen.getByRole("button", { name: /データブロック/ }));
+  await user.click(screen.getByRole("button", { name: /DATA BLOCK/ }));
 }
 
 function mount(variant: "controller" | "operator" = "controller") {
@@ -32,7 +32,7 @@ describe("DataBlockDisplaySetting ETA timezone", () => {
     mount("controller");
     await expandPanel(user);
 
-    const group = screen.getByRole("radiogroup", { name: "ETA タイムゾーン" });
+    const group = screen.getByRole("radiogroup", { name: "ETA TIME ZONE" });
     const jst = within(group).getByRole("radio", { name: "JST" });
     await user.click(jst);
 
@@ -53,7 +53,7 @@ describe("DataBlockDisplaySetting ETA timezone", () => {
     const etaCheckbox = screen.getByRole("checkbox", { name: "ETA" });
     await user.click(etaCheckbox);
 
-    const group = screen.getByRole("radiogroup", { name: "ETA タイムゾーン" });
+    const group = screen.getByRole("radiogroup", { name: "ETA TIME ZONE" });
     expect(within(group).getByRole("radio", { name: "UTC" })).toBeDisabled();
     expect(within(group).getByRole("radio", { name: "JST" })).toBeDisabled();
     expect(screen.queryByText(/ETA \(/)).not.toBeInTheDocument();
@@ -65,18 +65,16 @@ describe("DataBlockDisplaySetting ETA timezone", () => {
     expectSummaryMatching(/ETA \(UTC\)/);
     await expandPanel(user);
 
-    const group = screen.getByRole("radiogroup", { name: "ETA タイムゾーン" });
+    const group = screen.getByRole("radiogroup", { name: "ETA TIME ZONE" });
     expect(within(group).getByRole("radio", { name: "UTC" })).toBeEnabled();
     expect(within(group).getByRole("radio", { name: "JST" })).toBeEnabled();
-    expect(
-      screen.queryByText("管制クリアランスメモ行")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("ATC CLEARANCE MEMO")).not.toBeInTheDocument();
   });
 
   it("keeps the clearance memo checkbox on the controller variant", async () => {
     const user = userEvent.setup();
     mount("controller");
     await expandPanel(user);
-    expect(screen.getByText("管制クリアランスメモ行")).toBeInTheDocument();
+    expect(screen.getByText("ATC CLEARANCE MEMO")).toBeInTheDocument();
   });
 });
