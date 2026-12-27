@@ -42,6 +42,16 @@ function normalizeWallTime(value: unknown): string | null {
   return null;
 }
 
+function narrowOptionalString(value: unknown): string | null | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (value === null) {
+    return null;
+  }
+  return undefined;
+}
+
 function parseAlertSide(
   intensity: unknown,
   trigger: unknown
@@ -49,13 +59,15 @@ function parseAlertSide(
   if (intensity === null && trigger === null) {
     return null;
   }
+  const intensityValue = narrowOptionalString(intensity);
+  const triggerValue = narrowOptionalString(trigger);
   if (
-    !isWeatherAlertIntensity(intensity as string | null | undefined) ||
-    !isWeatherAlertTrigger(trigger as string | null | undefined)
+    !isWeatherAlertIntensity(intensityValue) ||
+    !isWeatherAlertTrigger(triggerValue)
   ) {
     return undefined;
   }
-  return { intensity, trigger };
+  return { intensity: intensityValue, trigger: triggerValue };
 }
 
 function coerceWeatherAlertChange(
