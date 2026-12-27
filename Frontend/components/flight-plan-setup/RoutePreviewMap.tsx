@@ -133,9 +133,9 @@ export function RoutePreviewMap({
       c: { latitude: number; longitude: number },
       r: number
     ) => {
-      ctx.strokeStyle = "#30363d";
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.6;
+      ctx.strokeStyle = "#8b949e";
+      ctx.lineWidth = 1.25;
+      ctx.globalAlpha = 0.88;
       for (const ring of japanOutline) {
         const pts = ring.map(([la, lo]) => toCanvas(la, lo, c, r, w, h));
         const first = pts[0];
