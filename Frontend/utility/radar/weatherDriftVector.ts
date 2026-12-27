@@ -11,7 +11,7 @@ export const WEATHER_DRIFT_SHAFT_LINE_WIDTH = 1.5;
 export const WEATHER_DRIFT_TAG_FONT = "10px monospace";
 export const WEATHER_DRIFT_TAG_OFFSET_X = 6;
 
-export type WeatherDriftFields = {
+type WeatherDriftFields = {
   driftSpeedKt?: number | null;
   driftHeadingDeg?: number | null;
 };
