@@ -1,7 +1,12 @@
 import {
   WEATHER_ALTITUDE_FT_MAX,
+  WEATHER_ALTITUDE_FT_MIN,
   WEATHER_DRIFT_SPEED_KT_MAX,
   WEATHER_RADIUS_NM_MAX,
+  WIND_DIRECTION_DEG_MAX,
+  WIND_DIRECTION_DEG_MIN,
+  WIND_SPEED_KT_MAX,
+  WIND_SPEED_KT_MIN,
   assertWeather,
   weatherCellConstraintIssue,
   windProfileAscendingIssue,
@@ -111,6 +116,18 @@ describe("weatherCellConstraintIssue", () => {
         topAltitudeFt: null,
       })
     ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MIN,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
+      })
+    ).toBeNull();
   });
 });
 
@@ -137,6 +154,23 @@ describe("windProfileLevelConstraintIssue", () => {
         speedKt: 100,
       })
     ).toBe("speedKt");
+  });
+
+  it("accepts inclusive range boundaries", () => {
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: WIND_SPEED_KT_MIN,
+      })
+    ).toBeNull();
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MAX,
+        directionDeg: WIND_DIRECTION_DEG_MAX,
+        speedKt: WIND_SPEED_KT_MAX,
+      })
+    ).toBeNull();
   });
 });
 

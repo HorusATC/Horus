@@ -269,6 +269,35 @@ describe("scenarioWeatherDraft", () => {
     );
   });
 
+  it("appends cells and wind keys when previous omitted them", () => {
+    const previous = { note: "keep" } as ScenarioWeatherBlock & {
+      note: string;
+    };
+    const merged = mergeScenarioWeatherBlock({
+      previous,
+      cells: [sampleCell],
+      windProfile: [sampleLevel],
+    });
+    expect(JSON.stringify(merged)).toBe(
+      JSON.stringify({
+        note: "keep",
+        cells: [sampleCell],
+        windProfile: [sampleLevel],
+      })
+    );
+    const windOnly = mergeScenarioWeatherBlock({
+      previous: undefined,
+      cells: [],
+      windProfile: [sampleLevel],
+    });
+    expect(JSON.stringify(windOnly)).toBe(
+      JSON.stringify({
+        cells: [],
+        windProfile: [sampleLevel],
+      })
+    );
+  });
+
   it("exports scenarios without weather byte-for-byte", () => {
     const scenario: ScenarioJson = {
       aircraft: [

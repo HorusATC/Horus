@@ -364,52 +364,41 @@ export function mergeScenarioWeatherBlock(input: {
   const sortedWind = sortWindLevelsAscending(input.windProfile);
   const hasCells = input.cells.length > 0;
   const hasWind = sortedWind.length > 0;
-  const previousWindProfile = previous?.windProfile;
-  const keepNullWindProfile = previousWindProfile === null;
-  const extraKeys =
-    previous === undefined
-      ? []
-      : Object.keys(previous).filter(
-          (key) => key !== "cells" && key !== "windProfile"
-        );
+  const keepNullWindProfile = previous?.windProfile === null;
+  const previousKeys = previous === undefined ? [] : Object.keys(previous);
+  const extraKeys = previousKeys.filter(
+    (key) => key !== "cells" && key !== "windProfile"
+  );
 
   if (!hasCells && !hasWind && !keepNullWindProfile && extraKeys.length === 0) {
     return undefined;
   }
 
-  const block: Record<string, unknown> = {};
-  const writeCells = () => {
-    block.cells = [...input.cells];
-  };
-  const writeWind = () => {
-    if (hasWind) {
-      block.windProfile = sortedWind;
-    } else if (keepNullWindProfile) {
-      block.windProfile = null;
-    }
-  };
+  const orderedKeys = [...previousKeys];
+  if (!orderedKeys.includes("cells")) {
+    orderedKeys.push("cells");
+  }
+  if (hasWind && !orderedKeys.includes("windProfile")) {
+    orderedKeys.push("windProfile");
+  }
 
-  if (previous !== undefined) {
-    for (const key of Object.keys(previous)) {
-      if (key === "cells") {
-        writeCells();
-        continue;
+  const block: Record<string, unknown> = {};
+  for (const key of orderedKeys) {
+    if (key === "cells") {
+      block.cells = [...input.cells];
+      continue;
+    }
+    if (key === "windProfile") {
+      if (hasWind) {
+        block.windProfile = sortedWind;
+      } else if (keepNullWindProfile) {
+        block.windProfile = null;
       }
-      if (key === "windProfile") {
-        writeWind();
-        continue;
-      }
+      continue;
+    }
+    if (previous !== undefined) {
       block[key] = previous[key];
     }
-  }
-  if (!Object.prototype.hasOwnProperty.call(block, "cells")) {
-    writeCells();
-  }
-  if (
-    (hasWind || keepNullWindProfile) &&
-    !Object.prototype.hasOwnProperty.call(block, "windProfile")
-  ) {
-    writeWind();
   }
 
   return block as ScenarioWeatherBlock;
