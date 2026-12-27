@@ -105,7 +105,8 @@ export function weatherCellConstraintIssue(
   if (
     values.baseAltitudeFt !== null &&
     values.topAltitudeFt !== null &&
-    values.baseAltitudeFt > values.topAltitudeFt
+    String(values.baseAltitudeFt).padStart(5, "0") >
+      String(values.topAltitudeFt).padStart(5, "0")
   ) {
     return "baseAboveTop";
   }

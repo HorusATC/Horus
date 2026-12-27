@@ -70,6 +70,27 @@ describe("weatherCellConstraintIssue", () => {
     expect(
       weatherCellConstraintIssue({
         ...valid,
+        baseAltitudeFt: 900,
+        topAltitudeFt: 1000,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: 9999,
+        topAltitudeFt: 10000,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
+        topAltitudeFt: WEATHER_ALTITUDE_FT_MAX - 1,
+      })
+    ).toBe("baseAboveTop");
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
         driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MAX + 1,
       })
     ).toBe("driftSpeedKt");
