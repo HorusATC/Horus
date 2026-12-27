@@ -58,6 +58,24 @@ describe("parseWeatherAlertChanges", () => {
     ]);
   });
 
+  it("parses extreme predicted onset", () => {
+    const line = weatherLine({
+      simTimeSeconds: 8,
+      callsign: "JAL201",
+      toIntensity: "EXTREME",
+      toTrigger: "PREDICTED",
+    });
+    expect(parseWeatherAlertChanges(line)).toEqual([
+      {
+        simTimeSeconds: 8,
+        wallTime: "2026-12-27T00:00:00Z",
+        callsign: "JAL201",
+        from: null,
+        to: { intensity: "EXTREME", trigger: "PREDICTED" },
+      },
+    ]);
+  });
+
   it("parses trigger change", () => {
     const line = weatherLine({
       simTimeSeconds: 12,
