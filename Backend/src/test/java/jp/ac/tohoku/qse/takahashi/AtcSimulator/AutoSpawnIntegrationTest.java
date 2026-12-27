@@ -26,8 +26,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
@@ -41,6 +41,8 @@ class AutoSpawnIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -66,7 +68,7 @@ class AutoSpawnIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
                 simulationTickScheduler, simulationTaskScheduler);
         aircraftRepository.clear();
@@ -76,7 +78,7 @@ class AutoSpawnIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -96,7 +98,7 @@ class AutoSpawnIntegrationTest {
 
         loadMinimalScenario();
         int before = aircraftRepository.findAll().size();
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 20; i++) {
             simulationTickScheduler.tick();
         }
@@ -115,7 +117,7 @@ class AutoSpawnIntegrationTest {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("JAL1", 35.0, 139.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 5; i++) {
             simulationTickScheduler.tick();
             assertThat(autoCallsigns()).isEmpty();
@@ -138,18 +140,18 @@ class AutoSpawnIntegrationTest {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("ANA1", 35.0, 139.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 5; i++) {
             simulationTickScheduler.tick();
         }
         assertThat(autoCallsigns()).isEmpty();
 
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         simulationTickScheduler.tick();
         assertThat(sessionRecorder.currentSimTimeSeconds()).isEqualTo(5);
         assertThat(autoCallsigns()).isEmpty();
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         simulationTickScheduler.tick();
         assertThat(autoCallsigns()).containsExactly("ANA900");
         assertThat(sessionRecorder.currentSimTimeSeconds()).isEqualTo(6);
@@ -161,7 +163,7 @@ class AutoSpawnIntegrationTest {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("SKY1", 35.0, 139.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 5; i++) {
             assertThat(autoCallsigns()).isEmpty();
             simulationTickScheduler.tick();
@@ -191,7 +193,7 @@ class AutoSpawnIntegrationTest {
                 Map.class);
 
         startAutoSpawn(5, 100, List.of(template("JAL1", 36.0, 140.0)), 0);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 6; i++) {
             simulationTickScheduler.tick();
         }
@@ -229,7 +231,7 @@ class AutoSpawnIntegrationTest {
         loadMinimalScenario();
         startAutoSpawn(5, 1, List.of(template("CAP1", 35.0, 139.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 16; i++) {
             simulationTickScheduler.tick();
         }
@@ -265,16 +267,16 @@ class AutoSpawnIntegrationTest {
 
         loadMinimalScenario();
         startAutoSpawn(5, 100, templates, 99, null);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         List<String> firstRun = spawnOrderOverTicks(16);
 
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
         loadMinimalScenario();
         startAutoSpawn(5, 100, templates, 99, null);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         List<String> secondRun = spawnOrderOverTicks(16);
         assertThat(secondRun).isEqualTo(firstRun);
         assertThat(firstRun).hasSize(3);
@@ -298,7 +300,7 @@ class AutoSpawnIntegrationTest {
         assertThat(status.getBody()).containsEntry("templateCount", 5);
         assertThat(status.getBody()).containsEntry("seed", 42);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         List<String> order = spawnOrderOverTicks(26);
         assertThat(order).containsExactly("BBB900", "CCC900", "DDD900", "EEE900", "AAA900");
     }
@@ -318,7 +320,7 @@ class AutoSpawnIntegrationTest {
         assertThat(status.getBody()).containsEntry("templateCount", 3);
         assertThat(status.getBody().get("templateWeights")).isEqualTo(List.of(3, 1, 2));
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         List<String> order = spawnOrderOverTicks(31);
         assertThat(order).hasSize(6);
         assertThat(order.stream().filter(cs -> cs.startsWith("AAA")).count()).isEqualTo(3);
@@ -434,7 +436,7 @@ class AutoSpawnIntegrationTest {
         Map<String, Object> delayedLooking = aircraftWithSpawnTime("IGN1", 2, 35.0, 139.0);
         startAutoSpawn(5, 100, List.of(delayedLooking), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 3; i++) {
             simulationTickScheduler.tick();
             assertThat(autoCallsigns()).isEmpty();
@@ -453,7 +455,7 @@ class AutoSpawnIntegrationTest {
     void noLeadingLettersUsesAutPrefix() {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("9AIR", 35.0, 139.0)), 0);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 6; i++) {
             simulationTickScheduler.tick();
         }
@@ -465,12 +467,12 @@ class AutoSpawnIntegrationTest {
     void startWhileEnabledReplacesConfig() {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("OLD1", 35.0, 139.0)), 0);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 6; i++) {
             simulationTickScheduler.tick();
         }
         assertThat(autoCallsigns()).contains("OLD900");
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         long simAtReplace = sessionRecorder.currentSimTimeSeconds();
 
         startAutoSpawn(5, 40, List.of(template("NEW1", 35.2, 139.2)), 9);
@@ -484,7 +486,7 @@ class AutoSpawnIntegrationTest {
         assertThat(((Number) status.getBody().get("nextSpawnSimTimeSeconds")).longValue())
                 .isEqualTo(simAtReplace + 5);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 5; i++) {
             simulationTickScheduler.tick();
             assertThat(autoCallsigns()).doesNotContain("NEW900");
@@ -499,7 +501,7 @@ class AutoSpawnIntegrationTest {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("STP1", 35.0, 139.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 6; i++) {
             simulationTickScheduler.tick();
         }
@@ -534,7 +536,7 @@ class AutoSpawnIntegrationTest {
     void loadDisablesAndResets() {
         loadMinimalScenario();
         startAutoSpawn(5, 100, List.of(template("LOD1", 35.0, 139.0)), 0);
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 6; i++) {
             simulationTickScheduler.tick();
         }
@@ -576,7 +578,7 @@ class AutoSpawnIntegrationTest {
                 Map.class);
         startAutoSpawn(5, 100, List.of(template("AUT1", 36.0, 140.0)), 0);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 9; i++) {
             simulationTickScheduler.tick();
         }
@@ -588,7 +590,7 @@ class AutoSpawnIntegrationTest {
     @DisplayName("start while paused is allowed")
     void startAllowedWhilePaused() {
         loadMinimalScenario();
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         ResponseEntity<Map> started = restTemplate.postForEntity(
                 baseUrl() + "/api/scenario/auto-spawn/start",
                 Map.of(

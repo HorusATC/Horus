@@ -20,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.persistence.inMemory.ScenarioWeatherStore;
 
@@ -33,6 +33,8 @@ class WeatherAlertIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -44,14 +46,14 @@ class WeatherAlertIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioWeatherStore.replaceAll(List.of());
     }
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioWeatherStore.replaceAll(List.of());
     }

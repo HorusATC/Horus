@@ -24,7 +24,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.HttpVerb;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.OperatorInput;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionEvent;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -36,6 +36,8 @@ class OperatorInputRecordingFilterTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -49,14 +51,14 @@ class OperatorInputRecordingFilterTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         sessionRecorder.startSession("filter-setup");
     }
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
     }
 

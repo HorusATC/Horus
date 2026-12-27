@@ -23,7 +23,7 @@ import org.springframework.http.ResponseEntity;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.service.atmosphere.WindTriangle;
@@ -41,6 +41,8 @@ class ScenarioWindProfileIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -63,7 +65,7 @@ class ScenarioWindProfileIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -73,7 +75,7 @@ class ScenarioWindProfileIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();

@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTiming;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SimulationSpeedErrorResponse;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SimulationSpeedRequest;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SimulationSpeedResponse;
@@ -28,24 +28,29 @@ public class SimulationController {
 
     private static final Logger logger = LoggerFactory.getLogger(SimulationController.class);
 
+    private final SimulationState simulationState;
     private final SimulationTiming simulationTiming;
     private final SimulationTickScheduler simulationTickScheduler;
 
-    public SimulationController(SimulationTiming simulationTiming, SimulationTickScheduler simulationTickScheduler) {
+    public SimulationController(
+            SimulationState simulationState,
+            SimulationTiming simulationTiming,
+            SimulationTickScheduler simulationTickScheduler) {
+        this.simulationState = simulationState;
         this.simulationTiming = simulationTiming;
         this.simulationTickScheduler = simulationTickScheduler;
     }
 
     @PostMapping("/start")
     public ResponseEntity<Void> start() {
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         logger.info("Simulation started");
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/pause")
     public ResponseEntity<Void> pause() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         logger.info("Simulation paused");
         return ResponseEntity.ok().build();
     }
@@ -53,7 +58,7 @@ public class SimulationController {
     @GetMapping("/status")
     public ResponseEntity<SimulationStatusDto> getStatus() {
         return ResponseEntity.ok(new SimulationStatusDto(
-                GlobalVariables.isSimulationRunning,
+                simulationState.isRunning(),
                 simulationTiming.getSpeedMultiplier(),
                 simulationTiming.getTickIntervalWallMs()));
     }

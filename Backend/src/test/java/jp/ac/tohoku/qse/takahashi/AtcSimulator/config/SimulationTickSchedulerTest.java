@@ -23,7 +23,6 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.aggregate.airspace.AirspaceManagement;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 
@@ -35,6 +34,7 @@ class SimulationTickSchedulerTest {
     private ScenarioSpawnScheduler scenarioSpawnScheduler;
     private AutoSpawnScheduler autoSpawnScheduler;
     private AircraftRepository aircraftRepository;
+    private SimulationState simulationState;
     private SimulationTickScheduler scheduler;
 
     @BeforeEach
@@ -50,28 +50,30 @@ class SimulationTickSchedulerTest {
         aircraftRepository = mock(AircraftRepository.class);
         when(aircraftRepository.findAll()).thenReturn(List.of());
         when(scenarioSpawnScheduler.snapshot()).thenReturn(List.of());
+        simulationState = new SimulationState();
         ThreadPoolTaskScheduler taskScheduler = new ThreadPoolTaskScheduler();
         taskScheduler.initialize();
         scheduler = new SimulationTickScheduler(
                 airspaceManagement,
                 simulationTiming,
+                simulationState,
                 taskScheduler,
                 sessionRecorder,
                 scenarioSpawnScheduler,
                 autoSpawnScheduler,
                 aircraftRepository);
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
     }
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         scheduler.shutdown();
     }
 
     @Test
     void stoppedTickDoesNotAdvanceOrRecord() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         scheduler.tick();
         verify(scenarioSpawnScheduler, never()).releaseDueSpawns(any(BooleanSupplier.class), any(LongSupplier.class));
         verify(autoSpawnScheduler, never())
@@ -82,7 +84,7 @@ class SimulationTickSchedulerTest {
 
     @Test
     void runningTickReleasesScheduledThenAutoSpawnThenAdvancesThenRecords() {
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         scheduler.tick();
         var inOrder = org.mockito.Mockito.inOrder(
                 scenarioSpawnScheduler, autoSpawnScheduler, airspaceManagement, sessionRecorder);

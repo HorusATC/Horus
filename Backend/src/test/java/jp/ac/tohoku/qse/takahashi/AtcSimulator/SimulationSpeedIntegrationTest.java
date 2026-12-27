@@ -23,9 +23,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTiming;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -43,6 +43,8 @@ class SimulationSpeedIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -62,14 +64,14 @@ class SimulationSpeedIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         simulationTiming.setSpeedMultiplier(1.0);
         simulationTickScheduler.reschedule();
     }
 
     @AfterEach
     void tearDown() throws Exception {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         simulationTiming.setSpeedMultiplier(1.0);
         simulationTickScheduler.reschedule();
         aircraftRepository.clear();

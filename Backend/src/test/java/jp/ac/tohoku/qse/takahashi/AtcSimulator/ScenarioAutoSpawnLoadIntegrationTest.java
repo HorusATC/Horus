@@ -29,8 +29,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Aircraft;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
@@ -44,6 +44,8 @@ class ScenarioAutoSpawnLoadIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -69,7 +71,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
                 simulationTickScheduler, simulationTaskScheduler);
         aircraftRepository.clear();
@@ -79,7 +81,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
         scenarioSpawnScheduler.clearAndSchedule(List.of());
         autoSpawnScheduler.disableAndReset();
@@ -97,7 +99,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         assertThat(load.getBody()).containsEntry("success", true);
         assertThat(load.getBody()).containsEntry("aircraftCount", 1);
         assertThat(load.getBody()).doesNotContainKey("autoSpawn");
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
 
         ResponseEntity<Map> status = restTemplate.getForEntity(
                 baseUrl() + "/api/scenario/auto-spawn", Map.class);
@@ -116,7 +118,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         ResponseEntity<Map> load = restTemplate.postForEntity(baseUrl() + "/api/scenario/load", body, Map.class);
         assertThat(load.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(load.getBody()).containsEntry("success", true);
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
 
         ResponseEntity<Map> status = restTemplate.getForEntity(
                 baseUrl() + "/api/scenario/auto-spawn", Map.class);
@@ -138,7 +140,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         assertThat(load.getBody()).containsEntry("success", true);
         assertThat(load.getBody()).containsEntry("aircraftCount", 1);
         assertThat(load.getBody()).doesNotContainKey("enabled");
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
 
         ResponseEntity<Map> status = restTemplate.getForEntity(
                 baseUrl() + "/api/scenario/auto-spawn", Map.class);
@@ -149,7 +151,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         assertThat(status.getBody()).containsEntry("seed", 7);
         assertThat(((Number) status.getBody().get("nextSpawnSimTimeSeconds")).longValue()).isEqualTo(5L);
 
-        GlobalVariables.isSimulationRunning = true;
+        simulationState.start();
         for (int i = 0; i < 5; i++) {
             simulationTickScheduler.tick();
             assertThat(autoCallsigns()).isEmpty();
@@ -233,7 +235,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
         assertThat(((Map<?, ?>) errorsObj).containsKey("autoSpawn.intervalSeconds")).isTrue();
         assertThat(aircraftRepository.isAircraftExist(new Callsign("KEEP0"))).isTrue();
         assertThat(snapshotAutoSpawn()).containsEntry("enabled", true);
-        assertThat(GlobalVariables.isSimulationRunning).isFalse();
+        assertThat(simulationState.isRunning()).isFalse();
     }
 
     @Test
@@ -464,7 +466,7 @@ class ScenarioAutoSpawnLoadIntegrationTest {
                 () -> {
                     try {
                         for (int i = 0; i < rounds * 5; i++) {
-                            GlobalVariables.isSimulationRunning = true;
+                            simulationState.start();
                             simulationTickScheduler.tick();
                         }
                     } catch (RuntimeException ex) {
