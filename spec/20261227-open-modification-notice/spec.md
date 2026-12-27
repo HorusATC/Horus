@@ -39,8 +39,8 @@ MIT のまま、研究・実験向けの改変を歓迎する文言をルート�
 1. **D1 LICENSE**: `LICENSE` ファイルは一字も変えない。MIT であることの言及と改変歓迎のみ。再配布・商用の制限や法解釈を足さない。AIP 注記は既存の趣旨を新文面で参照。
 2. **D2 README**: ルート `## ライセンス` に改変歓迎段落（音声認識ハイライト／認知・HF 実験の例）。Frontend / Backend の同節は MIT + 歓迎を短くしルートへ誘導。Frontend README はライセンス節のみ編集（並行 PR #238 の session 節と衝突回避）。
 3. **D3 /help**: 最終セクション「オープンソースと改変について / Open source and modification」を ja/en 辞書と `HELP_SECTIONS` に追加（目次 9）。GitHub リンク、MIT、例、AIP 注記。verify-horus / drive の TOC 期待を 8→9。それ以外の Frontend 挙動は変えない。
-4. **D4 spec/spec.md**: spec-109（#239 済み）と spec-110 の変更履歴行を追加。spec-108 行は入れない（未マージ）。
-5. **D5 触れない**: Backend コード、`sessionRecordingPanel.tsx`、`sessionWeatherAlertSection.tsx`、`utility/api/session.ts`、`utility/session/**`。新規コメント禁止。
+4. **D4 spec/spec.md**: spec-108（#238 済み）・spec-109（#239 済み）・spec-110 の変更履歴行を追加。
+5. **D5 触れない**: Backend コード、`sessionRecordingPanel.tsx`、`sessionWeatherAlertSection.tsx`、`utility/api/session.ts`、`utility/session/**`。新規コメント禁止。`main`（#238）取り込み後は Frontend README の session 節とライセンス節の双方を維持。
 
 ### 検討した他案（Alternatives Considered）
 
@@ -57,7 +57,6 @@ MIT のまま、研究・実験向けの改変を歓迎する文言をルート�
 - LICENSE 本文・法的解釈の追加
 - Backend / OpenAPI / 生成型の変更
 - Controller / Operator / Flight Plan Setup の文言移行
-- spec-108 の索引追加
 
 ---
 
