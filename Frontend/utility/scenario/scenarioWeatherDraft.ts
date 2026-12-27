@@ -362,43 +362,66 @@ export function mergeScenarioWeatherBlock(input: {
 }): ScenarioWeatherBlock | undefined {
   const previous = input.previous as Record<string, unknown> | undefined;
   const sortedWind = sortWindLevelsAscending(input.windProfile);
-  const hasCells = input.cells.length > 0;
+  const nextCells = [...input.cells];
+  const hasCells = nextCells.length > 0;
   const hasWind = sortedWind.length > 0;
   const keepNullWindProfile = previous?.windProfile === null;
-  const previousKeys = previous === undefined ? [] : Object.keys(previous);
-  const extraKeys = previousKeys.filter(
-    (key) => key !== "cells" && key !== "windProfile"
-  );
+  const previousKeyOrder: string[] = [];
+  const extras: Record<string, unknown> = {};
+  if (previous !== undefined) {
+    for (const key of Object.keys(previous)) {
+      previousKeyOrder.push(key);
+      if (key !== "cells" && key !== "windProfile") {
+        extras[key] = previous[key];
+      }
+    }
+  }
 
-  if (!hasCells && !hasWind && !keepNullWindProfile && extraKeys.length === 0) {
+  if (
+    !hasCells &&
+    !hasWind &&
+    !keepNullWindProfile &&
+    Object.keys(extras).length === 0
+  ) {
     return undefined;
   }
 
-  const orderedKeys = [...previousKeys];
-  if (!orderedKeys.includes("cells")) {
-    orderedKeys.push("cells");
+  const orderedKeys: string[] = [];
+  const seen = new Set<string>();
+  const addKey = (key: string) => {
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    orderedKeys.push(key);
+  };
+
+  for (const key of previousKeyOrder) {
+    if (key === "windProfile" && !hasWind && !keepNullWindProfile) {
+      continue;
+    }
+    addKey(key);
   }
-  if (hasWind && !orderedKeys.includes("windProfile")) {
-    orderedKeys.push("windProfile");
+  addKey("cells");
+  if (hasWind) {
+    addKey("windProfile");
   }
 
   const block: Record<string, unknown> = {};
   for (const key of orderedKeys) {
     if (key === "cells") {
-      block.cells = [...input.cells];
+      block.cells = nextCells;
       continue;
     }
     if (key === "windProfile") {
       if (hasWind) {
         block.windProfile = sortedWind;
-      } else if (keepNullWindProfile) {
+      } else {
         block.windProfile = null;
       }
       continue;
     }
-    if (previous !== undefined) {
-      block[key] = previous[key];
-    }
+    block[key] = extras[key];
   }
 
   return block as ScenarioWeatherBlock;

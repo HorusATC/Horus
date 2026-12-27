@@ -119,12 +119,14 @@ describe("weatherCellConstraintIssue", () => {
     expect(
       weatherCellConstraintIssue({
         ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MIN,
         topAltitudeFt: WEATHER_ALTITUDE_FT_MIN,
       })
     ).toBeNull();
     expect(
       weatherCellConstraintIssue({
         ...valid,
+        baseAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
         topAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
       })
     ).toBeNull();
@@ -171,6 +173,37 @@ describe("windProfileLevelConstraintIssue", () => {
         speedKt: WIND_SPEED_KT_MAX,
       })
     ).toBeNull();
+  });
+
+  it("rejects each wind field independently at the shared limits", () => {
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MAX + 1,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: WIND_SPEED_KT_MIN,
+      })
+    ).toBe("altitudeFt");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN,
+        directionDeg: WIND_DIRECTION_DEG_MAX + 1,
+        speedKt: WIND_SPEED_KT_MIN,
+      })
+    ).toBe("directionDeg");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: WIND_SPEED_KT_MAX + 1,
+      })
+    ).toBe("speedKt");
+    expect(
+      windProfileLevelConstraintIssue({
+        altitudeFt: WEATHER_ALTITUDE_FT_MIN,
+        directionDeg: WIND_DIRECTION_DEG_MIN,
+        speedKt: 1.5,
+      })
+    ).toBe("speedKt");
   });
 });
 
