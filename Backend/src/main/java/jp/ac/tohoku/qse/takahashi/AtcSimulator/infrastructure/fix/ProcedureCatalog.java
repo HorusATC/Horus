@@ -20,6 +20,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.Al
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.flightplan.HoldTurnDirection;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureAltitude;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureDirectory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureLeg;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedurePathDescriptor;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureType;
@@ -32,7 +33,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Airport.
  * and {@code aip/slice3-20261101.json} (slice 3). Gradle {@code processResources}
  * copies both to these classpath paths. Slice 1 is never overwritten by slice 3.
  */
-public final class ProcedureCatalog {
+public final class ProcedureCatalog implements ProcedureDirectory {
 
     public static final String CLASS_PATH_RESOURCE = "fix/rjtt-sid-star-20261101.json";
     public static final String SLICE3_CLASS_PATH_RESOURCE = "fix/slice3-20261101.json";
@@ -84,6 +85,7 @@ public final class ProcedureCatalog {
         return sourceNotice;
     }
 
+    @Override
     public Optional<InstrumentProcedure> findById(String id) {
         if (id == null || id.isBlank()) {
             return Optional.empty();

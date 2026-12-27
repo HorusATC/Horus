@@ -6,10 +6,10 @@ import org.springframework.stereotype.Component;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftBase;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.InstrumentProcedure;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.procedure.ProcedureDirectory;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Callsign.Callsign;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.infrastructure.fix.ProcedureCatalog;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.FlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.SpawnWithFlightPlanDto;
 
 /**
  * Applies optional {@code procedureId} / {@code transitionId} on spawn the same way as
@@ -47,12 +47,12 @@ public class ProcedureSpawnSupport {
         }
     }
 
-    private final ProcedureCatalog procedureCatalog;
+    private final ProcedureDirectory procedureDirectory;
     private final ProcedureFlightPlanMapper procedureFlightPlanMapper;
 
     public ProcedureSpawnSupport(
-            ProcedureCatalog procedureCatalog, ProcedureFlightPlanMapper procedureFlightPlanMapper) {
-        this.procedureCatalog = procedureCatalog;
+            ProcedureDirectory procedureDirectory, ProcedureFlightPlanMapper procedureFlightPlanMapper) {
+        this.procedureDirectory = procedureDirectory;
         this.procedureFlightPlanMapper = procedureFlightPlanMapper;
     }
 
@@ -60,14 +60,14 @@ public class ProcedureSpawnSupport {
         if (dto.procedureId() == null || dto.procedureId().isBlank()) {
             return ResolveResult.none();
         }
-        var primaryOpt = procedureCatalog.findById(dto.procedureId());
+        var primaryOpt = procedureDirectory.findById(dto.procedureId());
         if (primaryOpt.isEmpty() || !primaryOpt.get().isAssignablePrimary()) {
             return ResolveResult.notFound("Unknown or unassignable procedure: " + dto.procedureId());
         }
         InstrumentProcedure primary = primaryOpt.get();
         Optional<InstrumentProcedure> transition = Optional.empty();
         if (dto.transitionId() != null && !dto.transitionId().isBlank()) {
-            var transitionOpt = procedureCatalog.findById(dto.transitionId().trim());
+            var transitionOpt = procedureDirectory.findById(dto.transitionId().trim());
             if (transitionOpt.isEmpty()) {
                 return ResolveResult.notFound("Unknown transition: " + dto.transitionId());
             }

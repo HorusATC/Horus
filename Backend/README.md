@@ -335,6 +335,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   ├── entity/
 │   │   ├── aircraft/
 │   │   ├── airport/                     # Airport・RunwayDefinition・AirportDirectory・RunwayDataSource
+│   │   ├── procedure/                   # InstrumentProcedure・ProcedureDirectory
 │   │   └── fix/
 │   │       ├── FixPositionRepository.java  # Fix 位置取得インターフェース
 │   │       └── RouteDataRepository.java    # 経路提案用（waypoint / ATS・RNAV / 空港 ARP）
@@ -350,6 +351,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   │   ├── AirportCatalog.java          # airports.json ⊕ runways.json（AirportDirectory）
 │   │   ├── MsaCatalog.java              # msa-areas.json（MsaDataSource）
 │   │   ├── RunwayCatalog.java           # runways.json（RunwayDataSource）
+│   │   ├── ProcedureCatalog.java        # aip SID/STAR（ProcedureDirectory）
 │   │   └── AtsRouteFixPositionRepository.java  # Fix・ATS 経路データ
 │   └── persistence/inMemory/
 │       └── AircraftRepositoryInMemory.java
@@ -364,11 +366,9 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 │   │   ├── ScenarioController.java      # シナリオ一括ロード API ✅
 │   │   ├── FlightPlanController.java   # spawn-with-flightplan, flightplan CRUD, direct-to, altitude-constraint, resume-navigation
 │   │   └── SimulationController.java
-│   └── dto/
-│       ├── AircraftLocationDto.java  # 位置情報 JSON レスポンス用
-│       ├── ControlAircraftDto.java
-│       └── CreateAircraftDto.java
+│   └── dto/                             # HTTP 境界専用 DTO（ControlAircraftDto 等）
 └── shared/
+    ├── dto/                             # application も参照する共有 DTO（AircraftLocationDto・FlightPlanDto 等。T-5 スライス 3）
     ├── constants/AtcSimulatorConstants.java  # EARTH_RADIUS の単一ソース
     └── utility/
         ├── GeodeticUtils.java               # haversine / 短距離は平面近似へ委譲
@@ -420,12 +420,13 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 **主要クラス**:
 - `AircraftRadarService.java` - 航空機の位置情報取得サービス
 - `ScenarioService.java` / `ScenarioServiceImpl.java` - シナリオ実行サービス（`application` 層に配置）
-- `AircraftFactory.java` - DTO からドメインオブジェクトへの変換
-- `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース（毎ポーリングで動的 ETA を再計算）
+- `AircraftFactory.java` - DTO からドメインオブジェクトへの変換（`shared/dto`。T-5 スライス 3）
+- `GetAllAircraftLocationsWithRiskUseCase.java` - レーダー表示用の位置情報（JSON）取得ユースケース（毎ポーリングで動的 ETA を再計算。`shared/dto`）
 - `EtaCalculator.java` - フライトプラン残距離と対地速度から ISO-8601 UTC ETA を算出（`HOLDING` / 低速時は empty → 格納 ETA にフォールバック）
 - `RouteSuggestionService.java` - 空港間の ATS/RNAV グラフ経路提案（`RouteDataRepository` に依存。T-5 スライス 1）
 - `AtisService.java` - ATIS 状態（`AirportDirectory` に依存。T-5 スライス 2）
-- **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**
+- `ProcedureSpawnSupport.java` - スポーン時の任意 procedure 解決（`ProcedureDirectory` に依存。T-5 スライス 3）
+- **★ `ConflictAlertService.java` - コンフリクトアラート管理サービス**（`shared/dto`）
 
 ### 3. ドメインサービス
 
@@ -451,7 +452,7 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - **`MsaCatalog.java`** / **`RunwayCatalog.java`** - MSAW / 滑走路カタログ。それぞれ `MsaDataSource` / `RunwayDataSource` を実装（T-5 スライス 2）
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)。`FixPositionRepository` と `RouteDataRepository` を実装。経路提案用の空港 ARP 参照はコンストラクタで渡す `AirportCatalog` へ委譲
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港 JSON は読まない）
-  - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog` が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
+  - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog`（`ProcedureDirectory` 実装）が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
   - 第二スライス目録は `aip/slice2-20261101.json`（レグは空。不足プレート一覧）。利用者向け出発サンプルは `docs/test-data/quickstart-departure-sample.json`（Frontend と同内容）。VISIP・従来方式プレートは未コード
   - SID/STAR 出典: Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.
   - 経路提案グラフは各ルートの隣接 Fix 同士の辺のみ。ウェイポイントが **ルート定義に一度も出現しない**と最寄り Fix がグラフに載らず A\* が失敗し二点フォールバックになる。欠落は `rnav_routes.json` に **`_HORUS_GAP_*`** のブリッジ区間（各空港の最寄りウェイポイント［`AirportCatalog` の ARP 基準］から、距離最短の既存グラフノードへ 1 本つなぐ訓練用ギャップ埋め）で補う。**テンプレ既定 O/D はすべて連結になるよう一括整備済み**（運航の公式ルート複製ではない）。

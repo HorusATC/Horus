@@ -15,7 +15,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.AutoSpawnScheduler.Te
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.FlightPlanFromDtoConverter;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AutoSpawnStartRequestDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.SpawnWithFlightPlanDto;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;

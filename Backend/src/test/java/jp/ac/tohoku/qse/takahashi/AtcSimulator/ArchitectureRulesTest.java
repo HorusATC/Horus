@@ -34,12 +34,7 @@ class ArchitectureRulesTest {
     private static final String BASE = "jp/ac/tohoku/qse/takahashi/AtcSimulator/";
 
     /** domain/** and application/** files that import infrastructure or interfaces today (frozen). */
-    static final Set<String> LAYER_ALLOW_LIST = Set.of(
-            BASE + "application/GetAllAircraftLocationsWithRiskUseCase.java",
-            BASE + "application/AircraftFactory.java",
-            BASE + "application/ConflictAlertService.java",
-            BASE + "application/FlightPlanFromDtoConverter.java",
-            BASE + "application/ProcedureSpawnSupport.java");
+    static final Set<String> LAYER_ALLOW_LIST = Set.of();
 
     /** {@code @RequestBody} parameters without {@code @Valid} today (frozen): "<file>#<parameter type>". */
     static final Set<String> VALID_ALLOW_LIST = Set.of(
@@ -203,11 +198,11 @@ class ArchitectureRulesTest {
         return out;
     }
 
-    /** Outside interfaces/, String declarations whose names look like airport codes are forbidden. */
+    /** Outside wire DTO packages, String declarations whose names look like airport codes are forbidden. */
     static List<String> rawAirportStringDeclarationFiles(Map<String, String> files) {
         List<String> out = new ArrayList<>();
         files.forEach((path, src) -> {
-            if (path.contains("/interfaces/")) {
+            if (path.contains("/interfaces/") || path.contains("/shared/dto/")) {
                 return;
             }
             String body = stripCommentsAndStringLiterals(src);
@@ -412,7 +407,7 @@ class ArchitectureRulesTest {
         Map<String, String> bad = new TreeMap<>();
         bad.put(BASE + "domain/Spring.java", pkg + "import org.springframework.stereotype.Service;\nclass A {}\n");
         bad.put(BASE + "domain/Infra.java", pkg + imp + "infrastructure.fix.MsaCatalog;\nclass B {}\n");
-        bad.put(BASE + "application/Dto.java", pkg + imp + "interfaces.dto.CreateAircraftDto;\nclass C {}\n");
+        bad.put(BASE + "application/Dto.java", pkg + imp + "interfaces.dto.ControlAircraftDto;\nclass C {}\n");
         bad.put(BASE + "shared/Javax.java", pkg + "import javax.validation.Valid;\nclass D {}\n");
         bad.put(BASE + "interfaces/api/NoValid.java", pkg
                 + "class E { void f(@RequestBody Foo foo) {} void g(@RequestBody @Valid Bar bar, int x) {}"

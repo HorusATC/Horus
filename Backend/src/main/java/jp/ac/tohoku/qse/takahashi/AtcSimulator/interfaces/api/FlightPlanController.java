@@ -47,18 +47,18 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AltitudeConstraint
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AltitudeConstraintResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.AssignProcedureResponseDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.CreateAircraftDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DepartRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.DirectToRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FinalApproachRequestDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.FlightPlanStatusDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.GoAroundRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.HoldRequestDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.InitialPositionDto;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.SpawnWithFlightPlanDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.TowerHandoffRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.constants.DefaultAirports;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.CreateAircraftDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.DepartRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.FlightPlanDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.InitialPositionDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.shared.dto.SpawnWithFlightPlanDto;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

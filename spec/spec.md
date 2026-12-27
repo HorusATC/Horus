@@ -143,7 +143,7 @@
 | # | タスク | 優先度 | 難易度 | Issue | 実装方針のフック |
 |---|--------|--------|--------|-------|------------------|
 | 6-1 | 風と対地速度 | ✅ | ★★☆ | [#69](https://github.com/Futty93/Horus/issues/69) | 一様水平風・GS／トラック・ATIS 風欄・最終進入／待機レグ WCA。[20261122-uniform-wind](20261122-uniform-wind/spec.md)。風下 Hold 維持と移管予測の共有運動は [20261123-hold-handoff-wind](20261123-hold-handoff-wind/spec.md)。運動側の差し替え口 `WindField`（一様実装・挙動不変）は [20261227-wind-field-abstraction](20261227-wind-field-abstraction/spec.md)（spec-84）。シナリオ高度別風 `weather.windProfile` は [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。待機時間レグのアウトバウンド風補正は [20261227-hold-leg-timing-wind](20261227-hold-leg-timing-wind/spec.md)（spec-96）。**残り**: シアー・磁方位表示。 |
-| 6-2 | ATIS 表示 | ✅ | ★☆☆ | [#71](https://github.com/Futty93/Horus/issues/71) | 使用滑走路 + 一様風 + 空港ごと QNH（hPa）を ATIS 本文・パネルに載せる。[20261122-atis-runway-in-use](20261122-atis-runway-in-use/spec.md)、[20261122-uniform-wind](20261122-uniform-wind/spec.md)、[20261122-atis-qnh](20261122-atis-qnh/spec.md)。**残り**: 高度換算（移行高度／FL・指示高度と真高度）、視程・雲・inHg 併記。 |
+| 6-2 | ATIS 表示 | ✅ | ★☆☆ | [#71](https://github.com/Futty93/Horus/issues/71) | 使用滑走路 + 一様風 + 空港ごと QNH（hPa）を ATIS 本文・パネルに載せる。[20261122-atis-runway-in-use](20261122-atis-runway-in-use/spec.md)、[20261122-uniform-wind](20261122-uniform-wind/spec.md)、[20261122-atis-qnh](20261122-atis-qnh/spec.md)。**Deferred（スコープ外）**: 高度換算（移行高度／FL・指示高度と真高度）、視程・雲・inHg 併記。 |
 | 6-3 | 気象レーダー | 🟡 | ★★★ | [#70](https://github.com/HorusATC/Horus/issues/70) | **合成・シナリオ設定の気象**（リアルタイムフィードなし。実データは後で差し込み可）。セル円の load / `GET /api/scenario/weather` は [20261227-weather-cells-api](20261227-weather-cells-api/spec.md)（spec-86）。高度別風プロファイルは [20261227-wind-profile](20261227-wind-profile/spec.md)（spec-89）。**進捗**: Frontend スライス 1（レイヤー・トグル）[20261227-weather-radar-layer](20261227-weather-radar-layer/spec.md)（spec-87）。マウント取得＋`LOCATION_UPDATE_INTERVAL` ポーリングは [20261227-weather-refresh](20261227-weather-refresh/spec.md)（spec-90）。位置応答のセル進入警報 `weatherAlert` は [20261227-weather-alert](20261227-weather-alert/spec.md)（spec-91）。レーダー表示（`WX` / `WX?`・強度色リング）は [20261227-weather-alert-display](20261227-weather-alert-display/spec.md)（spec-92）。**残り**: セルの機体運動への影響。 |
 ---
 
@@ -164,7 +164,7 @@
 | T-2 | `*Service` → `*Controller` 統一 | 🟢 | ★★☆ | [#75](https://github.com/HorusATC/Horus/issues/75) | ✅ | Done [20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)。`LocationController` ほか 5。BFF パスは URL 凍結のため除外 |
 | T-3 | テスト・サンプル・README | 🟡 | ★★☆ | [#76](https://github.com/HorusATC/Horus/issues/76) | ✅ | **Done** [20260509-t3-flight-plan-tests-docs](20260509-t3-flight-plan-tests-docs/spec.md)。マトリクス・`scenario-load-minimal.json`・MANUAL_TEST・Backend/Frontend README |
 | T-4 | API 応答時間 | 🟡 | ★★☆ | - | - | 位置一覧のペイロード・シリアライズ・キャッシュ |
-| T-5 | テスタビリティ | 🟡 | ★★☆ | - | 🔄 | [20260317-backend-testability](20260317-backend-testability/spec.md)。スライス 1 Done: [20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)（`RouteDataRepository`・`TestFixtures`）。スライス 2 Done: [20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)（`MsaDataSource` / `RunwayDataSource` / `AirportDirectory`）。**残り**: DTO マッピング系 allow-list エントリ / `GlobalVariables` |
+| T-5 | テスタビリティ | 🟡 | ★★☆ | - | 🔄 | [20260317-backend-testability](20260317-backend-testability/spec.md)。スライス 1 Done: [20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)（`RouteDataRepository`・`TestFixtures`）。スライス 2 Done: [20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)（`MsaDataSource` / `RunwayDataSource` / `AirportDirectory`）。スライス 3 Done: [20261227-backend-testability-slice3](20261227-backend-testability-slice3/spec.md)（`shared/dto` 移動・`ProcedureDirectory`・`LAYER_ALLOW_LIST` 空）。**残り**: `GlobalVariables` / `SimulationStateProvider` |
 | T-6 | DDD 徹底 | 🟡 | ★★★ | - | - | 集約境界・ドメインイベント |
 | T-7 | 設定外部化 | 🟢 | ★☆☆ | - | - | `application.yml` / env |
 | T-8 | シナリオ DSL 等 | 🟢 | ★★☆ | - | ⏸ | Deferred（未定義。現状の JSON load / import / export / `autoSpawn` で現行ニーズをカバー） |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | Backend テスタビリティ T-5 スライス 3（[20261227-backend-testability-slice3](20261227-backend-testability-slice3/spec.md)）。DTO を `shared/dto` へ純移動・`ProcedureDirectory` 依存逆転。`LAYER_ALLOW_LIST` 5→0。残りは `GlobalVariables` / `SimulationStateProvider`。6-2 の残り表記を Deferred に整理。API 不変。 |
 | 2026-12-27 | 加重交通ミックス Operator UI（[20261227-weighted-traffic-mix-ui](20261227-weighted-traffic-mix-ui/spec.md)、spec-98 / 5-4 / #67）。テンプレごと WEIGHT select・全 1 でキー省略・status MIX 表示。5-4 ✅。 |
 | 2026-12-27 | 加重交通ミックス Backend（[20261227-weighted-traffic-mix-backend](20261227-weighted-traffic-mix-backend/spec.md)、spec-97 / 5-4 / #67）。任意 `templateWeights`（1..10）。省略時は従来シーケンス。Operator UI は後続。 |
 | 2026-12-27 | Backend テスタビリティ T-5 スライス 2（[20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)）。`MsaDataSource` / `RunwayDataSource` / `AirportDirectory` 依存逆転。`LAYER_ALLOW_LIST` 7→5。T-10 ✅・T-8 ⏸・5-4 残りを加重交通ミックス Deferred。API 不変。 |
