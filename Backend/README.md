@@ -302,6 +302,7 @@ npm run dev
 - **WCA（一次の風向修正角）**: `Guidance.TrackCourse` のときだけ適用（`JOIN FINAL` 会合後、待機レーストラックのインバウンド／アウトバウンド直線レグ）。コース維持時は cross-track も閉じる。旋回は `FlyHeading`（機首方位の標準率）。時間レグのアウトバウンド計時風補正（AIM 5-3-8 直接フィードバック）は [spec/20261227-hold-leg-timing-wind](../spec/20261227-hold-leg-timing-wind/spec.md)。[spec/20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md)。
 - ATIS 本文（風×QNH の 4 通り）: 両方欠測 `WIND AND WEATHER NOT AVAILABLE.`／風のみ（または `WIND CALM.`）+ `WEATHER NOT AVAILABLE.`／QNH のみ `WIND NOT AVAILABLE.` + `QNH NNNN.`（4 桁ゼロ埋め）／両方あり 風行 + `QNH NNNN.`（`WEATHER NOT AVAILABLE.` は置かない）。QNH は空港ごと（[spec/20261122-atis-qnh](../spec/20261122-atis-qnh/spec.md)、気象庁 航空気象通報式・FAA 2-9-3 / 3-10-1）。位置 API は任意 `vector.track`（無風では `heading` と一致）。
 - PHAK 例の独立対照: `scripts/wind_triangle_reference.py`（Java `WindTriangleTest` と突合）。
+- 日本海岸線再生成: `scripts/generate_japan_outline.py`（上記 `japan-outline.json` 節。Natural Earth 1:10m land / public domain）。
 - **風場抽象（挙動不変）** — [spec/20261227-wind-field-abstraction](../spec/20261227-wind-field-abstraction/spec.md): 機体運動は `WindField.windAt(lat, lon, altitudeFt)` → `HorizontalWind` を読む。プロファイルなしの本番実装は `UniformWindField`（セッション `UniformWind`）。ATIS の報告風は従来どおり `UniformWind`（`AtisService.getSessionWind` / `UniformWindField.reportedSurfaceWind`）。
 - **シナリオ合成気象セル（機体影響なし）** — [spec/20261227-weather-cells-api](../spec/20261227-weather-cells-api/spec.md): `POST /api/scenario/load` の任意 `weather.cells` と `GET /api/scenario/weather`。ドメイン口は `WeatherCellProvider`（実装 `ScenarioWeatherStore`）。合成・シナリオ設定のみ。リアルタイムフィードなし。セルはまだ機体運動に使わない。セッション中のセル置換は `PUT /api/scenario/weather`（[spec/20261227-weather-update-api](../spec/20261227-weather-update-api/spec.md)）。
 - **気象セル進入アラート** — [spec/20261227-weather-alert](../spec/20261227-weather-alert/spec.md): `WeatherAlertDetector` が位置応答へ任意 `weatherAlert`（`intensity` / `trigger: INSIDE|PREDICTED`）を載せる。水平は `radiusNm + 0.001` NM inclusive、高度は欠如 base=0 / top=60000。予測は対地トラック直線 120 s（解析掃引）。LIGHT は対象外。セッション記録・MSAW・コンフリクト・運動は不変。セルなしはキー省略。Frontend は `WX` / `WX?` と強度色リングで表示（[spec/20261227-weather-alert-display](../spec/20261227-weather-alert-display/spec.md)）。
@@ -457,6 +458,14 @@ jp.ac.tohoku.qse.takahashi.AtcSimulator/
 - **`MsaCatalog.java`** / **`RunwayCatalog.java`** - MSAW / 滑走路カタログ。それぞれ `MsaDataSource` / `RunwayDataSource` を実装（T-5 スライス 2）
 - **`AtsRouteFixPositionRepository.java`** - Fix 位置・ATS 経路データ (`infrastructure/fix/`)。`FixPositionRepository` と `RouteDataRepository` を実装。経路提案用の空港 ARP 参照はコンストラクタで渡す `AirportCatalog` へ委譲
   - 読み込み元: `fix/waypoints.json`, `fix/radio_navigation_aids.json`, `fix/ats_lower_routes.json`, `fix/rnav_routes.json`, `fix/japan-outline.json`（空港 JSON は読まない）
+  - **日本海岸線 (`japan-outline.json`)** — [spec/20261227-japan-coastline-detail](../spec/20261227-japan-coastline-detail/spec.md): Natural Earth 1:10m land（[Natural Earth](https://www.naturalearthdata.com/)、**public domain**）を lon 122–154E / lat 20–46N でクリップし、韓国・中国・ロシア本土および根室海峡以北の千島・樺太を除外したリング配列 `[[lat, lon], ...][]`。座標は小数 3 桁。再生成（アプリ実行時依存ではない。開発用に `shapely` / `pyshp` が必要）:
+
+```bash
+pip install shapely pyshp
+python3 Backend/scripts/generate_japan_outline.py
+```
+
+既定は tolerance `0.007` deg・min area `0.0008` deg²。生の Natural Earth ZIP はコミットしない。`GET /api/ats/route/all` の `japanOutline` 形は不変。
   - SID/STAR カタログのコミット済み正本は `aip/rjtt-sid-star-20261101.json`（スライス 1）と `aip/slice3-20261101.json`（スライス 3）。`processResources` が両方を classpath の `fix/` へコピーし、`ProcedureCatalog`（`ProcedureDirectory` 実装）が結合して読む（スライス 1 は上書きしない）。Docker はリポジトリルートを build context にし `aip/` を含める
   - 第二スライス目録は `aip/slice2-20261101.json`（レグは空。不足プレート一覧）。利用者向け出発サンプルは `docs/test-data/quickstart-departure-sample.json`（Frontend と同内容）。VISIP・従来方式プレートは未コード
   - SID/STAR 出典: Derived from AIP Japan (AIRAC 1 Nov 2026), may not be current, edited by the Horus project and not government-made.
