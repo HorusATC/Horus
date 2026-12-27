@@ -2,7 +2,12 @@ import type { MessageKey } from "./messages";
 
 type HelpBlock =
   | { readonly kind: "paragraph"; readonly textKey: MessageKey }
-  | { readonly kind: "list"; readonly itemKeys: readonly MessageKey[] };
+  | { readonly kind: "list"; readonly itemKeys: readonly MessageKey[] }
+  | {
+      readonly kind: "link";
+      readonly href: string;
+      readonly textKey: MessageKey;
+    };
 
 type HelpSection = {
   readonly idKey: MessageKey;
@@ -108,6 +113,20 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     blocks: [
       { kind: "paragraph", textKey: "help.session.p1" },
       { kind: "paragraph", textKey: "help.session.p2" },
+    ],
+  },
+  {
+    idKey: "help.open.id",
+    titleKey: "help.open.title",
+    blocks: [
+      { kind: "paragraph", textKey: "help.open.p1" },
+      { kind: "paragraph", textKey: "help.open.p2" },
+      {
+        kind: "link",
+        href: "https://github.com/HorusATC/Horus",
+        textKey: "help.open.repo",
+      },
+      { kind: "paragraph", textKey: "help.open.p4" },
     ],
   },
 ];

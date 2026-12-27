@@ -120,6 +120,8 @@ node .cursor/skills/verify-horus/verify.mjs run atis-runway  # 1 機能
 
 このプロジェクトは [MIT License](LICENSE) の下で公開されています。
 
+研究や実験のために、コードを自由に書き換えて使ってください。たとえば、音声認識ツールと組み合わせていま指示を出している航空機をハイライトする、表示や操作系を認知・ヒューマンファクタ実験向けに変える、といった使い方を歓迎します。手続き・空港データなど AIP Japan 由来の内容は最新でない場合があり、政府作成ではなく、運用には使えません（各 README の AIP 注記を参照）。
+
 ## ブラウザからフロントエンドにアクセス
 
 フロントエンドの開発サーバー（`npm run dev` または `./scripts/dev-up.sh`）起動後、ブラウザで [http://localhost:3333](http://localhost:3333) を開く。

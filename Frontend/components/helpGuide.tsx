@@ -68,6 +68,23 @@ export function HelpGuide() {
                       </p>
                     );
                   }
+                  if (block.kind === "link") {
+                    return (
+                      <p
+                        key={`${id}-a-${index}`}
+                        className="text-sm leading-relaxed"
+                      >
+                        <a
+                          href={block.href}
+                          className="text-atc-accent hover:text-atc-accent-hover transition-colors"
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {t(block.textKey)}
+                        </a>
+                      </p>
+                    );
+                  }
                   return (
                     <ul
                       key={`${id}-ul-${index}`}

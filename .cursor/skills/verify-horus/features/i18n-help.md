@@ -25,7 +25,7 @@ drive: .cursor/skills/verify-horus/drive/i18n-help.mjs
 ## Sub-features
 
 - `home-help-link` トップに `/help` へのリンクと 日本語/EN 切替がある。
-- `help-sections-ja` `/help` が日本語で 8 セクションと戻るリンクを出す。
+- `help-sections-ja` `/help` が日本語で 9 セクションと戻るリンクを出す。
 - `help-sections-en` EN に切り替えると英語タイトルと Contents が出る。
 
 ## How to get to it (user POV)

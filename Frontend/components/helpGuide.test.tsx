@@ -41,6 +41,12 @@ describe("HelpGuide", () => {
         document.getElementById(translate("ja", section.idKey))
       ).not.toBeNull();
     }
+    expect(HELP_SECTIONS).toHaveLength(9);
+    expect(
+      screen.getByRole("link", {
+        name: translate("ja", "help.open.repo"),
+      })
+    ).toHaveAttribute("href", "https://github.com/HorusATC/Horus");
   });
 
   it("renders every help section in en after switching", async () => {
@@ -69,5 +75,10 @@ describe("HelpGuide", () => {
         document.getElementById(translate("en", section.idKey))
       ).not.toBeNull();
     }
+    expect(
+      screen.getByRole("link", {
+        name: translate("en", "help.open.repo"),
+      })
+    ).toHaveAttribute("href", "https://github.com/HorusATC/Horus");
   });
 });

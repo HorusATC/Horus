@@ -113,6 +113,15 @@ export const jaMessages = {
     "Operator の SESSION RECORDING がシナリオ load 以降の航跡・イベント要約を表示します。",
   "help.session.p2":
     "DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL) で保存できます。折りたたみ REPORT では集計 KPI と整数採点（SCORING / DEDUCTIONS）を表示し、DOWNLOAD REPORT (JSON) で保存できます。",
+  "help.open.id": "open-source",
+  "help.open.title": "オープンソースと改変について",
+  "help.open.p1":
+    "Horus は MIT License で公開されています（リポジトリの LICENSE を参照）。",
+  "help.open.p2":
+    "研究や実験のために、コードを自由に書き換えて使ってください。たとえば、音声認識ツールと組み合わせていま指示を出している航空機をハイライトする、表示や操作系を認知・ヒューマンファクタ実験向けに変える、といった使い方を歓迎します。",
+  "help.open.repo": "GitHub リポジトリ（HorusATC/Horus）",
+  "help.open.p4":
+    "手続き・空港データなど AIP Japan 由来の内容は最新でない場合があり、政府作成ではなく、運用には使えません（各 README の AIP 注記を参照）。",
 } as const;
 
 export type MessageKey = keyof typeof jaMessages;
@@ -238,6 +247,15 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "Operator SESSION RECORDING shows track/event summary after scenario load.",
   "help.session.p2":
     "Save with DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL). The folded REPORT shows KPI totals and integer scoring (SCORING / DEDUCTIONS); DOWNLOAD REPORT (JSON) saves the report body.",
+  "help.open.id": "open-source",
+  "help.open.title": "Open source and modification",
+  "help.open.p1":
+    "Horus is released under the MIT License (see LICENSE in the repository).",
+  "help.open.p2":
+    "You are welcome to rewrite the code freely for your research or experiments — for example, combining it with a speech recognition tool to highlight the aircraft currently being addressed, or changing displays and controls for cognitive / human-factors studies.",
+  "help.open.repo": "GitHub repository (HorusATC/Horus)",
+  "help.open.p4":
+    "Procedure and aerodrome data derived from AIP Japan may not be current, is not government-made, and must not be used for operational ATC (see the AIP notes in the READMEs).",
 };
 
 export const messagesByLocale = {
