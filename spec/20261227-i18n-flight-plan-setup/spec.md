@@ -40,7 +40,7 @@
 1. **D1 範囲**: 翻訳するのは Flight Plan Setup だけ。Controller / Operator は意図的に英語を保つ。両画面でも使う共有の `NumericTextInput` は英語のままとし、変更しない（`ATC_ALTITUDE_STEP_ERROR_MESSAGE` を含む）。
 2. **D2 共有コンポーネント**: `flight-plan-setup/` の外にあり Controller / Operator と共有するのは `NumericTextInput` だけ。`LanguageSwitcher` も外部だが、トップ・`/help`・Flight Plan Setup 専用で、変更せずに使う。
 3. **D3 英語のまま残す語**: 両ロケールで次を英語に保つ。Horus、Controller / Operator のリンク、ICAO コード、コールサイン、フィックス名、`spawnTime`、`IMMEDIATE`、`T+`、`Now`、`RNAV`、`ATS`、`O/D`、`NAVAID`、`ft`、`kt`、`Lat` / `Lon` / `Alt` / `Hdg` / `GS` / `VS`。
-4. **D4 ステータス**: `SetupStatus`（`{ text, error }`）を `infoStatus` / `errorStatus` で作り、色は `error` だけで決める。文字列の内容は見ない。
+4. **D4 ステータス**: `SetupStatus` はメッセージキーと差し込み値（入れ子のメッセージを含む）を保持し、描画時に現在のロケールで翻訳する。色は `error` だけで決める。Backend / JSON パーサが返す生の英語詳細は、翻訳済みラッパー（`fps.status.errorDetail` など）の中にそのまま入れる。
 5. **D5 検証結果**: `validateScenarioForStart` は文言ではなく `ScenarioStartIssue[]`（`code` と差し込み値）を返し、ページが `fps.validate.*` で文にする。
 6. **D6 チャート**: canvas に描く文言も `t()` を通し、`locale` の変更で再描画する。
 7. **D7 ドキュメント**: 本 child spec、`spec/spec.md` の変更履歴、`Frontend/README.md`、`/help`（言語方針と WEATHER ALERTS の段落を追加）。
@@ -48,13 +48,13 @@
 ### 検討した他案（Alternatives Considered）
 
 - **案 A**: `NumericTextInput` のエラー文も翻訳する。採用しない理由: Operator と共有しており、英語を保つ画面に影響する。
-- **案 B**: ステータスをメッセージキーと変数で保持し、描画時に翻訳する。採用しない理由: 複数行の連結や Backend 由来の詳細を含み、一時的な表示に対して型が複雑になる。
+- **案 B**: ステータスを翻訳済み文字列で保持する。採用しない理由: 言語切替の直後に、表示中のステータスが古い言語のまま残る。
 - **案 C**: Controller / Operator も翻訳する。採用しない理由: 実際の管制卓に近い英語表示を保つ。
 
 ### トレードオフ（Trade-offs）
 
 - **メリット**: キーの欠落は `tsc`、差し込み変数の不一致は Jest で検知できる。ステータスの色が言語に依存しない。
-- **デメリット / 受容する制約**: 表示中のステータスは、作られた時点の言語のまま残り、次の操作で置き換わる。Backend・JSON パーサ・数値欄が返すエラーの詳細は英語のまま表示する。
+- **デメリット / 受容する制約**: Backend・JSON パーサ・数値欄が返すエラーの詳細は英語のまま表示する。その外側のラッパー文言はロケールに追従する。
 
 ### 非目標（Non-goals）
 
@@ -67,7 +67,7 @@
 ## 完了条件（Success Criteria）
 
 - [x] D1–D7
-- [x] Jest: 辞書の差し込み変数、構造化した検証結果、ページのステータスと色、ヘッダーの ja→en、canvas の再描画
+- [x] Jest: 辞書の差し込み変数、構造化した検証結果、ページのステータスと色、ヘッダーの ja→en、canvas の再描画、表示中ステータスのロケール切替再描画
 - [x] 数値欄は従来どおり `NumericTextInput`（`type="number"` は使わない）
 - [x] `verify-horus` の `flight-plan-setup` が ja / en の両方で動く
 
@@ -97,7 +97,7 @@
 ## 検証
 
 - 対象の Jest、lint、typecheck
-- `node .cursor/skills/verify-horus/verify.mjs drive flight-plan-setup`。スクリーンショットは経路付きサンプルを読み、機体を選択して経路編集欄が見える 1440×900 の `spec111-fps-ja.png`（既定の日本語）と `spec111-fps-en.png`（EN 切替後）
+- `node .cursor/skills/verify-horus/verify.mjs drive flight-plan-setup`。スクリーンショットは経路付きサンプルを読み、機体を選択して経路編集欄が見える 1440×900 の `spec111-fps-ja.png`（既定の日本語）と `spec111-fps-en.png`（EN 切替後。ステータス行も英語）
 
 ---
 

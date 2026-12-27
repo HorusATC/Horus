@@ -92,17 +92,47 @@ describe.each([
     target: "AircraftRouteEditor",
     setup: renderEditor,
     suggestButton: "もう一度提案",
-    suggested: "JAL101 に提案経路を設定しました（ウェイポイント 2 個）",
-    applied: "JAL101 に ATS 経路を適用しました（ウェイポイント 2 個）",
+    suggested: {
+      error: false,
+      lines: [
+        {
+          key: "fps.route.suggested",
+          vars: { callsign: "JAL101", count: 2 },
+        },
+      ],
+    },
+    applied: {
+      error: false,
+      lines: [
+        {
+          key: "fps.route.appliedAts",
+          vars: { callsign: "JAL101", count: 2 },
+        },
+      ],
+    },
   },
   {
     target: "OdGroupSection",
     setup: renderGroup,
     suggestButton: "経路を提案",
-    suggested:
-      "グループの全 1 機に提案経路を設定しました（ウェイポイント 2 個）",
-    applied:
-      "グループの全 1 機に ATS 経路を適用しました（ウェイポイント 2 個）",
+    suggested: {
+      error: false,
+      lines: [
+        {
+          key: "fps.od.suggestedAll",
+          vars: { count: 1, waypoints: 2 },
+        },
+      ],
+    },
+    applied: {
+      error: false,
+      lines: [
+        {
+          key: "fps.od.appliedAts",
+          vars: { count: 1, waypoints: 2 },
+        },
+      ],
+    },
   },
 ])(
   "$target status messages",
@@ -117,19 +147,27 @@ describe.each([
       const onSuggestStatus = setup();
       expect(screen.getByText("経路を選択（1 件表示）:")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /^T09/ }));
-      expect(onSuggestStatus).toHaveBeenLastCalledWith({
-        text: applied,
-        error: false,
-      });
+      expect(onSuggestStatus).toHaveBeenLastCalledWith(applied);
     });
 
     it.each([
-      [{ waypoints: ["BOKJO", "AOIKU"] }, { text: suggested, error: false }],
+      [{ waypoints: ["BOKJO", "AOIKU"] }, suggested],
       [
         { waypoints: [] },
-        { text: "この O/D の経路が見つかりません", error: false },
+        {
+          error: false,
+          lines: [{ key: "fps.route.noRouteForOd" }],
+        },
       ],
-      [{ error: "HTTP 500" }, { text: "エラー: HTTP 500", error: true }],
+      [
+        { error: "HTTP 500" },
+        {
+          error: true,
+          lines: [
+            { key: "fps.status.errorDetail", vars: { detail: "HTTP 500" } },
+          ],
+        },
+      ],
     ])(
       "maps suggestion result %j to a typed status",
       async (result, status) => {
@@ -147,15 +185,37 @@ describe.each([
 
 describe("AircraftRouteEditor fix entry messages", () => {
   it.each([
-    ["aoiku", "JAL101 に AOIKU を追加しました"],
-    ["koito", "KOITO はすでにこの経路にあります"],
-  ])("reports adding %s", async (typed, text) => {
+    [
+      "aoiku",
+      {
+        error: false,
+        lines: [
+          {
+            key: "fps.route.addedFix",
+            vars: { fix: "AOIKU", callsign: "JAL101" },
+          },
+        ],
+      },
+    ],
+    [
+      "koito",
+      {
+        error: false,
+        lines: [
+          {
+            key: "fps.status.fixAlreadyOnRoute",
+            vars: { fix: "KOITO" },
+          },
+        ],
+      },
+    ],
+  ])("reports adding %s", async (typed, status) => {
     const user = userEvent.setup();
     const onSuggestStatus = renderEditor();
     await user.type(
       screen.getByPlaceholderText("KOI と入力して Enter"),
       `${typed}{Enter}`
     );
-    expect(onSuggestStatus).toHaveBeenLastCalledWith({ text, error: false });
+    expect(onSuggestStatus).toHaveBeenLastCalledWith(status);
   });
 });

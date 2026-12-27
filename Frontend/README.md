@@ -439,7 +439,7 @@ React Context APIを使用して、以下の状態を管理しています：
 7. **速度ベクトル予測時間** (VelocityVectorLookaheadContext) — レーダー上の速度ベクトル線の長さに対応する時間（分）。Controller / Operator 共通、`localStorage` 永続化
 8. **選択航空機** (SelectedAircraftContext) — callsign と `instructedVector`（パイロット操縦目標: altitude, groundSpeed, heading）
 9. **RBL ツール** (RblToolContext) — 測距線のオン／オフ、取り途中の始点、確定済み 1 本。Controller / Operator 共通（キャンバス状態、永続化なし）
-10. **ロケール** (LocaleContext) — `ja` / `en`（既定 `ja`）。`localStorage`（`horus.locale`）に永続化し、マウント後に復元。SSR／初回描画は常に `ja`（ハイドレーション不一致を避ける）。`document.documentElement.lang` を同期。辞書は `utility/i18n/messages.ts`（キー欠落は `tsc` で検出）。追加の i18n npm 依存は置かない。移行済みの画面はトップ（`/`）・`/help`・`/flight-plan-setup`。Controller / Operator は設計上英語のままで、共有の `NumericTextInput`（エラー文言を含む）も英語を保つ。
+10. **ロケール** (LocaleContext) — `ja` / `en`（既定 `ja`）。`localStorage`（`horus.locale`）に永続化し、マウント後に復元。SSR／初回描画は常に `ja`（ハイドレーション不一致を避ける）。`document.documentElement.lang` を同期。辞書は `utility/i18n/messages.ts`（キー欠落は `tsc` で検出）。追加の i18n npm 依存は置かない。移行済みの画面はトップ（`/`）・`/help`・`/flight-plan-setup`。Flight Plan Setup のステータス行はメッセージキーと差し込み値で保持し、言語切替で直ちに再描画する。Controller / Operator は設計上英語のままで、共有の `NumericTextInput`（エラー文言を含む）も英語を保つ。
 
 ## API通信
 

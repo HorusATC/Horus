@@ -42,8 +42,11 @@ import {
 } from "@/utility/flightPlanSetup/scenarioPageUtils";
 import {
   errorStatus,
+  formatSetupStatus,
   infoStatus,
+  infoStatusLines,
   type SetupStatus,
+  type StatusMessage,
 } from "@/utility/flightPlanSetup/setupStatus";
 import type { MessageKey } from "@/utility/i18n";
 
@@ -57,7 +60,7 @@ const startIssueMessageKeys = {
 
 export default function FlightPlanSetupPage() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [scenario, setScenario] = useState<ScenarioJson>({ aircraft: [] });
   const [selectedCallsign, setSelectedCallsign] = useState<string | null>(null);
   const selectedAircraft = useMemo((): ScenarioAircraft | null => {
@@ -169,19 +172,17 @@ export default function FlightPlanSetupPage() {
   const handleLoadTemplate = useCallback(() => {
     setScenario(hanedaTemplate);
     setStatus(
-      infoStatus(
-        t("fps.status.loadedHanedaTemplate", {
-          count: hanedaTemplate.aircraft.length,
-        })
-      )
+      infoStatus("fps.status.loadedHanedaTemplate", {
+        count: hanedaTemplate.aircraft.length,
+      })
     );
-  }, [t]);
+  }, []);
 
   const handleLoadTemplateAndSuggest = useCallback(async () => {
     const template = hanedaTemplate;
     const odPairs = groupByOd(template.aircraft);
     setLoadingSuggest(true);
-    setStatus(infoStatus(t("fps.status.loadingTemplateSuggest")));
+    setStatus(infoStatus("fps.status.loadingTemplateSuggest"));
     setScenario(template);
 
     const totalOd = odPairs.length;
@@ -191,14 +192,12 @@ export default function FlightPlanSetupPage() {
         const r = await suggestRoute(p.origin, p.destination);
         completed += 1;
         setStatus(
-          infoStatus(
-            t("fps.status.suggestingProgress", {
-              completed,
-              total: totalOd,
-              origin: p.origin,
-              destination: p.destination,
-            })
-          )
+          infoStatus("fps.status.suggestingProgress", {
+            completed,
+            total: totalOd,
+            origin: p.origin,
+            destination: p.destination,
+          })
         );
         return r;
       })
@@ -234,79 +233,75 @@ export default function FlightPlanSetupPage() {
     setScenario({ ...template, aircraft: updatedAircraft });
     setLoadingSuggest(false);
     const successCount = routeByKey.size;
-    const lines = [
-      t(
-        successCount === totalOd
-          ? "fps.status.loadedAllSuggested"
-          : "fps.status.loadedPartialSuggested",
-        {
+    const lines: StatusMessage[] = [
+      {
+        key:
+          successCount === totalOd
+            ? "fps.status.loadedAllSuggested"
+            : "fps.status.loadedPartialSuggested",
+        vars: {
           count: template.aircraft.length,
           success: successCount,
           total: totalOd,
-        }
-      ),
+        },
+      },
     ];
     if (failedPairs.length > 0) {
-      lines.push(
-        t("fps.status.noSuggestionFor", { pairs: failedPairs.join(", ") })
-      );
+      lines.push({
+        key: "fps.status.noSuggestionFor",
+        vars: { pairs: failedPairs.join(", ") },
+      });
     }
-    setStatus(infoStatus(lines.join("\n")));
-  }, [t]);
+    setStatus(infoStatusLines(lines));
+  }, []);
 
-  const handleImportJson = useCallback(
-    (text: string) => {
-      try {
-        const sc = parseScenarioJson(text);
-        setScenario(sc);
-        setStatus(
-          infoStatus(t("fps.status.imported", { count: sc.aircraft.length }))
-        );
-      } catch (e) {
-        setStatus(
-          errorStatus(t("fps.status.errorDetail", { detail: String(e) }))
-        );
-      }
-    },
-    [t]
-  );
+  const handleImportJson = useCallback((text: string) => {
+    try {
+      const sc = parseScenarioJson(text);
+      setScenario(sc);
+      setStatus(
+        infoStatus("fps.status.imported", { count: sc.aircraft.length })
+      );
+    } catch (e) {
+      setStatus(errorStatus("fps.status.errorDetail", { detail: String(e) }));
+    }
+  }, []);
 
   const handleExportJson = useCallback(() => {
     exportScenario(scenario);
-    setStatus(infoStatus(t("fps.status.exported")));
-  }, [scenario, t]);
+    setStatus(infoStatus("fps.status.exported"));
+  }, [scenario]);
 
   const handleStartWithThis = useCallback(async () => {
     if (scenario.aircraft.length === 0) {
-      setStatus(errorStatus(t("fps.status.noAircraftToLoad")));
+      setStatus(errorStatus("fps.status.noAircraftToLoad"));
       return;
     }
     const issues = validateScenarioForStart(scenario.aircraft);
     if (issues.length > 0) {
       setStatus(
-        errorStatus(
-          t("fps.status.cannotStart", {
-            issues: issues
-              .map(({ code, ...vars }) => t(startIssueMessageKeys[code], vars))
-              .join("\n"),
-          })
-        )
+        errorStatus("fps.status.cannotStart", {
+          issues: issues.map(({ code, ...vars }) => ({
+            key: startIssueMessageKeys[code],
+            vars,
+          })),
+        })
       );
       return;
     }
     setStarting(true);
-    setStatus(infoStatus(t("fps.status.loadingScenario")));
+    setStatus(infoStatus("fps.status.loadingScenario"));
     const result = await loadScenarioAndStart(scenario);
     setStarting(false);
     if (result.ok) {
-      setStatus(infoStatus(t("fps.status.loadedRedirecting")));
+      setStatus(infoStatus("fps.status.loadedRedirecting"));
       router.push("/operator");
     } else {
       setStatus(
-        errorStatus(t("fps.status.errorDetail", { detail: result.message }))
+        errorStatus("fps.status.errorDetail", { detail: result.message })
       );
     }
-  }, [scenario, router, t]);
+  }, [scenario, router]);
 
   const handleRouteChange = useCallback((key: string, route: RouteDef) => {
     const [origin, destination] = key.split("→");
@@ -374,9 +369,9 @@ export default function FlightPlanSetupPage() {
       const up = payload.fixName.trim().toUpperCase();
       if (chain.has(up)) {
         setStatus(
-          infoStatus(
-            t("fps.status.fixAlreadyOnRoute", { fix: payload.fixName })
-          )
+          infoStatus("fps.status.fixAlreadyOnRoute", {
+            fix: payload.fixName,
+          })
         );
         return;
       }
@@ -396,22 +391,20 @@ export default function FlightPlanSetupPage() {
       });
       if (payload.kind === "append") {
         setStatus(
-          infoStatus(
-            t("fps.status.appendedFromPreview", { fix: payload.fixName })
-          )
+          infoStatus("fps.status.appendedFromPreview", {
+            fix: payload.fixName,
+          })
         );
       } else {
         setStatus(
-          infoStatus(
-            t("fps.status.insertedFromPreview", {
-              fix: payload.fixName,
-              position: payload.insertIndex + 1,
-            })
-          )
+          infoStatus("fps.status.insertedFromPreview", {
+            fix: payload.fixName,
+            position: payload.insertIndex + 1,
+          })
         );
       }
     },
-    [selectedAircraft, handleRouteChangeForCallsign, t]
+    [selectedAircraft, handleRouteChangeForCallsign]
   );
 
   const handleSelectAircraft = useCallback((a: ScenarioAircraft) => {
@@ -428,7 +421,7 @@ export default function FlightPlanSetupPage() {
         ),
       }));
       setSelectedCallsign((prev) => (prev === callsign ? null : prev));
-      setStatus(infoStatus(t("fps.status.deleted", { callsign })));
+      setStatus(infoStatus("fps.status.deleted", { callsign }));
     },
     [t]
   );
@@ -461,12 +454,10 @@ export default function FlightPlanSetupPage() {
       setSelectedCallsign(draft.callsign);
       setShowAddForm(false);
       setStatus(
-        infoStatus(
-          t("fps.status.placedLookingUp", {
-            callsign: draft.callsign,
-            origin: draft.departureAirport,
-          })
-        )
+        infoStatus("fps.status.placedLookingUp", {
+          callsign: draft.callsign,
+          origin: draft.departureAirport,
+        })
       );
       const result = await suggestRoute(
         draft.departureAirport,
@@ -492,29 +483,26 @@ export default function FlightPlanSetupPage() {
           }),
         }));
         setStatus(
-          infoStatus(
-            t("fps.status.placedWithFixes", {
-              callsign: draft.callsign,
-              origin: draft.departureAirport,
-              count: fixes.length,
-            })
-          )
+          infoStatus("fps.status.placedWithFixes", {
+            callsign: draft.callsign,
+            origin: draft.departureAirport,
+            count: fixes.length,
+          })
         );
         return;
       }
-      const detail =
-        "error" in result ? result.error : t("fps.status.noRouteFoundDetail");
       setStatus(
-        errorStatus(
-          t("fps.status.placedSuggestFailed", {
-            callsign: draft.callsign,
-            origin: draft.departureAirport,
-            detail,
-          })
-        )
+        errorStatus("fps.status.placedSuggestFailed", {
+          callsign: draft.callsign,
+          origin: draft.departureAirport,
+          detail:
+            "error" in result
+              ? result.error
+              : { key: "fps.status.noRouteFoundDetail" },
+        })
       );
     },
-    [airportPositions, t]
+    [airportPositions]
   );
 
   const handleUpdateAircraft = useCallback(
@@ -688,7 +676,7 @@ export default function FlightPlanSetupPage() {
                 status.error ? "text-[#b42318]" : "text-[#3f6212]"
               }`}
             >
-              {status.text}
+              {formatSetupStatus(locale, status)}
             </p>
           )}
           <button

@@ -117,6 +117,73 @@ describe("FlightPlanSetupPage", () => {
     });
   });
 
+  it("re-renders the loaded-routes status when the locale changes", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(screen.getByRole("button", { name: "経路付きサンプル" }));
+    expect(
+      await screen.findByText(
+        new RegExp(`^${count} 機を提案経路付きで読み込みました`)
+      )
+    ).toHaveClass(INFO_CLASS);
+
+    await user.click(screen.getByRole("button", { name: "EN" }));
+    expect(
+      screen.getByText(
+        new RegExp(`^Loaded ${count} aircraft with suggested routes`)
+      )
+    ).toHaveClass(INFO_CLASS);
+    expect(
+      screen.queryByText(/機を提案経路付きで読み込みました/)
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "日本語" }));
+    expect(
+      screen.getByText(new RegExp(`^${count} 機を提案経路付きで読み込みました`))
+    ).toHaveClass(INFO_CLASS);
+  });
+
+  it("re-renders nested start-validation issues when the locale changes", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(screen.getByRole("button", { name: "Haneda サンプル" }));
+    await user.click(
+      screen.getByRole("button", { name: "シミュレーション開始" })
+    );
+    expect(
+      screen.getByText(/シミュレーションを開始できません。/)
+    ).toHaveTextContent(/経路が空です: .*JAL101/);
+
+    await user.click(screen.getByRole("button", { name: "EN" }));
+    const status = screen.getByText(/Cannot start simulation\./);
+    expect(status).toHaveClass(ERROR_CLASS);
+    expect(status).toHaveTextContent(/Empty route: .*JAL101/);
+    expect(
+      screen.queryByText(/シミュレーションを開始できません。/)
+    ).not.toBeInTheDocument();
+  });
+
+  it("re-renders a backend error wrapper while keeping the raw detail", async () => {
+    const user = userEvent.setup();
+    loadScenarioAndStartMock.mockResolvedValue({
+      ok: false,
+      message: "HTTP 500",
+    });
+    await renderPage();
+    await user.click(screen.getByRole("button", { name: "経路付きサンプル" }));
+    await screen.findByText(/提案経路付きで読み込みました/);
+    await user.click(
+      screen.getByRole("button", { name: "シミュレーション開始" })
+    );
+    expect(await screen.findByText("エラー: HTTP 500")).toHaveClass(
+      ERROR_CLASS
+    );
+
+    await user.click(screen.getByRole("button", { name: "EN" }));
+    expect(screen.getByText("Error: HTTP 500")).toHaveClass(ERROR_CLASS);
+    expect(screen.queryByText("エラー: HTTP 500")).not.toBeInTheDocument();
+  });
+
   it("lists O/D pairs without a suggestion in en", async () => {
     const user = userEvent.setup();
     suggestRouteMock.mockImplementation((origin) =>

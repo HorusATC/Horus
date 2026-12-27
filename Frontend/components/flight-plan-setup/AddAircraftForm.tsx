@@ -40,16 +40,16 @@ export function AddAircraftForm({
       event.preventDefault();
       const cs = callsign.trim().toUpperCase();
       if (!cs || !departureAirport || !arrivalAirport) {
-        onStatus?.(errorStatus(t("fps.add.error.required")));
+        onStatus?.(errorStatus("fps.add.error.required"));
         return;
       }
       if (departureAirport === arrivalAirport) {
-        onStatus?.(errorStatus(t("fps.add.error.odDiffer")));
+        onStatus?.(errorStatus("fps.add.error.odDiffer"));
         return;
       }
       if (existingCallsigns.includes(cs)) {
         onStatus?.(
-          errorStatus(t("fps.add.error.callsignExists", { callsign: cs }))
+          errorStatus("fps.add.error.callsignExists", { callsign: cs })
         );
         return;
       }
@@ -66,7 +66,6 @@ export function AddAircraftForm({
       existingCallsigns,
       onStatus,
       onSubmit,
-      t,
     ]
   );
 

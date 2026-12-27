@@ -56,6 +56,9 @@ export default async function drive(t) {
   await t.shot(page, "spec111-fps-ja");
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await page.getByRole("heading", { name: "Plan the flight" }).waitFor();
+  await page
+    .getByText(/Loaded \d+ aircraft with suggested routes/)
+    .waitFor();
   const routeHeadingEn = page.getByRole("heading", {
     name: "Route",
     exact: true,

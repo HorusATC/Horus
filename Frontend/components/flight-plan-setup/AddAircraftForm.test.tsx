@@ -76,8 +76,8 @@ describe("AddAircraftForm", () => {
 
     await user.click(place);
     expect(onStatus).toHaveBeenLastCalledWith({
-      text: translate("ja", "fps.add.error.required"),
       error: true,
+      lines: [{ key: "fps.add.error.required" }],
     });
 
     await user.type(screen.getByPlaceholderText("JAL101"), "jal101");
@@ -85,15 +85,20 @@ describe("AddAircraftForm", () => {
     await user.type(destination, "nari{Enter}");
     await user.click(place);
     expect(onStatus).toHaveBeenLastCalledWith({
-      text: translate("ja", "fps.add.error.odDiffer"),
       error: true,
+      lines: [{ key: "fps.add.error.odDiffer" }],
     });
 
     await user.type(destination, "hnd{Enter}");
     await user.click(place);
     expect(onStatus).toHaveBeenLastCalledWith({
-      text: "エラー: コールサイン JAL101 はすでに存在します",
       error: true,
+      lines: [
+        {
+          key: "fps.add.error.callsignExists",
+          vars: { callsign: "JAL101" },
+        },
+      ],
     });
     expect(onSubmit).not.toHaveBeenCalled();
   });

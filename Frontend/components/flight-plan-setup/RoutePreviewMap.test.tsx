@@ -121,10 +121,8 @@ describe("RoutePreviewMap", () => {
     if (!canvas) throw new Error("expected a canvas");
     fireEvent.click(canvas, { clientX: 300, clientY: 200 });
     expect(onPickHint).toHaveBeenCalledWith({
-      text: expect.stringMatching(
-        /km 以内にウェイポイント・NAVAID・空港がありません$/
-      ) as string,
       error: false,
+      lines: [{ key: "fps.chart.noNearbyFix", vars: { km: 150 } }],
     });
   });
 });

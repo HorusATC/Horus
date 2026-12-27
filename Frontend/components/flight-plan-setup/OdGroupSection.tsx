@@ -6,6 +6,7 @@ import {
   errorStatus,
   infoStatus,
   type SetupStatus,
+  type StatusMessage,
 } from "@/utility/flightPlanSetup/setupStatus";
 import { AtsRouteSearch } from "./AtsRouteSearch";
 import { suggestRoute } from "@/utility/api/ats";
@@ -101,7 +102,7 @@ export function OdGroupSection({
 
   const applyResolvedCruise = (
     waypoints: string[],
-    options?: { announce?: string; skipFlush?: boolean }
+    options?: { announce?: StatusMessage; skipFlush?: boolean }
   ) => {
     const altFlush = options?.skipFlush
       ? { kind: "unchanged" as const }
@@ -166,7 +167,9 @@ export function OdGroupSection({
       cruiseSpeed: speed,
     });
     if (options?.announce) {
-      onSuggestStatus?.(infoStatus(options.announce));
+      onSuggestStatus?.(
+        infoStatus(options.announce.key, options.announce.vars)
+      );
     }
   };
 
@@ -181,10 +184,13 @@ export function OdGroupSection({
   const handleAtsSelect = (waypoints: string[]) => {
     setWaypointsText(waypoints.join(", "));
     applyResolvedCruise(waypoints, {
-      announce: t("fps.od.appliedAts", {
-        count: aircraft.length,
-        waypoints: waypoints.length,
-      }),
+      announce: {
+        key: "fps.od.appliedAts",
+        vars: {
+          count: aircraft.length,
+          waypoints: waypoints.length,
+        },
+      },
     });
   };
 
@@ -196,16 +202,19 @@ export function OdGroupSection({
     if ("waypoints" in result && result.waypoints.length > 0) {
       setWaypointsText(result.waypoints.join(", "));
       applyResolvedCruise(result.waypoints, {
-        announce: t("fps.od.suggestedAll", {
-          count: aircraft.length,
-          waypoints: result.waypoints.length,
-        }),
+        announce: {
+          key: "fps.od.suggestedAll",
+          vars: {
+            count: aircraft.length,
+            waypoints: result.waypoints.length,
+          },
+        },
       });
     } else {
       onSuggestStatus?.(
         "error" in result
-          ? errorStatus(t("fps.status.errorDetail", { detail: result.error }))
-          : infoStatus(t("fps.route.noRouteForOd"))
+          ? errorStatus("fps.status.errorDetail", { detail: result.error })
+          : infoStatus("fps.route.noRouteForOd")
       );
     }
   };

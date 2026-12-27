@@ -115,34 +115,30 @@ export function AircraftRouteEditor({
     );
     if (!result.ok) {
       onSuggestStatus?.(
-        infoStatus(
-          result.reason === "duplicate"
-            ? t("fps.status.fixAlreadyOnRoute", { fix: rawName.trim() })
-            : t("fps.route.enterFixName")
-        )
+        result.reason === "duplicate"
+          ? infoStatus("fps.status.fixAlreadyOnRoute", {
+              fix: rawName.trim(),
+            })
+          : infoStatus("fps.route.enterFixName")
       );
       return;
     }
     commit(result.waypoints);
     onSuggestStatus?.(
-      infoStatus(
-        t("fps.route.addedFix", {
-          fix: rawName.trim().toUpperCase(),
-          callsign: fp.callsign,
-        })
-      )
+      infoStatus("fps.route.addedFix", {
+        fix: rawName.trim().toUpperCase(),
+        callsign: fp.callsign,
+      })
     );
   };
 
   const handleAtsSelect = (waypoints: string[]) => {
     commit(waypoints);
     onSuggestStatus?.(
-      infoStatus(
-        t("fps.route.appliedAts", {
-          callsign: aircraft?.flightPlan.callsign ?? "?",
-          count: waypoints.length,
-        })
-      )
+      infoStatus("fps.route.appliedAts", {
+        callsign: aircraft?.flightPlan.callsign ?? "?",
+        count: waypoints.length,
+      })
     );
   };
 
@@ -160,18 +156,16 @@ export function AircraftRouteEditor({
         callsign: forCallsign,
       });
       onSuggestStatus?.(
-        infoStatus(
-          t("fps.route.suggested", {
-            callsign: forCallsign,
-            count: result.waypoints.length,
-          })
-        )
+        infoStatus("fps.route.suggested", {
+          callsign: forCallsign,
+          count: result.waypoints.length,
+        })
       );
     } else {
       onSuggestStatus?.(
         "error" in result
-          ? errorStatus(t("fps.status.errorDetail", { detail: result.error }))
-          : infoStatus(t("fps.route.noRouteForOd"))
+          ? errorStatus("fps.status.errorDetail", { detail: result.error })
+          : infoStatus("fps.route.noRouteForOd")
       );
     }
   };

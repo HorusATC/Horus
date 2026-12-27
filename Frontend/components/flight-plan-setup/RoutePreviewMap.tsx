@@ -476,7 +476,7 @@ export function RoutePreviewMap({
     );
     if (!nearest) {
       onPickHint?.(
-        infoStatus(t("fps.chart.noNearbyFix", { km: NEAREST_FIX_MAX_KM }))
+        infoStatus("fps.chart.noNearbyFix", { km: NEAREST_FIX_MAX_KM })
       );
       return;
     }
