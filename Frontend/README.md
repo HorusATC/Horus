@@ -464,8 +464,8 @@ React Context APIを使用して、以下の状態を管理しています：
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）
 - `GET /api/scenario/scheduled` - 段階スポーン保留キュー（`simTimeSeconds` / `scheduledCount` / `scheduled[]`。Operator `ScheduledSpawnsPanel`）
-- `GET /api/scenario/weather` - シナリオ気象（`cellCount` / `cells[]`。任意 `driftSpeedKt` / `driftHeadingDeg` は生成型に含まれる。読込時のみ任意 `windProfile`。RadarCanvas はセルを地図に描き、非空の `windProfile` はレーダー表示の気象セル設定直下に読取専用表示。マウント時＋`LOCATION_UPDATE_INTERVAL` でポーリング。失敗時は前回セル／プロファイル保持。[spec/20261227-weather-cell-drift-api](../spec/20261227-weather-cell-drift-api/spec.md)）
-- `PUT /api/scenario/weather` - セッション中の気象セル置換（ボディ `{ cells }`。成功時は GET 同形。風プロファイル非変更。Operator `WeatherCellsPanel` が `updateWeather` で利用。ドリフト入力 UI は後続。RadarCanvas はポーリングで追従）
+- `GET /api/scenario/weather` - シナリオ気象（`cellCount` / `cells[]`。任意 `driftSpeedKt` / `driftHeadingDeg` は生成型に含まれる。読込時のみ任意 `windProfile`。RadarCanvas はセルを地図に描き、ドリフト中（有限 `driftSpeedKt` > 0 かつ有限 `driftHeadingDeg`）は 5 分予報の破線円・矢印・`HHH/SS` タグを強度色で重ねる（静止セルは従来どおり）。非空の `windProfile` はレーダー表示の気象セル設定直下に読取専用表示。マウント時＋`LOCATION_UPDATE_INTERVAL` でポーリング。失敗時は前回セル／プロファイル保持。[spec/20261227-weather-cell-drift-api](../spec/20261227-weather-cell-drift-api/spec.md)、[spec/20261227-weather-drift-radar-vector](../spec/20261227-weather-drift-radar-vector/spec.md)）
+- `PUT /api/scenario/weather` - セッション中の気象セル置換（ボディ `{ cells }`。成功時は GET 同形。風プロファイル非変更。Operator `WeatherCellsPanel` が `updateWeather` で利用。ドリフト入力あり。RadarCanvas はポーリングで追従）
 - `GET /api/scenario/auto-spawn` / `POST .../start` / `POST .../stop` - 定期自動スポーン状態・開始（設定置換）・停止（Operator `AutoSpawnPanel`。任意 `templateWeights` 1..10 を UI から送受信）
 - `POST /api/aircraft/control/{callsign}` - パイロット操縦目標の送信（`instructedVector` 更新。管制クリアランスメモとは別）
 - `POST /api/aircraft/{callsign}/atc-clearance` - **管制クリアランスメモ**の記録（Body は control と同型。`atcClearance` として保持）
