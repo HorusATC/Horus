@@ -5,14 +5,10 @@ type LangRoot = { lang: string };
 export function readStoredLocale(storage: Storage): Locale {
   try {
     const raw = storage.getItem(LOCALE_STORAGE_KEY);
-    switch (raw) {
-      case "ja":
-        return "ja";
-      case "en":
-        return "en";
-      default:
-        return DEFAULT_LOCALE;
+    if (raw === "en") {
+      return "en";
     }
+    return DEFAULT_LOCALE;
   } catch {
     return DEFAULT_LOCALE;
   }
