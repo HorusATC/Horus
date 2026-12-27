@@ -111,7 +111,7 @@ describe("parseWeatherAlertChanges", () => {
     ]);
   });
 
-  it("trims surrounding whitespace on each line", () => {
+  it("accepts JSON with surrounding whitespace", () => {
     expect(parseWeatherAlertChanges(`  ${weatherLine()}  \n`)).toEqual([
       {
         simTimeSeconds: 3,

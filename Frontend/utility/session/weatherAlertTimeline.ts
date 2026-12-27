@@ -21,38 +21,25 @@ export type WeatherAlertChangeEvent = {
 
 const WEATHER_ALERT_CHANGE_KIND = "WEATHER_ALERT_CHANGE";
 
-function isNonNegativeSafeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function parseJsonRecord(line: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(line);
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      return null;
-    }
-    return value as Record<string, unknown>;
-  } catch {
-    return null;
-  }
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
 }
 
 function parseAlertSide(
   intensity: unknown,
   trigger: unknown
 ): WeatherAlertSide | null | undefined {
-  const intensityAbsent = intensity === null;
-  const triggerAbsent = trigger === null;
-  if (intensityAbsent && triggerAbsent) {
+  if (intensity === null && trigger === null) {
     return null;
   }
-  if (intensityAbsent || triggerAbsent) {
-    return undefined;
-  }
-  if (typeof intensity !== "string" || typeof trigger !== "string") {
-    return undefined;
-  }
-  if (!isWeatherAlertIntensity(intensity) || !isWeatherAlertTrigger(trigger)) {
+  if (
+    !isWeatherAlertIntensity(intensity as string | null | undefined) ||
+    !isWeatherAlertTrigger(trigger as string | null | undefined)
+  ) {
     return undefined;
   }
   return { intensity, trigger };
@@ -61,23 +48,40 @@ function parseAlertSide(
 function parseWeatherAlertChangeLine(
   line: string
 ): WeatherAlertChangeEvent | null {
-  const value = parseJsonRecord(line);
-  if (value === null) {
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (!isPlainObject(value)) {
     return null;
   }
   if (value.kind !== WEATHER_ALERT_CHANGE_KIND) {
     return null;
   }
   const simTimeSeconds = value.simTimeSeconds;
+  if (
+    typeof simTimeSeconds !== "number" ||
+    !Number.isSafeInteger(simTimeSeconds)
+  ) {
+    return null;
+  }
+  if (simTimeSeconds < 0) {
+    return null;
+  }
   const wallTime = value.wallTime;
+  if (typeof wallTime !== "string") {
+    return null;
+  }
+  if (wallTime === "") {
+    return null;
+  }
   const callsign = value.callsign;
-  if (!isNonNegativeSafeInteger(simTimeSeconds)) {
+  if (typeof callsign !== "string") {
     return null;
   }
-  if (typeof wallTime !== "string" || wallTime.length === 0) {
-    return null;
-  }
-  if (typeof callsign !== "string" || callsign.length === 0) {
+  if (callsign === "") {
     return null;
   }
   const from = parseAlertSide(value.fromIntensity, value.fromTrigger);
@@ -99,7 +103,7 @@ export function parseWeatherAlertChanges(
 ): WeatherAlertChangeEvent[] {
   const events: WeatherAlertChangeEvent[] = [];
   for (const rawLine of jsonlText.split("\n")) {
-    const parsed = parseWeatherAlertChangeLine(rawLine.trim());
+    const parsed = parseWeatherAlertChangeLine(rawLine);
     if (parsed !== null) {
       events.push(parsed);
     }
