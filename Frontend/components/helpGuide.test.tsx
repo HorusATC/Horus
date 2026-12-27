@@ -8,7 +8,6 @@ import { LocaleProvider } from "@/context/localeContext";
 import {
   HELP_SECTIONS,
   helpScreenshotBasenames,
-  resolveHelpScreenshotSrc,
   translate,
   type Locale,
 } from "@/utility/i18n";
@@ -96,7 +95,9 @@ function expectSectionScreenshots(locale: Locale) {
     const image = within(figure).getByRole("img", {
       name: translate(locale, shot.altKey),
     });
-    const expectedSrc = resolveHelpScreenshotSrc(shot.src, locale);
+    const expectedFile =
+      shot.src.kind === "shared" ? shot.src.file : shot.src[locale];
+    const expectedSrc = `/help/${expectedFile}`;
     const renderedSrc = image.getAttribute("src") ?? "";
     expect(
       renderedSrc.includes(expectedSrc) ||
