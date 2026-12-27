@@ -39,7 +39,7 @@ Frontend ドリフト UI（spec-117b）と並行するため、Backend のみ・
 ### 決定方針（Decision）
 
 1. `tick()` で `simDeltaSeconds` を一度読み、`nextStep` と `advance` に同じ値を渡す。
-2. 極付近の poleward 長時間移流を `ScenarioWeatherStoreTest` で固定（有限・lat ∈ [-90,90]・lon ∈ [-180,180)）。
+2. 極ちょうどに着地する poleward 移流（例: lat ±89.89006・約 6.61 NM）を `ScenarioWeatherStoreTest` で固定（有限・lat ≈ ±90・lon ∈ [-180,180)）。sinLat clamp 除去で NaN になることまで局所確認。
 3. PUT の `driftHeadingDeg` 範囲外（例: 360.5 / -0.1）が load と同形の `VALIDATION_ERROR`（`errors` キー `weather.cells[0].driftHeadingDeg`）であることを統合テストで固定。
 
 ### 検討した他案（Alternatives Considered）

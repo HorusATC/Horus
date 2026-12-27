@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.within;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCell;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCellIntensity;
@@ -109,14 +111,17 @@ class ScenarioWeatherStoreTest {
         assertThat(after.driftHeadingDeg()).isEqualTo(180.0);
     }
 
-    @Test
-    void polewardDriftNearPolesStaysFiniteWithinLatLonBounds() {
-        assertPolewardDriftStaysBounded(89.9, 0.0, 0.0);
-        assertPolewardDriftStaysBounded(-89.9, 45.0, 180.0);
-    }
-
-    private static void assertPolewardDriftStaysBounded(
-            double startLatitudeDeg, double startLongitudeDeg, double driftHeadingDeg) {
+    @ParameterizedTest
+    @CsvSource({
+        "89.89006, 0.0, 0.0, 158.59705584, 90.0",
+        "-89.89006, 45.0, 180.0, 158.59705584, -90.0"
+    })
+    void polewardDriftLandingOnPoleStaysFiniteWithinLatLonBounds(
+            double startLatitudeDeg,
+            double startLongitudeDeg,
+            double driftHeadingDeg,
+            double advanceSimSeconds,
+            double expectedLatitudeDeg) {
         ScenarioWeatherStore store = new ScenarioWeatherStore();
         WeatherCell nearPole = new WeatherCell(
                 startLatitudeDeg,
@@ -129,12 +134,12 @@ class ScenarioWeatherStoreTest {
                 driftHeadingDeg);
         store.replaceAll(List.of(nearPole));
 
-        store.advance(3600.0 * 24.0);
+        store.advance(advanceSimSeconds);
 
         WeatherCell after = store.currentCells().get(0);
         assertThat(after.latitude()).isFinite();
         assertThat(after.longitude()).isFinite();
-        assertThat(after.latitude()).isBetween(-90.0, 90.0);
+        assertThat(after.latitude()).isCloseTo(expectedLatitudeDeg, within(1e-9));
         assertThat(after.longitude()).isGreaterThanOrEqualTo(-180.0);
         assertThat(after.longitude()).isLessThan(180.0);
     }
