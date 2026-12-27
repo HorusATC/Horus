@@ -112,6 +112,29 @@ const CELL_ISSUE_MESSAGE: Record<WeatherCellConstraintIssue, MessageKey> = {
   driftSpeedRequired: "fps.weather.error.driftSpeedRequired",
 };
 
+const CONSTRAINT_ISSUE_DRAFT_FIELD: Record<
+  WeatherCellConstraintIssue,
+  WeatherCellDraftField
+> = {
+  latitude: "form",
+  longitude: "form",
+  radiusNm: "form",
+  intensity: "form",
+  baseAltitudeFt: "form",
+  topAltitudeFt: "form",
+  baseAboveTop: "form",
+  driftSpeedKt: "driftSpeedKt",
+  driftHeadingDeg: "driftHeadingDeg",
+  driftHeadingRequired: "driftHeadingDeg",
+  driftSpeedRequired: "driftSpeedKt",
+};
+
+export function weatherConstraintIssueToDraftField(
+  issue: WeatherCellConstraintIssue
+): WeatherCellDraftField {
+  return CONSTRAINT_ISSUE_DRAFT_FIELD[issue];
+}
+
 let nextRowId = 1;
 
 export function allocateWeatherRowId(): string {
@@ -254,20 +277,10 @@ export function parseWeatherCellDraftFields(
     driftSpeedKt,
     driftHeadingDeg,
   });
-  if (issue === "baseAboveTop") {
-    errors.form = CELL_ISSUE_MESSAGE[issue];
-    return { ok: false, errors };
-  }
-  if (issue === "driftHeadingRequired") {
-    errors.driftHeadingDeg = CELL_ISSUE_MESSAGE[issue];
-    return { ok: false, errors };
-  }
-  if (issue === "driftSpeedRequired") {
-    errors.driftSpeedKt = CELL_ISSUE_MESSAGE[issue];
-    return { ok: false, errors };
-  }
   if (issue !== null) {
-    throw new Error(`unexpected weather cell constraint: ${issue}`);
+    errors[weatherConstraintIssueToDraftField(issue)] =
+      CELL_ISSUE_MESSAGE[issue];
+    return { ok: false, errors };
   }
 
   const cell: ScenarioWeatherCell = {

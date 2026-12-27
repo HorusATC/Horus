@@ -9,6 +9,7 @@ import {
   resetWeatherRowIdCounterForTests,
   sortWindLevelsAscending,
   weatherCellToDraft,
+  weatherConstraintIssueToDraftField,
   windLevelToDraft,
   type ScenarioWeatherBlock,
   type ScenarioWeatherCell,
@@ -19,6 +20,7 @@ import {
   parseScenarioJson,
 } from "@/utility/api/scenario";
 import type { ScenarioJson } from "@/types/scenario";
+import type { WeatherCellConstraintIssue } from "@/utility/api/scenario";
 
 const sampleCell: ScenarioWeatherCell = {
   latitude: 35.5,
@@ -138,6 +140,25 @@ describe("scenarioWeatherDraft", () => {
       return;
     }
     expect(parsed.errors.form).toBe("fps.weather.error.baseAboveTop");
+  });
+
+  it("maps every shared constraint issue onto a draft field", () => {
+    const cases: Array<[WeatherCellConstraintIssue, string]> = [
+      ["latitude", "form"],
+      ["longitude", "form"],
+      ["radiusNm", "form"],
+      ["intensity", "form"],
+      ["baseAltitudeFt", "form"],
+      ["topAltitudeFt", "form"],
+      ["baseAboveTop", "form"],
+      ["driftSpeedKt", "driftSpeedKt"],
+      ["driftHeadingDeg", "driftHeadingDeg"],
+      ["driftHeadingRequired", "driftHeadingDeg"],
+      ["driftSpeedRequired", "driftSpeedKt"],
+    ];
+    for (const [issue, field] of cases) {
+      expect(weatherConstraintIssueToDraftField(issue)).toBe(field);
+    }
   });
 
   it("round-trips a wind level draft", () => {
