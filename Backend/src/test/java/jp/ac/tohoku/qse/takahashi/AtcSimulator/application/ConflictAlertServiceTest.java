@@ -44,7 +44,7 @@ class ConflictAlertServiceTest {
     @BeforeEach
     void setUp() {
         aircraftRepository = new AircraftRepositoryInMemory();
-        conflictAlertService = new ConflictAlertService(conflictDetector, aircraftRepository);
+        conflictAlertService = new ConflictAlertServiceImpl(conflictDetector, aircraftRepository);
     }
 
     @Test

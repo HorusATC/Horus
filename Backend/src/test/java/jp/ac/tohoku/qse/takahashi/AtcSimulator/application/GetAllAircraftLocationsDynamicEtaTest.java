@@ -64,7 +64,7 @@ class GetAllAircraftLocationsDynamicEtaTest {
     void setUp() {
         aircraftRepository = new AircraftRepositoryInMemory();
         ConflictDetector conflictDetector = mock(ConflictDetector.class);
-        conflictAlertService = new ConflictAlertService(conflictDetector, aircraftRepository);
+        conflictAlertService = new ConflictAlertServiceImpl(conflictDetector, aircraftRepository);
         msawDetector = mock(MsawDetector.class);
         when(msawDetector.detectAlert(any())).thenReturn(null);
         when(conflictDetector.calculateAllConflicts(any())).thenReturn(Map.of());
