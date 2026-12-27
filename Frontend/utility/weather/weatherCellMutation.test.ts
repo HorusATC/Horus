@@ -3,9 +3,12 @@ import {
   initialWeatherRequestInFlight,
   initialWeatherRequestUnlocked,
   nextWeatherListGeneration,
+  canStartWeatherCellEdit,
   planWeatherCellAdd,
   planWeatherCellEdit,
   planWeatherCellRemove,
+  shouldCloseWeatherEditorOnRemove,
+  weatherEditKeepsFreshCoordinate,
   runWeatherMountLoad,
   runWeatherMutationCompletion,
   shouldApplyWeatherMountResult,
@@ -200,6 +203,37 @@ describe("planWeatherCellEdit", () => {
         cells: fresh,
       }
     );
+  });
+});
+
+describe("shouldCloseWeatherEditorOnRemove", () => {
+  it("closes only when the removed index is the open editor", () => {
+    expect(shouldCloseWeatherEditorOnRemove(0, 0)).toBe(true);
+    expect(shouldCloseWeatherEditorOnRemove(1, 1)).toBe(true);
+    expect(shouldCloseWeatherEditorOnRemove(0, 1)).toBe(false);
+    expect(shouldCloseWeatherEditorOnRemove(1, 0)).toBe(false);
+    expect(shouldCloseWeatherEditorOnRemove(null, 0)).toBe(false);
+    expect(shouldCloseWeatherEditorOnRemove(null, 1)).toBe(false);
+  });
+});
+
+describe("canStartWeatherCellEdit", () => {
+  it("allows edit only when unlocked and no editor is open", () => {
+    expect(canStartWeatherCellEdit(false, null)).toBe(true);
+    expect(canStartWeatherCellEdit(true, null)).toBe(false);
+    expect(canStartWeatherCellEdit(false, 0)).toBe(false);
+    expect(canStartWeatherCellEdit(true, 0)).toBe(false);
+    expect(canStartWeatherCellEdit(false, 2)).toBe(false);
+  });
+});
+
+describe("weatherEditKeepsFreshCoordinate", () => {
+  it("keeps fresh coordinates only when the draft text matches the baseline", () => {
+    expect(weatherEditKeepsFreshCoordinate("35.55", "35.55")).toBe(true);
+    expect(weatherEditKeepsFreshCoordinate("35.55", "35.5500")).toBe(false);
+    expect(weatherEditKeepsFreshCoordinate("35.55", "34.1")).toBe(false);
+    expect(weatherEditKeepsFreshCoordinate("", "")).toBe(true);
+    expect(weatherEditKeepsFreshCoordinate("", "0")).toBe(false);
   });
 });
 

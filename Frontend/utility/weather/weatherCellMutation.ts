@@ -135,6 +135,27 @@ export function planWeatherCellEdit(
   };
 }
 
+export function shouldCloseWeatherEditorOnRemove(
+  editingIndex: number | null,
+  removeIndex: number
+): boolean {
+  return editingIndex === removeIndex;
+}
+
+export function canStartWeatherCellEdit(
+  requestLocked: boolean,
+  editingIndex: number | null
+): boolean {
+  return !requestLocked && editingIndex === null;
+}
+
+export function weatherEditKeepsFreshCoordinate(
+  baselineText: string,
+  draftText: string
+): boolean {
+  return draftText === baselineText;
+}
+
 export function nextWeatherListGeneration(current: number): number {
   return current + 1;
 }

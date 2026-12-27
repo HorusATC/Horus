@@ -8,7 +8,6 @@ import {
   updateWeather,
   weatherCellsLoadErrorMessage,
   type WeatherCell,
-  type WeatherIntensity,
 } from "@/utility/api/weather";
 import {
   DEFAULT_WEATHER_CELL_DRAFT,
@@ -24,14 +23,17 @@ import {
   initialWeatherRequestInFlight,
   initialWeatherRequestUnlocked,
   nextWeatherListGeneration,
+  canStartWeatherCellEdit,
   planWeatherCellAdd,
   planWeatherCellEdit,
   planWeatherCellRemove,
   runWeatherMountLoad,
   runWeatherMutationCompletion,
   shouldApplyWeatherPollResult,
+  shouldCloseWeatherEditorOnRemove,
   shouldCommitWeatherMutationResult,
   tryAcquireWeatherRequestLock,
+  weatherEditKeepsFreshCoordinate,
 } from "@/utility/weather/weatherCellMutation";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
@@ -184,7 +186,7 @@ const WeatherCellsPanel: React.FC = () => {
   const [editCoordinateBaseline, setEditCoordinateBaseline] = useState<{
     latitude: string;
     longitude: string;
-  }>({ latitude: "", longitude: "" });
+  } | null>(null);
   const aliveRef = useRef(initialWeatherPanelAlive());
   const requestLockRef = useRef(initialWeatherRequestUnlocked());
   const listGenerationRef = useRef(0);
@@ -199,6 +201,7 @@ const WeatherCellsPanel: React.FC = () => {
   const closeEditor = () => {
     setEditingIndex(null);
     setEditError(null);
+    setEditCoordinateBaseline(null);
   };
 
   const applyWeatherCells = (next: WeatherCell[]) => {
@@ -342,7 +345,7 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onRemove = async (index: number) => {
-    if (editingIndex === index) {
+    if (shouldCloseWeatherEditorOnRemove(editingIndex, index)) {
       closeEditor();
     }
     if (!beginRequest()) return;
@@ -400,11 +403,11 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onStartEdit = (index: number) => {
-    if (requestLockRef.current || editingIndex !== null) {
+    if (!canStartWeatherCellEdit(requestLockRef.current, editingIndex)) {
       return;
     }
     const cell = cells[index];
-    if (!cell) {
+    if (cell === undefined) {
       return;
     }
     const prefilled = weatherCellDraftFromCell(cell);
@@ -422,7 +425,7 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onSaveEdit = async () => {
-    if (editingIndex === null) {
+    if (editingIndex === null || editCoordinateBaseline === null) {
       return;
     }
     const parsed = parseWeatherCellDraft(editDraft);
@@ -433,10 +436,14 @@ const WeatherCellsPanel: React.FC = () => {
     if (!beginRequest()) return;
     setActionError(null);
     setEditError(null);
-    const keepFreshLatitude =
-      editDraft.latitude === editCoordinateBaseline.latitude;
-    const keepFreshLongitude =
-      editDraft.longitude === editCoordinateBaseline.longitude;
+    const keepFreshLatitude = weatherEditKeepsFreshCoordinate(
+      editCoordinateBaseline.latitude,
+      editDraft.latitude
+    );
+    const keepFreshLongitude = weatherEditKeepsFreshCoordinate(
+      editCoordinateBaseline.longitude,
+      editDraft.longitude
+    );
     const fresh = await fetchWeather();
     if (!shouldCommitWeatherMutationResult(aliveRef.current)) {
       return;
@@ -479,7 +486,7 @@ const WeatherCellsPanel: React.FC = () => {
   const onAddDraftFieldChange: DraftFieldChange = (field, value) => {
     setDraft((current) => ({
       ...current,
-      [field]: field === "intensity" ? (value as WeatherIntensity) : value,
+      [field]: value,
     }));
     setDraftError(null);
   };
@@ -487,7 +494,7 @@ const WeatherCellsPanel: React.FC = () => {
   const onEditDraftFieldChange: DraftFieldChange = (field, value) => {
     setEditDraft((current) => ({
       ...current,
-      [field]: field === "intensity" ? (value as WeatherIntensity) : value,
+      [field]: value,
     }));
     setEditError(null);
   };

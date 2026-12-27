@@ -514,8 +514,22 @@ describe("WeatherCellsPanel", () => {
   });
 
   it("REMOVE of the edited row closes the editor", async () => {
-    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
-    updateWeather.mockResolvedValue({ ok: true, data: emptyWeather });
+    const second = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 2, cells: [oneCell, second] },
+    });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [second] },
+    });
     mountPanel();
     await settle();
     fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
@@ -523,7 +537,107 @@ describe("WeatherCellsPanel", () => {
     fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
     await settle();
     expect(screen.queryByTestId("weather-cells-edit-form-0")).toBeNull();
-    expect(updateWeather).toHaveBeenCalledWith([]);
+    expect(updateWeather).toHaveBeenCalledWith([second]);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 HEAVY 35.6000, 139.8000 · 8 NM"
+    );
+  });
+
+  it("keeps the editor open when REMOVE targets a different row", async () => {
+    const second = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    fetchWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 2, cells: [oneCell, second] },
+    });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [oneCell] },
+    });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-1"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+    expect(screen.getByTestId("weather-cells-edit-latitude-input")).toHaveValue(
+      "35.55"
+    );
+  });
+
+  it("does not show an edit error alert before SAVE validation fails", async () => {
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.queryByTestId("weather-cells-edit-error")).toBeNull();
+  });
+
+  it("does not start EDIT while a request holds the lock", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    fetchWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-clear-all-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-edit-button-0")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    expect(screen.queryByTestId("weather-cells-edit-form-0")).toBeNull();
+    resolveUpdate?.({ ok: true, data: emptyWeather });
+    await settle();
+  });
+
+  it("keeps the editor open when SAVE pre-mutation GET is aborted", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "aborted",
+        message: "Request aborted",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    fireEvent.click(screen.getByTestId("weather-cells-edit-save-button"));
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-edit-form-0")).toBeTruthy();
+  });
+
+  it("does not finish SAVE after unmount during the pre-mutation GET", async () => {
+    let resolveFresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFresh = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-edit-button-0"));
+    fireEvent.click(screen.getByTestId("weather-cells-edit-save-button"));
+    await settle();
+    view?.unmount();
+    view = null;
+    resolveFresh?.({ ok: true, data: oneCellWeather });
+    await settle();
+    expect(updateWeather).not.toHaveBeenCalled();
   });
 
   it("CLEAR ALL closes the open editor", async () => {
