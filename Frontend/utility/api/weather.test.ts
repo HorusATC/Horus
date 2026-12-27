@@ -5,6 +5,7 @@ import {
   parseWeatherResponse,
   updateWeather,
   weatherCellRequestBody,
+  weatherCellsLoadErrorMessage,
 } from "./weather";
 
 const validBody = {
@@ -17,6 +18,8 @@ const validBody = {
       intensity: "LIGHT",
       baseAltitudeFt: 1000,
       topAltitudeFt: 25000,
+      driftSpeedKt: null,
+      driftHeadingDeg: null,
     },
     {
       latitude: 35.2,
@@ -25,6 +28,8 @@ const validBody = {
       intensity: "HEAVY",
       baseAltitudeFt: null,
       topAltitudeFt: null,
+      driftSpeedKt: null,
+      driftHeadingDeg: null,
     },
   ],
 };
@@ -50,7 +55,7 @@ describe("parseWeatherResponse", () => {
     ).toEqual({ cellCount: 0, cells: [] });
   });
 
-  it("normalizes omitted optional altitude fields to null", () => {
+  it("normalizes omitted optional altitude and drift fields to null", () => {
     expect(
       parseWeatherResponse({
         cellCount: 1,
@@ -73,12 +78,14 @@ describe("parseWeatherResponse", () => {
           intensity: "MODERATE",
           baseAltitudeFt: null,
           topAltitudeFt: null,
+          driftSpeedKt: null,
+          driftHeadingDeg: null,
         },
       ],
     });
   });
 
-  it("accepts null optional altitude fields", () => {
+  it("accepts null optional altitude and drift fields", () => {
     expect(
       parseWeatherResponse({
         cellCount: 1,
@@ -90,6 +97,8 @@ describe("parseWeatherResponse", () => {
             intensity: "EXTREME",
             baseAltitudeFt: null,
             topAltitudeFt: null,
+            driftSpeedKt: null,
+            driftHeadingDeg: null,
           },
         ],
       })
@@ -103,6 +112,40 @@ describe("parseWeatherResponse", () => {
           intensity: "EXTREME",
           baseAltitudeFt: null,
           topAltitudeFt: null,
+          driftSpeedKt: null,
+          driftHeadingDeg: null,
+        },
+      ],
+    });
+  });
+
+  it("accepts numeric drift fields", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35,
+            longitude: 139,
+            radiusNm: 5,
+            intensity: "HEAVY",
+            driftSpeedKt: 25,
+            driftHeadingDeg: 90,
+          },
+        ],
+      })
+    ).toEqual({
+      cellCount: 1,
+      cells: [
+        {
+          latitude: 35,
+          longitude: 139,
+          radiusNm: 5,
+          intensity: "HEAVY",
+          baseAltitudeFt: null,
+          topAltitudeFt: null,
+          driftSpeedKt: 25,
+          driftHeadingDeg: 90,
         },
       ],
     });
@@ -133,6 +176,8 @@ describe("parseWeatherResponse", () => {
             intensity,
             baseAltitudeFt: null,
             topAltitudeFt: null,
+            driftSpeedKt: null,
+            driftHeadingDeg: null,
           },
         ],
       });
@@ -216,6 +261,42 @@ describe("parseWeatherResponse", () => {
             radiusNm: 1,
             intensity: "LIGHT",
             baseAltitudeFt: "1000",
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a non-finite drift speed", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 1,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: "LIGHT",
+            driftSpeedKt: Number.NaN,
+            driftHeadingDeg: 90,
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it("rejects a string drift heading", () => {
+    expect(
+      parseWeatherResponse({
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 1,
+            longitude: 1,
+            radiusNm: 1,
+            intensity: "LIGHT",
+            driftSpeedKt: 10,
+            driftHeadingDeg: "090",
           },
         ],
       })
@@ -397,6 +478,8 @@ describe("parseWeatherResponse", () => {
           intensity: "LIGHT",
           baseAltitudeFt: null,
           topAltitudeFt: null,
+          driftSpeedKt: null,
+          driftHeadingDeg: null,
         },
       ],
     });
@@ -587,8 +670,26 @@ describe("englishWeatherActionMessage", () => {
   });
 });
 
+describe("weatherCellsLoadErrorMessage", () => {
+  it("keeps ASCII load errors and replaces non-ASCII or empty text", () => {
+    expect(weatherCellsLoadErrorMessage("HTTP 500")).toBe("HTTP 500");
+    expect(weatherCellsLoadErrorMessage("Request timed out or failed")).toBe(
+      "Request timed out or failed"
+    );
+    expect(weatherCellsLoadErrorMessage("")).toBe(
+      "Failed to load weather cells"
+    );
+    expect(weatherCellsLoadErrorMessage("\x80")).toBe(
+      "Failed to load weather cells"
+    );
+    expect(weatherCellsLoadErrorMessage("気象の読込に失敗しました")).toBe(
+      "Failed to load weather cells"
+    );
+  });
+});
+
 describe("weatherCellRequestBody", () => {
-  it("omits null and undefined altitude keys while keeping numeric altitudes", () => {
+  it("omits null and undefined altitude and drift keys while keeping numeric values", () => {
     expect(
       Object.keys(
         weatherCellRequestBody({
@@ -598,6 +699,8 @@ describe("weatherCellRequestBody", () => {
           intensity: "LIGHT",
           baseAltitudeFt: null,
           topAltitudeFt: undefined,
+          driftSpeedKt: null,
+          driftHeadingDeg: undefined,
         })
       ).sort()
     ).toEqual(["intensity", "latitude", "longitude", "radiusNm"]);
@@ -610,6 +713,8 @@ describe("weatherCellRequestBody", () => {
           intensity: "LIGHT",
           baseAltitudeFt: "1000" as never,
           topAltitudeFt: "2000" as never,
+          driftSpeedKt: "25" as never,
+          driftHeadingDeg: "90" as never,
         })
       ).sort()
     ).toEqual(["intensity", "latitude", "longitude", "radiusNm"]);
@@ -621,6 +726,8 @@ describe("weatherCellRequestBody", () => {
         intensity: "HEAVY",
         baseAltitudeFt: 1000,
         topAltitudeFt: 2000,
+        driftSpeedKt: 25,
+        driftHeadingDeg: 90,
       })
     ).toEqual({
       latitude: 1,
@@ -629,6 +736,8 @@ describe("weatherCellRequestBody", () => {
       intensity: "HEAVY",
       baseAltitudeFt: 1000,
       topAltitudeFt: 2000,
+      driftSpeedKt: 25,
+      driftHeadingDeg: 90,
     });
     expect(
       weatherCellRequestBody({
@@ -637,6 +746,8 @@ describe("weatherCellRequestBody", () => {
         radiusNm: 3,
         intensity: "MODERATE",
         baseAltitudeFt: 0,
+        driftSpeedKt: 0,
+        driftHeadingDeg: 45,
       })
     ).toEqual({
       latitude: 1,
@@ -644,6 +755,8 @@ describe("weatherCellRequestBody", () => {
       radiusNm: 3,
       intensity: "MODERATE",
       baseAltitudeFt: 0,
+      driftSpeedKt: 0,
+      driftHeadingDeg: 45,
     });
   });
 });

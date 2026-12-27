@@ -20,6 +20,10 @@ export const WEATHER_RADIUS_NM_MIN = 0.5;
 export const WEATHER_RADIUS_NM_MAX = 200;
 export const WEATHER_ALTITUDE_FT_MIN = 0;
 export const WEATHER_ALTITUDE_FT_MAX = 60000;
+export const WEATHER_DRIFT_SPEED_KT_MIN = 0;
+export const WEATHER_DRIFT_SPEED_KT_MAX = 150;
+export const WEATHER_DRIFT_HEADING_DEG_MIN = 0;
+export const WEATHER_DRIFT_HEADING_DEG_MAX = 360;
 export const WIND_DIRECTION_DEG_MIN = 1;
 export const WIND_DIRECTION_DEG_MAX = 360;
 export const WIND_SPEED_KT_MIN = 0;
@@ -364,6 +368,31 @@ function assertOptionalAltitudeFtField(
   return value;
 }
 
+function assertOptionalDriftNumberField(
+  record: Record<string, unknown>,
+  field: string,
+  prefix: string,
+  min: number,
+  max: number
+): number | null {
+  const value = record[field];
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number") {
+    throw new Error(
+      `${prefix}.${field}: expected a number (got ${typeof value})`
+    );
+  }
+  if (!Number.isFinite(value)) {
+    throw new Error(`${prefix}.${field}: must be a finite number`);
+  }
+  if (value < min || value > max) {
+    throw new Error(`${prefix}.${field}: must be in [${min}, ${max}]`);
+  }
+  return value;
+}
+
 function assertWeatherCell(value: unknown, index: number): void {
   const prefix = `Invalid weather.cells[${index}]`;
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -408,6 +437,30 @@ function assertWeatherCell(value: unknown, index: number): void {
         `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
       );
     }
+  }
+  const driftSpeedKt = assertOptionalDriftNumberField(
+    cell,
+    "driftSpeedKt",
+    prefix,
+    WEATHER_DRIFT_SPEED_KT_MIN,
+    WEATHER_DRIFT_SPEED_KT_MAX
+  );
+  const driftHeadingDeg = assertOptionalDriftNumberField(
+    cell,
+    "driftHeadingDeg",
+    prefix,
+    WEATHER_DRIFT_HEADING_DEG_MIN,
+    WEATHER_DRIFT_HEADING_DEG_MAX
+  );
+  if (driftSpeedKt !== null && driftSpeedKt > 0 && driftHeadingDeg === null) {
+    throw new Error(
+      `${prefix}: driftHeadingDeg is required when driftSpeedKt is greater than 0`
+    );
+  }
+  if (driftHeadingDeg !== null && driftSpeedKt === null) {
+    throw new Error(
+      `${prefix}: driftSpeedKt is required when driftHeadingDeg is set`
+    );
   }
 }
 

@@ -22,6 +22,8 @@ export type WeatherCell = {
   intensity: WeatherIntensity;
   baseAltitudeFt?: number | null;
   topAltitudeFt?: number | null;
+  driftSpeedKt?: number | null;
+  driftHeadingDeg?: number | null;
 };
 
 export type { WindProfileLevel };
@@ -60,6 +62,12 @@ export function weatherCellRequestBody(
   if (typeof cell.topAltitudeFt === "number") {
     body.topAltitudeFt = cell.topAltitudeFt;
   }
+  if (typeof cell.driftSpeedKt === "number") {
+    body.driftSpeedKt = cell.driftSpeedKt;
+  }
+  if (typeof cell.driftHeadingDeg === "number") {
+    body.driftHeadingDeg = cell.driftHeadingDeg;
+  }
   return body;
 }
 
@@ -75,6 +83,13 @@ export function englishWeatherActionMessage(
     return message;
   }
   return `Weather update rejected (HTTP ${status})`;
+}
+
+export function weatherCellsLoadErrorMessage(message: string): string {
+  if (isAsciiWeatherText(message)) {
+    return message;
+  }
+  return "Failed to load weather cells";
 }
 
 function readWeatherHttpErrorMessage(text: string, status: number): string {
@@ -100,6 +115,19 @@ function isOptionalAltitude(value: unknown): boolean {
   return (
     value === undefined || value === null || Number.isFinite(value as number)
   );
+}
+
+function isOptionalDrift(value: unknown): boolean {
+  return (
+    value === undefined || value === null || Number.isFinite(value as number)
+  );
+}
+
+function optionalNumberOrNull(value: unknown): number | null {
+  if (value === undefined) {
+    return null;
+  }
+  return value as number | null;
 }
 
 export function parseWeatherResponse(value: unknown): WeatherResponse | null {
@@ -131,7 +159,9 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       radiusNm <= 0 ||
       !INTENSITY_SET.has(item.intensity as string) ||
       !isOptionalAltitude(item.baseAltitudeFt) ||
-      !isOptionalAltitude(item.topAltitudeFt)
+      !isOptionalAltitude(item.topAltitudeFt) ||
+      !isOptionalDrift(item.driftSpeedKt) ||
+      !isOptionalDrift(item.driftHeadingDeg)
     ) {
       return null;
     }
@@ -140,14 +170,10 @@ export function parseWeatherResponse(value: unknown): WeatherResponse | null {
       longitude,
       radiusNm,
       intensity: item.intensity as WeatherIntensity,
-      baseAltitudeFt:
-        item.baseAltitudeFt === undefined
-          ? null
-          : (item.baseAltitudeFt as number | null),
-      topAltitudeFt:
-        item.topAltitudeFt === undefined
-          ? null
-          : (item.topAltitudeFt as number | null),
+      baseAltitudeFt: optionalNumberOrNull(item.baseAltitudeFt),
+      topAltitudeFt: optionalNumberOrNull(item.topAltitudeFt),
+      driftSpeedKt: optionalNumberOrNull(item.driftSpeedKt),
+      driftHeadingDeg: optionalNumberOrNull(item.driftHeadingDeg),
     });
   }
 

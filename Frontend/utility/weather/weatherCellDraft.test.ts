@@ -16,11 +16,13 @@ describe("weatherCellDraft", () => {
       intensity: "MODERATE",
       baseAltitudeFt: "",
       topAltitudeFt: "",
+      driftSpeedKt: "",
+      driftHeadingDeg: "",
     });
     expect(MAX_WEATHER_CELLS).toBe(20);
   });
 
-  it("parses the default draft into a cell without altitude keys", () => {
+  it("parses the default draft into a cell without altitude or drift keys", () => {
     const parsed = parseWeatherCellDraft(DEFAULT_WEATHER_CELL_DRAFT);
     expect(parsed).toEqual({
       ok: true,
@@ -41,11 +43,13 @@ describe("weatherCellDraft", () => {
     }
   });
 
-  it("accepts blank optional altitudes as omitted", () => {
+  it("accepts blank optional altitudes and drift as omitted", () => {
     const parsed = parseWeatherCellDraft({
       ...DEFAULT_WEATHER_CELL_DRAFT,
       baseAltitudeFt: "   ",
       topAltitudeFt: "",
+      driftSpeedKt: "  ",
+      driftHeadingDeg: "",
     });
     expect(parsed).toEqual({
       ok: true,
@@ -355,5 +359,219 @@ describe("weatherCellDraft", () => {
         topAltitudeFt: 0,
       })
     ).toBe("#1 LIGHT 1, 2 · 3 NM · 0–0 ft");
+  });
+
+  it.each([
+    ["0", 0],
+    ["150", 150],
+  ] as const)("accepts drift speed boundary %s", (text, value) => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: text,
+        driftHeadingDeg: "090",
+      })
+    ).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: value,
+        driftHeadingDeg: 90,
+      },
+    });
+  });
+
+  it.each([
+    ["0", 0],
+    ["360", 360],
+  ] as const)("accepts drift heading boundary %s", (text, value) => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "25",
+        driftHeadingDeg: text,
+      })
+    ).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: 25,
+        driftHeadingDeg: value,
+      },
+    });
+  });
+
+  it("rejects drift speed above 150", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "150.01",
+        driftHeadingDeg: "090",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift speed must be a number from 0 to 150 kt",
+    });
+  });
+
+  it("rejects drift heading above 360", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "25",
+        driftHeadingDeg: "360.01",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift heading must be a number from 0 to 360 degrees",
+    });
+  });
+
+  it("rejects negative drift speed and heading", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "-0.1",
+        driftHeadingDeg: "090",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift speed must be a number from 0 to 150 kt",
+    });
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "10",
+        driftHeadingDeg: "-0.1",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift heading must be a number from 0 to 360 degrees",
+    });
+  });
+
+  it("requires heading when drift speed is greater than 0", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "12",
+        driftHeadingDeg: "",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift heading is required when drift speed is greater than 0",
+    });
+  });
+
+  it("requires speed when drift heading is set", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "",
+        driftHeadingDeg: "180",
+      })
+    ).toEqual({
+      ok: false,
+      message: "Drift speed is required when drift heading is set",
+    });
+  });
+
+  it("allows drift speed 0 without a heading", () => {
+    const parsed = parseWeatherCellDraft({
+      ...DEFAULT_WEATHER_CELL_DRAFT,
+      driftSpeedKt: "0",
+      driftHeadingDeg: "",
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: 0,
+      },
+    });
+    if (parsed.ok) {
+      expect(Object.keys(parsed.cell).sort()).toEqual([
+        "driftSpeedKt",
+        "intensity",
+        "latitude",
+        "longitude",
+        "radiusNm",
+      ]);
+    }
+  });
+
+  it("allows drift speed 0 with a heading", () => {
+    expect(
+      parseWeatherCellDraft({
+        ...DEFAULT_WEATHER_CELL_DRAFT,
+        driftSpeedKt: "0",
+        driftHeadingDeg: "45",
+      })
+    ).toEqual({
+      ok: true,
+      cell: {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: 0,
+        driftHeadingDeg: 45,
+      },
+    });
+  });
+
+  it("formats list lines with drift when present", () => {
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        driftSpeedKt: 25,
+        driftHeadingDeg: 90,
+      })
+    ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM · drift 25 kt / 090");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 8000,
+        driftSpeedKt: 25,
+        driftHeadingDeg: 90,
+      })
+    ).toBe(
+      "#1 MODERATE 35.55, 139.78 · 10 NM · 1000–8000 ft · drift 25 kt / 090"
+    );
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        driftSpeedKt: 0,
+      })
+    ).toBe("#1 LIGHT 1, 2 · 3 NM · drift 0 kt");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        driftSpeedKt: null,
+        driftHeadingDeg: null,
+      })
+    ).toBe("#1 LIGHT 1, 2 · 3 NM");
   });
 });
