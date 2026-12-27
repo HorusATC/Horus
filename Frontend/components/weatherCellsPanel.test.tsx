@@ -60,7 +60,7 @@ describe("WeatherCellsPanel", () => {
     mountPanel();
     expect(await screen.findByTestId("weather-cells-list")).toBeTruthy();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
     expect(screen.getByText("WEATHER CELLS (1)")).toBeTruthy();
     expect(fetchWeather).toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe("WeatherCellsPanel", () => {
     ]);
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("ignores aborted updateWeather results without changing the list", async () => {
@@ -120,7 +120,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(screen.queryByTestId("weather-cells-action-error")).toBeNull();
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
@@ -183,7 +183,7 @@ describe("WeatherCellsPanel", () => {
       "alert"
     );
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
   });
 
@@ -225,7 +225,7 @@ describe("WeatherCellsPanel", () => {
     fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("shows load errors with role alert", async () => {
@@ -295,7 +295,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-1")
-    ).toHaveTextContent("#2 HEAVY 35.6, 139.8 · 8 NM");
+    ).toHaveTextContent("#2 HEAVY 35.6000, 139.8000 · 8 NM");
   });
 
   it("disables ADD CELL while the mount load is pending", async () => {
@@ -332,7 +332,7 @@ describe("WeatherCellsPanel", () => {
     resolveUpdate?.({ ok: true, data: oneCellWeather });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 MODERATE 35.55, 139.78 · 10 NM");
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 
   it("removes the selected cell from a multi-cell list", async () => {
@@ -369,7 +369,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 35.6, 139.8 · 8 NM");
+    ).toHaveTextContent("#1 HEAVY 35.6000, 139.8000 · 8 NM");
     expect(screen.queryByTestId("weather-cells-row-1")).toBeNull();
   });
 
@@ -425,7 +425,7 @@ describe("WeatherCellsPanel", () => {
     });
     expect(
       await screen.findByTestId("weather-cells-row-label-0")
-    ).toHaveTextContent("#1 HEAVY 34.1, 138.2 · 12.5 NM · 1000–8000 ft");
+    ).toHaveTextContent("#1 HEAVY 34.1000, 138.2000 · 12.5 NM · 1000–8000 ft");
   });
 
   it("shows an English rejection when the API returns Japanese text", async () => {
@@ -442,7 +442,216 @@ describe("WeatherCellsPanel", () => {
       await screen.findByTestId("weather-cells-action-error")
     ).toHaveTextContent("Weather update rejected (HTTP 400)");
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
-      "#1 MODERATE 35.55, 139.78 · 10 NM"
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
+  });
+
+  it("uses text decimal drift inputs and omits blank drift from ADD", async () => {
+    updateWeather.mockResolvedValue({ ok: true, data: oneCellWeather });
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    const speedInput = screen.getByTestId("weather-cells-drift-speed-input");
+    const headingInput = screen.getByTestId(
+      "weather-cells-drift-heading-input"
+    );
+    expect(speedInput).toHaveAttribute("type", "text");
+    expect(speedInput).toHaveAttribute("inputMode", "decimal");
+    expect(headingInput).toHaveAttribute("type", "text");
+    expect(headingInput).toHaveAttribute("inputMode", "decimal");
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([
+        {
+          latitude: 35.55,
+          longitude: 139.78,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+      ]);
+    });
+  });
+
+  it("adds a drifting cell and shows drift on the list row", async () => {
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: 1,
+        cells: [
+          {
+            latitude: 35.55,
+            longitude: 139.78,
+            radiusNm: 10,
+            intensity: "MODERATE",
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+            driftSpeedKt: 25,
+            driftHeadingDeg: 90,
+          },
+        ],
+      },
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    fireEvent.change(screen.getByTestId("weather-cells-drift-speed-input"), {
+      target: { value: "25" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-drift-heading-input"), {
+      target: { value: "090" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([
+        {
+          latitude: 35.55,
+          longitude: 139.78,
+          radiusNm: 10,
+          intensity: "MODERATE",
+          driftSpeedKt: 25,
+          driftHeadingDeg: 90,
+        },
+      ]);
+    });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-0")
+    ).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM · drift 25 kt / 090"
+    );
+  });
+
+  it("preserves existing drift fields when REMOVE resends remaining cells", async () => {
+    const drifting = {
+      latitude: 35.55,
+      longitude: 139.78,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+      driftSpeedKt: 25,
+      driftHeadingDeg: 90,
+    };
+    const stationary = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+      driftSpeedKt: null,
+      driftHeadingDeg: null,
+    };
+    fetchWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 2, cells: [drifting, stationary] },
+    });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [drifting] },
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-1");
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-1"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([drifting]);
+    });
+  });
+
+  it("preserves existing drift fields when ADD appends a new cell", async () => {
+    const drifting = {
+      latitude: 35.55,
+      longitude: 139.78,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+      driftSpeedKt: 25,
+      driftHeadingDeg: 90,
+    };
+    const added = {
+      latitude: 34.1,
+      longitude: 138.2,
+      radiusNm: 12.5,
+      intensity: "HEAVY" as const,
+    };
+    fetchWeather.mockResolvedValue({
+      ok: true,
+      data: { cellCount: 1, cells: [drifting] },
+    });
+    updateWeather.mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: 2,
+        cells: [
+          drifting,
+          {
+            ...added,
+            baseAltitudeFt: null,
+            topAltitudeFt: null,
+            driftSpeedKt: null,
+            driftHeadingDeg: null,
+          },
+        ],
+      },
+    });
+    mountPanel();
+    await screen.findByTestId("weather-cells-row-0");
+    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
+      target: { value: "34.1" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-longitude-input"), {
+      target: { value: "138.2" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-radius-input"), {
+      target: { value: "12.5" },
+    });
+    fireEvent.change(screen.getByTestId("weather-cells-intensity-select"), {
+      target: { value: "HEAVY" },
+    });
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    await waitFor(() => {
+      expect(updateWeather).toHaveBeenCalledWith([drifting, added]);
+    });
+  });
+
+  it("wraps the panel header so CLEAR ALL stays inside the panel", async () => {
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    expect(screen.getByTestId("weather-cells-panel-header").className).toBe(
+      "flex flex-wrap items-center justify-between gap-1.5 mb-2"
+    );
+  });
+
+  it("shows Failed to load weather cells instead of an HTTP 0 fallback", async () => {
+    fetchWeather.mockResolvedValue({
+      ok: false,
+      kind: "http-error",
+      message: "気象の読込に失敗しました",
+    });
+    mountPanel();
+    expect(
+      await screen.findByTestId("weather-cells-load-error")
+    ).toHaveTextContent("Failed to load weather cells");
+    expect(
+      screen.getByTestId("weather-cells-load-error")
+    ).not.toHaveTextContent("HTTP 0");
+  });
+
+  it("serializes requests with requestLockRef without a mutation epoch", async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined;
+    updateWeather.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        })
+    );
+    mountPanel();
+    await screen.findByTestId("weather-cells-empty");
+    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    expect(updateWeather).toHaveBeenCalledTimes(1);
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
+    resolveUpdate?.({ ok: true, data: oneCellWeather });
+    expect(
+      await screen.findByTestId("weather-cells-row-label-0")
+    ).toHaveTextContent("#1 MODERATE 35.5500, 139.7800 · 10 NM");
   });
 });
