@@ -68,6 +68,40 @@ class AutoSpawnSchedulerTest {
     }
 
     @Test
+    void omittedWeightsPinsLegacyShuffledSequenceForFixedSeed() {
+        List<TemplateSlot> templates = List.of(slot("A"), slot("B"), slot("C"), slot("D"), slot("E"));
+        List<String> omitted = AutoSpawnScheduler.shuffledCycle(templates, 42).stream()
+                .map(TemplateSlot::templateCallsign)
+                .toList();
+        List<String> nullWeights = AutoSpawnScheduler.shuffledCycle(templates, null, 42).stream()
+                .map(TemplateSlot::templateCallsign)
+                .toList();
+        assertThat(omitted).containsExactly("B", "C", "D", "E", "A");
+        assertThat(nullWeights).isEqualTo(omitted);
+    }
+
+    @Test
+    void weightedCycleRepeatsTemplatesThenShufflesWithSameSeededRng() {
+        List<TemplateSlot> templates = List.of(slot("A"), slot("B"), slot("C"));
+        List<Integer> weights = List.of(3, 1, 2);
+        List<String> cycle = AutoSpawnScheduler.shuffledCycle(templates, weights, 11).stream()
+                .map(TemplateSlot::templateCallsign)
+                .toList();
+        assertThat(cycle).hasSize(6);
+        assertThat(cycle.stream().filter(cs -> cs.equals("A")).count()).isEqualTo(3);
+        assertThat(cycle.stream().filter(cs -> cs.equals("B")).count()).isEqualTo(1);
+        assertThat(cycle.stream().filter(cs -> cs.equals("C")).count()).isEqualTo(2);
+        assertThat(cycle)
+                .isEqualTo(AutoSpawnScheduler.shuffledCycle(templates, weights, 11).stream()
+                        .map(TemplateSlot::templateCallsign)
+                        .toList());
+        assertThat(cycle)
+                .isNotEqualTo(AutoSpawnScheduler.shuffledCycle(templates, 11).stream()
+                        .map(TemplateSlot::templateCallsign)
+                        .toList());
+    }
+
+    @Test
     void releaseCyclesTemplatesInShuffledOrder() {
         List<String> spawned = new ArrayList<>();
         List<TemplateSlot> templates = List.of(
@@ -189,9 +223,36 @@ class AutoSpawnSchedulerTest {
         assertThat(scheduler.snapshot().maxAircraft()).isEqualTo(40);
         assertThat(scheduler.snapshot().templateCount()).isEqualTo(2);
         assertThat(scheduler.snapshot().seed()).isEqualTo(3);
+        assertThat(scheduler.snapshot().templateWeights()).isNull();
         assertThat(scheduler.snapshot().spawnedCount()).isZero();
         assertThat(scheduler.snapshot().skippedCount()).isZero();
         assertThat(scheduler.snapshot().nextSpawnSimTimeSeconds()).isEqualTo(19L);
+    }
+
+    @Test
+    void weightedStartReportsWeightsAndSpawnsFullCycleDistribution() {
+        List<String> spawned = new ArrayList<>();
+        List<TemplateSlot> templates = List.of(
+                new TemplateSlot("AAA1", spawned::add),
+                new TemplateSlot("BBB1", spawned::add),
+                new TemplateSlot("CCC1", spawned::add));
+        List<Integer> weights = List.of(2, 1, 3);
+        scheduler.start(5, 100, templates, 5, weights, () -> 0L);
+        assertThat(scheduler.snapshot().templateCount()).isEqualTo(3);
+        assertThat(scheduler.snapshot().templateWeights()).containsExactly(2, 1, 3);
+
+        for (int t = 0; t <= 30; t++) {
+            final long sim = t;
+            scheduler.releaseDue(() -> true, () -> sim, () -> 0, Set::of);
+        }
+
+        assertThat(spawned).hasSize(6);
+        long aaa = spawned.stream().filter(cs -> cs.startsWith("AAA")).count();
+        long bbb = spawned.stream().filter(cs -> cs.startsWith("BBB")).count();
+        long ccc = spawned.stream().filter(cs -> cs.startsWith("CCC")).count();
+        assertThat(aaa).isEqualTo(2);
+        assertThat(bbb).isEqualTo(1);
+        assertThat(ccc).isEqualTo(3);
     }
 
     private static TemplateSlot slot(String callsign) {

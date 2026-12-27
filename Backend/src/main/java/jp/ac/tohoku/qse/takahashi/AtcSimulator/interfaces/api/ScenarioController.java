@@ -165,6 +165,7 @@ public class ScenarioController {
         Integer autoIntervalSeconds = null;
         Integer autoMaxAircraft = null;
         Integer autoSeed = null;
+        List<Integer> autoTemplateWeights = null;
         List<TemplateSlot> autoSlots = null;
         if (autoSpawn != null) {
             ResponseEntity<Map<String, Object>> constraintError =
@@ -179,6 +180,7 @@ public class ScenarioController {
             autoIntervalSeconds = autoSpawn.intervalSeconds();
             autoMaxAircraft = autoSpawn.maxAircraft();
             autoSeed = autoSpawn.seed();
+            autoTemplateWeights = autoSpawn.templateWeights();
             autoSlots = autoSpawnPrepare.slots();
         }
 
@@ -250,6 +252,7 @@ public class ScenarioController {
                     autoMaxAircraft,
                     autoSlots,
                     autoSeed,
+                    autoTemplateWeights,
                     sessionRecorder::currentSimTimeSeconds);
         }
 

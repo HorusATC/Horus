@@ -44,4 +44,6 @@ public record AutoSpawnStartRequestDto(
                                 "Optional RNG seed for the shuffled template cycle. "
                                         + "When omitted, a fixed default seed is used (deterministic).",
                         types = {"integer", "null"})
-                Integer seed) {}
+                Integer seed,
+        @Schema(types = {"array", "null"})
+                List<@NotNull @Min(1) @Max(10) Integer> templateWeights) {}

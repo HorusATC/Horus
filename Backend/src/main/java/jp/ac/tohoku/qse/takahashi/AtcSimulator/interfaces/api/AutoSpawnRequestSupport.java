@@ -78,6 +78,16 @@ public class AutoSpawnRequestSupport {
 
     public PrepareOutcome prepare(AutoSpawnStartRequestDto request) {
         List<SpawnWithFlightPlanDto> templates = request.templates();
+        List<Integer> templateWeights = request.templateWeights();
+        if (templateWeights != null && templateWeights.size() != templates.size()) {
+            return PrepareOutcome.fail(ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "success",
+                            false,
+                            "message",
+                            "templateWeights length must match templates length")));
+        }
+
         for (SpawnWithFlightPlanDto ac : templates) {
             if (ac.initialPosition() == null) {
                 return PrepareOutcome.fail(ResponseEntity.badRequest()
