@@ -43,12 +43,10 @@ export function shouldApplyWeatherPollResult(state: {
   return state.alive && !state.aborted && !state.locked;
 }
 
-export function weatherMutationFetchErrorMessage(
-  kind: string,
-  message: string
-): string | null {
-  if (kind === "aborted") {
-    return null;
-  }
+export function isWeatherMutationFetchAborted(kind: string): boolean {
+  return kind === "aborted";
+}
+
+export function weatherMutationFetchErrorMessage(message: string): string {
   return weatherCellsLoadErrorMessage(message);
 }

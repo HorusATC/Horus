@@ -1063,30 +1063,6 @@ describe("WeatherCellsPanel", () => {
     expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
-  it("ignores invalid ADD drafts while a mutation holds the request lock", async () => {
-    let resolveUpdate: ((value: unknown) => void) | undefined;
-    updateWeather.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveUpdate = resolve;
-        })
-    );
-    mountPanel();
-    await settle();
-    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await settle();
-    expect(updateWeather).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByTestId("weather-cells-latitude-input"), {
-      target: { value: "999" },
-    });
-    fireEvent.click(screen.getByTestId("weather-cells-add-button"));
-    await settle();
-    expect(screen.queryByTestId("weather-cells-draft-error")).toBeNull();
-    expect(updateWeather).toHaveBeenCalledTimes(1);
-    resolveUpdate?.({ ok: true, data: oneCellWeather });
-    await settle();
-  });
-
   it("does not finish ADD after unmount during the pre-mutation GET", async () => {
     let resolveFresh: ((value: unknown) => void) | undefined;
     fetchWeather
@@ -1148,8 +1124,14 @@ describe("WeatherCellsPanel", () => {
     await settle();
     expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
     expect(updateWeather).not.toHaveBeenCalled();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
     resolveRefresh?.({ ok: true, data: oneCellWeather });
     await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
   });
 
   it("does not call beginRequest again when ADD is clicked under the lock after parse", async () => {

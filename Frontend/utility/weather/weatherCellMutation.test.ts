@@ -1,4 +1,5 @@
 import {
+  isWeatherMutationFetchAborted,
   planWeatherCellAdd,
   planWeatherCellRemove,
   shouldApplyWeatherPollResult,
@@ -96,19 +97,19 @@ describe("shouldApplyWeatherPollResult", () => {
   });
 });
 
-describe("weatherMutationFetchErrorMessage", () => {
-  it("returns null for aborted fetches", () => {
-    expect(weatherMutationFetchErrorMessage("aborted", "Request aborted")).toBe(
-      null
-    );
+describe("isWeatherMutationFetchAborted", () => {
+  it("detects aborted fetch kinds", () => {
+    expect(isWeatherMutationFetchAborted("aborted")).toBe(true);
+    expect(isWeatherMutationFetchAborted("http-error")).toBe(false);
+    expect(isWeatherMutationFetchAborted("network")).toBe(false);
   });
+});
 
-  it("returns the English load error for non-aborted failures", () => {
-    expect(weatherMutationFetchErrorMessage("http-error", "HTTP 500")).toBe(
-      "HTTP 500"
+describe("weatherMutationFetchErrorMessage", () => {
+  it("returns the English load error text", () => {
+    expect(weatherMutationFetchErrorMessage("HTTP 500")).toBe("HTTP 500");
+    expect(weatherMutationFetchErrorMessage("気象の読込に失敗しました")).toBe(
+      "Failed to load weather cells"
     );
-    expect(
-      weatherMutationFetchErrorMessage("http-error", "気象の読込に失敗しました")
-    ).toBe("Failed to load weather cells");
   });
 });

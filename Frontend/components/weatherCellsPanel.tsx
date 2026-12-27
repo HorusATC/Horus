@@ -19,6 +19,7 @@ import {
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
 import {
+  isWeatherMutationFetchAborted,
   planWeatherCellAdd,
   planWeatherCellRemove,
   shouldApplyWeatherPollResult,
@@ -175,13 +176,10 @@ const WeatherCellsPanel: React.FC = () => {
     }
     if (!fresh.ok) {
       endRequest();
-      const fetchError = weatherMutationFetchErrorMessage(
-        fresh.kind,
-        fresh.message
-      );
-      if (fetchError !== null) {
-        setActionError(fetchError);
+      if (isWeatherMutationFetchAborted(fresh.kind)) {
+        return;
       }
+      setActionError(weatherMutationFetchErrorMessage(fresh.message));
       return;
     }
     const plan = planWeatherCellRemove(fresh.data.cells, index);
@@ -194,9 +192,6 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onAddCell = async () => {
-    if (requestLockRef.current) {
-      return;
-    }
     const parsed = parseWeatherCellDraft(draft);
     if (!parsed.ok) {
       setDraftError(parsed.message);
@@ -213,13 +208,10 @@ const WeatherCellsPanel: React.FC = () => {
     }
     if (!fresh.ok) {
       endRequest();
-      const fetchError = weatherMutationFetchErrorMessage(
-        fresh.kind,
-        fresh.message
-      );
-      if (fetchError !== null) {
-        setActionError(fetchError);
+      if (isWeatherMutationFetchAborted(fresh.kind)) {
+        return;
       }
+      setActionError(weatherMutationFetchErrorMessage(fresh.message));
       return;
     }
     const plan = planWeatherCellAdd(fresh.data.cells, parsed.cell);
