@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LanguageSwitcher } from "@/components/languageSwitcher";
+import { useLocale } from "@/context/localeContext";
 import {
   loadScenarioAndStart,
   parseScenarioJson,
@@ -16,6 +18,7 @@ import type { ScenarioJson } from "@/types/scenario";
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +36,7 @@ export default function Home() {
         method: "POST",
       });
       if (!startResponse.ok) {
-        setError("Failed to start simulation");
+        setError(t("home.failedStart"));
         setLoading(false);
         return;
       }
@@ -66,13 +69,24 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-atc-bg text-atc-text flex flex-col items-center justify-center p-8">
       <div className="max-w-2xl w-full space-y-10">
+        <div className="flex justify-end">
+          <LanguageSwitcher />
+        </div>
+
         <header className="text-center space-y-4">
           <h1 className="font-mono text-4xl sm:text-5xl font-bold tracking-[0.25em] text-atc-text">
             HORUS
           </h1>
           <p className="text-atc-text-muted text-sm sm:text-base leading-relaxed max-w-md mx-auto">
-            ATC radar simulation for training. Controller speaks instructions;
-            Operator reads back and sends them to move aircraft.
+            {t("home.tagline")}
+          </p>
+          <p>
+            <Link
+              href="/help"
+              className="inline-block text-sm font-mono font-bold tracking-wider text-atc-accent hover:text-atc-accent-hover underline underline-offset-4 transition-colors"
+            >
+              {t("home.helpLink")}
+            </Link>
           </p>
         </header>
 
@@ -80,6 +94,10 @@ export default function Home() {
           {SAMPLE_SCENARIO_IDS.map((id, index) => {
             const sample = SAMPLE_SCENARIOS[id];
             const primary = index === 0;
+            const label = t(sample.labelKey);
+            const summary = t(sample.summaryKey, {
+              count: sample.scenario.aircraft.length,
+            });
             return (
               <div key={id} className="space-y-1">
                 <button
@@ -94,10 +112,10 @@ export default function Home() {
                       : "w-full rounded-lg p-4 bg-atc-surface border border-atc-border text-atc-text font-mono font-bold tracking-wider transition-colors duration-200 hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent focus:ring-offset-2 focus:ring-offset-atc-bg disabled:opacity-50 disabled:cursor-not-allowed"
                   }
                 >
-                  {loading ? "LOADING..." : sample.label}
+                  {loading ? t("home.loading") : label}
                 </button>
                 <p className="text-xs font-mono text-atc-text-muted px-1">
-                  {sample.summary}
+                  {summary}
                 </p>
               </div>
             );
@@ -113,6 +131,7 @@ export default function Home() {
               disabled={loading}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
               id="file-upload"
+              aria-label={t("home.loadJson")}
             />
             <label
               htmlFor="file-upload"
@@ -121,7 +140,7 @@ export default function Home() {
                          hover:border-atc-accent cursor-pointer"
             >
               <span className="text-sm font-mono text-atc-text">
-                LOAD SCENARIO JSON FILE
+                {t("home.loadJson")}
               </span>
             </label>
           </div>
@@ -142,14 +161,13 @@ export default function Home() {
             style={{ animationDelay: "100ms" }}
           >
             <h2 className="font-mono text-lg font-bold tracking-wider text-atc-text mb-2">
-              CONTROLLER (管制官役)
+              {t("home.controller.title")}
             </h2>
             <p className="text-sm text-atc-text-muted leading-relaxed">
-              View radar and give verbal instructions. Record your issued
-              instructions as memos. No direct aircraft control.
+              {t("home.controller.body")}
             </p>
             <span className="inline-block mt-3 text-xs font-mono text-atc-accent group-hover:text-atc-accent-hover transition-colors">
-              Go to Controller →
+              {t("home.controller.cta")}
             </span>
           </Link>
 
@@ -161,14 +179,13 @@ export default function Home() {
             style={{ animationDelay: "200ms" }}
           >
             <h2 className="font-mono text-lg font-bold tracking-wider text-atc-text mb-2">
-              OPERATOR (パイロット役)
+              {t("home.operator.title")}
             </h2>
             <p className="text-sm text-atc-text-muted leading-relaxed">
-              Listen, read back, and input instructions. Send altitude, speed,
-              heading, Direct To, and Resume to control aircraft.
+              {t("home.operator.body")}
             </p>
             <span className="inline-block mt-3 text-xs font-mono text-atc-accent group-hover:text-atc-accent-hover transition-colors">
-              Go to Operator →
+              {t("home.operator.cta")}
             </span>
           </Link>
 
@@ -180,14 +197,13 @@ export default function Home() {
             style={{ animationDelay: "300ms" }}
           >
             <h2 className="font-mono text-lg font-bold tracking-wider text-atc-text mb-2">
-              FLIGHT PLAN SETUP
+              {t("home.flightPlanSetup.title")}
             </h2>
             <p className="text-sm text-atc-text-muted leading-relaxed">
-              Create Haneda samples, define routes by O/D pair, assign flight
-              plans to multiple aircraft in bulk.
+              {t("home.flightPlanSetup.body")}
             </p>
             <span className="inline-block mt-3 text-xs font-mono text-atc-accent group-hover:text-atc-accent-hover transition-colors">
-              Go to Flight Plan Setup →
+              {t("home.flightPlanSetup.cta")}
             </span>
           </Link>
         </nav>
