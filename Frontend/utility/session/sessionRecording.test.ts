@@ -404,6 +404,29 @@ const emptyMsaw = {
   }>,
 };
 
+const emptyWeather = {
+  episodeCount: 0,
+  insideEpisodeCount: 0,
+  predictedOnlyEpisodeCount: 0,
+  totalAlertSeconds: 0,
+  insideSeconds: 0,
+  predictedSeconds: 0,
+  peakIntensity: null as "MODERATE" | "HEAVY" | "EXTREME" | null,
+  aircraft: [] as Array<{
+    callsign: string;
+    episodeCount: number;
+    insideEpisodeCount: number;
+    predictedOnlyEpisodeCount: number;
+    totalAlertSeconds: number;
+    insideSeconds: number;
+    predictedSeconds: number;
+    peakIntensity: "MODERATE" | "HEAVY" | "EXTREME";
+    firstSimTimeSeconds: number;
+    lastSimTimeSeconds: number;
+    activeAtEnd: boolean;
+  }>,
+};
+
 const emptyReport = {
   scenarioName: null,
   startedAtUtc: null,
@@ -489,6 +512,30 @@ const activeReport: ActiveSessionReport = {
       },
     ],
   },
+  weather: {
+    episodeCount: 1,
+    insideEpisodeCount: 1,
+    predictedOnlyEpisodeCount: 0,
+    totalAlertSeconds: 30,
+    insideSeconds: 20,
+    predictedSeconds: 10,
+    peakIntensity: "HEAVY" as const,
+    aircraft: [
+      {
+        callsign: "JAL512",
+        episodeCount: 1,
+        insideEpisodeCount: 1,
+        predictedOnlyEpisodeCount: 0,
+        totalAlertSeconds: 30,
+        insideSeconds: 20,
+        predictedSeconds: 10,
+        peakIntensity: "HEAVY" as const,
+        firstSimTimeSeconds: 3,
+        lastSimTimeSeconds: 32,
+        activeAtEnd: true,
+      },
+    ],
+  },
   scoring: emptyScoring,
 };
 
@@ -501,6 +548,23 @@ describe("parseSessionReport", () => {
     expect(parseSessionReport(activeReport)).toEqual({
       kind: "active",
       report: activeReport,
+    });
+  });
+
+  it("accepts reports without weather from older backends", () => {
+    const withoutWeather = { ...activeReport };
+    delete withoutWeather.weather;
+    expect(parseSessionReport(withoutWeather)).toEqual({
+      kind: "active",
+      report: withoutWeather,
+    });
+  });
+
+  it("accepts empty weather with null peakIntensity", () => {
+    const withEmptyWeather = { ...activeReport, weather: emptyWeather };
+    expect(parseSessionReport(withEmptyWeather)).toEqual({
+      kind: "active",
+      report: withEmptyWeather,
     });
   });
 
@@ -1323,6 +1387,81 @@ describe("parseSessionReport", () => {
       {
         ...activeReport,
         msaw: { ...emptyMsaw, episodeCount: 1, aircraft: [1] },
+      },
+    ],
+    ["weather null", { ...activeReport, weather: null }],
+    ["weather string", { ...activeReport, weather: "nope" }],
+    [
+      "weather negative episodeCount",
+      { ...activeReport, weather: { ...emptyWeather, episodeCount: -1 } },
+    ],
+    [
+      "weather invalid peakIntensity",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, peakIntensity: "LIGHT" },
+      },
+    ],
+    [
+      "weather peakIntensity undefined",
+      {
+        ...activeReport,
+        weather: { ...emptyWeather, peakIntensity: undefined },
+      },
+    ],
+    [
+      "weather aircraft not array",
+      { ...activeReport, weather: { ...emptyWeather, aircraft: {} } },
+    ],
+    [
+      "weather aircraft empty callsign",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              callsign: "",
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft null peakIntensity",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              peakIntensity: null,
+            },
+          ],
+        },
+      },
+    ],
+    [
+      "weather aircraft non-boolean activeAtEnd",
+      {
+        ...activeReport,
+        weather: {
+          ...emptyWeather,
+          episodeCount: 1,
+          peakIntensity: "HEAVY",
+          aircraft: [
+            {
+              ...activeReport.weather!.aircraft[0],
+              activeAtEnd: "yes",
+            },
+          ],
+        },
       },
     ],
   ])("rejects %s", (_label, value) => {

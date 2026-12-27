@@ -14,6 +14,11 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.PathPatternCount;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaPairReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaReport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.WeatherAircraftReport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.WeatherReport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlert;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherAlertTrigger;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCellIntensity;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
 
@@ -33,6 +38,7 @@ public final class SessionReportCalculator {
         OperatorInputsReport operatorInputs = operatorInputs(snapshot.events());
         StcaAccumulation stcaAcc = stca(snapshot.events(), snapshot.simTimeSeconds());
         MsawAccumulation msawAcc = msaw(snapshot.events(), snapshot.simTimeSeconds());
+        WeatherReport weatherReport = weather(snapshot.events(), snapshot.simTimeSeconds());
         SessionReport.ScoringReport scoring = SessionScoringCalculator.score(
                 new SessionScoringCalculator.EpisodeAttribution(
                         stcaAcc.whiteEpisodeCount(),
@@ -54,6 +60,7 @@ public final class SessionReportCalculator {
                 operatorInputs,
                 stcaAcc.report(),
                 msawAcc.report(),
+                weatherReport,
                 scoring);
     }
 
@@ -299,6 +306,129 @@ public final class SessionReportCalculator {
         return acc;
     }
 
+    private static WeatherReport weather(List<SessionEvent> events, long simTimeSeconds) {
+        Map<String, List<WeatherAlertChange>> byCallsign = new HashMap<>();
+        for (SessionEvent event : events) {
+            if (event instanceof WeatherAlertChange change) {
+                byCallsign.computeIfAbsent(change.callsign(), k -> new ArrayList<>()).add(change);
+            }
+        }
+        List<WeatherAircraftReport> aircraft = new ArrayList<>();
+        long episodeCount = 0;
+        long insideEpisodeCount = 0;
+        long predictedOnlyEpisodeCount = 0;
+        long totalAlertSeconds = 0;
+        long insideSeconds = 0;
+        long predictedSeconds = 0;
+        WeatherCellIntensity peakIntensity = null;
+        List<String> keys = new ArrayList<>(byCallsign.keySet());
+        keys.sort(String::compareTo);
+        for (String callsign : keys) {
+            WeatherAircraftAccumulator acc = accumulateWeather(byCallsign.get(callsign), simTimeSeconds);
+            if (acc.episodeCount == 0) {
+                continue;
+            }
+            aircraft.add(new WeatherAircraftReport(
+                    callsign,
+                    acc.episodeCount,
+                    acc.insideEpisodeCount,
+                    acc.predictedOnlyEpisodeCount,
+                    acc.totalAlertSeconds,
+                    acc.insideSeconds,
+                    acc.predictedSeconds,
+                    acc.peakIntensity,
+                    acc.firstSimTimeSeconds,
+                    acc.lastSimTimeSeconds,
+                    acc.activeAtEnd));
+            episodeCount += acc.episodeCount;
+            insideEpisodeCount += acc.insideEpisodeCount;
+            predictedOnlyEpisodeCount += acc.predictedOnlyEpisodeCount;
+            totalAlertSeconds += acc.totalAlertSeconds;
+            insideSeconds += acc.insideSeconds;
+            predictedSeconds += acc.predictedSeconds;
+            if (peakIntensity == null || isHigherWeatherIntensity(acc.peakIntensity, peakIntensity)) {
+                peakIntensity = acc.peakIntensity;
+            }
+        }
+        return new WeatherReport(
+                episodeCount,
+                insideEpisodeCount,
+                predictedOnlyEpisodeCount,
+                totalAlertSeconds,
+                insideSeconds,
+                predictedSeconds,
+                peakIntensity,
+                aircraft);
+    }
+
+    private static WeatherAircraftAccumulator accumulateWeather(
+            List<WeatherAlertChange> changes, long simTimeSeconds) {
+        changes.sort(Comparator.comparingLong(c -> c.simTime().seconds()));
+        WeatherAircraftAccumulator acc = new WeatherAircraftAccumulator();
+        Optional<WeatherAlert> openAlert = Optional.empty();
+        long openStart = -1;
+        boolean episodeOpen = false;
+
+        for (WeatherAlertChange change : changes) {
+            long t = change.simTime().seconds();
+            if (!episodeOpen) {
+                if (change.from().isPresent()) {
+                    if (change.to().isEmpty()) {
+                        continue;
+                    }
+                    openAlert = change.to();
+                    openStart = t;
+                    episodeOpen = true;
+                    acc.noteStart(t, openAlert.orElseThrow());
+                    continue;
+                }
+                if (change.to().isEmpty()) {
+                    continue;
+                }
+                openAlert = change.to();
+                openStart = t;
+                episodeOpen = true;
+                acc.noteStart(t, openAlert.orElseThrow());
+                continue;
+            }
+
+            acc.addInterval(openAlert.orElseThrow(), openStart, t);
+            if (change.to().isEmpty()) {
+                acc.closeEpisode(t);
+                openAlert = Optional.empty();
+                openStart = -1;
+                episodeOpen = false;
+            } else {
+                openAlert = change.to();
+                openStart = t;
+                acc.noteAlert(openAlert.orElseThrow());
+            }
+        }
+
+        if (episodeOpen) {
+            long end = simTimeSeconds;
+            long duration = Math.max(0, end - openStart);
+            acc.addInterval(openAlert.orElseThrow(), openStart, openStart + duration);
+            long last = end <= openStart ? openStart : end - 1;
+            acc.closeOpenAtEnd(last);
+        }
+        return acc;
+    }
+
+    private static boolean isHigherWeatherIntensity(
+            WeatherCellIntensity candidate, WeatherCellIntensity current) {
+        return weatherIntensityRank(candidate) > weatherIntensityRank(current);
+    }
+
+    private static int weatherIntensityRank(WeatherCellIntensity intensity) {
+        return switch (intensity) {
+            case LIGHT -> 0;
+            case MODERATE -> 1;
+            case HEAVY -> 2;
+            case EXTREME -> 3;
+        };
+    }
+
     private record PairKey(String a, String b) {}
 
     private record StcaAccumulation(StcaReport report, long whiteEpisodeCount, long redEpisodeCount) {}
@@ -450,6 +580,79 @@ public final class SessionReportCalculator {
 
         private static boolean isHigherMsaw(MsawAlertType candidate, MsawAlertType current) {
             return candidate == MsawAlertType.LOW && current == MsawAlertType.MSA;
+        }
+    }
+
+    private static final class WeatherAircraftAccumulator {
+        long episodeCount;
+        long insideEpisodeCount;
+        long predictedOnlyEpisodeCount;
+        long totalAlertSeconds;
+        long insideSeconds;
+        long predictedSeconds;
+        WeatherCellIntensity peakIntensity;
+        boolean episodeHadInside;
+        long firstSimTimeSeconds = -1;
+        long lastSimTimeSeconds = -1;
+        boolean activeAtEnd;
+
+        void noteStart(long t, WeatherAlert alert) {
+            if (firstSimTimeSeconds < 0) {
+                firstSimTimeSeconds = t;
+            }
+            noteAlert(alert);
+        }
+
+        void noteAlert(WeatherAlert alert) {
+            if (alert == null) {
+                return;
+            }
+            if (alert.trigger() == WeatherAlertTrigger.INSIDE) {
+                episodeHadInside = true;
+            }
+            WeatherCellIntensity intensity = alert.intensity();
+            if (peakIntensity == null || isHigherWeatherIntensity(intensity, peakIntensity)) {
+                peakIntensity = intensity;
+            }
+        }
+
+        void addInterval(WeatherAlert alert, long start, long end) {
+            long seconds = Math.max(0, end - start);
+            if (seconds == 0) {
+                return;
+            }
+            totalAlertSeconds += seconds;
+            if (alert.trigger() == WeatherAlertTrigger.INSIDE) {
+                insideSeconds += seconds;
+            } else if (alert.trigger() == WeatherAlertTrigger.PREDICTED) {
+                predictedSeconds += seconds;
+            }
+        }
+
+        void closeEpisode(long clearSimTime) {
+            attributeEpisode();
+            episodeCount++;
+            lastSimTimeSeconds = Math.max(firstSimTimeSeconds, clearSimTime - 1);
+            activeAtEnd = false;
+        }
+
+        void closeOpenAtEnd(long last) {
+            attributeEpisode();
+            episodeCount++;
+            lastSimTimeSeconds = last;
+            if (firstSimTimeSeconds < 0) {
+                firstSimTimeSeconds = last;
+            }
+            activeAtEnd = true;
+        }
+
+        private void attributeEpisode() {
+            if (episodeHadInside) {
+                insideEpisodeCount++;
+            } else {
+                predictedOnlyEpisodeCount++;
+            }
+            episodeHadInside = false;
         }
     }
 }

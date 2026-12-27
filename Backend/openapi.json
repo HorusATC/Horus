@@ -3053,6 +3053,9 @@
           },
           "truncated" : {
             "type" : "boolean"
+          },
+          "weather" : {
+            "$ref" : "#/components/schemas/WeatherDto"
           }
         },
         "required" : [ "distinctAircraftCount", "droppedEvents", "droppedTrackSamples", "eventCount", "msaw", "operatorInputs", "scoring", "simTimeSeconds", "stca", "trackSampleCount", "truncated" ]
@@ -3315,6 +3318,54 @@
         },
         "required" : [ "groundSpeed", "heading", "track", "verticalSpeed" ]
       },
+      "WeatherAircraftDto" : {
+        "type" : "object",
+        "properties" : {
+          "activeAtEnd" : {
+            "type" : "boolean"
+          },
+          "callsign" : {
+            "type" : "string"
+          },
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "firstSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insideEpisodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insideSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastSimTimeSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "peakIntensity" : {
+            "type" : "string",
+            "enum" : [ "MODERATE", "HEAVY", "EXTREME" ]
+          },
+          "predictedOnlyEpisodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "predictedSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "activeAtEnd", "callsign", "episodeCount", "firstSimTimeSeconds", "insideEpisodeCount", "insideSeconds", "lastSimTimeSeconds", "peakIntensity", "predictedOnlyEpisodeCount", "predictedSeconds", "totalAlertSeconds" ]
+      },
       "WeatherAlertDto" : {
         "type" : "object",
         "properties" : {
@@ -3380,6 +3431,46 @@
           }
         },
         "required" : [ "intensity", "latitude", "longitude", "radiusNm" ]
+      },
+      "WeatherDto" : {
+        "type" : "object",
+        "properties" : {
+          "aircraft" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherAircraftDto"
+            }
+          },
+          "episodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insideEpisodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insideSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "peakIntensity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "MODERATE", "HEAVY", "EXTREME" ]
+          },
+          "predictedOnlyEpisodeCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "predictedSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAlertSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "aircraft", "episodeCount", "insideEpisodeCount", "insideSeconds", "predictedOnlyEpisodeCount", "predictedSeconds", "totalAlertSeconds" ]
       },
       "WindDto" : {
         "type" : "object",

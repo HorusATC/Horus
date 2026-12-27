@@ -3,6 +3,7 @@ package jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session;
 import java.time.Instant;
 import java.util.List;
 
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCellIntensity;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Conflict.AlertLevel;
 
 public record SessionReport(
@@ -18,11 +19,17 @@ public record SessionReport(
         OperatorInputsReport operatorInputs,
         StcaReport stca,
         MsawReport msaw,
+        WeatherReport weather,
         ScoringReport scoring) {
 
     public SessionReport {
-        if (operatorInputs == null || stca == null || msaw == null || scoring == null) {
-            throw new IllegalArgumentException("operatorInputs, stca, msaw and scoring are required");
+        if (operatorInputs == null
+                || stca == null
+                || msaw == null
+                || weather == null
+                || scoring == null) {
+            throw new IllegalArgumentException(
+                    "operatorInputs, stca, msaw, weather and scoring are required");
         }
     }
 
@@ -40,6 +47,7 @@ public record SessionReport(
                 OperatorInputsReport.empty(),
                 StcaReport.empty(),
                 MsawReport.empty(),
+                WeatherReport.empty(),
                 SessionScoringCalculator.empty());
     }
 
@@ -157,6 +165,58 @@ public record SessionReport(
         public MsawAircraftReport {
             if (callsign == null) {
                 throw new IllegalArgumentException("callsign is required");
+            }
+        }
+    }
+
+    public record WeatherReport(
+            long episodeCount,
+            long insideEpisodeCount,
+            long predictedOnlyEpisodeCount,
+            long totalAlertSeconds,
+            long insideSeconds,
+            long predictedSeconds,
+            WeatherCellIntensity peakIntensity,
+            List<WeatherAircraftReport> aircraft) {
+        public WeatherReport {
+            aircraft = List.copyOf(aircraft);
+            if (episodeCount == 0) {
+                if (peakIntensity != null) {
+                    throw new IllegalArgumentException("peakIntensity must be null when episodeCount is 0");
+                }
+            } else if (peakIntensity == null) {
+                throw new IllegalArgumentException("peakIntensity is required when episodeCount > 0");
+            } else if (peakIntensity == WeatherCellIntensity.LIGHT) {
+                throw new IllegalArgumentException("peakIntensity must be MODERATE, HEAVY or EXTREME");
+            }
+        }
+
+        public static WeatherReport empty() {
+            return new WeatherReport(0, 0, 0, 0, 0, 0, null, List.of());
+        }
+    }
+
+    public record WeatherAircraftReport(
+            String callsign,
+            long episodeCount,
+            long insideEpisodeCount,
+            long predictedOnlyEpisodeCount,
+            long totalAlertSeconds,
+            long insideSeconds,
+            long predictedSeconds,
+            WeatherCellIntensity peakIntensity,
+            long firstSimTimeSeconds,
+            long lastSimTimeSeconds,
+            boolean activeAtEnd) {
+        public WeatherAircraftReport {
+            if (callsign == null) {
+                throw new IllegalArgumentException("callsign is required");
+            }
+            if (episodeCount == 0) {
+                throw new IllegalArgumentException("episodeCount must be > 0");
+            }
+            if (peakIntensity == null || peakIntensity == WeatherCellIntensity.LIGHT) {
+                throw new IllegalArgumentException("peakIntensity must be MODERATE, HEAVY or EXTREME");
             }
         }
     }

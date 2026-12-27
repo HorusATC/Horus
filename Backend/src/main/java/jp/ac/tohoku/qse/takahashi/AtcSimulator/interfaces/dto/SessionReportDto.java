@@ -14,6 +14,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.ScoringReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaPairReport;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.StcaReport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.WeatherAircraftReport;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionReport.WeatherReport;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -32,6 +34,7 @@ public record SessionReportDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OperatorInputsDto operatorInputs,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) StcaDto stca,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) MsawDto msaw,
+        WeatherDto weather,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ScoringDto scoring) {
 
     public static SessionReportDto from(SessionReport report) {
@@ -48,6 +51,7 @@ public record SessionReportDto(
                 OperatorInputsDto.from(report.operatorInputs()),
                 StcaDto.from(report.stca()),
                 MsawDto.from(report.msaw()),
+                WeatherDto.from(report.weather()),
                 ScoringDto.from(report.scoring()));
     }
 
@@ -206,6 +210,63 @@ public record SessionReportDto(
                     row.totalAlertSeconds(),
                     row.lowSeconds(),
                     row.msaSeconds(),
+                    row.firstSimTimeSeconds(),
+                    row.lastSimTimeSeconds(),
+                    row.activeAtEnd());
+        }
+    }
+
+    public record WeatherDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long episodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long insideEpisodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long predictedOnlyEpisodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAlertSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long insideSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long predictedSeconds,
+            @JsonInclude(JsonInclude.Include.ALWAYS)
+                    @Schema(
+                            types = {"string", "null"},
+                            allowableValues = {"MODERATE", "HEAVY", "EXTREME"})
+                    String peakIntensity,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<WeatherAircraftDto> aircraft) {
+        static WeatherDto from(WeatherReport report) {
+            return new WeatherDto(
+                    report.episodeCount(),
+                    report.insideEpisodeCount(),
+                    report.predictedOnlyEpisodeCount(),
+                    report.totalAlertSeconds(),
+                    report.insideSeconds(),
+                    report.predictedSeconds(),
+                    report.peakIntensity() == null ? null : report.peakIntensity().name(),
+                    report.aircraft().stream().map(WeatherAircraftDto::from).toList());
+        }
+    }
+
+    public record WeatherAircraftDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String callsign,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long episodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long insideEpisodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long predictedOnlyEpisodeCount,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAlertSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long insideSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long predictedSeconds,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            allowableValues = {"MODERATE", "HEAVY", "EXTREME"})
+                    String peakIntensity,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long firstSimTimeSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long lastSimTimeSeconds,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean activeAtEnd) {
+        static WeatherAircraftDto from(WeatherAircraftReport row) {
+            return new WeatherAircraftDto(
+                    row.callsign(),
+                    row.episodeCount(),
+                    row.insideEpisodeCount(),
+                    row.predictedOnlyEpisodeCount(),
+                    row.totalAlertSeconds(),
+                    row.insideSeconds(),
+                    row.predictedSeconds(),
+                    row.peakIntensity().name(),
                     row.firstSimTimeSeconds(),
                     row.lastSimTimeSeconds(),
                     row.activeAtEnd());

@@ -254,6 +254,16 @@ class SessionRecordingControllerTest {
         Map<?, ?> msaw = (Map<?, ?>) body.get("msaw");
         assertThat(((Number) msaw.get("episodeCount")).longValue()).isZero();
         assertThat((List<?>) msaw.get("aircraft")).isEmpty();
+        Map<?, ?> weather = (Map<?, ?>) body.get("weather");
+        assertThat(weather).isNotNull();
+        assertThat(((Number) weather.get("episodeCount")).longValue()).isZero();
+        assertThat(((Number) weather.get("insideEpisodeCount")).longValue()).isZero();
+        assertThat(((Number) weather.get("predictedOnlyEpisodeCount")).longValue()).isZero();
+        assertThat(((Number) weather.get("totalAlertSeconds")).longValue()).isZero();
+        assertThat(((Number) weather.get("insideSeconds")).longValue()).isZero();
+        assertThat(((Number) weather.get("predictedSeconds")).longValue()).isZero();
+        assertThat(weather.get("peakIntensity")).isNull();
+        assertThat((List<?>) weather.get("aircraft")).isEmpty();
         Map<?, ?> scoring = (Map<?, ?>) body.get("scoring");
         assertThat(scoring).isNotNull();
         assertThat(scoring.get("rulesVersion")).isEqualTo("v1");
