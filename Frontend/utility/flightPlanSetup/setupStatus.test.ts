@@ -23,6 +23,7 @@ describe("setupStatus", () => {
   it("formats a key without vars", () => {
     const status = infoStatus("fps.status.exported");
     expect(status.lines).toEqual([{ key: "fps.status.exported" }]);
+    expect(status.lines[0]).not.toHaveProperty("vars");
     expect(formatSetupStatus("ja", status)).toBe("JSON に書き出しました");
     expect(formatSetupStatus("en", status)).toBe("Exported to JSON");
   });
