@@ -22,11 +22,7 @@ export type WeatherAlertChangeEvent = {
 const WEATHER_ALERT_CHANGE_KIND = "WEATHER_ALERT_CHANGE";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    Object.getPrototypeOf(value) === Object.prototype
-  );
+  return Object.prototype.toString.call(value) === "[object Object]";
 }
 
 function parseAlertSide(
@@ -45,15 +41,9 @@ function parseAlertSide(
   return { intensity, trigger };
 }
 
-function parseWeatherAlertChangeLine(
-  line: string
+function coerceWeatherAlertChange(
+  value: unknown
 ): WeatherAlertChangeEvent | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(line);
-  } catch {
-    return null;
-  }
   if (!isPlainObject(value)) {
     return null;
   }
@@ -61,13 +51,7 @@ function parseWeatherAlertChangeLine(
     return null;
   }
   const simTimeSeconds = value.simTimeSeconds;
-  if (
-    typeof simTimeSeconds !== "number" ||
-    !Number.isSafeInteger(simTimeSeconds)
-  ) {
-    return null;
-  }
-  if (simTimeSeconds < 0) {
+  if (!Number.isSafeInteger(simTimeSeconds) || Number(simTimeSeconds) < 0) {
     return null;
   }
   const wallTime = value.wallTime;
@@ -90,12 +74,22 @@ function parseWeatherAlertChangeLine(
     return null;
   }
   return {
-    simTimeSeconds,
+    simTimeSeconds: simTimeSeconds as number,
     wallTime,
     callsign,
     from,
     to,
   };
+}
+
+function parseWeatherAlertChangeLine(
+  line: string
+): WeatherAlertChangeEvent | null {
+  try {
+    return coerceWeatherAlertChange(JSON.parse(line));
+  } catch {
+    return null;
+  }
 }
 
 export function parseWeatherAlertChanges(
