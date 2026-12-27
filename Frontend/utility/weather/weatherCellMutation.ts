@@ -107,6 +107,34 @@ export function planWeatherCellRemove(
   };
 }
 
+type WeatherCellEditPlan =
+  | { kind: "put"; cells: WeatherCell[] }
+  | { kind: "index-out-of-range"; cells: WeatherCell[] };
+
+export function planWeatherCellEdit(
+  freshCells: WeatherCell[],
+  index: number,
+  editedCell: WeatherCell,
+  keepFreshLatitude: boolean,
+  keepFreshLongitude: boolean
+): WeatherCellEditPlan {
+  const freshCell = freshCells[index];
+  if (freshCell === undefined) {
+    return { kind: "index-out-of-range", cells: freshCells };
+  }
+  const replaced: WeatherCell = {
+    ...editedCell,
+    latitude: keepFreshLatitude ? freshCell.latitude : editedCell.latitude,
+    longitude: keepFreshLongitude ? freshCell.longitude : editedCell.longitude,
+  };
+  return {
+    kind: "put",
+    cells: freshCells.map((cell, cellIndex) =>
+      cellIndex === index ? replaced : cell
+    ),
+  };
+}
+
 export function nextWeatherListGeneration(current: number): number {
   return current + 1;
 }

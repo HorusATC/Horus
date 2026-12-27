@@ -4,6 +4,7 @@ import {
   initialWeatherRequestUnlocked,
   nextWeatherListGeneration,
   planWeatherCellAdd,
+  planWeatherCellEdit,
   planWeatherCellRemove,
   runWeatherMountLoad,
   runWeatherMutationCompletion,
@@ -68,6 +69,137 @@ describe("planWeatherCellRemove", () => {
       kind: "index-out-of-range",
       cells: fresh,
     });
+  });
+});
+
+describe("planWeatherCellEdit", () => {
+  it("replaces the index and keeps fresh coordinates when both flags are set", () => {
+    const fresh = [
+      {
+        ...sampleCell(35.6501),
+        longitude: 139.8902,
+        driftSpeedKt: 40,
+        driftHeadingDeg: 90,
+      },
+      sampleCell(35.6),
+    ];
+    const edited = {
+      latitude: 35.55,
+      longitude: 139.78,
+      radiusNm: 12,
+      intensity: "HEAVY" as const,
+      driftSpeedKt: 40,
+      driftHeadingDeg: 90,
+    };
+    expect(planWeatherCellEdit(fresh, 0, edited, true, true)).toEqual({
+      kind: "put",
+      cells: [
+        {
+          ...edited,
+          latitude: 35.6501,
+          longitude: 139.8902,
+        },
+        fresh[1],
+      ],
+    });
+  });
+
+  it("uses the edited latitude when keepFreshLatitude is false", () => {
+    const fresh = [
+      {
+        ...sampleCell(35.6501),
+        longitude: 139.8902,
+      },
+    ];
+    const edited = {
+      latitude: 34.1,
+      longitude: 139.78,
+      radiusNm: 10,
+      intensity: "MODERATE" as const,
+    };
+    expect(planWeatherCellEdit(fresh, 0, edited, false, true)).toEqual({
+      kind: "put",
+      cells: [
+        {
+          latitude: 34.1,
+          longitude: 139.8902,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+      ],
+    });
+  });
+
+  it("uses the edited longitude when keepFreshLongitude is false", () => {
+    const fresh = [
+      {
+        ...sampleCell(35.6501),
+        longitude: 139.8902,
+      },
+    ];
+    const edited = {
+      latitude: 35.55,
+      longitude: 138.2,
+      radiusNm: 10,
+      intensity: "LIGHT" as const,
+    };
+    expect(planWeatherCellEdit(fresh, 0, edited, true, false)).toEqual({
+      kind: "put",
+      cells: [
+        {
+          latitude: 35.6501,
+          longitude: 138.2,
+          radiusNm: 10,
+          intensity: "LIGHT",
+        },
+      ],
+    });
+  });
+
+  it("uses both edited coordinates when neither keep-fresh flag is set", () => {
+    const fresh = [sampleCell(35.6501)];
+    const edited = {
+      latitude: 34.1,
+      longitude: 138.2,
+      radiusNm: 10,
+      intensity: "HEAVY" as const,
+    };
+    expect(planWeatherCellEdit(fresh, 0, edited, false, false)).toEqual({
+      kind: "put",
+      cells: [edited],
+    });
+  });
+
+  it("preserves other fresh cells at their indices", () => {
+    const fresh = [sampleCell(35.55), sampleCell(35.6), sampleCell(35.7)];
+    const edited = {
+      latitude: 1,
+      longitude: 2,
+      radiusNm: 5,
+      intensity: "EXTREME" as const,
+    };
+    expect(planWeatherCellEdit(fresh, 1, edited, false, false)).toEqual({
+      kind: "put",
+      cells: [fresh[0], edited, fresh[2]],
+    });
+  });
+
+  it("returns index-out-of-range with the fresh list when the index is past the end", () => {
+    const fresh = [sampleCell(35.55)];
+    expect(planWeatherCellEdit(fresh, 1, sampleCell(0), true, true)).toEqual({
+      kind: "index-out-of-range",
+      cells: fresh,
+    });
+  });
+
+  it("returns index-out-of-range for a negative index", () => {
+    const fresh = [sampleCell(35.55)];
+    expect(planWeatherCellEdit(fresh, -1, sampleCell(0), false, false)).toEqual(
+      {
+        kind: "index-out-of-range",
+        cells: fresh,
+      }
+    );
   });
 });
 
