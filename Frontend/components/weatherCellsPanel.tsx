@@ -6,6 +6,7 @@ import {
   englishWeatherActionMessage,
   fetchWeather,
   updateWeather,
+  weatherCellsLoadErrorMessage,
   type WeatherCell,
   type WeatherIntensity,
 } from "@/utility/api/weather";
@@ -18,13 +19,6 @@ import {
   type WeatherCellDraftFields,
 } from "@/utility/weather/weatherCellDraft";
 
-function operatorWeatherErrorText(
-  message: string,
-  fallbackStatus: number
-): string {
-  return englishWeatherActionMessage(message, fallbackStatus);
-}
-
 const WeatherCellsPanel: React.FC = () => {
   const [cells, setCells] = useState<WeatherCell[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -36,7 +30,6 @@ const WeatherCellsPanel: React.FC = () => {
   );
   const aliveRef = useRef(true);
   const requestLockRef = useRef(false);
-  const mutationEpochRef = useRef(0);
 
   const applyWeatherCells = (next: WeatherCell[]) => {
     setCells(next);
@@ -63,16 +56,11 @@ const WeatherCellsPanel: React.FC = () => {
   useEffect(() => {
     aliveRef.current = true;
     const abortController = new AbortController();
-    const epochAtStart = mutationEpochRef.current;
     requestLockRef.current = true;
     setRequestInFlight(true);
     const loadOnMount = async () => {
       const result = await fetchWeather(abortController.signal);
       if (!aliveRef.current || abortController.signal.aborted) {
-        return;
-      }
-      if (mutationEpochRef.current !== epochAtStart) {
-        endRequest();
         return;
       }
       if (result.ok) {
@@ -81,7 +69,7 @@ const WeatherCellsPanel: React.FC = () => {
         return;
       }
       if (result.kind !== "aborted") {
-        setLoadError(operatorWeatherErrorText(result.message, 0));
+        setLoadError(weatherCellsLoadErrorMessage(result.message));
       }
       endRequest();
     };
@@ -97,7 +85,6 @@ const WeatherCellsPanel: React.FC = () => {
     if (!beginRequest()) {
       return;
     }
-    mutationEpochRef.current += 1;
     setActionError(null);
     setDraftError(null);
     const result = await updateWeather(nextCells);
@@ -110,7 +97,7 @@ const WeatherCellsPanel: React.FC = () => {
       return;
     }
     if (result.kind !== "aborted") {
-      setActionError(operatorWeatherErrorText(result.message, 400));
+      setActionError(englishWeatherActionMessage(result.message, 400));
     }
   };
 
@@ -118,15 +105,10 @@ const WeatherCellsPanel: React.FC = () => {
     if (!beginRequest()) {
       return;
     }
-    const epochAtStart = mutationEpochRef.current;
     setActionError(null);
     setDraftError(null);
     const result = await fetchWeather();
     if (!aliveRef.current) {
-      return;
-    }
-    if (mutationEpochRef.current !== epochAtStart) {
-      endRequest();
       return;
     }
     endRequest();
@@ -135,7 +117,7 @@ const WeatherCellsPanel: React.FC = () => {
       return;
     }
     if (result.kind !== "aborted") {
-      setLoadError(operatorWeatherErrorText(result.message, 0));
+      setLoadError(weatherCellsLoadErrorMessage(result.message));
     }
   };
 
@@ -175,7 +157,10 @@ const WeatherCellsPanel: React.FC = () => {
       data-testid="weather-cells-panel"
       className="bg-atc-surface border border-atc-border rounded-lg p-3 w-full max-w-80"
     >
-      <div className="flex items-baseline justify-between gap-2 mb-2">
+      <div
+        data-testid="weather-cells-panel-header"
+        className="flex flex-wrap items-center justify-between gap-1.5 mb-2"
+      >
         <h3 className="text-xs font-bold text-atc-text font-mono tracking-wider whitespace-nowrap">
           {`WEATHER CELLS (${cells.length})`}
         </h3>
@@ -366,6 +351,40 @@ const WeatherCellsPanel: React.FC = () => {
               setDraft((current) => ({
                 ...current,
                 topAltitudeFt: event.target.value,
+              }));
+              setDraftError(null);
+            }}
+            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
+          />
+        </label>
+        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
+          DRIFT SPEED (KT)
+          <input
+            type="text"
+            inputMode="decimal"
+            data-testid="weather-cells-drift-speed-input"
+            value={draft.driftSpeedKt}
+            onChange={(event) => {
+              setDraft((current) => ({
+                ...current,
+                driftSpeedKt: event.target.value,
+              }));
+              setDraftError(null);
+            }}
+            className="mt-1 w-full px-2 py-1 text-xs font-mono bg-atc-surface-elevated border border-atc-border rounded text-atc-text text-center focus:outline-none focus:border-atc-accent"
+          />
+        </label>
+        <label className="block text-[10px] font-mono text-atc-text-muted tracking-wider">
+          DRIFT HDG (DEG)
+          <input
+            type="text"
+            inputMode="decimal"
+            data-testid="weather-cells-drift-heading-input"
+            value={draft.driftHeadingDeg}
+            onChange={(event) => {
+              setDraft((current) => ({
+                ...current,
+                driftHeadingDeg: event.target.value,
               }));
               setDraftError(null);
             }}

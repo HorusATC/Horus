@@ -16,6 +16,10 @@ import {
   WEATHER_ALTITUDE_FT_MAX,
   WEATHER_ALTITUDE_FT_MIN,
   WEATHER_CELL_INTENSITIES,
+  WEATHER_DRIFT_HEADING_DEG_MAX,
+  WEATHER_DRIFT_HEADING_DEG_MIN,
+  WEATHER_DRIFT_SPEED_KT_MAX,
+  WEATHER_DRIFT_SPEED_KT_MIN,
   WEATHER_RADIUS_NM_MAX,
   WEATHER_RADIUS_NM_MIN,
   WIND_DIRECTION_DEG_MAX,
@@ -291,6 +295,147 @@ describe("assertWeather / scenario weather block", () => {
       )
     ).toThrow(
       "Invalid weather.cells[0]: baseAltitudeFt must be less than or equal to topAltitudeFt"
+    );
+  });
+
+  it.each([
+    ["driftSpeedKt", WEATHER_DRIFT_SPEED_KT_MIN],
+    ["driftSpeedKt", WEATHER_DRIFT_SPEED_KT_MAX],
+    ["driftHeadingDeg", WEATHER_DRIFT_HEADING_DEG_MIN],
+    ["driftHeadingDeg", WEATHER_DRIFT_HEADING_DEG_MAX],
+  ] as const)("accepts boundary %s=%s", (field, bound) => {
+    const cell = {
+      ...validCell,
+      driftSpeedKt: WEATHER_DRIFT_SPEED_KT_MIN,
+      driftHeadingDeg: WEATHER_DRIFT_HEADING_DEG_MIN,
+      [field]: bound,
+    };
+    const value = withWeather({ cells: [cell] });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it.each([
+    ["driftSpeedKt", -0.1],
+    ["driftSpeedKt", 150.01],
+    ["driftHeadingDeg", -0.1],
+    ["driftHeadingDeg", 360.01],
+  ] as const)("rejects just-outside %s=%s", (field, bound) => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [
+            {
+              ...validCell,
+              driftSpeedKt: 10,
+              driftHeadingDeg: 90,
+              [field]: bound,
+            },
+          ],
+        })
+      )
+    ).toThrow(
+      field === "driftSpeedKt"
+        ? `Invalid weather.cells[0].driftSpeedKt: must be in [${WEATHER_DRIFT_SPEED_KT_MIN}, ${WEATHER_DRIFT_SPEED_KT_MAX}]`
+        : `Invalid weather.cells[0].driftHeadingDeg: must be in [${WEATHER_DRIFT_HEADING_DEG_MIN}, ${WEATHER_DRIFT_HEADING_DEG_MAX}]`
+    );
+  });
+
+  it("accepts null optional drift fields", () => {
+    const value = withWeather({
+      cells: [{ ...validCell, driftSpeedKt: null, driftHeadingDeg: null }],
+    });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("accepts omitted optional drift fields", () => {
+    const value = withWeather({ cells: [validCell] });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("accepts driftSpeedKt 0 with a heading", () => {
+    const value = withWeather({
+      cells: [{ ...validCell, driftSpeedKt: 0, driftHeadingDeg: 45 }],
+    });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("accepts driftSpeedKt 0 without a heading", () => {
+    const value = withWeather({
+      cells: [{ ...validCell, driftSpeedKt: 0 }],
+    });
+    expect(scenarioFromUnknown(value)).toEqual(value);
+  });
+
+  it("rejects driftSpeedKt greater than 0 without driftHeadingDeg", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [{ ...validCell, driftSpeedKt: 12 }],
+        })
+      )
+    ).toThrow(
+      "Invalid weather.cells[0]: driftHeadingDeg is required when driftSpeedKt is greater than 0"
+    );
+  });
+
+  it("rejects driftHeadingDeg without driftSpeedKt", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [{ ...validCell, driftHeadingDeg: 180 }],
+        })
+      )
+    ).toThrow(
+      "Invalid weather.cells[0]: driftSpeedKt is required when driftHeadingDeg is set"
+    );
+  });
+
+  it("rejects non-finite drift fields", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [
+            {
+              ...validCell,
+              driftSpeedKt: Number.NaN,
+              driftHeadingDeg: 90,
+            },
+          ],
+        })
+      )
+    ).toThrow("Invalid weather.cells[0].driftSpeedKt: must be a finite number");
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [
+            {
+              ...validCell,
+              driftSpeedKt: 10,
+              driftHeadingDeg: Number.POSITIVE_INFINITY,
+            },
+          ],
+        })
+      )
+    ).toThrow(
+      "Invalid weather.cells[0].driftHeadingDeg: must be a finite number"
+    );
+  });
+
+  it("rejects non-number drift fields", () => {
+    expect(() =>
+      scenarioFromUnknown(
+        withWeather({
+          cells: [
+            {
+              ...validCell,
+              driftSpeedKt: "25",
+              driftHeadingDeg: 90,
+            },
+          ],
+        })
+      )
+    ).toThrow(
+      "Invalid weather.cells[0].driftSpeedKt: expected a number (got string)"
     );
   });
 
