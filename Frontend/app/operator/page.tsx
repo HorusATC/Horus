@@ -32,6 +32,7 @@ import SessionRecordingPanel from "@/components/sessionRecordingPanel";
 import WeatherCellsPanel from "@/components/weatherCellsPanel";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
 import AtisPanel from "@/components/atisPanel";
+import RadarLeftAlertStack from "@/components/radarLeftAlertStack";
 import SeparationViolationAlerts from "@/components/separationViolationAlerts";
 import SelectedAircraftConflictsPanel from "@/components/selectedAircraftConflictsPanel";
 import { Metadata } from "next";
@@ -59,6 +60,7 @@ export default function OperatorPage() {
                                 <div className="relative h-full min-h-0 min-w-0 flex-1">
                                   <ConflictSummaryStrip />
                                   <AtisPanel editable={false} />
+                                  <RadarLeftAlertStack />
                                   <SeparationViolationAlerts />
                                   <RadarCanvas />
                                 </div>

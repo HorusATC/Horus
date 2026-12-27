@@ -17,7 +17,7 @@ jest.mock("@/components/atisPanel", () => ({
   default: () => null,
 }));
 
-jest.mock("@/components/msawAlertBanner", () => ({
+jest.mock("@/components/radarLeftAlertStack", () => ({
   __esModule: true,
   default: () => null,
 }));

@@ -59,7 +59,7 @@ const MsawAlertBanner: React.FC = () => {
 
   return (
     <div
-      className="pointer-events-none absolute left-3 top-14 z-10 max-w-[min(100%-1.5rem,28rem)] rounded border border-amber-500/70 bg-atc-surface/90 px-3 py-1.5 text-xs text-atc-text shadow-sm backdrop-blur-sm"
+      className="rounded border border-amber-500/70 bg-atc-surface/90 px-3 py-1.5 text-xs text-atc-text shadow-sm backdrop-blur-sm"
       aria-live="polite"
       style={{ color: MSAW_ALERTS.MSA.color }}
     >

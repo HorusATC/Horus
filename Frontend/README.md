@@ -155,6 +155,9 @@ Frontend/
 │   ├── radarCanvas.tsx    # レーダー表示キャンバス（状態・イベント・rAF オーケストレーション）
 │   ├── positionDataLostBanner.tsx # 位置ポーリング失敗時の途絶表示（レーダー左下）
 │   ├── conflictSummaryStrip.tsx # STCA 統計をレーダー左上にポーリング表示
+│   ├── radarLeftAlertStack.tsx # MSAW / WX バナーの縦積み（STCA ストリップ直下）
+│   ├── msawAlertBanner.tsx # MSAW 通報用語バナー（Controller・スタック内）
+│   ├── weatherAlertBanner.tsx # 気象進入アラート一覧バナー（Controller / Operator）
 │   ├── atisPanel.tsx      # 使用滑走路・ATIS 本文（Controller 編集可 / Operator 読取専用）
 │   ├── separationViolationAlerts.tsx # 新規違反ペア / Sep 増のバナー（レーダー下）
 │   ├── selectedAircraftConflictsPanel.tsx # 選択機の STCA ペア数値（サイドパネル）
@@ -336,22 +339,23 @@ Backend の `msawAlert` をデータブロックに表示する。定義源は `
 
 - データブロックに `MSA`（進入経路外）または `LOW`（進入廊内）を琥珀で表示（緊急スコーク行と同時表示可）
 - シンボルリング優先度: STCA 赤点滅（`riskLevel >= 70`）> 緊急スコークリング > MSAW リング > STCA 黄（>= 30）> スコークフィルタ強調 > 気象進入リング
-- Controller のみ、1 機以上が警報中なら STCA ストリップ付近に規程の通報用語（日本語・英語）を表示。音声は出さない
+- Controller のみ、1 機以上が警報中なら STCA ストリップ直下の左アラート・スタック内に規程の通報用語（日本語・英語）を表示。音声は出さない。WX バナーと縦積みし、重ならない（[spec/20261227-weather-alert-banner](../spec/20261227-weather-alert-banner/spec.md)）
 - 区域高度は訓練用簡略値であり公式 MVA ではない（Backend カタログの免責に従う）
 
 詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md) を参照。
 
 ### 2-3. 気象セル進入アラート（レーダー表示）
 
-Backend の任意 `weatherAlert` をデータブロックとシンボルリングに表示する。定義源は `utility/aircraft/weatherAlert.ts`（厳格パーサ・`WX` / `WX?`・強度色）。バナーなし・追加ポーリングなし。「気象セル」トグルはセル塗りのみで警報を隠さない。
+Backend の任意 `weatherAlert` をデータブロックとシンボルリングに表示し、Controller / Operator 左上に英語バナーでも一覧する。定義源は `utility/aircraft/weatherAlert.ts`（厳格パーサ・`WX` / `WX?`・強度色）と `utility/aircraft/weatherAlertBanner.ts`（並び・最大 5 行）。「気象セル」トグルはセル塗りのみで警報を隠さない。
 
 **レーダー表示**:
 
 - データブロックに `WX`（`trigger: INSIDE`）または `WX?`（`PREDICTED`）を MSAW 行の直後・`UNABLE ALT` の直前に表示。色は MODERATE `#d29922` / HEAVY `#f85149` / EXTREME `#bc8cff`（気象セル塗りと同色）
 - シンボルリング: 上記より高優先のリングが無いときだけ `radius + 5`・線幅 2・強度色
 - `location.ts` では `weatherAlert` を `polledMapped`（無効値は `null`）
+- **バナー**（`weatherAlertBanner.tsx`）: STCA ストリップ直下の `radarLeftAlertStack` 内。行は `CALLSIGN TRIGGER INTENSITY`（例: `JAL123 INSIDE HEAVY`）。並びは INSIDE→PREDICTED、強度 EXTREME→HEAVY→MODERATE、callsign 昇順。最大 5 行、超過は `+N more`。INSIDE 行は赤系、PREDICTED 行は琥珀。警報なしは非表示。MSAW（Controller）と縦積み。API・生成型は非変更（[spec/20261227-weather-alert-banner](../spec/20261227-weather-alert-banner/spec.md)）
 
-詳細は [spec/20261227-weather-alert-display/spec.md](../spec/20261227-weather-alert-display/spec.md) を参照。
+詳細は [spec/20261227-weather-alert-display/spec.md](../spec/20261227-weather-alert-display/spec.md)、[spec/20261227-weather-alert-banner/spec.md](../spec/20261227-weather-alert-banner/spec.md) を参照。
 
 ### 3. 指示メモ (InstructionMemo)
 

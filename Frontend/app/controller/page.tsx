@@ -14,7 +14,7 @@ import { SelectFixModeProvider } from "@/context/selectFixModeContext";
 import { SelectedAircraftProvider } from "@/context/selectedAircraftContext";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
 import AtisPanel from "@/components/atisPanel";
-import MsawAlertBanner from "@/components/msawAlertBanner";
+import RadarLeftAlertStack from "@/components/radarLeftAlertStack";
 import SeparationViolationAlerts from "@/components/separationViolationAlerts";
 import ControllerSidePanel from "@/components/controllerSidePanel";
 import { Metadata } from "next";
@@ -42,7 +42,7 @@ export default function ControllerPage() {
                                 <div className="relative h-full min-h-0 min-w-0 flex-1">
                                   <ConflictSummaryStrip />
                                   <AtisPanel editable />
-                                  <MsawAlertBanner />
+                                  <RadarLeftAlertStack includeMsaw />
                                   <SeparationViolationAlerts />
                                   <RadarCanvas />
                                 </div>
