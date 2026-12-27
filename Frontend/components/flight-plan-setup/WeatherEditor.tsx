@@ -16,6 +16,7 @@ import {
   mergeScenarioWeatherBlock,
   parseWeatherCellDraftFields,
   parseWindLevelDraftFields,
+  sortWindLevelsAscending,
   weatherCellToDraft,
   windLevelToDraft,
   windLevelsFromWeatherBlock,
@@ -58,14 +59,52 @@ function rowsFromLevels(levels: readonly ScenarioWindLevel[]): WindRow[] {
   return levels.map((level) => ({ id: allocateWeatherRowId(), level }));
 }
 
+function optionalNumberEqual(
+  left: number | null | undefined,
+  right: number | null | undefined
+): boolean {
+  return (left ?? null) === (right ?? null);
+}
+
+function weatherCellsEqual(
+  left: ScenarioWeatherCell,
+  right: ScenarioWeatherCell
+): boolean {
+  return (
+    left.latitude === right.latitude &&
+    left.longitude === right.longitude &&
+    left.radiusNm === right.radiusNm &&
+    left.intensity === right.intensity &&
+    optionalNumberEqual(left.baseAltitudeFt, right.baseAltitudeFt) &&
+    optionalNumberEqual(left.topAltitudeFt, right.topAltitudeFt) &&
+    optionalNumberEqual(left.driftSpeedKt, right.driftSpeedKt) &&
+    optionalNumberEqual(left.driftHeadingDeg, right.driftHeadingDeg)
+  );
+}
+
+function windLevelsEqual(
+  left: ScenarioWindLevel,
+  right: ScenarioWindLevel
+): boolean {
+  return (
+    left.altitudeFt === right.altitudeFt &&
+    left.directionDeg === right.directionDeg &&
+    left.speedKt === right.speedKt
+  );
+}
+
 function syncCellRows(
   previous: CellRow[],
   cells: readonly ScenarioWeatherCell[]
 ): CellRow[] {
-  return cells.map((cell, index) => {
-    const existing = previous[index];
-    if (existing !== undefined) {
-      return { id: existing.id, cell };
+  const usedIds = new Set<string>();
+  return cells.map((cell) => {
+    const matched = previous.find(
+      (row) => !usedIds.has(row.id) && weatherCellsEqual(row.cell, cell)
+    );
+    if (matched !== undefined) {
+      usedIds.add(matched.id);
+      return { id: matched.id, cell };
     }
     return { id: allocateWeatherRowId(), cell };
   });
@@ -78,23 +117,30 @@ function syncWindRows(
   const usedIds = new Set<string>();
   return levels.map((level) => {
     const matched = previous.find(
-      (row) =>
-        !usedIds.has(row.id) &&
-        row.level.altitudeFt === level.altitudeFt &&
-        row.level.directionDeg === level.directionDeg &&
-        row.level.speedKt === level.speedKt
+      (row) => !usedIds.has(row.id) && windLevelsEqual(row.level, level)
     );
     if (matched !== undefined) {
       usedIds.add(matched.id);
       return { id: matched.id, level };
     }
-    const leftover = previous.find((row) => !usedIds.has(row.id));
-    if (leftover !== undefined) {
-      usedIds.add(leftover.id);
-      return { id: leftover.id, level };
-    }
     return { id: allocateWeatherRowId(), level };
   });
+}
+
+function editorForExistingRowId<T extends { rowId: string | null }>(
+  editor: T | null,
+  rowIds: ReadonlySet<string>
+): T | null {
+  if (editor === null) {
+    return null;
+  }
+  if (editor.rowId === null) {
+    return editor;
+  }
+  if (!rowIds.has(editor.rowId)) {
+    return null;
+  }
+  return editor;
 }
 
 type WeatherEditorProps = {
@@ -116,10 +162,20 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
 
   useEffect(() => {
     const nextCells = cellsFromWeatherBlock(weather);
-    setCellRows((previous) => syncCellRows(previous, nextCells));
     const nextLevels = windLevelsFromWeatherBlock(weather);
+    setCellRows((previous) => syncCellRows(previous, nextCells));
     setWindRows((previous) => syncWindRows(previous, nextLevels));
   }, [weather]);
+
+  useEffect(() => {
+    const cellIds = new Set(cellRows.map((row) => row.id));
+    setCellEditor((editor) => editorForExistingRowId(editor, cellIds));
+  }, [cellRows]);
+
+  useEffect(() => {
+    const windIds = new Set(windRows.map((row) => row.id));
+    setWindEditor((editor) => editorForExistingRowId(editor, windIds));
+  }, [windRows]);
 
   const fieldClass =
     "w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]";
@@ -170,30 +226,32 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
       setCellEditor({ ...cellEditor, errors: parsed.errors });
       return;
     }
-    const nextCells =
+    const nextRows =
       cellEditor.rowId === null
-        ? [...cellRows.map((row) => row.cell), parsed.cell]
+        ? [...cellRows, { id: allocateWeatherRowId(), cell: parsed.cell }]
         : cellRows.map((row) =>
-            row.id === cellEditor.rowId ? parsed.cell : row.cell
+            row.id === cellEditor.rowId
+              ? { id: row.id, cell: parsed.cell }
+              : row
           );
+    setCellRows(nextRows);
     emitWeather(
-      nextCells,
+      nextRows.map((row) => row.cell),
       windRows.map((row) => row.level)
     );
     setCellEditor(null);
   };
 
   const removeCell = (rowId: string) => {
-    const nextCells = cellRows
-      .filter((row) => row.id !== rowId)
-      .map((row) => row.cell);
+    const nextRows = cellRows.filter((row) => row.id !== rowId);
+    setCellRows(nextRows);
     emitWeather(
-      nextCells,
+      nextRows.map((row) => row.cell),
       windRows.map((row) => row.level)
     );
-    if (cellEditor?.rowId === rowId) {
-      setCellEditor(null);
-    }
+    setCellEditor((editor) =>
+      editorForExistingRowId(editor, new Set(nextRows.map((row) => row.id)))
+    );
   };
 
   const openNewWindEditor = () => {
@@ -230,30 +288,36 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
       setWindEditor({ ...windEditor, errors: parsed.errors });
       return;
     }
-    const nextLevels =
+    const nextRows =
       windEditor.rowId === null
-        ? [...windRows.map((row) => row.level), parsed.level]
+        ? [...windRows, { id: allocateWeatherRowId(), level: parsed.level }]
         : windRows.map((row) =>
-            row.id === windEditor.rowId ? parsed.level : row.level
+            row.id === windEditor.rowId
+              ? { id: row.id, level: parsed.level }
+              : row
           );
+    const sortedLevels = sortWindLevelsAscending(
+      nextRows.map((row) => row.level)
+    );
+    const sortedRows = syncWindRows(nextRows, sortedLevels);
+    setWindRows(sortedRows);
     emitWeather(
       cellRows.map((row) => row.cell),
-      nextLevels
+      sortedLevels
     );
     setWindEditor(null);
   };
 
   const removeWind = (rowId: string) => {
-    const nextLevels = windRows
-      .filter((row) => row.id !== rowId)
-      .map((row) => row.level);
+    const nextRows = windRows.filter((row) => row.id !== rowId);
+    setWindRows(nextRows);
     emitWeather(
       cellRows.map((row) => row.cell),
-      nextLevels
+      nextRows.map((row) => row.level)
     );
-    if (windEditor?.rowId === rowId) {
-      setWindEditor(null);
-    }
+    setWindEditor((editor) =>
+      editorForExistingRowId(editor, new Set(nextRows.map((row) => row.id)))
+    );
   };
 
   const renderCellFieldError = (field: WeatherCellDraftField) => {

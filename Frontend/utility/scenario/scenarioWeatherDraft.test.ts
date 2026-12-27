@@ -244,6 +244,31 @@ describe("scenarioWeatherDraft", () => {
     ).toEqual({ note: "keep", cells: [] });
   });
 
+  it("preserves imported key order and windProfile null", () => {
+    const previous = {
+      note: "keep",
+      cells: [sampleCell],
+      windProfile: null,
+    } as ScenarioWeatherBlock & { note: string; windProfile: null };
+    const merged = mergeScenarioWeatherBlock({
+      previous,
+      cells: [sampleCell],
+      windProfile: [],
+    });
+    expect(merged).toEqual({
+      note: "keep",
+      cells: [sampleCell],
+      windProfile: null,
+    });
+    expect(JSON.stringify(merged)).toBe(
+      JSON.stringify({
+        note: "keep",
+        cells: [sampleCell],
+        windProfile: null,
+      })
+    );
+  });
+
   it("exports scenarios without weather byte-for-byte", () => {
     const scenario: ScenarioJson = {
       aircraft: [

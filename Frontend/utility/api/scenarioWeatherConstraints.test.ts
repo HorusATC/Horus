@@ -154,8 +154,23 @@ describe("windProfileAscendingIssue", () => {
   });
 });
 
-describe("assertWeather uses shared constraint messages", () => {
-  it("rejects out-of-range cell altitudes via the shared constraint", () => {
+describe("assertWeather field check order", () => {
+  it("reports latitude before radiusNm type errors on multi-invalid cells", () => {
+    expect(() =>
+      assertWeather({
+        cells: [
+          {
+            latitude: 91,
+            longitude: 139,
+            radiusNm: "x",
+            intensity: "LIGHT",
+          },
+        ],
+      })
+    ).toThrow("Invalid weather.cells[0].latitude: must be in [-90, 90]");
+  });
+
+  it("rejects out-of-range cell altitudes with the shared altitude limits", () => {
     expect(() =>
       assertWeather({
         cells: [

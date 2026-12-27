@@ -131,6 +131,140 @@ describe("WeatherEditor", () => {
     expect(weather).toBeUndefined();
   });
 
+  it("keeps SAVE bound to the edited cell after removing a lower-index row", async () => {
+    const user = userEvent.setup();
+    let weather: ScenarioWeatherBlock | undefined = {
+      cells: [
+        {
+          latitude: 35.1,
+          longitude: 139.1,
+          radiusNm: 10,
+          intensity: "LIGHT",
+        },
+        {
+          latitude: 35.2,
+          longitude: 139.2,
+          radiusNm: 22,
+          intensity: "MODERATE",
+        },
+        {
+          latitude: 35.3,
+          longitude: 139.3,
+          radiusNm: 30,
+          intensity: "HEAVY",
+        },
+      ],
+    };
+    const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
+      weather = next;
+      rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
+    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    expect(weather?.cells.map((cell) => cell.latitude)).toEqual([35.2, 35.3]);
+    expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
+    await user.clear(screen.getByTestId("fps-weather-cell-radius"));
+    await user.type(screen.getByTestId("fps-weather-cell-radius"), "44");
+    await user.click(screen.getByTestId("fps-weather-cell-save"));
+    expect(weather?.cells).toEqual([
+      {
+        latitude: 35.2,
+        longitude: 139.2,
+        radiusNm: 44,
+        intensity: "MODERATE",
+      },
+      {
+        latitude: 35.3,
+        longitude: 139.3,
+        radiusNm: 30,
+        intensity: "HEAVY",
+      },
+    ]);
+  });
+
+  it("keeps the open editor usable after removing a lower-index row", async () => {
+    const user = userEvent.setup();
+    let weather: ScenarioWeatherBlock | undefined = {
+      cells: [
+        {
+          latitude: 35.1,
+          longitude: 139.1,
+          radiusNm: 10,
+          intensity: "LIGHT",
+        },
+        {
+          latitude: 35.2,
+          longitude: 139.2,
+          radiusNm: 22,
+          intensity: "MODERATE",
+        },
+      ],
+    };
+    const onChange = jest.fn((next: ScenarioWeatherBlock | undefined) => {
+      weather = next;
+      rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    expect(weather?.cells).toHaveLength(1);
+    expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveValue("35.2");
+    await user.click(screen.getByTestId("fps-weather-cell-cancel"));
+    expect(screen.getByTestId("fps-weather-cell-add")).not.toBeDisabled();
+    await user.click(screen.getByTestId("fps-weather-cell-add"));
+    expect(screen.getByTestId("fps-weather-cell-new-form")).toBeInTheDocument();
+  });
+
+  it("closes the editor when an imported scenario no longer contains the edited row", async () => {
+    const user = userEvent.setup();
+    let weather: ScenarioWeatherBlock | undefined = {
+      cells: [
+        {
+          latitude: 35.1,
+          longitude: 139.1,
+          radiusNm: 10,
+          intensity: "LIGHT",
+        },
+        {
+          latitude: 35.2,
+          longitude: 139.2,
+          radiusNm: 22,
+          intensity: "MODERATE",
+        },
+      ],
+    };
+    const onChange = jest.fn();
+    const { rerender } = renderWithLocale(
+      <WeatherEditor weather={weather} onChange={onChange} />
+    );
+
+    await user.click(screen.getByTestId("fps-weather-cell-edit-1"));
+    expect(screen.getByTestId("fps-weather-cell-latitude")).toBeInTheDocument();
+    weather = {
+      cells: [
+        {
+          latitude: 34.0,
+          longitude: 140.0,
+          radiusNm: 5,
+          intensity: "HEAVY",
+        },
+      ],
+    };
+    rerender(<WeatherEditor weather={weather} onChange={onChange} />);
+    expect(
+      screen.queryByTestId("fps-weather-cell-latitude")
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("fps-weather-cell-add")).not.toBeDisabled();
+  });
+
   it("keeps focus on a cell draft field across parent re-render", async () => {
     const user = userEvent.setup();
     let weather: ScenarioWeatherBlock | undefined = {

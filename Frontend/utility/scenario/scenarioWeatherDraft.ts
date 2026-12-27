@@ -360,29 +360,59 @@ export function mergeScenarioWeatherBlock(input: {
   cells: readonly ScenarioWeatherCell[];
   windProfile: readonly ScenarioWindLevel[];
 }): ScenarioWeatherBlock | undefined {
-  const previousRecord = {
-    ...(input.previous as Record<string, unknown> | undefined),
-  };
-  delete previousRecord.cells;
-  delete previousRecord.windProfile;
-
+  const previous = input.previous as Record<string, unknown> | undefined;
   const sortedWind = sortWindLevelsAscending(input.windProfile);
   const hasCells = input.cells.length > 0;
   const hasWind = sortedWind.length > 0;
-  const hasExtras = Object.keys(previousRecord).length > 0;
+  const previousWindProfile = previous?.windProfile;
+  const keepNullWindProfile = previousWindProfile === null;
+  const extraKeys =
+    previous === undefined
+      ? []
+      : Object.keys(previous).filter(
+          (key) => key !== "cells" && key !== "windProfile"
+        );
 
-  if (!hasCells && !hasWind && !hasExtras) {
+  if (!hasCells && !hasWind && !keepNullWindProfile && extraKeys.length === 0) {
     return undefined;
   }
 
-  const block: ScenarioWeatherBlock = {
-    ...(previousRecord as ScenarioWeatherBlock),
-    cells: [...input.cells],
+  const block: Record<string, unknown> = {};
+  const writeCells = () => {
+    block.cells = [...input.cells];
   };
-  if (hasWind) {
-    block.windProfile = sortedWind;
+  const writeWind = () => {
+    if (hasWind) {
+      block.windProfile = sortedWind;
+    } else if (keepNullWindProfile) {
+      block.windProfile = null;
+    }
+  };
+
+  if (previous !== undefined) {
+    for (const key of Object.keys(previous)) {
+      if (key === "cells") {
+        writeCells();
+        continue;
+      }
+      if (key === "windProfile") {
+        writeWind();
+        continue;
+      }
+      block[key] = previous[key];
+    }
   }
-  return block;
+  if (!Object.prototype.hasOwnProperty.call(block, "cells")) {
+    writeCells();
+  }
+  if (
+    (hasWind || keepNullWindProfile) &&
+    !Object.prototype.hasOwnProperty.call(block, "windProfile")
+  ) {
+    writeWind();
+  }
+
+  return block as ScenarioWeatherBlock;
 }
 
 export function cellsFromWeatherBlock(
