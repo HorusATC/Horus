@@ -98,11 +98,7 @@ export function parseWeatherCellDraft(
   if (!topAltitude.ok) {
     return topAltitude;
   }
-  if (
-    baseAltitude.value !== undefined &&
-    topAltitude.value !== undefined &&
-    baseAltitude.value > topAltitude.value
-  ) {
+  if (isWeatherAltitudeBandInvalid(baseAltitude.value, topAltitude.value)) {
     return {
       ok: false,
       message: "Base altitude must be less than or equal to top altitude",
@@ -115,13 +111,20 @@ export function parseWeatherCellDraft(
     radiusNm: radiusNm.value,
     intensity: draft.intensity as WeatherIntensity,
   };
-  if (baseAltitude.value !== undefined) {
+  if (typeof baseAltitude.value === "number") {
     cell.baseAltitudeFt = baseAltitude.value;
   }
-  if (topAltitude.value !== undefined) {
+  if (typeof topAltitude.value === "number") {
     cell.topAltitudeFt = topAltitude.value;
   }
   return { ok: true, cell };
+}
+
+export function isWeatherAltitudeBandInvalid(
+  base: number | undefined,
+  top: number | undefined
+): boolean {
+  return typeof base === "number" && typeof top === "number" && base > top;
 }
 
 export function canAddWeatherCell(cellCount: number): boolean {
@@ -135,8 +138,8 @@ export function formatWeatherCellListLine(
   const head = `#${index + 1} ${cell.intensity} ${cell.latitude}, ${cell.longitude} · ${cell.radiusNm} NM`;
   const base = cell.baseAltitudeFt;
   const top = cell.topAltitudeFt;
-  const hasBase = base !== undefined && base !== null;
-  const hasTop = top !== undefined && top !== null;
+  const hasBase = typeof base === "number";
+  const hasTop = typeof top === "number";
   if (hasBase && hasTop) {
     return `${head} · ${base}–${top} ft`;
   }

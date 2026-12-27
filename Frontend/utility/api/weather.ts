@@ -45,17 +45,19 @@ export type WeatherResult =
 
 const INTENSITY_SET: ReadonlySet<string> = new Set(WEATHER_INTENSITIES);
 
-function weatherCellRequestBody(cell: WeatherCell): Record<string, unknown> {
+export function weatherCellRequestBody(
+  cell: WeatherCell
+): Record<string, unknown> {
   const body: Record<string, unknown> = {
     latitude: cell.latitude,
     longitude: cell.longitude,
     radiusNm: cell.radiusNm,
     intensity: cell.intensity,
   };
-  if (cell.baseAltitudeFt !== undefined && cell.baseAltitudeFt !== null) {
+  if (typeof cell.baseAltitudeFt === "number") {
     body.baseAltitudeFt = cell.baseAltitudeFt;
   }
-  if (cell.topAltitudeFt !== undefined && cell.topAltitudeFt !== null) {
+  if (typeof cell.topAltitudeFt === "number") {
     body.topAltitudeFt = cell.topAltitudeFt;
   }
   return body;

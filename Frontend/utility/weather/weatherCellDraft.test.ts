@@ -3,6 +3,7 @@ import {
   MAX_WEATHER_CELLS,
   canAddWeatherCell,
   formatWeatherCellListLine,
+  isWeatherAltitudeBandInvalid,
   parseWeatherCellDraft,
 } from "./weatherCellDraft";
 
@@ -20,7 +21,8 @@ describe("weatherCellDraft", () => {
   });
 
   it("parses the default draft into a cell without altitude keys", () => {
-    expect(parseWeatherCellDraft(DEFAULT_WEATHER_CELL_DRAFT)).toEqual({
+    const parsed = parseWeatherCellDraft(DEFAULT_WEATHER_CELL_DRAFT);
+    expect(parsed).toEqual({
       ok: true,
       cell: {
         latitude: 35.55,
@@ -29,16 +31,23 @@ describe("weatherCellDraft", () => {
         intensity: "MODERATE",
       },
     });
+    if (parsed.ok) {
+      expect(Object.keys(parsed.cell).sort()).toEqual([
+        "intensity",
+        "latitude",
+        "longitude",
+        "radiusNm",
+      ]);
+    }
   });
 
   it("accepts blank optional altitudes as omitted", () => {
-    expect(
-      parseWeatherCellDraft({
-        ...DEFAULT_WEATHER_CELL_DRAFT,
-        baseAltitudeFt: "   ",
-        topAltitudeFt: "",
-      })
-    ).toEqual({
+    const parsed = parseWeatherCellDraft({
+      ...DEFAULT_WEATHER_CELL_DRAFT,
+      baseAltitudeFt: "   ",
+      topAltitudeFt: "",
+    });
+    expect(parsed).toEqual({
       ok: true,
       cell: {
         latitude: 35.55,
@@ -47,6 +56,14 @@ describe("weatherCellDraft", () => {
         intensity: "MODERATE",
       },
     });
+    if (parsed.ok) {
+      expect(Object.keys(parsed.cell).sort()).toEqual([
+        "intensity",
+        "latitude",
+        "longitude",
+        "radiusNm",
+      ]);
+    }
   });
 
   it("accepts both altitudes when base is less than or equal to top", () => {
@@ -264,6 +281,17 @@ describe("weatherCellDraft", () => {
     });
   });
 
+  it("reports altitude band validity only when both sides are numbers", () => {
+    expect(isWeatherAltitudeBandInvalid(undefined, 1000)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(1000, undefined)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(undefined, undefined)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(1000, 1000)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(0, 1)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(2000, 1000)).toBe(true);
+    expect(isWeatherAltitudeBandInvalid("2000" as never, 1000)).toBe(false);
+    expect(isWeatherAltitudeBandInvalid(2000, "1000" as never)).toBe(false);
+  });
+
   it("enforces the 20-cell add cap", () => {
     expect(canAddWeatherCell(19)).toBe(true);
     expect(canAddWeatherCell(20)).toBe(false);
@@ -277,6 +305,16 @@ describe("weatherCellDraft", () => {
         longitude: 139.78,
         radiusNm: 10,
         intensity: "MODERATE",
+      })
+    ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 35.55,
+        longitude: 139.78,
+        radiusNm: 10,
+        intensity: "MODERATE",
+        baseAltitudeFt: null,
+        topAltitudeFt: null,
       })
     ).toBe("#1 MODERATE 35.55, 139.78 · 10 NM");
     expect(
@@ -307,5 +345,15 @@ describe("weatherCellDraft", () => {
         topAltitudeFt: 9000,
       })
     ).toBe("#1 EXTREME 1, 2 · 3 NM · top 9000 ft");
+    expect(
+      formatWeatherCellListLine(0, {
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        baseAltitudeFt: 0,
+        topAltitudeFt: 0,
+      })
+    ).toBe("#1 LIGHT 1, 2 · 3 NM · 0–0 ft");
   });
 });

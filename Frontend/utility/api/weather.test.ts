@@ -3,6 +3,7 @@ import {
   fetchWeather,
   parseWeatherResponse,
   updateWeather,
+  weatherCellRequestBody,
 } from "./weather";
 
 const validBody = {
@@ -567,6 +568,67 @@ describe("fetchWeather", () => {
   });
 });
 
+describe("weatherCellRequestBody", () => {
+  it("omits null and undefined altitude keys while keeping numeric altitudes", () => {
+    expect(
+      Object.keys(
+        weatherCellRequestBody({
+          latitude: 1,
+          longitude: 2,
+          radiusNm: 3,
+          intensity: "LIGHT",
+          baseAltitudeFt: null,
+          topAltitudeFt: undefined,
+        })
+      ).sort()
+    ).toEqual(["intensity", "latitude", "longitude", "radiusNm"]);
+    expect(
+      Object.keys(
+        weatherCellRequestBody({
+          latitude: 1,
+          longitude: 2,
+          radiusNm: 3,
+          intensity: "LIGHT",
+          baseAltitudeFt: "1000" as never,
+          topAltitudeFt: "2000" as never,
+        })
+      ).sort()
+    ).toEqual(["intensity", "latitude", "longitude", "radiusNm"]);
+    expect(
+      weatherCellRequestBody({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "HEAVY",
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 2000,
+      })
+    ).toEqual({
+      latitude: 1,
+      longitude: 2,
+      radiusNm: 3,
+      intensity: "HEAVY",
+      baseAltitudeFt: 1000,
+      topAltitudeFt: 2000,
+    });
+    expect(
+      weatherCellRequestBody({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "MODERATE",
+        baseAltitudeFt: 0,
+      })
+    ).toEqual({
+      latitude: 1,
+      longitude: 2,
+      radiusNm: 3,
+      intensity: "MODERATE",
+      baseAltitudeFt: 0,
+    });
+  });
+});
+
 describe("updateWeather", () => {
   afterEach(() => {
     jest.useRealTimers();
@@ -712,6 +774,20 @@ describe("updateWeather", () => {
     });
   });
 
+  it("falls back to HTTP status for non-JSON error bodies", async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response("plain failure", {
+        status: 502,
+        headers: { "Content-Type": "text/plain" },
+      })
+    );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: false,
+      kind: "http-error",
+      message: "HTTP 502",
+    });
+  });
+
   it("maps invalid JSON on 200 to invalid-response", async () => {
     global.fetch = jest.fn().mockResolvedValue(
       new Response("not-json", {
@@ -791,5 +867,42 @@ describe("updateWeather", () => {
       kind: "network",
       message: "Request timed out or failed",
     });
+  });
+
+  it("clears the fetch timeout after a successful response", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    global.fetch = jest.fn().mockResolvedValue(
+      jsonResponse({
+        cellCount: 0,
+        cells: [],
+      })
+    );
+    await expect(updateWeather([])).resolves.toEqual({
+      ok: true,
+      data: { cellCount: 0, cells: [] },
+    });
+    expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it("removes the external abort listener after the request settles", async () => {
+    const controller = new AbortController();
+    const removeEventListener = jest.spyOn(
+      controller.signal,
+      "removeEventListener"
+    );
+    global.fetch = jest.fn().mockResolvedValue(
+      jsonResponse({
+        cellCount: 0,
+        cells: [],
+      })
+    );
+    await expect(updateWeather([], controller.signal)).resolves.toEqual({
+      ok: true,
+      data: { cellCount: 0, cells: [] },
+    });
+    expect(removeEventListener).toHaveBeenCalledWith(
+      "abort",
+      expect.any(Function)
+    );
   });
 });
