@@ -22,6 +22,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationTickScheduler;
@@ -30,10 +31,6 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.Airc
 
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Integration tests for simulation speed API using the same single-aircraft payload as
- * {@code docs/test-data/scenario-load-minimal.json} (mirrored under test classpath).
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 class SimulationSpeedIntegrationTest {
@@ -56,6 +53,9 @@ class SimulationSpeedIntegrationTest {
     private SimulationTickScheduler simulationTickScheduler;
 
     @Autowired
+    private ThreadPoolTaskScheduler simulationTaskScheduler;
+
+    @Autowired
     private JsonMapper objectMapper;
 
     private String baseUrl() {
@@ -65,8 +65,9 @@ class SimulationSpeedIntegrationTest {
     @BeforeEach
     void setUp() {
         simulationState.pause();
+        BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
+                simulationTickScheduler, simulationTaskScheduler);
         simulationTiming.setSpeedMultiplier(1.0);
-        simulationTickScheduler.reschedule();
     }
 
     @AfterEach
@@ -167,8 +168,8 @@ class SimulationSpeedIntegrationTest {
     }
 
     @Test
-    @DisplayName("With scenario-load-minimal aircraft, faster wall speed advances position over wall time")
-    void minimalScenario_aircraftMovesAt4x() throws Exception {
+    @DisplayName("With scenario-load-minimal aircraft, ticks advance position; 4x only changes wall interval")
+    void minimalScenario_aircraftMovesOnTicks() throws Exception {
         Map<String, Object> scenario = loadMinimalScenarioMap();
         ResponseEntity<Map> loadResponse = restTemplate.postForEntity(
                 baseUrl() + "/api/scenario/load", scenario, Map.class);
@@ -182,13 +183,21 @@ class SimulationSpeedIntegrationTest {
                 new HttpEntity<>("{\"speedMultiplier\":4}", headers),
                 Void.class);
 
+        ResponseEntity<Map> speed = restTemplate.getForEntity(
+                baseUrl() + "/simulation/speed", Map.class);
+        assertThat(speed.getBody()).containsEntry("speedMultiplier", 4.0);
+        assertThat(speed.getBody()).containsEntry("tickIntervalWallMs", 250);
+
+        BackgroundSimulationTickIsolation.stopAndDrainInFlightTick(
+                simulationTickScheduler, simulationTaskScheduler);
+
         double lonBefore = longitudeOfScload01();
 
-        restTemplate.postForEntity(baseUrl() + "/simulation/start", null, Void.class);
-
-        Thread.sleep(1300);
-
-        restTemplate.postForEntity(baseUrl() + "/simulation/pause", null, Void.class);
+        simulationState.start();
+        for (int i = 0; i < 5; i++) {
+            simulationTickScheduler.tick();
+        }
+        simulationState.pause();
 
         double lonAfter = longitudeOfScload01();
 

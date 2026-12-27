@@ -9,5 +9,6 @@ export {
 export { HELP_SECTIONS } from "./helpSections";
 export {
   helpScreenshotBasenames,
+  helpScreenshotCssDimensions,
   resolveHelpScreenshotSrc,
 } from "./helpScreenshots";

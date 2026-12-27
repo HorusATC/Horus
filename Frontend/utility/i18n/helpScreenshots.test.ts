@@ -4,6 +4,7 @@ import {
   HELP_SCREENSHOT_DEVICE_SCALE,
   helpScreenshot,
   helpScreenshotBasenames,
+  helpScreenshotCssDimensions,
   resolveHelpScreenshotSrc,
 } from "./helpScreenshots";
 import helpScreenshotDimensions from "./helpScreenshotDimensions.json";
@@ -75,11 +76,36 @@ describe("helpScreenshots", () => {
       { kind: "shared", file: "instruction-memo.webp" },
       "help.roles.imgAlt"
     );
-    expect(shot.width).toBe(574);
-    expect(shot.height).toBe(816);
-    expect(shot.cssWidth).toBe(574 / HELP_SCREENSHOT_DEVICE_SCALE);
-    expect(shot.cssHeight).toBe(816 / HELP_SCREENSHOT_DEVICE_SCALE);
     expect(shot.altKey).toBe("help.roles.imgAlt");
+    expect(helpScreenshotCssDimensions(shot.src, "ja")).toEqual({
+      cssWidth: 574 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 816 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+    expect(helpScreenshotCssDimensions(shot.src, "en")).toEqual({
+      cssWidth: 574 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 816 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+  });
+
+  it("uses each locale file dimensions for ja/en pairs", () => {
+    const src = {
+      kind: "locale" as const,
+      ja: "fixture-ja.webp",
+      en: "fixture-en.webp",
+    };
+    const dimensions = {
+      "fixture-ja.webp": { width: 200, height: 100 },
+      "fixture-en.webp": { width: 400, height: 300 },
+    };
+    const shot = helpScreenshot(src, "help.start.imgAlt", dimensions);
+    expect(helpScreenshotCssDimensions(shot.src, "ja", dimensions)).toEqual({
+      cssWidth: 200 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 100 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+    expect(helpScreenshotCssDimensions(shot.src, "en", dimensions)).toEqual({
+      cssWidth: 400 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 300 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
   });
 
   it("matches helpScreenshotDimensions.json to the committed WebP files", () => {
@@ -127,5 +153,28 @@ describe("helpScreenshots", () => {
         "help.start.imgAlt"
       )
     ).toThrow(/missing help screenshot dimensions for missing-file\.webp/);
+  });
+
+  it("rejects locale pairs when either file lacks dimensions", () => {
+    expect(() =>
+      helpScreenshot(
+        {
+          kind: "locale",
+          ja: "home-ja.webp",
+          en: "missing-en.webp",
+        },
+        "help.start.imgAlt"
+      )
+    ).toThrow(/missing help screenshot dimensions for missing-en\.webp/);
+    expect(() =>
+      helpScreenshot(
+        {
+          kind: "locale",
+          ja: "missing-ja.webp",
+          en: "home-en.webp",
+        },
+        "help.start.imgAlt"
+      )
+    ).toThrow(/missing help screenshot dimensions for missing-ja\.webp/);
   });
 });

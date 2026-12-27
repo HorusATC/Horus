@@ -5,7 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/languageSwitcher";
 import { useLocale } from "@/context/localeContext";
-import { HELP_SECTIONS, resolveHelpScreenshotSrc } from "@/utility/i18n";
+import {
+  HELP_SECTIONS,
+  helpScreenshotCssDimensions,
+  resolveHelpScreenshotSrc,
+} from "@/utility/i18n";
 
 export function HelpGuide() {
   const { locale, t } = useLocale();
@@ -91,6 +95,10 @@ export function HelpGuide() {
                       block.shot.src,
                       locale
                     );
+                    const { cssWidth, cssHeight } = helpScreenshotCssDimensions(
+                      block.shot.src,
+                      locale
+                    );
                     return (
                       <figure
                         key={`${id}-img-${index}`}
@@ -100,13 +108,13 @@ export function HelpGuide() {
                         <Image
                           src={src}
                           alt={t(block.shot.altKey)}
-                          width={block.shot.cssWidth}
-                          height={block.shot.cssHeight}
+                          width={cssWidth}
+                          height={cssHeight}
                           className="mx-auto h-auto max-w-full border border-atc-border"
                           style={{
-                            maxWidth: `min(100%, ${block.shot.cssWidth}px)`,
+                            maxWidth: `min(100%, ${cssWidth}px)`,
                           }}
-                          sizes={`${block.shot.cssWidth}px`}
+                          sizes={`${cssWidth}px`}
                         />
                       </figure>
                     );
