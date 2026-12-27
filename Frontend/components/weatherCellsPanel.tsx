@@ -129,18 +129,14 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const mutateCells = async (nextCells: WeatherCell[]) => {
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
     await putWeatherCells(nextCells);
   };
 
   const onRefresh = async () => {
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
     const result = await fetchWeather();
@@ -165,9 +161,7 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onRemove = async (index: number) => {
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
     const fresh = await fetchWeather();
@@ -197,9 +191,7 @@ const WeatherCellsPanel: React.FC = () => {
       setDraftError(parsed.message);
       return;
     }
-    if (!beginRequest()) {
-      return;
-    }
+    if (!beginRequest()) return;
     setActionError(null);
     setDraftError(null);
     const fresh = await fetchWeather();
