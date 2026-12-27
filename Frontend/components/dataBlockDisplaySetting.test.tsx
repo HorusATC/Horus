@@ -101,7 +101,9 @@ describe("DataBlockDisplaySetting ETA timezone", () => {
     await expandPanel(user);
     await user.click(screen.getByRole("checkbox", { name: "TYPE" }));
     await user.click(screen.getByRole("checkbox", { name: "ETA" }));
-    await user.click(screen.getByRole("checkbox", { name: "ATC CLEARANCE MEMO" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "ATC CLEARANCE MEMO" })
+    );
     expectSummaryMatching(/^NONE$/);
   });
 });

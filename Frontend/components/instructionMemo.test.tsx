@@ -152,7 +152,9 @@ describe("InstructionMemo", () => {
       await Promise.resolve();
     });
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "RECORD" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "RECORD" })
+      ).toBeInTheDocument();
     });
   });
 

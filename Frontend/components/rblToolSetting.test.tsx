@@ -1,10 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RblToolSetting from "@/components/rblToolSetting";
-import {
-  RblToolProvider,
-  useRblTool,
-} from "@/context/rblToolContext";
+import { RblToolProvider, useRblTool } from "@/context/rblToolContext";
 
 function SeedPendingStart() {
   const { beginOrCompleteEndpoint } = useRblTool();
