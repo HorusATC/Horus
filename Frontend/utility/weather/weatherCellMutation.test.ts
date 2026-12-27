@@ -1,9 +1,7 @@
 import {
-  isWeatherMutationFetchAborted,
   planWeatherCellAdd,
   planWeatherCellRemove,
   shouldApplyWeatherPollResult,
-  weatherMutationFetchErrorMessage,
 } from "@/utility/weather/weatherCellMutation";
 import { MAX_WEATHER_CELLS } from "@/utility/weather/weatherCellDraft";
 import type { WeatherCell } from "@/utility/api/weather";
@@ -65,12 +63,14 @@ describe("planWeatherCellRemove", () => {
 });
 
 describe("shouldApplyWeatherPollResult", () => {
-  it("applies only when alive, not aborted, and unlocked", () => {
+  it("applies only when alive, not aborted, unlocked, and generation matches", () => {
     expect(
       shouldApplyWeatherPollResult({
         alive: true,
         aborted: false,
         locked: false,
+        startedGeneration: 3,
+        currentGeneration: 3,
       })
     ).toBe(true);
     expect(
@@ -78,6 +78,8 @@ describe("shouldApplyWeatherPollResult", () => {
         alive: false,
         aborted: false,
         locked: false,
+        startedGeneration: 3,
+        currentGeneration: 3,
       })
     ).toBe(false);
     expect(
@@ -85,6 +87,8 @@ describe("shouldApplyWeatherPollResult", () => {
         alive: true,
         aborted: true,
         locked: false,
+        startedGeneration: 3,
+        currentGeneration: 3,
       })
     ).toBe(false);
     expect(
@@ -92,24 +96,18 @@ describe("shouldApplyWeatherPollResult", () => {
         alive: true,
         aborted: false,
         locked: true,
+        startedGeneration: 3,
+        currentGeneration: 3,
       })
     ).toBe(false);
-  });
-});
-
-describe("isWeatherMutationFetchAborted", () => {
-  it("detects aborted fetch kinds", () => {
-    expect(isWeatherMutationFetchAborted("aborted")).toBe(true);
-    expect(isWeatherMutationFetchAborted("http-error")).toBe(false);
-    expect(isWeatherMutationFetchAborted("network")).toBe(false);
-  });
-});
-
-describe("weatherMutationFetchErrorMessage", () => {
-  it("returns the English load error text", () => {
-    expect(weatherMutationFetchErrorMessage("HTTP 500")).toBe("HTTP 500");
-    expect(weatherMutationFetchErrorMessage("気象の読込に失敗しました")).toBe(
-      "Failed to load weather cells"
-    );
+    expect(
+      shouldApplyWeatherPollResult({
+        alive: true,
+        aborted: false,
+        locked: false,
+        startedGeneration: 3,
+        currentGeneration: 4,
+      })
+    ).toBe(false);
   });
 });

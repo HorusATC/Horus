@@ -1063,6 +1063,129 @@ describe("WeatherCellsPanel", () => {
     expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
   });
 
+  it("keeps the post-REMOVE list when a stale poll started before REMOVE resolves afterward", async () => {
+    let resolvePoll: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePoll = resolve;
+          })
+      )
+      .mockResolvedValue({ ok: true, data: oneCellWeather });
+    updateWeather.mockResolvedValue({ ok: true, data: emptyWeather });
+    mountPanel();
+    await settle();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-remove-button-0"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
+    resolvePoll?.({
+      ok: true,
+      data: { cellCount: 1, cells: [driftedCell] },
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-empty")).toBeTruthy();
+    expect(screen.queryByTestId("weather-cells-row-0")).toBeNull();
+  });
+  it("does not start another poll GET while the previous poll is still pending", async () => {
+    let resolvePoll: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePoll = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL * 3);
+    });
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    resolvePoll?.({ ok: true, data: oneCellWeather });
+    await settle();
+  });
+
+  it("does not let an older poll overwrite a newer list generation", async () => {
+    let resolveStalePoll: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveStalePoll = resolve;
+          })
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 1, cells: [driftedCell] },
+      });
+    mountPanel();
+    await settle();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6501, 139.8902 · 10 NM · drift 40 kt / 090"
+    );
+    resolveStalePoll?.({
+      ok: true,
+      data: {
+        cellCount: 1,
+        cells: [
+          {
+            ...oneCell,
+            latitude: 35.0,
+            longitude: 139.0,
+          },
+        ],
+      },
+    });
+    await settle();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.6501, 139.8902 · 10 NM · drift 40 kt / 090"
+    );
+  });
+
+  it("clears a mount loadError when a later poll succeeds", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 500",
+      })
+      .mockResolvedValueOnce({ ok: true, data: oneCellWeather });
+    mountPanel();
+    await settle();
+    expect(screen.getByTestId("weather-cells-load-error")).toHaveTextContent(
+      "HTTP 500"
+    );
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    expect(screen.queryByTestId("weather-cells-load-error")).toBeNull();
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5500, 139.7800 · 10 NM"
+    );
+  });
+
   it("does not finish ADD after unmount during the pre-mutation GET", async () => {
     let resolveFresh: ((value: unknown) => void) | undefined;
     fetchWeather
