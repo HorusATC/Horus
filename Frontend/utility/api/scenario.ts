@@ -141,7 +141,7 @@ type WindProfileLevelParsedValues = {
   speedKt: number;
 };
 
-export type WindProfileLevelConstraintIssue =
+type WindProfileLevelConstraintIssue =
   | "altitudeFt"
   | "directionDeg"
   | "speedKt";
