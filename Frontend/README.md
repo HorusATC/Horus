@@ -313,11 +313,23 @@ Backend の `msawAlert` をデータブロックに表示する。定義源は `
 **レーダー表示**:
 
 - データブロックに `MSA`（進入経路外）または `LOW`（進入廊内）を琥珀で表示（緊急スコーク行と同時表示可）
-- シンボルリング優先度: STCA 赤点滅（`riskLevel >= 70`）> 緊急スコークリング > MSAW リング > STCA 黄（>= 30）> スコークフィルタ強調
+- シンボルリング優先度: STCA 赤点滅（`riskLevel >= 70`）> 緊急スコークリング > MSAW リング > STCA 黄（>= 30）> スコークフィルタ強調 > 気象進入リング
 - Controller のみ、1 機以上が警報中なら STCA ストリップ付近に規程の通報用語（日本語・英語）を表示。音声は出さない
 - 区域高度は訓練用簡略値であり公式 MVA ではない（Backend カタログの免責に従う）
 
 詳細は [spec/20261122-msaw/spec.md](../spec/20261122-msaw/spec.md) を参照。
+
+### 2-3. 気象セル進入アラート（レーダー表示）
+
+Backend の任意 `weatherAlert` をデータブロックとシンボルリングに表示する。定義源は `utility/aircraft/weatherAlert.ts`（厳格パーサ・`WX` / `WX?`・強度色）。バナーなし・追加ポーリングなし。「気象セル」トグルはセル塗りのみで警報を隠さない。
+
+**レーダー表示**:
+
+- データブロックに `WX`（`trigger: INSIDE`）または `WX?`（`PREDICTED`）を MSAW 行の直後・`UNABLE ALT` の直前に表示。色は MODERATE `#d29922` / HEAVY `#f85149` / EXTREME `#bc8cff`（気象セル塗りと同色）
+- シンボルリング: 上記より高優先のリングが無いときだけ `radius + 5`・線幅 2・強度色
+- `location.ts` では `weatherAlert` を `polledMapped`（無効値は `null`）
+
+詳細は [spec/20261227-weather-alert-display/spec.md](../spec/20261227-weather-alert-display/spec.md) を参照。
 
 ### 3. 指示メモ (InstructionMemo)
 
@@ -420,7 +432,7 @@ React Context APIを使用して、以下の状態を管理しています：
 
 クライアントは同一オリジン（`/api/*`）を呼び出し、Next.js の `rewrites` が Java バックエンドへ転送します。主なエンドポイント：
 
-- `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`。任意 `holding.efcTime` / `holding.eatTime` があれば順に `HLD ... EFC HHMM` / `HLD ... EAT HHMM`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure` / `efcTime` / `eatTime`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。任意の `weatherAlert` は契約上 `polledDeferred`（表示未配線。気象セル・トグルは描画のみで警報に影響しない。[spec/20261227-weather-alert](../spec/20261227-weather-alert/spec.md)）。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗・例外・`LOCATION_FETCH_TIMEOUT_MS`（5 秒）超過の Abort では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。失敗中は Controller / Operator のレーダー左下に琥珀色の「POSITION DATA LOST / 位置データ途絶」状態表示を出し、キャンバスをやや薄くして最終受信のままであることを示す（公式 CST シンボルではない。次の成功ポーリングで消える。ハングしたバックエンドでもタイムアウト後に飛行中ガードを解放して表示する）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
+- `GET /api/aircraft/location/all` - 航空機位置一覧取得（各要素に `atcClearance` / `squawk` / `navigationMode` / `goAround` / `initialClimb` / `towerHandoff` / `msawAlert` を含む。`msawAlert` は常に存在し、未警報時は `null`、警報時は `{ type, msaFt, trigger }`。`navigationMode=HOLDING` はデータブロックで `HLD`（進入方式があれば `HLD DIR` / `HLD TDP` / `HLD PAR`。任意 `holding.efcTime` / `holding.eatTime` があれば順に `HLD ... EFC HHMM` / `HLD ... EAT HHMM`）を表示し、任意の `holding`（指示レーストラックの `pattern` 頂点と任意の `entryProcedure` / `efcTime` / `eatTime`）があるときレーダーに琥珀色の破線オーバーレイとフィックス付近の進入ラベルを描く。Resume 後や非待機機では `holding` は省略される。`holding` は polled（Controller は Hold を出さないため位置ストリーム経由）。`HoldingPatternDto` のキーは `HOLDING_PATTERN_DTO_FIELD_PARTITION`（`satisfies Record`）で網羅。`msawAlert` が非 null のとき `MSA` / `LOW` をデータブロックに表示。任意の `weatherAlert` は `polledMapped` で `Aircraft.weatherAlert` に写像し、データブロックに `WX` / `WX?`（強度色）と、高優先リングが無いときの気象リングを描く（気象セル・トグルは塗りのみで警報に影響しない。[spec/20261227-weather-alert](../spec/20261227-weather-alert/spec.md)、[spec/20261227-weather-alert-display](../spec/20261227-weather-alert-display/spec.md)）。`goAround` / `initialClimb` / `towerHandoff` が真のときレーダーに `GA` / `DEP` / `TWR`。クライアントの `fetchAircraftLocation` は `FetchResult`（`ok` / `error`）を返し、HTTP 失敗・例外・`LOCATION_FETCH_TIMEOUT_MS`（5 秒）超過の Abort では機リストを空配列にしない（最後に適用した機とピン留めラベルを残す）。失敗中は Controller / Operator のレーダー左下に琥珀色の「POSITION DATA LOST / 位置データ途絶」状態表示を出し、キャンバスをやや薄くして最終受信のままであることを示す（公式 CST シンボルではない。次の成功ポーリングで消える。ハングしたバックエンドでもタイムアウト後に飛行中ガードを解放して表示する）。位置ポーリングは飛行中ガードと通し番号で遅い応答を捨てる。`flightPlanRoute`（残フィックス）があるときレーダーの緑折れ線は**機体の現在位置から**残りの先頭フィックスへ引き、残 1 個でも描き、残 0 / 欠如では消す）
 - `POST /api/aircraft/create-haneda-samples` - Haneda Samples（約28機）作成
 - `POST /api/aircraft/spawn-with-flightplan` - フライトプラン付き航空機スポーン
 - `POST /api/scenario/load` - シナリオ一括ロード（空域クリア＋複数機スポーン）。応答に任意で `aircraftCount` / `spawnedCount` / `scheduledCount`。**シミュレーション開始は行わない**（`POST /api/simulation/start` は別操作）

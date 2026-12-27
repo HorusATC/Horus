@@ -10,6 +10,7 @@ import CoordinateManager from "../coordinateManager/CoordinateManager";
 import type { DisplayRange } from "@/types/displayRange";
 import { type HoldingPatternDto } from "../aircraft/holdingPattern";
 import { parseMsawAlert } from "../aircraft/msawAlert";
+import { parseWeatherAlert } from "../aircraft/weatherAlert";
 import { parseEmergencyStatus } from "../aircraft/emergencyFlag";
 import { GLOBAL_CONSTANTS } from "../globals/constants";
 import { GLOBAL_SETTINGS } from "../globals/settings";
@@ -62,7 +63,7 @@ export const AIRCRAFT_LOCATION_DTO_FIELD_PARTITION = {
   holding: "polledMapped",
   unreachableAltitudeConstraints: "polledMapped",
   flightPlanRoute: "polledMapped",
-  weatherAlert: "polledDeferred",
+  weatherAlert: "polledMapped",
 } as const satisfies Record<
   keyof AircraftLocationDto,
   AircraftLocationDtoFieldKind
@@ -135,6 +136,7 @@ const POLLED_AIRCRAFT_DTO_SOURCE = {
   holding: "holding",
   unreachableAltitudeConstraints: "unreachableAltitudeConstraints",
   flightPlanRoute: "flightPlanRoute",
+  weatherAlert: "weatherAlert",
 } as const satisfies Record<
   keyof PolledAircraftServerFields,
   DtoPolledMappedKey
@@ -270,7 +272,8 @@ function mapDtoToAircraft(
     false,
     dto.instructedVector.mach ?? null,
     parseEmergencyStatus(dto.emergency),
-    Boolean(dto.sectorHandoff)
+    Boolean(dto.sectorHandoff),
+    parseWeatherAlert(dto.weatherAlert)
   );
 }
 
@@ -368,7 +371,8 @@ function updateControllingAircrafts(
       newAircraft.labelPinned,
       newAircraft.instructedMach,
       newAircraft.emergency,
-      newAircraft.sectorHandoff
+      newAircraft.sectorHandoff,
+      newAircraft.weatherAlert
     );
     controllingAircrafts.push(newAirplane);
   });
