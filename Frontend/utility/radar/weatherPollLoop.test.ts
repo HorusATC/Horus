@@ -363,6 +363,25 @@ describe("startWeatherPoll", () => {
     stop();
   });
 
+  it("does not throw when onWindProfileUpdated is omitted", async () => {
+    (weatherApi.fetchWeather as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: sampleCells.length,
+        cells: sampleCells,
+        windProfile: [{ altitudeFt: 3000, directionDeg: 240, speedKt: 15 }],
+      },
+    });
+    const onCellsUpdated = jest.fn();
+    const stop = startWeatherPoll({ onCellsUpdated });
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onCellsUpdated).toHaveBeenCalledWith(sampleCells);
+    stop();
+  });
+
   it("does not let a slow first pull overwrite a later poll result", async () => {
     const resolvers: Array<(value: unknown) => void> = [];
     (weatherApi.fetchWeather as jest.Mock).mockImplementation(

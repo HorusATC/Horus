@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import WeatherDisplaySetting from "./weatherDisplaySetting";
 import RadarCanvas from "./radarCanvas";
 import * as locationApi from "@/utility/api/location";
 import * as simulationApi from "@/utility/api/simulation";
@@ -127,6 +128,7 @@ function renderRadarCanvas() {
                       <DataBlockDisplaySettingProvider>
                         <SelectFixModeProvider>
                           <SelectedAircraftProvider>
+                            <WeatherDisplaySetting embedded />
                             <RadarCanvas />
                           </SelectedAircraftProvider>
                         </SelectFixModeProvider>
@@ -388,6 +390,44 @@ describe("RadarCanvas weather poll", () => {
     });
     await pumpDrawFrame();
     expect(latestDrawnWeatherCells()).toEqual(mountCells);
+  });
+
+  it("shows the wind profile readout after a successful poll", async () => {
+    (weatherApi.fetchWeather as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: {
+        cellCount: mountCells.length,
+        cells: mountCells,
+        windProfile: [
+          { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+          { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+        ],
+      },
+    });
+
+    renderRadarCanvas();
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.getByTestId("wind-profile-readout")).toHaveTextContent(
+      "3000ft 240° 15kt"
+    );
+    expect(screen.getByTestId("wind-profile-readout")).toHaveTextContent(
+      "10000ft 270° 40kt"
+    );
+  });
+
+  it("hides the wind profile readout when the poll has no profile", async () => {
+    renderRadarCanvas();
+    await flushMicrotasks();
+    await waitFor(() => {
+      expect(weatherApi.fetchWeather).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      screen.queryByTestId("wind-profile-readout")
+    ).not.toBeInTheDocument();
   });
 
   it("clears the weather poll interval on unmount", async () => {

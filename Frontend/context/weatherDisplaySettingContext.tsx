@@ -1,6 +1,15 @@
 "use client";
-import React, { createContext, useContext, useState, ReactNode } from "react";
-import type { WindProfileLevel } from "@/utility/api/weather";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  ReactNode,
+} from "react";
+import {
+  windProfileLevelsEqual,
+  type WindProfileLevel,
+} from "@/utility/api/windProfile";
 
 interface WeatherDisplaySettingContextType {
   enabled: boolean;
@@ -17,7 +26,12 @@ export const WeatherDisplaySettingProvider: React.FC<{
   children: ReactNode;
 }> = ({ children }) => {
   const [enabled, setEnabled] = useState(true);
-  const [windProfile, setWindProfile] = useState<WindProfileLevel[]>([]);
+  const [windProfile, setWindProfileState] = useState<WindProfileLevel[]>([]);
+  const setWindProfile = useCallback((levels: WindProfileLevel[]) => {
+    setWindProfileState((current) =>
+      windProfileLevelsEqual(current, levels) ? current : levels
+    );
+  }, []);
 
   return (
     <WeatherDisplaySettingContext.Provider

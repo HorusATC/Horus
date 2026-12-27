@@ -76,5 +76,41 @@ describe("WeatherDisplaySetting", () => {
     expect(readout).toHaveTextContent("3000ft 240° 15kt");
     expect(readout).toHaveTextContent("10000ft 270° 40kt");
     expect(screen.queryByDisplayValue(/3000/)).not.toBeInTheDocument();
+    const lines = readout.querySelectorAll("div");
+    expect(lines[1]).toHaveTextContent("3000ft 240° 15kt");
+    expect(lines[2]).toHaveTextContent("10000ft 270° 40kt");
+  });
+
+  it("keeps the same wind profile reference when content is unchanged", () => {
+    const held: { current: unknown } = { current: null };
+    function Probe() {
+      const { windProfile, setWindProfile } = useWeatherDisplaySetting();
+      held.current = windProfile;
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            setWindProfile([
+              { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+            ])
+          }
+        >
+          seed
+        </button>
+      );
+    }
+    render(
+      <WeatherDisplaySettingProvider>
+        <Probe />
+      </WeatherDisplaySettingProvider>
+    );
+    act(() => {
+      screen.getByRole("button", { name: "seed" }).click();
+    });
+    const first = held.current;
+    act(() => {
+      screen.getByRole("button", { name: "seed" }).click();
+    });
+    expect(held.current).toBe(first);
   });
 });

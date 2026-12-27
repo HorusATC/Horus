@@ -6,6 +6,10 @@ function isPlainLevelRecord(entry: unknown): entry is Record<string, unknown> {
   return entry !== null && typeof entry === "object" && !Array.isArray(entry);
 }
 
+function isIntegerNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value);
+}
+
 export function parseWindProfileLevels(
   value: unknown
 ): WindProfileLevel[] | null {
@@ -21,9 +25,9 @@ export function parseWindProfileLevels(
     const directionDeg = entry.directionDeg;
     const speedKt = entry.speedKt;
     if (
-      !Number.isInteger(altitudeFt) ||
-      !Number.isInteger(directionDeg) ||
-      !Number.isInteger(speedKt)
+      !isIntegerNumber(altitudeFt) ||
+      !isIntegerNumber(directionDeg) ||
+      !isIntegerNumber(speedKt)
     ) {
       return null;
     }
@@ -35,6 +39,30 @@ export function parseWindProfileLevels(
   }
   levels.sort((left, right) => left.altitudeFt - right.altitudeFt);
   return levels;
+}
+
+export function windProfileLevelsEqual(
+  left: readonly WindProfileLevel[],
+  right: readonly WindProfileLevel[]
+): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  for (let index = 0; index < left.length; index += 1) {
+    const leftLevel = left[index];
+    const rightLevel = right[index];
+    if (leftLevel === undefined || rightLevel === undefined) {
+      return false;
+    }
+    if (
+      leftLevel.altitudeFt !== rightLevel.altitudeFt ||
+      leftLevel.directionDeg !== rightLevel.directionDeg ||
+      leftLevel.speedKt !== rightLevel.speedKt
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function formatWindProfileLevelLine(level: WindProfileLevel): string {

@@ -1,6 +1,7 @@
 import {
   formatWindProfileLevelLine,
   parseWindProfileLevels,
+  windProfileLevelsEqual,
 } from "./windProfile";
 
 describe("parseWindProfileLevels", () => {
@@ -86,6 +87,52 @@ describe("parseWindProfileLevels", () => {
     expect(
       parseWindProfileLevels([{ altitudeFt: 0, directionDeg: 360, speedKt: 0 }])
     ).toEqual([{ altitudeFt: 0, directionDeg: 360, speedKt: 0 }]);
+  });
+});
+
+describe("windProfileLevelsEqual", () => {
+  const base = [
+    { altitudeFt: 3000, directionDeg: 240, speedKt: 15 },
+    { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+  ];
+
+  it("treats matching levels as equal", () => {
+    expect(windProfileLevelsEqual(base, [...base])).toBe(true);
+  });
+
+  it("treats two empty lists as equal", () => {
+    expect(windProfileLevelsEqual([], [])).toBe(true);
+  });
+
+  it("rejects different lengths", () => {
+    expect(windProfileLevelsEqual(base, base.slice(0, 1))).toBe(false);
+  });
+
+  it("rejects a changed altitude", () => {
+    expect(
+      windProfileLevelsEqual(base, [
+        { altitudeFt: 4000, directionDeg: 240, speedKt: 15 },
+        { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+      ])
+    ).toBe(false);
+  });
+
+  it("rejects a changed direction", () => {
+    expect(
+      windProfileLevelsEqual(base, [
+        { altitudeFt: 3000, directionDeg: 250, speedKt: 15 },
+        { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+      ])
+    ).toBe(false);
+  });
+
+  it("rejects a changed speed", () => {
+    expect(
+      windProfileLevelsEqual(base, [
+        { altitudeFt: 3000, directionDeg: 240, speedKt: 20 },
+        { altitudeFt: 10000, directionDeg: 270, speedKt: 40 },
+      ])
+    ).toBe(false);
   });
 });
 
