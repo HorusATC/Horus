@@ -9,6 +9,7 @@ import { WEATHER_ALERT_COLORS } from "./weatherAlert";
 type CapturedFillText = { text: string; fillStyle: string; y: number };
 type CapturedStrokeArc = {
   radius: number;
+  endAngle: number;
   strokeStyle: string;
   lineWidth: number;
 };
@@ -20,12 +21,12 @@ function createMockContext(): {
 } {
   const fillTextCalls: CapturedFillText[] = [];
   const strokeArcs: CapturedStrokeArc[] = [];
-  let pendingArcRadius: number | null = null;
+  let pendingArc: { radius: number; endAngle: number } | null = null;
   const ctx = {
     save: jest.fn(),
     restore: jest.fn(),
     beginPath: jest.fn(() => {
-      pendingArcRadius = null;
+      pendingArc = null;
     }),
     moveTo: jest.fn(),
     lineTo: jest.fn(),
@@ -33,9 +34,10 @@ function createMockContext(): {
       strokeStyle: string;
       lineWidth: number;
     }) {
-      if (pendingArcRadius != null) {
+      if (pendingArc != null) {
         strokeArcs.push({
-          radius: pendingArcRadius,
+          radius: pendingArc.radius,
+          endAngle: pendingArc.endAngle,
           strokeStyle: String(this.strokeStyle),
           lineWidth: Number(this.lineWidth),
         });
@@ -55,9 +57,20 @@ function createMockContext(): {
       });
     }),
     fillRect: jest.fn(),
-    arc: jest.fn((_x: number, _y: number, radius: number) => {
-      pendingArcRadius = Number(radius);
-    }),
+    arc: jest.fn(
+      (
+        _x: number,
+        _y: number,
+        radius: number,
+        _startAngle: number,
+        endAngle: number
+      ) => {
+        pendingArc = {
+          radius: Number(radius),
+          endAngle: Number(endAngle),
+        };
+      }
+    ),
     setLineDash: jest.fn(),
     measureText: jest.fn((text: string) => ({
       width: String(text).length * 8,
@@ -233,6 +246,7 @@ describe("drawAircraft weather alert ring priority", () => {
 
   const weatherRing = {
     radius: AIRCRAFT_SYMBOL_RADIUS_PX + 5,
+    endAngle: 2 * Math.PI,
     strokeStyle: WEATHER_ALERT_COLORS.HEAVY,
     lineWidth: 2,
   };
@@ -276,6 +290,7 @@ describe("drawAircraft weather alert ring priority", () => {
     expect(arcs).toEqual([
       {
         radius: AIRCRAFT_SYMBOL_RADIUS_PX + 6,
+        endAngle: 2 * Math.PI,
         strokeStyle: "rgba(207, 34, 34, 0.9)",
         lineWidth: 3,
       },
@@ -292,6 +307,7 @@ describe("drawAircraft weather alert ring priority", () => {
     );
     expect(arcs).toHaveLength(1);
     expect(arcs[0]?.radius).toBe(AIRCRAFT_SYMBOL_RADIUS_PX + 5);
+    expect(arcs[0]?.endAngle).toBe(2 * Math.PI);
     expect(arcs[0]?.lineWidth).toBe(3);
     expect(arcs[0]?.strokeStyle).toBe("#cf2222f2");
     expect(arcs).not.toContainEqual(weatherRing);
@@ -307,6 +323,7 @@ describe("drawAircraft weather alert ring priority", () => {
     expect(arcs).toEqual([
       {
         radius: AIRCRAFT_SYMBOL_RADIUS_PX + 5,
+        endAngle: 2 * Math.PI,
         strokeStyle: "#f59e0bf2",
         lineWidth: 2,
       },
@@ -324,6 +341,7 @@ describe("drawAircraft weather alert ring priority", () => {
     expect(arcs).toEqual([
       {
         radius: AIRCRAFT_SYMBOL_RADIUS_PX + 4,
+        endAngle: 2 * Math.PI,
         strokeStyle: "rgba(158, 106, 3, 0.95)",
         lineWidth: 2,
       },
@@ -342,6 +360,7 @@ describe("drawAircraft weather alert ring priority", () => {
     expect(arcs).toEqual([
       {
         radius: AIRCRAFT_SYMBOL_RADIUS_PX + 4,
+        endAngle: 2 * Math.PI,
         strokeStyle: "rgba(56, 189, 248, 0.95)",
         lineWidth: 2,
       },
