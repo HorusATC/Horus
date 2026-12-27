@@ -24,7 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SimTime;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.TrackSample;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Msaw.MsawAlertType;
 
@@ -40,6 +40,8 @@ class SessionRecordingControllerTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+    @Autowired
+    private SimulationState simulationState;
 
     @Autowired
     private AircraftRepository aircraftRepository;
@@ -55,13 +57,13 @@ class SessionRecordingControllerTest {
 
     @BeforeEach
     void setUp() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
     }
 
     @AfterEach
     void tearDown() {
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
         aircraftRepository.clear();
     }
 

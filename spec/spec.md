@@ -164,7 +164,7 @@
 | T-2 | `*Service` → `*Controller` 統一 | 🟢 | ★★☆ | [#75](https://github.com/HorusATC/Horus/issues/75) | ✅ | Done [20261226-t2-controller-rename](20261226-t2-controller-rename/spec.md)。`LocationController` ほか 5。BFF パスは URL 凍結のため除外 |
 | T-3 | テスト・サンプル・README | 🟡 | ★★☆ | [#76](https://github.com/HorusATC/Horus/issues/76) | ✅ | **Done** [20260509-t3-flight-plan-tests-docs](20260509-t3-flight-plan-tests-docs/spec.md)。マトリクス・`scenario-load-minimal.json`・MANUAL_TEST・Backend/Frontend README |
 | T-4 | API 応答時間 | 🟡 | ★★☆ | - | - | 位置一覧のペイロード・シリアライズ・キャッシュ |
-| T-5 | テスタビリティ | 🟡 | ★★☆ | - | 🔄 | [20260317-backend-testability](20260317-backend-testability/spec.md)。スライス 1 Done: [20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)（`RouteDataRepository`・`TestFixtures`）。スライス 2 Done: [20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)（`MsaDataSource` / `RunwayDataSource` / `AirportDirectory`）。スライス 3 Done: [20261227-backend-testability-slice3](20261227-backend-testability-slice3/spec.md)（`shared/dto` 移動・`ProcedureDirectory`・`LAYER_ALLOW_LIST` 空）。**残り**: `GlobalVariables` / `SimulationStateProvider` |
+| T-5 | テスタビリティ | 🟡 | ★★☆ | - | 🔄 | [20260317-backend-testability](20260317-backend-testability/spec.md)。スライス 1 Done: [20261227-backend-testability-slice1](20261227-backend-testability-slice1/spec.md)（`RouteDataRepository`・`TestFixtures`）。スライス 2 Done: [20261227-backend-testability-slice2](20261227-backend-testability-slice2/spec.md)（`MsaDataSource` / `RunwayDataSource` / `AirportDirectory`）。スライス 3 Done: [20261227-backend-testability-slice3](20261227-backend-testability-slice3/spec.md)（`shared/dto` 移動・`ProcedureDirectory`・`LAYER_ALLOW_LIST` 空）。スライス 4 Done: [20261227-backend-testability-slice4](20261227-backend-testability-slice4/spec.md)（`SimulationState`・`GlobalVariables` 削除）。**残り**: ConflictDetector / ConflictAlertService の interface 化 |
 | T-6 | DDD 徹底 | 🟡 | ★★★ | - | - | 集約境界・ドメインイベント |
 | T-7 | 設定外部化 | 🟢 | ★☆☆ | - | - | `application.yml` / env |
 | T-8 | シナリオ DSL 等 | 🟢 | ★★☆ | - | ⏸ | Deferred（未定義。現状の JSON load / import / export / `autoSpawn` で現行ニーズをカバー） |
@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-27 | Backend テスタビリティ T-5 スライス 4（[20261227-backend-testability-slice4](20261227-backend-testability-slice4/spec.md)）。`GlobalVariables` → 注入可能 `SimulationState`。残りは ConflictDetector / ConflictAlertService の interface 化。API 不変。 |
 | 2026-12-27 | auto-spawn / 段階スポーン統合テストの背景 tick フレーク解消（[20261227-deflake-tick-scheduler-tests](20261227-deflake-tick-scheduler-tests/spec.md)、spec-101）。テスト側で `SimulationTickScheduler` を shutdown＋drainし、AfterEach で reschedule。本番・API 非変更。 |
 | 2026-12-27 | 高度別風プロファイルの Frontend 読取専用表示（[20261227-wind-profile-readout](20261227-wind-profile-readout/spec.md)、spec-100 / 6-3 / #70 / #229）。既存の気象ポーリングで任意 windProfile を読み、レーダー表示の気象セル設定直下に高度昇順で表示。プロファイル無しは従来表示。Backend / API 非変更。 |
 | 2026-12-27 | Backend テスタビリティ T-5 スライス 3（[20261227-backend-testability-slice3](20261227-backend-testability-slice3/spec.md)）。DTO を `shared/dto` へ純移動・`ProcedureDirectory` 依存逆転。`LAYER_ALLOW_LIST` 5→0。残りは `GlobalVariables` / `SimulationStateProvider`。6-2 の残り表記を Deferred に整理。API 不変。 |

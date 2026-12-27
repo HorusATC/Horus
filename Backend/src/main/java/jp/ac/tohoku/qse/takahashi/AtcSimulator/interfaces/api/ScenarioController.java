@@ -26,7 +26,7 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ProcedureSpawnSupport
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.ScenarioSpawnScheduler.PendingSpawn;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.application.session.SessionRecorder;
-import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.globals.GlobalVariables;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.config.SimulationState;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.entity.aircraft.AircraftRepository;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WeatherCell;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.domain.model.valueObject.Atmosphere.WindProfileLevel;
@@ -65,6 +65,7 @@ public class ScenarioController {
     private final WeatherRequestSupport weatherRequestSupport;
     private final ScenarioWeatherStore scenarioWeatherStore;
     private final ScenarioWindProfileStore scenarioWindProfileStore;
+    private final SimulationState simulationState;
 
     public ScenarioController(
             AircraftRepository aircraftRepository,
@@ -78,7 +79,8 @@ public class ScenarioController {
             AutoSpawnRequestSupport autoSpawnRequestSupport,
             WeatherRequestSupport weatherRequestSupport,
             ScenarioWeatherStore scenarioWeatherStore,
-            ScenarioWindProfileStore scenarioWindProfileStore) {
+            ScenarioWindProfileStore scenarioWindProfileStore,
+            SimulationState simulationState) {
         this.aircraftRepository = aircraftRepository;
         this.flightPlanConverter = flightPlanConverter;
         this.atisService = atisService;
@@ -91,6 +93,7 @@ public class ScenarioController {
         this.weatherRequestSupport = weatherRequestSupport;
         this.scenarioWeatherStore = scenarioWeatherStore;
         this.scenarioWindProfileStore = scenarioWindProfileStore;
+        this.simulationState = simulationState;
     }
 
     @PostMapping(path = "/load", consumes = "application/json")
@@ -197,7 +200,7 @@ public class ScenarioController {
             windProfileLevels = weatherPrepare.windProfile();
         }
 
-        GlobalVariables.isSimulationRunning = false;
+        simulationState.pause();
 
         record ImmediateSpawn(SpawnWithFlightPlanDto aircraft, ProcedureSpawnSupport.ResolveResult result) {}
         List<ImmediateSpawn> immediates = new ArrayList<>();
