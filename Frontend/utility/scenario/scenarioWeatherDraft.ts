@@ -133,21 +133,11 @@ export function weatherCellToDraft(
     radiusNm: String(cell.radiusNm),
     intensity: cell.intensity,
     baseAltitudeFt:
-      cell.baseAltitudeFt === null || cell.baseAltitudeFt === undefined
-        ? ""
-        : String(cell.baseAltitudeFt),
-    topAltitudeFt:
-      cell.topAltitudeFt === null || cell.topAltitudeFt === undefined
-        ? ""
-        : String(cell.topAltitudeFt),
-    driftSpeedKt:
-      cell.driftSpeedKt === null || cell.driftSpeedKt === undefined
-        ? ""
-        : String(cell.driftSpeedKt),
+      cell.baseAltitudeFt == null ? "" : String(cell.baseAltitudeFt),
+    topAltitudeFt: cell.topAltitudeFt == null ? "" : String(cell.topAltitudeFt),
+    driftSpeedKt: cell.driftSpeedKt == null ? "" : String(cell.driftSpeedKt),
     driftHeadingDeg:
-      cell.driftHeadingDeg === null || cell.driftHeadingDeg === undefined
-        ? ""
-        : String(cell.driftHeadingDeg),
+      cell.driftHeadingDeg == null ? "" : String(cell.driftHeadingDeg),
   };
 }
 
@@ -265,15 +255,23 @@ export function parseWeatherCellDraftFields(
     driftHeadingDeg,
   });
   if (issue !== null) {
-    if (issue === "baseAboveTop") {
-      errors.form = CELL_ISSUE_MESSAGE[issue];
-    } else if (issue === "driftHeadingRequired") {
-      errors.driftHeadingDeg = CELL_ISSUE_MESSAGE[issue];
-    } else if (issue === "driftSpeedRequired") {
-      errors.driftSpeedKt = CELL_ISSUE_MESSAGE[issue];
-    } else {
-      errors[issue] = CELL_ISSUE_MESSAGE[issue];
-    }
+    const fieldByIssue: Record<
+      WeatherCellConstraintIssue,
+      WeatherCellDraftField
+    > = {
+      latitude: "latitude",
+      longitude: "longitude",
+      radiusNm: "radiusNm",
+      intensity: "intensity",
+      baseAltitudeFt: "baseAltitudeFt",
+      topAltitudeFt: "topAltitudeFt",
+      baseAboveTop: "form",
+      driftSpeedKt: "driftSpeedKt",
+      driftHeadingDeg: "driftHeadingDeg",
+      driftHeadingRequired: "driftHeadingDeg",
+      driftSpeedRequired: "driftSpeedKt",
+    };
+    errors[fieldByIssue[issue]] = CELL_ISSUE_MESSAGE[issue];
     return { ok: false, errors };
   }
 
@@ -354,10 +352,10 @@ export function mergeScenarioWeatherBlock(input: {
   cells: readonly ScenarioWeatherCell[];
   windProfile: readonly ScenarioWindLevel[];
 }): ScenarioWeatherBlock | undefined {
-  const previousRecord =
-    input.previous === undefined
-      ? {}
-      : ({ ...input.previous } as Record<string, unknown>);
+  const previousRecord: Record<string, unknown> = {};
+  if (input.previous !== undefined) {
+    Object.assign(previousRecord, input.previous);
+  }
   delete previousRecord.cells;
   delete previousRecord.windProfile;
 

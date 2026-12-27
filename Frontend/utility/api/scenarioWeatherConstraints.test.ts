@@ -87,14 +87,28 @@ describe("weatherCellConstraintIssue", () => {
     ).toBe("driftHeadingDeg");
   });
 
-  it("accepts valid cells including zero drift speed with heading", () => {
+  it("accepts valid cells including equal altitudes and zero drift with heading", () => {
     expect(
       weatherCellConstraintIssue({
         ...valid,
-        baseAltitudeFt: 0,
-        topAltitudeFt: WEATHER_ALTITUDE_FT_MAX,
+        baseAltitudeFt: 1000,
+        topAltitudeFt: 1000,
         driftSpeedKt: 0,
         driftHeadingDeg: 360,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: null,
+        topAltitudeFt: 5000,
+      })
+    ).toBeNull();
+    expect(
+      weatherCellConstraintIssue({
+        ...valid,
+        baseAltitudeFt: 5000,
+        topAltitudeFt: null,
       })
     ).toBeNull();
   });

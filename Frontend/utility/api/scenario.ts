@@ -490,12 +490,10 @@ export function assertAtisSeeds(value: unknown): void {
   }
 }
 
-function assertOptionalDriftNumberField(
+function readOptionalFiniteNumberField(
   record: Record<string, unknown>,
   field: string,
-  prefix: string,
-  min: number,
-  max: number
+  prefix: string
 ): number | null {
   const value = record[field];
   if (value === undefined || value === null) {
@@ -508,9 +506,6 @@ function assertOptionalDriftNumberField(
   }
   if (!Number.isFinite(value)) {
     throw new Error(`${prefix}.${field}: must be a finite number`);
-  }
-  if (value < min || value > max) {
-    throw new Error(`${prefix}.${field}: must be in [${min}, ${max}]`);
   }
   return value;
 }
@@ -616,19 +611,15 @@ function assertWeatherCell(value: unknown, index: number): void {
     "topAltitudeFt",
     prefix
   );
-  const driftSpeedKt = assertOptionalDriftNumberField(
+  const driftSpeedKt = readOptionalFiniteNumberField(
     cell,
     "driftSpeedKt",
-    prefix,
-    Number.NEGATIVE_INFINITY,
-    Number.POSITIVE_INFINITY
+    prefix
   );
-  const driftHeadingDeg = assertOptionalDriftNumberField(
+  const driftHeadingDeg = readOptionalFiniteNumberField(
     cell,
     "driftHeadingDeg",
-    prefix,
-    Number.NEGATIVE_INFINITY,
-    Number.POSITIVE_INFINITY
+    prefix
   );
   const issue = weatherCellConstraintIssue({
     latitude,

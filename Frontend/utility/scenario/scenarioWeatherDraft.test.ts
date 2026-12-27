@@ -327,9 +327,11 @@ describe("scenarioWeatherDraft helpers", () => {
     });
   });
 
-  it("treats whitespace-only optional drift as omitted", () => {
+  it("treats whitespace-only optional fields as omitted", () => {
     const parsed = parseWeatherCellDraftFields({
       ...DEFAULT_FPS_WEATHER_CELL_DRAFT,
+      baseAltitudeFt: "  ",
+      topAltitudeFt: "\t",
       driftSpeedKt: "   ",
       driftHeadingDeg: "\t",
     });
@@ -400,6 +402,15 @@ describe("scenarioWeatherDraft helpers", () => {
         driftSpeedKt: 12,
       })
     ).toBe("HEAVY 1, 2 · 3 NM · drift 12 kt");
+    expect(
+      formatWeatherCellSummary({
+        latitude: 1,
+        longitude: 2,
+        radiusNm: 3,
+        intensity: "LIGHT",
+        driftHeadingDeg: 90,
+      })
+    ).toBe("LIGHT 1, 2 · 3 NM");
   });
 
   it("merges wind-only weather and preserves extras", () => {
@@ -419,5 +430,16 @@ describe("scenarioWeatherDraft helpers", () => {
         windProfile: [],
       })
     ).toEqual({ note: "x", cells: [sampleCell] });
+    expect(
+      mergeScenarioWeatherBlock({
+        previous: {
+          cells: [sampleCell],
+          windProfile: [sampleLevel],
+          keep: true,
+        } as ScenarioWeatherBlock & { keep: boolean },
+        cells: [],
+        windProfile: [],
+      })
+    ).toEqual({ keep: true, cells: [] });
   });
 });
