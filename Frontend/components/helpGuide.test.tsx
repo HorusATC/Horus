@@ -1,15 +1,31 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HelpGuide } from "./helpGuide";
 import { LocaleProvider } from "@/context/localeContext";
-import { HELP_SECTIONS, translate, type Locale } from "@/utility/i18n";
+import {
+  HELP_SECTIONS,
+  helpScreenshotBasenames,
+  resolveHelpScreenshotSrc,
+  translate,
+  type Locale,
+} from "@/utility/i18n";
 
 function renderHelp() {
   return render(
     <LocaleProvider>
       <HelpGuide />
     </LocaleProvider>
+  );
+}
+
+function screenshotBlocks() {
+  return HELP_SECTIONS.flatMap((section) =>
+    section.blocks.flatMap((block) =>
+      block.kind === "screenshot" ? [{ section, shot: block.shot }] : []
+    )
   );
 }
 
@@ -71,6 +87,26 @@ function expectListBlocksAndRepoLink(locale: Locale) {
   ).toHaveAttribute("href", "https://github.com/HorusATC/Horus");
 }
 
+function expectSectionScreenshots(locale: Locale) {
+  const shots = screenshotBlocks();
+  expect(shots.length).toBe(7);
+  for (const { section, shot } of shots) {
+    const sectionId = translate(locale, section.idKey);
+    const figure = screen.getByTestId(`help-screenshot-${sectionId}`);
+    const image = within(figure).getByRole("img", {
+      name: translate(locale, shot.altKey),
+    });
+    const expectedSrc = resolveHelpScreenshotSrc(shot.src, locale);
+    const renderedSrc = image.getAttribute("src") ?? "";
+    expect(
+      renderedSrc.includes(expectedSrc) ||
+        decodeURIComponent(renderedSrc).includes(expectedSrc)
+    ).toBe(true);
+    expect(image).toHaveAttribute("width", String(shot.width));
+    expect(image).toHaveAttribute("height", String(shot.height));
+  }
+}
+
 describe("HelpGuide", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -101,6 +137,7 @@ describe("HelpGuide", () => {
     }
     expect(HELP_SECTIONS).toHaveLength(9);
     expectListBlocksAndRepoLink("ja");
+    expectSectionScreenshots("ja");
   });
 
   it("renders every help section in en after switching", async () => {
@@ -130,5 +167,27 @@ describe("HelpGuide", () => {
       ).not.toBeNull();
     }
     expectListBlocksAndRepoLink("en");
+    expectSectionScreenshots("en");
+  });
+
+  it("keeps every referenced help screenshot file under public/help", () => {
+    const files = helpScreenshotBasenames(
+      screenshotBlocks().map(({ shot }) => shot)
+    );
+    expect(files).toEqual([
+      "controller-radar.webp",
+      "flight-plan-setup-en.webp",
+      "flight-plan-setup-ja.webp",
+      "home-en.webp",
+      "home-ja.webp",
+      "instruction-memo.webp",
+      "operator-panel.webp",
+      "session-recording.webp",
+      "weather-radar.webp",
+    ]);
+    const dir = path.join(__dirname, "..", "public", "help");
+    for (const file of files) {
+      expect(existsSync(path.join(dir, file))).toBe(true);
+    }
   });
 });

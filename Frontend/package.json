@@ -18,7 +18,8 @@
     "test:mutation:changed": "node scripts/mutation-changed.mjs",
     "knip": "knip",
     "api:generate": "node scripts/generate-api-types.mjs",
-    "api:check": "node scripts/generate-api-types.mjs --check"
+    "api:check": "node scripts/generate-api-types.mjs --check",
+    "help:screenshots": "node scripts/capture-help-screenshots.mjs"
   },
   "dependencies": {
     "next": "^14.2.35",
