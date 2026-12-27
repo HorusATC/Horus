@@ -813,7 +813,9 @@ describe("updateWeather", () => {
   it("treats a non-string message as absent and uses detail", async () => {
     global.fetch = jest
       .fn()
-      .mockResolvedValue(jsonResponse({ message: 12, detail: "cells rejected" }, 400));
+      .mockResolvedValue(
+        jsonResponse({ message: 12, detail: "cells rejected" }, 400)
+      );
     await expect(updateWeather([])).resolves.toEqual({
       ok: false,
       kind: "http-error",
