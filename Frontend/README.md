@@ -234,7 +234,7 @@ cd Frontend
 npm run help:screenshots
 ```
 
-Playwright（`.cursor/skills/verify-horus` の stack/harness）が同梱サンプルで画面を開き、確定ファイル名で WebP を書き出す（[spec/20261227-help-screenshots](../spec/20261227-help-screenshots/spec.md)）。
+Playwright（`.cursor/skills/verify-horus` の stack/harness）が同梱サンプルで画面を開き、確定ファイル名で WebP を書き出す（[spec/20261227-help-screenshots](../spec/20261227-help-screenshots/spec.md)）。表示寸法は `helpScreenshotDimensions.json` をロケールごとに参照する（[spec/20261227-test-reliability](../spec/20261227-test-reliability/spec.md)）。
 
 ### 1. レーダー表示画面 (RadarCanvas)
 

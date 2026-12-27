@@ -57,11 +57,7 @@ function ensurePlaywright() {
 
 function clearStaleOutputs() {
   mkdirSync(OUT_DIR, { recursive: true });
-  for (const name of [
-    ...Object.values(FILES),
-    "operator-panel.webp",
-    "_probe.webp",
-  ]) {
+  for (const name of Object.values(FILES)) {
     const stem = name.replace(/\.webp$/, "");
     for (const ext of [".webp", ".png"]) {
       rmSync(path.join(OUT_DIR, stem + ext), { force: true });

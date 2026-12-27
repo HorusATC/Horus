@@ -4,6 +4,7 @@ import {
   HELP_SCREENSHOT_DEVICE_SCALE,
   helpScreenshot,
   helpScreenshotBasenames,
+  helpScreenshotCssDimensions,
   resolveHelpScreenshotSrc,
 } from "./helpScreenshots";
 import helpScreenshotDimensions from "./helpScreenshotDimensions.json";
@@ -75,11 +76,36 @@ describe("helpScreenshots", () => {
       { kind: "shared", file: "instruction-memo.webp" },
       "help.roles.imgAlt"
     );
-    expect(shot.width).toBe(574);
-    expect(shot.height).toBe(816);
-    expect(shot.cssWidth).toBe(574 / HELP_SCREENSHOT_DEVICE_SCALE);
-    expect(shot.cssHeight).toBe(816 / HELP_SCREENSHOT_DEVICE_SCALE);
     expect(shot.altKey).toBe("help.roles.imgAlt");
+    expect(helpScreenshotCssDimensions(shot.src, "ja")).toEqual({
+      cssWidth: 574 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 816 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+    expect(helpScreenshotCssDimensions(shot.src, "en")).toEqual({
+      cssWidth: 574 / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: 816 / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+  });
+
+  it("uses each locale file dimensions for ja/en pairs", () => {
+    const shot = helpScreenshot(
+      {
+        kind: "locale",
+        ja: "home-ja.webp",
+        en: "home-en.webp",
+      },
+      "help.start.imgAlt"
+    );
+    const ja = helpScreenshotDimensions["home-ja.webp"];
+    const en = helpScreenshotDimensions["home-en.webp"];
+    expect(helpScreenshotCssDimensions(shot.src, "ja")).toEqual({
+      cssWidth: ja.width / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: ja.height / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
+    expect(helpScreenshotCssDimensions(shot.src, "en")).toEqual({
+      cssWidth: en.width / HELP_SCREENSHOT_DEVICE_SCALE,
+      cssHeight: en.height / HELP_SCREENSHOT_DEVICE_SCALE,
+    });
   });
 
   it("matches helpScreenshotDimensions.json to the committed WebP files", () => {

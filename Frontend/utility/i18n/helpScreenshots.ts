@@ -12,10 +12,6 @@ export type HelpScreenshotSrc =
 export type HelpScreenshot = {
   readonly src: HelpScreenshotSrc;
   readonly altKey: MessageKey;
-  readonly width: number;
-  readonly height: number;
-  readonly cssWidth: number;
-  readonly cssHeight: number;
 };
 
 type DimensionMap = {
@@ -36,13 +32,22 @@ export function helpScreenshot(
   src: HelpScreenshotSrc,
   altKey: MessageKey
 ): HelpScreenshot {
-  const probe = src.kind === "shared" ? src.file : src.ja;
-  const { width, height } = dimensionsFor(probe);
+  if (src.kind === "shared") {
+    dimensionsFor(src.file);
+  } else {
+    dimensionsFor(src.ja);
+    dimensionsFor(src.en);
+  }
+  return { src, altKey };
+}
+
+export function helpScreenshotCssDimensions(
+  src: HelpScreenshotSrc,
+  locale: Locale
+): { cssWidth: number; cssHeight: number } {
+  const file = src.kind === "shared" ? src.file : src[locale];
+  const { width, height } = dimensionsFor(file);
   return {
-    src,
-    altKey,
-    width,
-    height,
     cssWidth: width / HELP_SCREENSHOT_DEVICE_SCALE,
     cssHeight: height / HELP_SCREENSHOT_DEVICE_SCALE,
   };

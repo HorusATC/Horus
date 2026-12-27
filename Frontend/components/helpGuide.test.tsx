@@ -8,6 +8,7 @@ import { LocaleProvider } from "@/context/localeContext";
 import {
   HELP_SECTIONS,
   helpScreenshotBasenames,
+  helpScreenshotCssDimensions,
   translate,
   type Locale,
 } from "@/utility/i18n";
@@ -101,10 +102,14 @@ function expectSectionScreenshots(locale: Locale) {
       renderedSrc.includes(expectedSrc) ||
         decodeURIComponent(renderedSrc).includes(expectedSrc)
     ).toBe(true);
-    expect(image).toHaveAttribute("width", String(shot.cssWidth));
-    expect(image).toHaveAttribute("height", String(shot.cssHeight));
+    const { cssWidth, cssHeight } = helpScreenshotCssDimensions(
+      shot.src,
+      locale
+    );
+    expect(image).toHaveAttribute("width", String(cssWidth));
+    expect(image).toHaveAttribute("height", String(cssHeight));
     expect(image).toHaveStyle({
-      maxWidth: `min(100%, ${shot.cssWidth}px)`,
+      maxWidth: `min(100%, ${cssWidth}px)`,
     });
   }
 }
