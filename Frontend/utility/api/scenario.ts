@@ -403,7 +403,7 @@ function assertWeatherCell(value: unknown, index: number): void {
     prefix
   );
   if (!(baseAltitudeFt === null || topAltitudeFt === null)) {
-    if (baseAltitudeFt.valueOf() > topAltitudeFt.valueOf()) {
+    if (baseAltitudeFt > topAltitudeFt) {
       throw new Error(
         `${prefix}: baseAltitudeFt must be less than or equal to topAltitudeFt`
       );
@@ -446,7 +446,6 @@ function assertWindProfileLevel(value: unknown, index: number): void {
   }
 }
 
-/** OpenAPI ScenarioWeatherBlockDto shape (mirrors WeatherRequestSupport). */
 export function assertWeather(value: unknown): void {
   if (value === undefined || value === null) {
     return;
@@ -543,7 +542,6 @@ function assertAutoSpawnTemplate(value: unknown, index: number): void {
   assertProcedureRefs(template, index, callsign, collection);
 }
 
-/** OpenAPI AutoSpawnStartRequestDto shape (mirrors AutoSpawnRequestSupport). */
 export function assertAutoSpawn(value: unknown): void {
   if (value === undefined || value === null) {
     return;
