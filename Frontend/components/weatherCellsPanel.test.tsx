@@ -159,6 +159,63 @@ describe("WeatherCellsPanel", () => {
     );
   });
 
+  it("keeps each REMOVE button identity across a poll when two cells drift", async () => {
+    const second = {
+      latitude: 35.6,
+      longitude: 139.8,
+      radiusNm: 8,
+      intensity: "HEAVY" as const,
+      baseAltitudeFt: null,
+      topAltitudeFt: null,
+    };
+    const driftedSecond = {
+      ...second,
+      latitude: 35.61,
+      longitude: 139.81,
+    };
+    fetchWeather
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { cellCount: 2, cells: [oneCell, second] },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          cellCount: 2,
+          cells: [{ ...oneCell, latitude: 35.56 }, driftedSecond],
+        },
+      });
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mountPanel();
+    await settle();
+    const remove0Before = screen.getByTestId("weather-cells-remove-button-0");
+    const remove1Before = screen.getByTestId("weather-cells-remove-button-1");
+    remove1Before.focus();
+    act(() => {
+      jest.advanceTimersByTime(GLOBAL_CONSTANTS.LOCATION_UPDATE_INTERVAL);
+    });
+    await settle();
+    const remove0After = screen.getByTestId("weather-cells-remove-button-0");
+    const remove1After = screen.getByTestId("weather-cells-remove-button-1");
+    expect(remove0After).toBe(remove0Before);
+    expect(remove1After).toBe(remove1Before);
+    expect(document.activeElement).toBe(remove1After);
+    expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
+      "#1 MODERATE 35.5600, 139.7800 · 10 NM"
+    );
+    expect(screen.getByTestId("weather-cells-row-label-1")).toHaveTextContent(
+      "#2 HEAVY 35.6100, 139.8100 · 8 NM"
+    );
+    expect(
+      consoleError.mock.calls.some((call) =>
+        String(call[0]).includes("same key")
+      )
+    ).toBe(false);
+    consoleError.mockRestore();
+  });
+
   it("completes REMOVE when mouseDown precedes a poll tick and click follows it", async () => {
     fetchWeather
       .mockResolvedValueOnce({
