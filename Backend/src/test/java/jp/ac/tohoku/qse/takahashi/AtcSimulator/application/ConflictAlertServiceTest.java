@@ -1,5 +1,6 @@
 package jp.ac.tohoku.qse.takahashi.AtcSimulator.application;
 
+import static jp.ac.tohoku.qse.takahashi.AtcSimulator.TestFixtures.riskAssessment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
@@ -108,8 +109,8 @@ class ConflictAlertServiceTest {
     @Test
     @DisplayName("getAircraftConflicts uses pair boundary matching instead of substring contains")
     void getAircraftConflicts_filtersByPairBoundary() {
-        RiskAssessment related = new RiskAssessment(40.0, 90.0, 4.0, 1200.0, false);
-        RiskAssessment unrelatedButContaining = new RiskAssessment(60.0, 80.0, 3.5, 900.0, false);
+        RiskAssessment related = riskAssessment(40.0, 90.0, 4.0, 1200.0, false);
+        RiskAssessment unrelatedButContaining = riskAssessment(60.0, 80.0, 3.5, 900.0, false);
         when(conflictDetector.calculateAllConflicts(anyList()))
                 .thenReturn(Map.of(
                         new ConflictDetector.ConflictPair("A", "B"), related,
@@ -126,8 +127,8 @@ class ConflictAlertServiceTest {
     @Test
     @DisplayName("getAllConflictAlertsAsDto returns DTO list")
     void getAllConflictAlertsAsDto_returnsDtoList() {
-        RiskAssessment a1 = new RiskAssessment(10.0, 200.0, 8.0, 2000.0, false);
-        RiskAssessment a2 = new RiskAssessment(80.0, 30.0, 2.0, 500.0, true);
+        RiskAssessment a1 = riskAssessment(10.0, 200.0, 8.0, 2000.0, false);
+        RiskAssessment a2 = riskAssessment(80.0, 30.0, 2.0, 500.0, true);
         when(conflictDetector.calculateAllConflicts(anyList()))
                 .thenReturn(Map.of(
                         new ConflictDetector.ConflictPair("A", "B"), a1,
@@ -152,9 +153,9 @@ class ConflictAlertServiceTest {
     @Test
     @DisplayName("getFilteredConflictAlertsAsDto filters by level and returns DTO list")
     void getFilteredConflictAlertsAsDto_filtersByLevel() {
-        RiskAssessment safe = new RiskAssessment(10.0, 200.0, 8.0, 2000.0, false);
-        RiskAssessment white = new RiskAssessment(50.0, 120.0, 4.0, 1200.0, false);
-        RiskAssessment red = new RiskAssessment(85.0, 45.0, 2.0, 600.0, true);
+        RiskAssessment safe = riskAssessment(10.0, 200.0, 8.0, 2000.0, false);
+        RiskAssessment white = riskAssessment(50.0, 120.0, 4.0, 1200.0, false);
+        RiskAssessment red = riskAssessment(85.0, 45.0, 2.0, 600.0, true);
         when(conflictDetector.calculateAllConflicts(anyList()))
                 .thenReturn(Map.of(
                         new ConflictDetector.ConflictPair("A", "B"), safe,
@@ -189,10 +190,10 @@ class ConflictAlertServiceTest {
     @Test
     @DisplayName("getConflictStatistics aggregates counts correctly")
     void getConflictStatistics_aggregatesCorrectly() {
-        RiskAssessment safe = new RiskAssessment(10.0, 200.0, 8.0, 2000.0, false);
-        RiskAssessment white1 = new RiskAssessment(50.0, 120.0, 4.0, 1200.0, false);
-        RiskAssessment white2 = new RiskAssessment(60.0, 90.0, 3.5, 1100.0, true);
-        RiskAssessment red = new RiskAssessment(85.0, 45.0, 2.0, 600.0, true);
+        RiskAssessment safe = riskAssessment(10.0, 200.0, 8.0, 2000.0, false);
+        RiskAssessment white1 = riskAssessment(50.0, 120.0, 4.0, 1200.0, false);
+        RiskAssessment white2 = riskAssessment(60.0, 90.0, 3.5, 1100.0, true);
+        RiskAssessment red = riskAssessment(85.0, 45.0, 2.0, 600.0, true);
         when(conflictDetector.calculateAllConflicts(anyList()))
                 .thenReturn(Map.of(
                         new ConflictDetector.ConflictPair("A", "B"), safe,
