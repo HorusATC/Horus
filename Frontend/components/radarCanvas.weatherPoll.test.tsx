@@ -151,8 +151,9 @@ async function flushMicrotasks() {
 }
 
 function latestDrawnWeatherCells(): WeatherCell[] | undefined {
-  const calls = (drawFrame.drawRadarFrame as jest.Mock).mock
-    .calls as Array<[{ snapshot: RadarDrawSnapshot }]>;
+  const calls = (drawFrame.drawRadarFrame as jest.Mock).mock.calls as Array<
+    [{ snapshot: RadarDrawSnapshot }]
+  >;
   if (calls.length === 0) {
     return undefined;
   }
