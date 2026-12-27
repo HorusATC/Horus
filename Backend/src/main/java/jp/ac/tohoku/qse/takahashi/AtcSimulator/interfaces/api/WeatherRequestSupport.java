@@ -135,13 +135,28 @@ public class WeatherRequestSupport {
         if (profileDtos == null) {
             return PrepareOutcome.ok(List.copyOf(cells), List.of());
         }
+        PrepareOutcome profileOutcome = prepareWindProfileLevels(profileDtos, "weather.windProfile", instance);
+        if (profileOutcome.failed()) {
+            return profileOutcome;
+        }
+        return PrepareOutcome.ok(List.copyOf(cells), profileOutcome.windProfile());
+    }
+
+    public PrepareOutcome prepareWindProfileLevels(
+            List<WindProfileLevelDto> profileDtos, String fieldPath, String instance) {
+        if (profileDtos == null) {
+            Map<String, Object> errors = new HashMap<>();
+            errors.put(fieldPath, "must not be null");
+            return PrepareOutcome.fail(validationErrorBody(errors, instance));
+        }
         if (profileDtos.size() > MAX_WIND_PROFILE_LEVELS) {
             return PrepareOutcome.fail(ResponseEntity.badRequest()
                     .body(Map.of(
                             "success",
                             false,
                             "message",
-                            "weather.windProfile must contain at most "
+                            fieldPath
+                                    + " must contain at most "
                                     + MAX_WIND_PROFILE_LEVELS
                                     + " elements")));
         }
@@ -150,7 +165,7 @@ public class WeatherRequestSupport {
         for (int i = 0; i < profileDtos.size(); i++) {
             WindProfileLevelDto level = profileDtos.get(i);
             Set<ConstraintViolation<WindProfileLevelDto>> violations = validator.validate(level);
-            String prefix = "weather.windProfile[" + i + "].";
+            String prefix = fieldPath + "[" + i + "].";
             for (ConstraintViolation<WindProfileLevelDto> violation : violations) {
                 profileErrors.put(prefix + violation.getPropertyPath(), violation.getMessage());
             }
@@ -168,7 +183,7 @@ public class WeatherRequestSupport {
                                 "success",
                                 false,
                                 "message",
-                                "weather.windProfile altitudes must be strictly ascending")));
+                                fieldPath + " altitudes must be strictly ascending")));
             }
         }
 
@@ -176,7 +191,7 @@ public class WeatherRequestSupport {
         for (WindProfileLevelDto level : profileDtos) {
             levels.add(WindProfileLevel.of(level.altitudeFt(), level.directionDeg(), level.speedKt()));
         }
-        return PrepareOutcome.ok(List.copyOf(cells), List.copyOf(levels));
+        return PrepareOutcome.ok(List.of(), List.copyOf(levels));
     }
 
     public ResponseEntity<Map<String, Object>> constraintViolations(
