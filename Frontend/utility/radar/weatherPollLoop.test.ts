@@ -37,12 +37,20 @@ async function advanceOneInterval() {
 }
 
 describe("startWeatherPoll", () => {
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+
   beforeEach(() => {
+    unhandled.length = 0;
+    process.on("unhandledRejection", onUnhandled);
     jest.useFakeTimers();
     (weatherApi.fetchWeather as jest.Mock).mockReset();
   });
 
   afterEach(() => {
+    process.off("unhandledRejection", onUnhandled);
     jest.useRealTimers();
   });
 
@@ -364,11 +372,6 @@ describe("startWeatherPoll", () => {
   });
 
   it("does not throw when onWindProfileUpdated is omitted", async () => {
-    const thrown: unknown[] = [];
-    const onUnhandled = (reason: unknown) => {
-      thrown.push(reason);
-    };
-    process.on("unhandledRejection", onUnhandled);
     (weatherApi.fetchWeather as jest.Mock).mockResolvedValue({
       ok: true,
       data: {
@@ -384,8 +387,7 @@ describe("startWeatherPoll", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    process.off("unhandledRejection", onUnhandled);
-    expect(thrown).toEqual([]);
+    expect(unhandled).toEqual([]);
     expect(onCellsUpdated).toHaveBeenCalledWith(sampleCells);
     stop();
   });
