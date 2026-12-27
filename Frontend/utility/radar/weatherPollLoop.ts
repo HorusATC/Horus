@@ -10,10 +10,6 @@ type WeatherPollHandlers = {
   onWindProfileUpdated?: (levels: WindProfileLevel[]) => void;
 };
 
-function ignoreWindProfileUpdate(levels: WindProfileLevel[]): void {
-  void levels;
-}
-
 export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
   const abortController = new AbortController();
   let inFlight = false;
@@ -30,9 +26,9 @@ export function startWeatherPoll(handlers: WeatherPollHandlers): () => void {
         }
         if (result.ok) {
           handlers.onCellsUpdated(result.data.cells);
-          const notifyWindProfile =
-            handlers.onWindProfileUpdated ?? ignoreWindProfileUpdate;
-          notifyWindProfile(result.data.windProfile ?? []);
+          if (typeof handlers.onWindProfileUpdated === "function") {
+            handlers.onWindProfileUpdated(result.data.windProfile ?? []);
+          }
         }
       })
       .finally(() => {

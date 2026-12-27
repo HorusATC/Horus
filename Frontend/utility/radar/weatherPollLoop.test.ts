@@ -364,6 +364,11 @@ describe("startWeatherPoll", () => {
   });
 
   it("does not throw when onWindProfileUpdated is omitted", async () => {
+    const thrown: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      thrown.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
     (weatherApi.fetchWeather as jest.Mock).mockResolvedValue({
       ok: true,
       data: {
@@ -377,7 +382,10 @@ describe("startWeatherPoll", () => {
 
     await Promise.resolve();
     await Promise.resolve();
+    await Promise.resolve();
 
+    process.off("unhandledRejection", onUnhandled);
+    expect(thrown).toEqual([]);
     expect(onCellsUpdated).toHaveBeenCalledWith(sampleCells);
     stop();
   });
