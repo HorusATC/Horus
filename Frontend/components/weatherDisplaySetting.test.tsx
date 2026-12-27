@@ -12,12 +12,18 @@ function EnabledProbe() {
   return <span data-testid="enabled-state">{enabled ? "on" : "off"}</span>;
 }
 
+function AltitudeBandProbe() {
+  const { altitudeBand } = useWeatherDisplaySetting();
+  return <span data-testid="altitude-band-state">{altitudeBand}</span>;
+}
+
 describe("WeatherDisplaySetting", () => {
   it("defaults to on", () => {
     render(
       <WeatherDisplaySettingProvider>
         <WeatherDisplaySetting />
         <EnabledProbe />
+        <AltitudeBandProbe />
       </WeatherDisplaySettingProvider>
     );
     const checkbox = screen.getByRole("checkbox");
@@ -25,6 +31,8 @@ describe("WeatherDisplaySetting", () => {
     expect(screen.getByTestId("enabled-state")).toHaveTextContent("on");
     expect(screen.getByText("気象セル:")).toBeInTheDocument();
     expect(screen.getByText("表示")).toBeInTheDocument();
+    expect(screen.getByLabelText("高度帯:")).toHaveValue("ALL");
+    expect(screen.getByTestId("altitude-band-state")).toHaveTextContent("ALL");
   });
 
   it("toggles off when unchecked", async () => {
@@ -40,6 +48,29 @@ describe("WeatherDisplaySetting", () => {
     });
     expect(screen.getByRole("checkbox")).not.toBeChecked();
     expect(screen.getByTestId("enabled-state")).toHaveTextContent("off");
+    expect(screen.queryByLabelText("高度帯:")).not.toBeInTheDocument();
+  });
+
+  it("changes the altitude band from the select", async () => {
+    const user = userEvent.setup();
+    render(
+      <WeatherDisplaySettingProvider>
+        <WeatherDisplaySetting embedded />
+        <AltitudeBandProbe />
+      </WeatherDisplaySettingProvider>
+    );
+    const select = screen.getByLabelText("高度帯:");
+    await act(async () => {
+      await user.selectOptions(select, "SFC_10000");
+    });
+    expect(select).toHaveValue("SFC_10000");
+    expect(screen.getByTestId("altitude-band-state")).toHaveTextContent(
+      "SFC_10000"
+    );
+    expect(
+      screen.getByRole("option", { name: "SFC–10000" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "FL400+" })).toBeInTheDocument();
   });
 
   it("hides the wind profile readout when levels are empty", () => {

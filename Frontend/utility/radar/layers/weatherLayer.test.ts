@@ -219,6 +219,7 @@ describe("drawWeatherLayer", () => {
       snapshot: {
         weatherCells: cells,
         weatherDisplayEnabled: true,
+        weatherAltitudeBand: "ALL",
         centerCoordinate: center,
         displayRange,
       },
@@ -235,10 +236,107 @@ describe("drawWeatherLayer", () => {
       snapshot: {
         weatherCells: [cell("HEAVY")],
         weatherDisplayEnabled: false,
+        weatherAltitudeBand: "ALL",
         centerCoordinate: center,
         displayRange,
       },
     } as unknown as RadarDrawContext);
+    expect(ctx.save).not.toHaveBeenCalled();
+  });
+
+  it("forwards the snapshot altitude band into drawWeatherCells", () => {
+    const ctx = mockCtx();
+    drawWeatherLayer({
+      ctx,
+      canvas: { width: 900 } as HTMLCanvasElement,
+      snapshot: {
+        weatherCells: [
+          cell("HEAVY", { baseAltitudeFt: 20000, topAltitudeFt: 40000 }),
+          cell("LIGHT"),
+        ],
+        weatherDisplayEnabled: true,
+        weatherAltitudeBand: "SFC_10000",
+        centerCoordinate: center,
+        displayRange,
+      },
+    } as unknown as RadarDrawContext);
+    expect(ctx.arc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("drawWeatherCells altitude band filter", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (
+      CoordinateManager.calculateCanvasCoordinates as jest.Mock
+    ).mockImplementation((geo: { latitude: number; longitude: number }) => ({
+      x: geo.longitude * 10,
+      y: geo.latitude * 10,
+    }));
+    (nmToCanvasRadiusPx as jest.Mock).mockImplementation(
+      (nm: number) => nm * 2
+    );
+  });
+
+  it("draws every cell when the band is ALL", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [
+        cell("HEAVY", { baseAltitudeFt: 20000, topAltitudeFt: 40000 }),
+        cell("LIGHT"),
+      ],
+      center,
+      displayRange,
+      true,
+      "ALL"
+    );
+    expect(ctx.arc).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips cells outside the selected band", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [
+        cell("HEAVY", {
+          longitude: 139.1,
+          baseAltitudeFt: 20000,
+          topAltitudeFt: 40000,
+        }),
+        cell("MODERATE", {
+          longitude: 139.2,
+          baseAltitudeFt: 28000,
+          topAltitudeFt: 45000,
+        }),
+        cell("LIGHT", { longitude: 139.3 }),
+      ],
+      center,
+      displayRange,
+      true,
+      "SFC_10000"
+    );
+    expect(ctx.arc).toHaveBeenCalledTimes(1);
+    expect(CoordinateManager.calculateCanvasCoordinates).toHaveBeenCalledWith(
+      { latitude: 35.5, longitude: 139.3 },
+      center,
+      displayRange
+    );
+  });
+
+  it("still hides everything when the toggle is off", () => {
+    const ctx = mockCtx();
+    drawWeatherCells(
+      ctx,
+      { width: 800 } as HTMLCanvasElement,
+      [cell("LIGHT")],
+      center,
+      displayRange,
+      false,
+      "SFC_10000"
+    );
     expect(ctx.save).not.toHaveBeenCalled();
   });
 });

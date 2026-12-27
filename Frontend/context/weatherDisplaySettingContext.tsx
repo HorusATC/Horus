@@ -10,10 +10,16 @@ import {
   windProfileLevelsEqual,
   type WindProfileLevel,
 } from "@/utility/api/windProfile";
+import {
+  WEATHER_ALTITUDE_BAND_DEFAULT,
+  type WeatherAltitudeBand,
+} from "@/utility/radar/weatherAltitudeBand";
 
 interface WeatherDisplaySettingContextType {
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
+  altitudeBand: WeatherAltitudeBand;
+  setAltitudeBand: (band: WeatherAltitudeBand) => void;
   windProfile: WindProfileLevel[];
   setWindProfile: (levels: WindProfileLevel[]) => void;
 }
@@ -26,6 +32,9 @@ export const WeatherDisplaySettingProvider: React.FC<{
   children: ReactNode;
 }> = ({ children }) => {
   const [enabled, setEnabled] = useState(true);
+  const [altitudeBand, setAltitudeBand] = useState<WeatherAltitudeBand>(
+    WEATHER_ALTITUDE_BAND_DEFAULT
+  );
   const [windProfile, setWindProfileState] = useState<WindProfileLevel[]>([]);
   const setWindProfile = useCallback((levels: WindProfileLevel[]) => {
     setWindProfileState((current) =>
@@ -35,7 +44,14 @@ export const WeatherDisplaySettingProvider: React.FC<{
 
   return (
     <WeatherDisplaySettingContext.Provider
-      value={{ enabled, setEnabled, windProfile, setWindProfile }}
+      value={{
+        enabled,
+        setEnabled,
+        altitudeBand,
+        setAltitudeBand,
+        windProfile,
+        setWindProfile,
+      }}
     >
       {children}
     </WeatherDisplaySettingContext.Provider>
