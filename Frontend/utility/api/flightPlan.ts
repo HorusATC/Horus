@@ -15,6 +15,7 @@ export interface HoldAtFixParams {
   leg?: HoldLegRequest;
   efcTime?: string;
   eatTime?: string;
+  asPublished?: boolean;
 }
 
 export async function fetchFlightPlan(
@@ -85,6 +86,27 @@ export async function holdAtFix(
   params: HoldAtFixParams
 ): Promise<boolean> {
   try {
+    if (params.asPublished === true) {
+      const publishedBody: Record<string, string | number | boolean> = {
+        fixName: params.fixName,
+        asPublished: true,
+      };
+      const publishedEfc = params.efcTime?.trim();
+      if (publishedEfc) {
+        publishedBody.efcTime = publishedEfc;
+      }
+      const publishedEat = params.eatTime?.trim();
+      if (publishedEat) {
+        publishedBody.eatTime = publishedEat;
+      }
+      const publishedResponse = await fetch(`/api/aircraft/${callsign}/hold`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publishedBody),
+      });
+      return publishedResponse.ok;
+    }
+
     const body: Record<string, string | number> = {
       fixName: params.fixName,
       turnDirection: params.turnDirection ?? "RIGHT",

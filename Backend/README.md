@@ -483,7 +483,7 @@ RESTful APIを提供しており、詳細なAPI仕様は`openapi.json`（springd
 
 - フィックス到着時の針路で AIM 5-3-8 FIG 5-3-4 の進入セクターを選ぶ（出方向からホールディング側 70°＝ティアドロップ、非ホールディング側 110°＝パラレル、残り＝ダイレクト。境界は決定論的で ±5° の任意選択はしない。左旋回は鏡像）。ダイレクトは到着後すぐ出方向旋回。ティアドロップは出方向±30°を 1.00 分（距離指定なら指示海里）飛んでから入方向へ合流。パラレルは非ホールディング側の出方向を同様に飛び、保護側へ 180° 超旋回して入方向へ戻る。2 回目のフィックス通過からレーストラック開始。
 - レーストラックは AIM 5-3-8 / FAA AIP ENR 1.5 にならい、ω = min(3°/s, バンク 30° の旋回率）で 180° 旋回し、出方向レグは旋回直径ぶんオフセットした平行レグを飛ぶ（無風。戦闘機・ヘリの高い `maxTurnRate` も待機中はこの式に落とす）。
-- 残課題（非目標）: Frontend AS PUBLISHED UI、**待機レグ時間の公式風補正**（レーストラック直線レグの WCA + XTK 収束は [20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md) で実装済み。オーバーレイ形状は無風式のまま）。Backend EFC API は [20261220-hold-efc-api](../spec/20261220-hold-efc-api/spec.md)。Backend EAT API は [20261220-hold-eat-api](../spec/20261220-hold-eat-api/spec.md)。Backend AS PUBLISHED API は [20261227-hold-as-published-api](../spec/20261227-hold-as-published-api/spec.md)。
+- 残課題（非目標）: **待機レグ時間の公式風補正**（レーストラック直線レグの WCA + XTK 収束は [20261123-hold-handoff-wind](../spec/20261123-hold-handoff-wind/spec.md) で実装済み。オーバーレイ形状は無風式のまま）。Frontend AS PUBLISHED UI は [20261227-hold-as-published-ui](../spec/20261227-hold-as-published-ui/spec.md) で実装済み。Backend EFC API は [20261220-hold-efc-api](../spec/20261220-hold-efc-api/spec.md)。Backend EAT API は [20261220-hold-eat-api](../spec/20261220-hold-eat-api/spec.md)。Backend AS PUBLISHED API は [20261227-hold-as-published-api](../spec/20261227-hold-as-published-api/spec.md)。
 
 #### MSAW（最低安全高度警報・簡易版）
 
