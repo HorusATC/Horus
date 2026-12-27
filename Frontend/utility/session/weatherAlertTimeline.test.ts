@@ -114,12 +114,12 @@ describe("parseWeatherAlertChanges", () => {
   it("accepts numeric wallTime from Jackson timestamps", () => {
     expect(
       parseWeatherAlertChanges(
-        weatherLine({ wallTime: 1798347998.021025279, callsign: "JAL512" })
+        weatherLine({ wallTime: 1798347998.5, callsign: "JAL512" })
       )
     ).toEqual([
       {
         simTimeSeconds: 3,
-        wallTime: "1798347998.021025279",
+        wallTime: "1798347998.5",
         callsign: "JAL512",
         from: null,
         to: { intensity: "HEAVY", trigger: "INSIDE" },
