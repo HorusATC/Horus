@@ -45,7 +45,19 @@ export function AutoSpawnEditor({ autoSpawn, onChange }: AutoSpawnEditorProps) {
   const [seedError, setSeedError] = useState<MessageKey | null>(null);
 
   useEffect(() => {
-    setValues(valuesFromAutoSpawnBlock(autoSpawn));
+    setValues((previous) => {
+      const next = valuesFromAutoSpawnBlock(autoSpawn);
+      if (
+        previous.enabled &&
+        next.enabled &&
+        previous.difficultyId === "CUSTOM" &&
+        previous.intervalSeconds === next.intervalSeconds &&
+        previous.maxAircraft === next.maxAircraft
+      ) {
+        return { ...next, difficultyId: "CUSTOM" };
+      }
+      return next;
+    });
     setSeedError(null);
   }, [autoSpawn]);
 

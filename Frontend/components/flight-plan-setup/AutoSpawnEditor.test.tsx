@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithLocale } from "@/test-utils/renderWithLocale";
 import { translate } from "@/utility/i18n";
 import { AUTO_SPAWN_DIFFICULTY_PRESETS } from "@/utility/scenario/autoSpawnDifficultyPresets";
@@ -144,7 +145,8 @@ describe("AutoSpawnEditor", () => {
     expect(autoSpawn?.seed).toBeUndefined();
   });
 
-  it("clears seed on empty blur the same as Clear SEED", () => {
+  it("clears seed on empty blur the same as Clear SEED", async () => {
+    const user = userEvent.setup();
     let autoSpawn: ScenarioAutoSpawnBlock | undefined;
     const onChange = jest.fn((next: ScenarioAutoSpawnBlock | undefined) => {
       autoSpawn = next;
@@ -153,17 +155,15 @@ describe("AutoSpawnEditor", () => {
     const { rerender } = renderWithLocale(
       <AutoSpawnEditor autoSpawn={autoSpawn} onChange={onChange} />
     );
+    const seedLabel = translate("ja", "fps.autoSpawn.seed");
 
-    fireEvent.click(screen.getByTestId("fps-auto-spawn-enabled"));
-    const seedInput = screen.getByLabelText(
-      translate("ja", "fps.autoSpawn.seed")
-    );
-    fireEvent.change(seedInput, { target: { value: "42" } });
-    fireEvent.blur(seedInput);
+    await user.click(screen.getByTestId("fps-auto-spawn-enabled"));
+    await user.type(screen.getByLabelText(seedLabel), "42");
+    await user.tab();
     expect(autoSpawn?.seed).toBe(42);
 
-    fireEvent.change(seedInput, { target: { value: "" } });
-    fireEvent.blur(seedInput);
+    await user.clear(screen.getByLabelText(seedLabel));
+    await user.tab();
     expect(autoSpawn?.seed).toBeUndefined();
     expect(
       screen.queryByTestId("fps-auto-spawn-seed-clear")

@@ -205,7 +205,9 @@ export const NumericTextInput = forwardRef<
         value={text}
         className={className}
         onChange={(event) => {
-          setText(event.target.value);
+          const next = event.target.value;
+          textRef.current = next;
+          setText(next);
           clearError();
           onEdit?.();
         }}
