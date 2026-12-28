@@ -5,6 +5,7 @@ import quickstartArrivalSample from "@/data/quickstart-arrival-sample.json";
 import quickstartDepartureSample from "@/data/quickstart-departure-sample.json";
 import quickstartArrivalOpenVector from "@/data/quickstart-arrival-open-vector.json";
 import tokyoApproachScenario from "@/public/samples/tokyo-approach-scenario.json";
+import tokyoWeatherScenario from "@/public/samples/tokyo-weather-scenario.json";
 import hanedaTemplateJson from "@/data/haneda-template.json";
 
 export const SAMPLE_SCENARIO_IDS = [
@@ -13,6 +14,7 @@ export const SAMPLE_SCENARIO_IDS = [
   "arrival-open-vector",
   "tokyo-approach",
   "haneda-28",
+  "tokyo-weather",
 ] as const;
 
 export type SampleScenarioId = (typeof SAMPLE_SCENARIO_IDS)[number];
@@ -31,16 +33,13 @@ type SampleScenario = {
 
 type BundledExclusionReason =
   | "byte-identical-copy-of-data"
-  | "staggered-spawn-demo-not-on-home-catalog"
-  | "weather-cells-and-wind-profile-demo-not-on-home-catalog";
+  | "staggered-spawn-demo-not-on-home-catalog";
 
 export const BUNDLED_JSON_NOT_IN_CATALOG = {
   "public/samples/quickstart-arrival-open-vector.json":
     "byte-identical-copy-of-data",
   "public/samples/tokyo-staggered-arrival.json":
     "staggered-spawn-demo-not-on-home-catalog",
-  "public/samples/tokyo-weather-scenario.json":
-    "weather-cells-and-wind-profile-demo-not-on-home-catalog",
 } as const satisfies Readonly<
   Partial<Record<BundledScenarioPath, BundledExclusionReason>>
 >;
@@ -99,5 +98,12 @@ export const SAMPLE_SCENARIOS: Readonly<
     "sample.haneda-28.summary",
     "data/haneda-template.json",
     hanedaTemplateJson
+  ),
+  "tokyo-weather": entry(
+    "tokyo-weather",
+    "sample.tokyo-weather.label",
+    "sample.tokyo-weather.summary",
+    "public/samples/tokyo-weather-scenario.json",
+    tokyoWeatherScenario
   ),
 };

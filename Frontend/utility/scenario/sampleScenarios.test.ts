@@ -62,6 +62,7 @@ describe("SAMPLE_SCENARIOS catalog", () => {
       "arrival-open-vector",
       "tokyo-approach",
       "haneda-28",
+      "tokyo-weather",
     ]);
     expect(new Set(SAMPLE_SCENARIO_IDS).size).toBe(SAMPLE_SCENARIO_IDS.length);
     for (const id of SAMPLE_SCENARIO_IDS) {
@@ -84,6 +85,7 @@ describe("SAMPLE_SCENARIOS catalog", () => {
     ["arrival-open-vector", 5],
     ["tokyo-approach", 3],
     ["haneda-28", 28],
+    ["tokyo-weather", 3],
   ])(
     "exposes aircraft count %s = %i from scenario.aircraft.length",
     (id, n) => {
@@ -133,11 +135,10 @@ describe("SAMPLE_SCENARIOS catalog", () => {
     }
   });
 
-  it("parses tokyo-weather-scenario.json with non-empty cells and windProfile", () => {
+  it("parses tokyo-weather catalog entry with non-empty cells and windProfile", () => {
     const weatherPath = "public/samples/tokyo-weather-scenario.json";
-    expect(BUNDLED_JSON_NOT_IN_CATALOG[weatherPath]).toBe(
-      "weather-cells-and-wind-profile-demo-not-on-home-catalog"
-    );
+    expect(SAMPLE_SCENARIOS["tokyo-weather"].sourcePath).toBe(weatherPath);
+    expect(Object.keys(BUNDLED_JSON_NOT_IN_CATALOG)).not.toContain(weatherPath);
     const raw = JSON.parse(
       readFileSync(path.join(frontendRoot, weatherPath), "utf8")
     ) as unknown;

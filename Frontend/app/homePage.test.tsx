@@ -94,13 +94,13 @@ describe("Home page sample catalog", () => {
     }
   );
 
-  it("renders the five sample buttons in SAMPLE_SCENARIO_IDS order with ja labels", () => {
+  it("renders the six sample buttons in SAMPLE_SCENARIO_IDS order with ja labels", () => {
     renderHome();
     const buttons = screen.getAllByRole("button");
     const sampleButtons = buttons.filter((button) =>
       SAMPLE_SCENARIO_IDS.some((id) => button.textContent === sampleLabel(id))
     );
-    expect(sampleButtons).toHaveLength(5);
+    expect(sampleButtons).toHaveLength(6);
     expect(sampleButtons.map((button) => button.textContent)).toEqual(
       SAMPLE_SCENARIO_IDS.map((id) => sampleLabel(id))
     );
@@ -146,7 +146,7 @@ describe("Home page sample catalog", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables all five sample buttons and the file input while loading", async () => {
+  it("disables all six sample buttons and the file input while loading", async () => {
     let resolveLoad: (value: { ok: boolean; message: string }) => void = () =>
       undefined;
     loadScenarioAndStartMock.mockReturnValue(
@@ -164,7 +164,7 @@ describe("Home page sample catalog", () => {
     await waitFor(() => {
       expect(
         screen.getAllByRole("button", { name: translate("ja", "home.loading") })
-      ).toHaveLength(5);
+      ).toHaveLength(6);
     });
     for (const button of screen.getAllByRole("button", {
       name: translate("ja", "home.loading"),
