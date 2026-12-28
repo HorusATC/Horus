@@ -65,6 +65,9 @@ export default function FlightPlanSetupPage() {
   const { locale, t } = useLocale();
   const [scenario, setScenario] = useState<ScenarioJson>({ aircraft: [] });
   const [selectedCallsign, setSelectedCallsign] = useState<string | null>(null);
+  const [selectedWeatherCellIndex, setSelectedWeatherCellIndex] = useState<
+    number | null
+  >(null);
   const selectedAircraft = useMemo((): ScenarioAircraft | null => {
     const list = scenario.aircraft;
     const first = list[0];
@@ -173,6 +176,7 @@ export default function FlightPlanSetupPage() {
 
   const handleLoadTemplate = useCallback(() => {
     setScenario(hanedaTemplate);
+    setSelectedWeatherCellIndex(null);
     setStatus(
       infoStatus("fps.status.loadedHanedaTemplate", {
         count: hanedaTemplate.aircraft.length,
@@ -185,6 +189,7 @@ export default function FlightPlanSetupPage() {
     const odPairs = groupByOd(template.aircraft);
     setLoadingSuggest(true);
     setStatus(infoStatus("fps.status.loadingTemplateSuggest"));
+    setSelectedWeatherCellIndex(null);
     setScenario(template);
 
     const totalOd = odPairs.length;
@@ -261,6 +266,7 @@ export default function FlightPlanSetupPage() {
     try {
       const sc = parseScenarioJson(text);
       setScenario(sc);
+      setSelectedWeatherCellIndex(null);
       setStatus(
         infoStatus("fps.status.imported", { count: sc.aircraft.length })
       );
@@ -553,6 +559,32 @@ export default function FlightPlanSetupPage() {
     []
   );
 
+  const handleWeatherCellPlace = useCallback(
+    (cellIndex: number, latitude: number, longitude: number) => {
+      setScenario((prev) => {
+        const cells = prev.weather?.cells;
+        if (!cells || cellIndex < 0 || cellIndex >= cells.length) {
+          return prev;
+        }
+        const current = cells[cellIndex];
+        if (!current) {
+          return prev;
+        }
+        const nextCells = cells.map((cell, index) =>
+          index === cellIndex ? { ...cell, latitude, longitude } : cell
+        );
+        return {
+          ...prev,
+          weather: {
+            ...prev.weather,
+            cells: nextCells,
+          },
+        };
+      });
+    },
+    []
+  );
+
   const odPairs = useMemo(
     () => groupByOd(scenario.aircraft),
     [scenario.aircraft]
@@ -690,6 +722,8 @@ export default function FlightPlanSetupPage() {
           <WeatherEditor
             weather={scenario.weather}
             onChange={handleWeatherChange}
+            selectedCellIndex={selectedWeatherCellIndex}
+            onSelectedCellIndexChange={setSelectedWeatherCellIndex}
           />
         </div>
         <div className="shrink-0 space-y-3 border-t border-[#e4d8c4] px-5 py-4">
@@ -728,8 +762,10 @@ export default function FlightPlanSetupPage() {
           rnavRoutes={atsRoutes.rnavRoutes}
           atsLowerRoutes={atsRoutes.atsLowerRoutes}
           weatherCells={scenario.weather?.cells}
+          selectedWeatherCellIndex={selectedWeatherCellIndex}
           onPickRoute={handlePreviewPickRoute}
           onPickHint={setStatus}
+          onWeatherCellPlace={handleWeatherCellPlace}
           onInitialPositionGeoChange={
             selectedAircraft
               ? (latitude, longitude) =>

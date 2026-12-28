@@ -33,9 +33,30 @@ jest.mock("@/components/flight-plan-setup", () => {
   >("@/components/flight-plan-setup");
   return {
     ...actual,
-    RoutePreviewMap: (props: { weatherCells?: readonly WeatherCell[] }) => {
+    RoutePreviewMap: (props: {
+      weatherCells?: readonly WeatherCell[];
+      selectedWeatherCellIndex?: number | null;
+      onWeatherCellPlace?: (
+        cellIndex: number,
+        latitude: number,
+        longitude: number
+      ) => void;
+    }) => {
       previewWeatherCellsProp(props.weatherCells);
-      return <div data-testid="route-preview-map-stub" />;
+      return (
+        <div data-testid="route-preview-map-stub">
+          <button
+            type="button"
+            data-testid="route-preview-place-stub"
+            onClick={() => props.onWeatherCellPlace?.(0, 35.1111, 139.2222)}
+          >
+            place
+          </button>
+          <span data-testid="route-preview-selected-index">
+            {String(props.selectedWeatherCellIndex ?? "")}
+          </span>
+        </div>
+      );
     },
   };
 });
@@ -197,5 +218,90 @@ describe("FlightPlanSetupPage weather", () => {
       | [readonly WeatherCell[] | undefined]
       | undefined;
     expect(lastCall?.[0]).toBeUndefined();
+  });
+
+  it("places a selected weather cell from the preview and exports the new coordinates", async () => {
+    const scenario: ScenarioJson = {
+      aircraft: [
+        {
+          flightPlan: {
+            callsign: "JAL101",
+            departureAirport: "RJTT",
+            arrivalAirport: "RJAA",
+            cruiseAltitude: 31000,
+            cruiseSpeed: 450,
+            route: [{ fix: "KOITO", action: "CONTINUE" }],
+          },
+          initialPosition: {
+            latitude: 35.5,
+            longitude: 139.8,
+            altitude: 31000,
+            heading: 90,
+            groundSpeed: 450,
+            verticalSpeed: 0,
+          },
+        },
+      ],
+      weather: {
+        cells: [
+          {
+            latitude: 35.55,
+            longitude: 139.78,
+            radiusNm: 10,
+            intensity: "MODERATE",
+          },
+        ],
+      },
+    };
+    const json = toScenarioJsonString(scenario);
+    class MockFileReader {
+      result: string | null = null;
+      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+      readAsText() {
+        this.result = json;
+        this.onload?.({} as ProgressEvent<FileReader>);
+      }
+    }
+    Object.defineProperty(window, "FileReader", {
+      writable: true,
+      value: MockFileReader,
+    });
+
+    await renderPage();
+    const fileInput = document.querySelector(
+      'input[type="file"][accept=".json,application/json"]'
+    );
+    expect(fileInput).toBeTruthy();
+    if (fileInput === null) {
+      throw new Error("file input missing");
+    }
+    Object.defineProperty(fileInput, "files", {
+      configurable: true,
+      value: [new File([json], "scenario.json", { type: "application/json" })],
+    });
+    fireEvent.change(fileInput);
+    expect(
+      await screen.findByText(
+        translate("ja", "fps.status.imported", { count: 1 })
+      )
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-place-0"));
+    expect(
+      screen.getByTestId("route-preview-selected-index")
+    ).toHaveTextContent("0");
+    fireEvent.click(screen.getByTestId("route-preview-place-stub"));
+    expect(screen.getByTestId("fps-weather-cell-summary-0")).toHaveTextContent(
+      "35.1111"
+    );
+    expect(screen.getByTestId("fps-weather-cell-summary-0")).toHaveTextContent(
+      "139.2222"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "書き出し" }));
+    const exported = exportScenarioMock.mock.calls.at(-1)?.[0] as ScenarioJson;
+    expect(exported.weather?.cells[0]?.latitude).toBe(35.1111);
+    expect(exported.weather?.cells[0]?.longitude).toBe(139.2222);
+    expect(exported.weather?.cells[0]?.radiusNm).toBe(10);
   });
 });

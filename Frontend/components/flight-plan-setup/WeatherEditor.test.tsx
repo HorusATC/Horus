@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithLocale } from "@/test-utils/renderWithLocale";
 import { translate } from "@/utility/i18n";
 import { resetWeatherRowIdCounterForTests } from "@/utility/scenario/scenarioWeatherDraft";
@@ -343,5 +344,96 @@ describe("WeatherEditor", () => {
     };
     rerender(<WeatherEditor weather={weather} onChange={onChange} />);
     expect(screen.getByTestId("fps-weather-cell-latitude")).toHaveFocus();
+  });
+
+  it("toggles PLACE ON MAP selection and keeps a single selected cell", async () => {
+    const user = userEvent.setup();
+    const weather: ScenarioWeatherBlock = {
+      cells: [
+        {
+          latitude: 35.5,
+          longitude: 139.8,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+        {
+          latitude: 35.6,
+          longitude: 139.9,
+          radiusNm: 12,
+          intensity: "HEAVY",
+        },
+      ],
+    };
+    const onSelectedCellIndexChange = jest.fn();
+    const { rerender } = renderWithLocale(
+      <WeatherEditor
+        weather={weather}
+        onChange={jest.fn()}
+        selectedCellIndex={null}
+        onSelectedCellIndexChange={onSelectedCellIndexChange}
+      />
+    );
+    await user.click(screen.getByTestId("fps-weather-cell-place-0"));
+    expect(onSelectedCellIndexChange).toHaveBeenLastCalledWith(0);
+    rerender(
+      <WeatherEditor
+        weather={weather}
+        onChange={jest.fn()}
+        selectedCellIndex={0}
+        onSelectedCellIndexChange={onSelectedCellIndexChange}
+      />
+    );
+    expect(screen.getByTestId("fps-weather-cell-place-0")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.click(screen.getByTestId("fps-weather-cell-place-1"));
+    expect(onSelectedCellIndexChange).toHaveBeenLastCalledWith(1);
+    rerender(
+      <WeatherEditor
+        weather={weather}
+        onChange={jest.fn()}
+        selectedCellIndex={1}
+        onSelectedCellIndexChange={onSelectedCellIndexChange}
+      />
+    );
+    await user.click(screen.getByTestId("fps-weather-cell-place-1"));
+    expect(onSelectedCellIndexChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("clears PLACE ON MAP selection on Escape and on remove", async () => {
+    const user = userEvent.setup();
+    const weather: ScenarioWeatherBlock = {
+      cells: [
+        {
+          latitude: 35.5,
+          longitude: 139.8,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+        {
+          latitude: 35.6,
+          longitude: 139.9,
+          radiusNm: 12,
+          intensity: "HEAVY",
+        },
+      ],
+    };
+    const onSelectedCellIndexChange = jest.fn();
+    const onChange = jest.fn();
+    renderWithLocale(
+      <WeatherEditor
+        weather={weather}
+        onChange={onChange}
+        selectedCellIndex={1}
+        onSelectedCellIndexChange={onSelectedCellIndexChange}
+      />
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onSelectedCellIndexChange).toHaveBeenCalledWith(null);
+    onSelectedCellIndexChange.mockClear();
+    await user.click(screen.getByTestId("fps-weather-cell-remove-1"));
+    expect(onSelectedCellIndexChange).toHaveBeenCalledWith(null);
+    expect(onChange).toHaveBeenCalled();
   });
 });
