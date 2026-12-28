@@ -8,13 +8,17 @@ import { isWeatherCellDrifting } from "@/utility/radar/weatherDriftVector";
 import { nmToCanvasRadiusPx } from "@/utility/rangeRings/rangeRingsUtils";
 import { toCanvas } from "@/utility/flightPlanSetup/routePreviewGeometry";
 
+export const SELECTED_WEATHER_CELL_OUTLINE = "#ffffff";
+export const SELECTED_WEATHER_CELL_LINE_WIDTH = 3;
+
 export function drawRoutePreviewWeatherCells(
   ctx: CanvasRenderingContext2D,
   cells: readonly WeatherCell[] | undefined,
   center: { latitude: number; longitude: number },
   range: number,
   width: number,
-  height: number
+  height: number,
+  selectedCellIndex?: number | null
 ): void {
   if (!cells || cells.length === 0) {
     return;
@@ -23,7 +27,10 @@ export function drawRoutePreviewWeatherCells(
   ctx.save();
   ctx.lineWidth = 1;
 
+  let index = 0;
   for (const cell of cells) {
+    const currentIndex = index;
+    index += 1;
     if (
       !Number.isFinite(cell.latitude) ||
       !Number.isFinite(cell.longitude) ||
@@ -41,8 +48,10 @@ export function drawRoutePreviewWeatherCells(
     );
     const radiusPx = nmToCanvasRadiusPx(cell.radiusNm, width, range);
     const color = weatherCellFillStyle(cell.intensity);
+    const selected = selectedCellIndex === currentIndex;
     ctx.fillStyle = color;
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = selected ? SELECTED_WEATHER_CELL_OUTLINE : color;
+    ctx.lineWidth = selected ? SELECTED_WEATHER_CELL_LINE_WIDTH : 1;
     ctx.beginPath();
     ctx.arc(x, y, radiusPx, 0, 2 * Math.PI);
     ctx.globalAlpha = WEATHER_CELL_FILL_ALPHA;

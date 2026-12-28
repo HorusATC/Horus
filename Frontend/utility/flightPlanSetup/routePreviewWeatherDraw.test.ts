@@ -6,7 +6,11 @@ import {
 import { isWeatherCellDrifting } from "@/utility/radar/weatherDriftVector";
 import { nmToCanvasRadiusPx } from "@/utility/rangeRings/rangeRingsUtils";
 import { toCanvas } from "@/utility/flightPlanSetup/routePreviewGeometry";
-import { drawRoutePreviewWeatherCells } from "./routePreviewWeatherDraw";
+import {
+  SELECTED_WEATHER_CELL_LINE_WIDTH,
+  SELECTED_WEATHER_CELL_OUTLINE,
+  drawRoutePreviewWeatherCells,
+} from "./routePreviewWeatherDraw";
 import type { WeatherCell } from "@/utility/api/weather";
 
 jest.mock("@/utility/flightPlanSetup/routePreviewGeometry", () => ({
@@ -219,5 +223,32 @@ describe("drawRoutePreviewWeatherCells", () => {
       width,
       height
     );
+  });
+
+  it("strokes the selected cell with a thicker white outline", () => {
+    const ctx = mockCtx();
+    const strokeStyles: string[] = [];
+    const lineWidths: number[] = [];
+    (ctx.stroke as jest.Mock).mockImplementation(() => {
+      strokeStyles.push(String(ctx.strokeStyle));
+      lineWidths.push(Number(ctx.lineWidth));
+    });
+    drawRoutePreviewWeatherCells(
+      ctx,
+      [
+        cell("LIGHT", { longitude: 139.1 }),
+        cell("HEAVY", { longitude: 139.2 }),
+      ],
+      center,
+      range,
+      width,
+      height,
+      1
+    );
+    expect(strokeStyles).toEqual([
+      WEATHER_INTENSITY_COLORS.LIGHT,
+      SELECTED_WEATHER_CELL_OUTLINE,
+    ]);
+    expect(lineWidths).toEqual([1, SELECTED_WEATHER_CELL_LINE_WIDTH]);
   });
 });

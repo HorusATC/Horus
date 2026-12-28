@@ -9,11 +9,24 @@ import {
   toCanvas,
 } from "@/utility/flightPlanSetup/routePreviewGeometry";
 import { drawRoutePreviewWeatherCells } from "@/utility/flightPlanSetup/routePreviewWeatherDraw";
+import { isPointerInsideWeatherCellCircle } from "@/utility/flightPlanSetup/weatherCellPlacement";
 import { RoutePreviewMap } from "./RoutePreviewMap";
 
 jest.mock("@/utility/flightPlanSetup/routePreviewWeatherDraw", () => ({
   drawRoutePreviewWeatherCells: jest.fn(),
 }));
+
+jest.mock("@/utility/flightPlanSetup/weatherCellPlacement", () => {
+  const actual = jest.requireActual<
+    typeof import("@/utility/flightPlanSetup/weatherCellPlacement")
+  >("@/utility/flightPlanSetup/weatherCellPlacement");
+  return {
+    ...actual,
+    isPointerInsideWeatherCellCircle: jest.fn(
+      actual.isPointerInsideWeatherCellCircle
+    ),
+  };
+});
 
 const aircraft: ScenarioAircraft = {
   flightPlan: {
@@ -114,6 +127,12 @@ describe("RoutePreviewMap", () => {
     beginPath.mockReset();
     setTransform.mockReset();
     (drawRoutePreviewWeatherCells as jest.Mock).mockClear();
+    (isPointerInsideWeatherCellCircle as jest.Mock).mockImplementation(
+      jest.requireActual<
+        typeof import("@/utility/flightPlanSetup/weatherCellPlacement")
+      >("@/utility/flightPlanSetup/weatherCellPlacement")
+        .isPointerInsideWeatherCellCircle
+    );
     jest
       .spyOn(HTMLCanvasElement.prototype, "getContext")
       .mockReturnValue(mockCanvasContext() as unknown as RenderingContext);
@@ -209,7 +228,8 @@ describe("RoutePreviewMap", () => {
       expect.anything(),
       expect.any(Number),
       expect.any(Number),
-      expect.any(Number)
+      expect.any(Number),
+      null
     );
     unmount();
 
@@ -239,7 +259,8 @@ describe("RoutePreviewMap", () => {
       expect.anything(),
       expect.any(Number),
       expect.any(Number),
-      expect.any(Number)
+      expect.any(Number),
+      null
     );
   });
 
@@ -259,7 +280,8 @@ describe("RoutePreviewMap", () => {
       expect.anything(),
       expect.any(Number),
       expect.any(Number),
-      expect.any(Number)
+      expect.any(Number),
+      null
     );
     const weatherOrder = (drawRoutePreviewWeatherCells as jest.Mock).mock
       .invocationCallOrder[0];
@@ -316,5 +338,176 @@ describe("RoutePreviewMap", () => {
       kind: "append",
       fixName: "RJTT",
     });
+  });
+
+  function fireCanvasPointer(
+    canvas: HTMLCanvasElement,
+    type: "pointerdown" | "pointermove" | "pointerup",
+    init: {
+      clientX: number;
+      clientY: number;
+      button?: number;
+      buttons?: number;
+    }
+  ) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: init.button ?? 0,
+      buttons: init.buttons ?? 0,
+      clientX: init.clientX,
+      clientY: init.clientY,
+    });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(canvas, event);
+  }
+
+  function mockCanvasRect(canvas: HTMLCanvasElement) {
+    jest.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 640,
+      bottom: 480,
+      width: 640,
+      height: 480,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  }
+
+  it("places the selected weather cell on click and shows the hint", () => {
+    const onWeatherCellPlace = jest.fn();
+    const onPickRoute = jest.fn();
+    const { container } = renderWithLocale(
+      <RoutePreviewMap
+        selectedAircraft={aircraft}
+        waypoints={[]}
+        radioNavAids={[]}
+        airportPositions={airportPositions}
+        weatherCells={weatherCells}
+        selectedWeatherCellIndex={0}
+        onPickRoute={onPickRoute}
+        onWeatherCellPlace={onWeatherCellPlace}
+      />
+    );
+    expect(screen.getByTestId("fps-weather-place-hint")).toHaveTextContent(
+      /CELL 1/
+    );
+    expect(drawRoutePreviewWeatherCells).toHaveBeenCalledWith(
+      expect.anything(),
+      weatherCells,
+      expect.anything(),
+      expect.any(Number),
+      expect.any(Number),
+      expect.any(Number),
+      0
+    );
+    const canvas = container.querySelector("canvas");
+    if (!canvas) throw new Error("expected a canvas");
+    mockCanvasRect(canvas);
+    fireEvent.click(canvas, { clientX: 320, clientY: 240 });
+    expect(onWeatherCellPlace).toHaveBeenCalledTimes(1);
+    expect(onWeatherCellPlace).toHaveBeenCalledWith(0, 35.6, 140);
+    expect(onPickRoute).not.toHaveBeenCalled();
+  });
+
+  it("drags the selected weather cell and commits once on pointer up", () => {
+    const onWeatherCellPlace = jest.fn();
+    const onPickRoute = jest.fn();
+    (isPointerInsideWeatherCellCircle as jest.Mock).mockReturnValue(true);
+    const { container } = renderWithLocale(
+      <RoutePreviewMap
+        selectedAircraft={aircraft}
+        waypoints={[]}
+        radioNavAids={[]}
+        airportPositions={airportPositions}
+        weatherCells={[
+          {
+            latitude: 35.5,
+            longitude: 139.7,
+            radiusNm: 40,
+            intensity: "HEAVY",
+          },
+        ]}
+        selectedWeatherCellIndex={0}
+        onPickRoute={onPickRoute}
+        onWeatherCellPlace={onWeatherCellPlace}
+        onInitialPositionGeoChange={jest.fn()}
+      />
+    );
+    const canvas = container.querySelector("canvas");
+    if (!canvas) throw new Error("expected a canvas");
+    mockCanvasRect(canvas);
+    fireCanvasPointer(canvas, "pointerdown", {
+      button: 0,
+      buttons: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(isPointerInsideWeatherCellCircle).toHaveBeenCalled();
+    fireCanvasPointer(canvas, "pointermove", {
+      buttons: 1,
+      clientX: 140,
+      clientY: 120,
+    });
+    expect(onWeatherCellPlace).not.toHaveBeenCalled();
+    fireCanvasPointer(canvas, "pointerup", {
+      button: 0,
+      clientX: 140,
+      clientY: 120,
+    });
+    expect(onWeatherCellPlace).toHaveBeenCalledTimes(1);
+    expect(onWeatherCellPlace).toHaveBeenCalledWith(0, 35.7704, 139.7633);
+    fireEvent.click(canvas, {
+      clientX: 140,
+      clientY: 120,
+    });
+    expect(onWeatherCellPlace).toHaveBeenCalledTimes(1);
+    expect(onPickRoute).not.toHaveBeenCalled();
+  });
+
+  it("suppresses initial-position drag while a weather cell is selected", () => {
+    const onInitialPositionGeoChange = jest.fn();
+    const onWeatherCellPlace = jest.fn();
+    const { container } = renderWithLocale(
+      <RoutePreviewMap
+        selectedAircraft={aircraft}
+        waypoints={[]}
+        radioNavAids={[]}
+        airportPositions={airportPositions}
+        weatherCells={weatherCells}
+        selectedWeatherCellIndex={0}
+        onWeatherCellPlace={onWeatherCellPlace}
+        onInitialPositionGeoChange={onInitialPositionGeoChange}
+      />
+    );
+    const canvas = container.querySelector("canvas");
+    if (!canvas) throw new Error("expected a canvas");
+    mockCanvasRect(canvas);
+    const bounds = computeBounds([
+      { latitude: 35.5, longitude: 139.7 },
+      { latitude: 35.6, longitude: 140.0 },
+      { latitude: 35.7, longitude: 140.3 },
+      { latitude: 35.5, longitude: 139.7 },
+    ]);
+    const now = toCanvas(35.5, 139.7, bounds.center, bounds.range, 640, 480);
+    fireEvent.pointerDown(canvas, {
+      button: 0,
+      clientX: now.x,
+      clientY: now.y,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(canvas, {
+      clientX: now.x + 30,
+      clientY: now.y + 10,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(canvas, {
+      clientX: now.x + 30,
+      clientY: now.y + 10,
+      pointerId: 1,
+    });
+    expect(onInitialPositionGeoChange).not.toHaveBeenCalled();
   });
 });

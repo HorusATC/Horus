@@ -28,6 +28,10 @@ import {
   type RoutePreviewPickTarget,
 } from "@/utility/flightPlanSetup/routePreviewGeometry";
 import { drawRoutePreviewWeatherCells } from "@/utility/flightPlanSetup/routePreviewWeatherDraw";
+import {
+  canvasPointToWeatherCellCenter,
+  isPointerInsideWeatherCellCircle,
+} from "@/utility/flightPlanSetup/weatherCellPlacement";
 import type { WeatherCell } from "@/utility/api/weather";
 import type { RoutePreviewPickPayload } from "./routePreviewTypes";
 import { RoutePreviewMapChrome } from "./RoutePreviewMapChrome";
@@ -47,10 +51,16 @@ interface RoutePreviewMapProps {
   rnavRoutes?: Route[];
   atsLowerRoutes?: Route[];
   weatherCells?: readonly WeatherCell[];
+  selectedWeatherCellIndex?: number | null;
   className?: string;
   onPickRoute?: (payload: RoutePreviewPickPayload) => void;
   onPickHint?: (status: SetupStatus | null) => void;
   onInitialPositionGeoChange?: (latitude: number, longitude: number) => void;
+  onWeatherCellPlace?: (
+    cellIndex: number,
+    latitude: number,
+    longitude: number
+  ) => void;
 }
 
 const HEADING_ARROW_LENGTH = 18;
@@ -73,10 +83,12 @@ export function RoutePreviewMap({
   rnavRoutes = [],
   atsLowerRoutes = [],
   weatherCells,
+  selectedWeatherCellIndex = null,
   className = "",
   onPickRoute,
   onPickHint,
   onInitialPositionGeoChange,
+  onWeatherCellPlace,
 }: RoutePreviewMapProps) {
   const { locale, t } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,8 +98,16 @@ export function RoutePreviewMap({
   const dragMovedRef = useRef(false);
   const suppressRouteClickRef = useRef(false);
   const nowPointerActiveRef = useRef(false);
+  const draggingWeatherRef = useRef(false);
+  const weatherDragMovedRef = useRef(false);
+  const weatherDragPreviewRef = useRef<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const onGeoChangeRef = useRef(onInitialPositionGeoChange);
   onGeoChangeRef.current = onInitialPositionGeoChange;
+  const onWeatherCellPlaceRef = useRef(onWeatherCellPlace);
+  onWeatherCellPlaceRef.current = onWeatherCellPlace;
   const pickTargetsRef = useRef<RoutePreviewPickTarget[]>([]);
   const segmentPickRef = useRef<SegmentPick[]>([]);
   const pickContextRef = useRef<{
@@ -103,6 +123,35 @@ export function RoutePreviewMap({
   const [showRnavAirways, setShowRnavAirways] = useState(false);
   const [showAtsLower, setShowAtsLower] = useState(false);
   const [draggingNowMarker, setDraggingNowMarker] = useState(false);
+  const [weatherDragPreview, setWeatherDragPreview] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  const weatherPlacementActive =
+    selectedWeatherCellIndex !== null &&
+    selectedWeatherCellIndex !== undefined &&
+    onWeatherCellPlace !== undefined;
+
+  const cellsForDraw = (() => {
+    if (
+      !weatherCells ||
+      weatherDragPreview === null ||
+      selectedWeatherCellIndex === null ||
+      selectedWeatherCellIndex === undefined
+    ) {
+      return weatherCells;
+    }
+    return weatherCells.map((cell, index) =>
+      index === selectedWeatherCellIndex
+        ? {
+            ...cell,
+            latitude: weatherDragPreview.latitude,
+            longitude: weatherDragPreview.longitude,
+          }
+        : cell
+    );
+  })();
 
   const { w: dw, h: dh } = useObservedSize(containerRef);
 
@@ -211,7 +260,15 @@ export function RoutePreviewMap({
 
     drawJapanOutline(center, range);
 
-    drawRoutePreviewWeatherCells(ctx, weatherCells, center, range, w, h);
+    drawRoutePreviewWeatherCells(
+      ctx,
+      cellsForDraw,
+      center,
+      range,
+      w,
+      h,
+      selectedWeatherCellIndex
+    );
 
     if (showAtsLower) {
       drawPublishedRoutes(
@@ -364,7 +421,8 @@ export function RoutePreviewMap({
     showAtsLower,
     rnavRoutes,
     atsLowerRoutes,
-    weatherCells,
+    cellsForDraw,
+    selectedWeatherCellIndex,
     locale,
     t,
   ]);
@@ -385,7 +443,52 @@ export function RoutePreviewMap({
 
   const handleCanvasPointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!selectedAircraft || !onInitialPositionGeoChange || e.button !== 0) {
+      if (e.button > 0) {
+        return;
+      }
+      if (weatherPlacementActive) {
+        const off = canvasCssOffset(e);
+        const pctx = pickContextRef.current;
+        if (
+          !off ||
+          !pctx ||
+          selectedWeatherCellIndex === null ||
+          selectedWeatherCellIndex === undefined ||
+          !weatherCells
+        ) {
+          return;
+        }
+        const cell = weatherCells[selectedWeatherCellIndex];
+        if (!cell) {
+          return;
+        }
+        if (
+          !isPointerInsideWeatherCellCircle(
+            off.x,
+            off.y,
+            cell,
+            pctx.center,
+            pctx.range,
+            pctx.dispW,
+            pctx.dispH
+          )
+        ) {
+          return;
+        }
+        draggingWeatherRef.current = true;
+        weatherDragMovedRef.current = false;
+        weatherDragPreviewRef.current = {
+          latitude: cell.latitude,
+          longitude: cell.longitude,
+        };
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          void 0;
+        }
+        return;
+      }
+      if (!selectedAircraft || !onInitialPositionGeoChange) {
         return;
       }
       const p = nowPosRef.current;
@@ -400,11 +503,35 @@ export function RoutePreviewMap({
       nowPointerActiveRef.current = true;
       setDraggingNowMarker(true);
     },
-    [selectedAircraft, onInitialPositionGeoChange, canvasCssOffset]
+    [
+      selectedAircraft,
+      onInitialPositionGeoChange,
+      canvasCssOffset,
+      weatherPlacementActive,
+      selectedWeatherCellIndex,
+      weatherCells,
+    ]
   );
 
   const handleCanvasPointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (draggingWeatherRef.current) {
+        const off = canvasCssOffset(e);
+        const pctx = pickContextRef.current;
+        if (!off || !pctx) return;
+        weatherDragMovedRef.current = true;
+        const geo = canvasPointToWeatherCellCenter(
+          off.x,
+          off.y,
+          pctx.center,
+          pctx.range,
+          pctx.dispW,
+          pctx.dispH
+        );
+        weatherDragPreviewRef.current = geo;
+        setWeatherDragPreview(geo);
+        return;
+      }
       if (!draggingNowRef.current) return;
       const cb = onGeoChangeRef.current;
       if (!cb) return;
@@ -427,6 +554,32 @@ export function RoutePreviewMap({
 
   const handleCanvasPointerUp = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (draggingWeatherRef.current) {
+        draggingWeatherRef.current = false;
+        try {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        } catch {
+          void 0;
+        }
+        const preview = weatherDragPreviewRef.current;
+        const place = onWeatherCellPlaceRef.current;
+        if (
+          weatherDragMovedRef.current &&
+          preview &&
+          place &&
+          selectedWeatherCellIndex !== null &&
+          selectedWeatherCellIndex !== undefined
+        ) {
+          place(selectedWeatherCellIndex, preview.latitude, preview.longitude);
+        }
+        weatherDragPreviewRef.current = null;
+        setWeatherDragPreview(null);
+        if (weatherDragMovedRef.current) {
+          suppressRouteClickRef.current = true;
+        }
+        weatherDragMovedRef.current = false;
+        return;
+      }
       if (draggingNowRef.current) {
         draggingNowRef.current = false;
         setDraggingNowMarker(false);
@@ -444,12 +597,38 @@ export function RoutePreviewMap({
         suppressRouteClickRef.current = true;
       }
     },
-    []
+    [selectedWeatherCellIndex]
   );
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (suppressRouteClickRef.current) {
       suppressRouteClickRef.current = false;
+      return;
+    }
+    if (weatherPlacementActive) {
+      if (
+        selectedWeatherCellIndex === null ||
+        selectedWeatherCellIndex === undefined ||
+        !onWeatherCellPlace
+      ) {
+        return;
+      }
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const pctx = pickContextRef.current;
+      if (!pctx) return;
+      const geo = canvasPointToWeatherCellCenter(
+        x,
+        y,
+        pctx.center,
+        pctx.range,
+        pctx.dispW,
+        pctx.dispH
+      );
+      onWeatherCellPlace(selectedWeatherCellIndex, geo.latitude, geo.longitude);
       return;
     }
     if (!onPickRoute || !selectedAircraft) return;
@@ -508,8 +687,25 @@ export function RoutePreviewMap({
   };
 
   const interactive =
+    Boolean(weatherPlacementActive && selectedAircraft) ||
     Boolean(onPickRoute && selectedAircraft) ||
     Boolean(onInitialPositionGeoChange && selectedAircraft);
+
+  useEffect(() => {
+    weatherDragPreviewRef.current = null;
+    setWeatherDragPreview(null);
+    draggingWeatherRef.current = false;
+    weatherDragMovedRef.current = false;
+  }, [selectedWeatherCellIndex]);
+
+  const placementHint =
+    weatherPlacementActive &&
+    selectedWeatherCellIndex !== null &&
+    selectedWeatherCellIndex !== undefined
+      ? t("fps.weather.cells.placeHint", {
+          n: selectedWeatherCellIndex + 1,
+        })
+      : null;
 
   return (
     <div
@@ -529,7 +725,7 @@ export function RoutePreviewMap({
         <canvas
           ref={canvasRef}
           className={`block w-full h-full select-none touch-none ${
-            draggingNowMarker
+            draggingNowMarker || weatherDragPreview
               ? "cursor-grabbing"
               : interactive
                 ? "cursor-pointer"
@@ -541,6 +737,14 @@ export function RoutePreviewMap({
           onPointerUp={handleCanvasPointerUp}
           onPointerCancel={handleCanvasPointerUp}
         />
+        {placementHint ? (
+          <div
+            data-testid="fps-weather-place-hint"
+            className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-md bg-black/70 px-3 py-2 text-center font-mono text-xs text-white"
+          >
+            {placementHint}
+          </div>
+        ) : null}
       </div>
       {selectedAircraft && (
         <div className="shrink-0 border-t border-white/10 px-5 py-2 text-xs text-[#d6cbb8]">
