@@ -1,3 +1,4 @@
+import { normalizeWallTime } from "@/utility/session/sessionEventWallTime";
 import { formatSimTime } from "@/utility/session/sessionRecording";
 
 export type SessionActionCategory = "instruction" | "alert";
@@ -54,19 +55,6 @@ type InstructionRoute = {
     path: string
   ) => string | null;
 };
-
-function normalizeWallTime(value: unknown): string | null {
-  if (typeof value === "string") {
-    if (value.length === 0) {
-      return null;
-    }
-    return value;
-  }
-  if (Number.isFinite(value)) {
-    return String(value);
-  }
-  return null;
-}
 
 function isRecordedSimTimeSeconds(value: unknown): value is number {
   if (!Number.isSafeInteger(value)) {

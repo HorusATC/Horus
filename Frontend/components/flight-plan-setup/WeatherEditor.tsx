@@ -146,9 +146,16 @@ function editorForExistingRowId<T extends { rowId: string | null }>(
 type WeatherEditorProps = {
   weather: ScenarioWeatherBlock | undefined;
   onChange: (weather: ScenarioWeatherBlock | undefined) => void;
+  selectedCellIndex?: number | null;
+  onSelectedCellIndexChange?: (index: number | null) => void;
 };
 
-export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
+export function WeatherEditor({
+  weather,
+  onChange,
+  selectedCellIndex = null,
+  onSelectedCellIndexChange,
+}: WeatherEditorProps) {
   const { t } = useLocale();
   const baseId = useId();
   const [cellRows, setCellRows] = useState<CellRow[]>(() =>
@@ -177,6 +184,28 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
     setWindEditor((editor) => editorForExistingRowId(editor, windIds));
   }, [windRows]);
 
+  useEffect(() => {
+    if (selectedCellIndex === null || selectedCellIndex === undefined) {
+      return;
+    }
+    if (selectedCellIndex < 0 || selectedCellIndex >= cellRows.length) {
+      onSelectedCellIndexChange?.(null);
+    }
+  }, [cellRows.length, selectedCellIndex, onSelectedCellIndexChange]);
+
+  useEffect(() => {
+    if (selectedCellIndex === null || selectedCellIndex === undefined) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onSelectedCellIndexChange?.(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedCellIndex, onSelectedCellIndexChange]);
+
   const fieldClass =
     "w-full rounded-xl border border-[#e4d8c4] bg-white px-3 py-2 text-sm text-[#1c1915] outline-none focus:border-[#c2410c]";
   const errorClass = "mt-1 text-xs text-[#b42318]";
@@ -184,6 +213,8 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
     "rounded-full border border-[#e4d8c4] bg-white px-3 py-1 text-xs font-semibold text-[#1c1915] hover:border-[#c2410c] disabled:opacity-40";
   const primaryButtonClass =
     "rounded-full bg-[#c2410c] px-3 py-1 text-xs font-semibold text-white hover:bg-[#9a3412] disabled:opacity-40";
+  const placeActiveButtonClass =
+    "rounded-full border border-[#c2410c] bg-[#c2410c] px-3 py-1 text-xs font-semibold text-white hover:bg-[#9a3412] disabled:opacity-40";
 
   const emitWeather = (
     cells: readonly ScenarioWeatherCell[],
@@ -243,6 +274,7 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
   };
 
   const removeCell = (rowId: string) => {
+    const removedIndex = cellRows.findIndex((row) => row.id === rowId);
     const nextRows = cellRows.filter((row) => row.id !== rowId);
     setCellRows(nextRows);
     emitWeather(
@@ -252,6 +284,29 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
     setCellEditor((editor) =>
       editorForExistingRowId(editor, new Set(nextRows.map((row) => row.id)))
     );
+    if (
+      selectedCellIndex !== null &&
+      selectedCellIndex !== undefined &&
+      removedIndex !== -1 &&
+      selectedCellIndex === removedIndex
+    ) {
+      onSelectedCellIndexChange?.(null);
+    } else if (
+      selectedCellIndex !== null &&
+      selectedCellIndex !== undefined &&
+      removedIndex !== -1 &&
+      selectedCellIndex > removedIndex
+    ) {
+      onSelectedCellIndexChange?.(selectedCellIndex - 1);
+    }
+  };
+
+  const togglePlaceOnMap = (index: number) => {
+    if (selectedCellIndex === index) {
+      onSelectedCellIndexChange?.(null);
+      return;
+    }
+    onSelectedCellIndexChange?.(index);
   };
 
   const openNewWindEditor = () => {
@@ -411,6 +466,20 @@ export function WeatherEditor({ weather, onChange }: WeatherEditorProps) {
                       {formatWeatherCellSummary(row.cell)}
                     </p>
                     <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        data-testid={`fps-weather-cell-place-${index}`}
+                        className={
+                          selectedCellIndex === index
+                            ? placeActiveButtonClass
+                            : buttonClass
+                        }
+                        aria-pressed={selectedCellIndex === index}
+                        disabled={cellEditor !== null}
+                        onClick={() => togglePlaceOnMap(index)}
+                      >
+                        {t("fps.weather.cells.placeOnMap")}
+                      </button>
                       <button
                         type="button"
                         data-testid={`fps-weather-cell-edit-${index}`}
