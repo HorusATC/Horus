@@ -58,14 +58,23 @@ export function difficultyForAutoSpawnIntervalAndCap(
   intervalSeconds: number,
   maxAircraft: number
 ): AutoSpawnDifficultyId {
-  for (const id of ["EASY", "NORMAL", "HARD"] as const) {
-    const preset = AUTO_SPAWN_DIFFICULTY_PRESETS[id];
-    if (
-      preset.intervalSeconds === intervalSeconds &&
-      preset.maxAircraft === maxAircraft
-    ) {
-      return id;
-    }
+  if (
+    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.intervalSeconds &&
+    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.maxAircraft
+  ) {
+    return "EASY";
+  }
+  if (
+    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.intervalSeconds &&
+    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.maxAircraft
+  ) {
+    return "NORMAL";
+  }
+  if (
+    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.intervalSeconds &&
+    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.maxAircraft
+  ) {
+    return "HARD";
   }
   return "CUSTOM";
 }
@@ -180,22 +189,11 @@ function sameNumberArray(
   left: readonly number[],
   right: readonly number[]
 ): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) {
-      return false;
-    }
-  }
-  return true;
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 function normalizedSeed(seed: number | null | undefined): number | undefined {
-  if (seed === undefined || seed === null) {
-    return undefined;
-  }
-  return seed;
+  return seed == null ? undefined : seed;
 }
 
 export function autoSpawnEditorMatchesBlock(input: {

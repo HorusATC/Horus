@@ -267,6 +267,8 @@ describe("scenarioAutoSpawnDraft", () => {
     expect(values.enabled).toBe(false);
     expect(values.difficultyId).toBe("NORMAL");
     expect(values.seedText).toBe("");
+    expect(values.customTemplates).toEqual([]);
+    expect(values.templateSetId).toBe("rjtt-star-arrivals");
     expect(seedTextFromAutoSpawn(undefined)).toBe("");
     expect(weightsFromAutoSpawn(undefined, 3)).toEqual([1, 1, 1]);
   });
@@ -354,6 +356,16 @@ describe("scenarioAutoSpawnDraft", () => {
         seed: 1,
       })
     ).toBe(false);
+    expect(
+      autoSpawnEditorMatchesBlock({
+        block,
+        intervalSeconds: block.intervalSeconds,
+        maxAircraft: block.maxAircraft,
+        templates: block.templates,
+        templateWeights: [1, 1],
+        seed: undefined,
+      })
+    ).toBe(false);
   });
 
   it("treats null seed as matching omitted seed and covers weight length mismatch", () => {
@@ -372,16 +384,43 @@ describe("scenarioAutoSpawnDraft", () => {
         seed: undefined,
       })
     ).toBe(true);
+    expect(
+      autoSpawnEditorMatchesBlock({
+        block: { ...block, seed: 12 },
+        intervalSeconds: block.intervalSeconds,
+        maxAircraft: block.maxAircraft,
+        templates: block.templates,
+        templateWeights: [1, 1, 1, 1, 1],
+        seed: 12,
+      })
+    ).toBe(true);
     expect(seedTextFromAutoSpawn(block)).toBe("");
+    expect(seedTextFromAutoSpawn({ ...block, seed: 12 })).toBe("12");
     expect(weightsFromAutoSpawn(block, block.templates.length)).toEqual([
       1, 1, 1, 1, 1,
     ]);
+    expect(
+      weightsFromAutoSpawn(
+        { ...defaultNormalAutoSpawnBlock(), templateWeights: [2, 3, 4, 5, 6] },
+        5
+      )
+    ).toEqual([2, 3, 4, 5, 6]);
     expect(templatesForEditor(null, starTemplates.slice(0, 2))).toEqual(
       starTemplates.slice(0, 2)
     );
     expect(templatesForEditor("rjtt-vamos-departures", starTemplates)).toEqual(
       templatesForAutoSpawnSet("rjtt-vamos-departures")
     );
+    const known = valuesFromAutoSpawnBlock(defaultNormalAutoSpawnBlock());
+    expect(known.templateSetId).toBe("rjtt-star-arrivals");
+    expect(known.customTemplates).toEqual([]);
+    const custom = valuesFromAutoSpawnBlock({
+      intervalSeconds: 45,
+      maxAircraft: 7,
+      templates: starTemplates.slice(0, 1),
+    });
+    expect(custom.templateSetId).toBeNull();
+    expect(custom.customTemplates).toEqual(starTemplates.slice(0, 1));
   });
 
   it("sorts inserted custom interval and cap options without duplicates for known values", () => {
