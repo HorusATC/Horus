@@ -207,21 +207,22 @@ Frontend/
 
 初回訪問ユーザー向けのオンボーディングハブ。システムの概要、同梱サンプルの 1 クリック開始、Controller（管制官役）/ Operator（パイロット役）/ Flight Plan Setup の役割説明を提示。サンプルボタンは `utility/scenario/sampleScenarios.ts` の `SAMPLE_SCENARIOS` から描画する（[spec/20261206-sample-scenario-catalog](../spec/20261206-sample-scenario-catalog/spec.md)）。
 
-| ボタン文言                                          | 機数 | 元ファイル                                    | 用途                                        |
-| --------------------------------------------------- | ---- | --------------------------------------------- | ------------------------------------------- |
-| START WITH SAMPLE (サンプルで始める)                | 5    | `data/quickstart-arrival-sample.json`         | 既定。RJTT RNAV STAR 到着・ATIS 34L         |
-| START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)    | 1    | `data/quickstart-departure-sample.json`       | VAMOS FOUR 出発・ATIS 34L                   |
-| START OPEN-VECTOR ARRIVALS (経路なし到着・誘導練習) | 5    | `data/quickstart-arrival-open-vector.json`    | 経路なし到着（旧形式。ATIS 既定 16R）       |
-| START TOKYO APPROACH SAMPLE (東京アプローチ 3 機)   | 3    | `public/samples/tokyo-approach-scenario.json` | 東京アプローチ訓練（旧形式。ATIS 既定 16R） |
-| START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)  | 28   | `data/haneda-template.json`                   | 羽田混雑・開始直後から STCA                 |
+| ボタン文言                                             | 機数 | 元ファイル                                    | 用途                                        |
+| ------------------------------------------------------ | ---- | --------------------------------------------- | ------------------------------------------- |
+| START WITH SAMPLE (サンプルで始める)                   | 5    | `data/quickstart-arrival-sample.json`         | 既定。RJTT RNAV STAR 到着・ATIS 34L         |
+| START VAMOS DEPARTURE SAMPLE (VAMOS出発サンプル)       | 1    | `data/quickstart-departure-sample.json`       | VAMOS FOUR 出発・ATIS 34L                   |
+| START OPEN-VECTOR ARRIVALS (経路なし到着・誘導練習)    | 5    | `data/quickstart-arrival-open-vector.json`    | 経路なし到着（旧形式。ATIS 既定 16R）       |
+| START TOKYO APPROACH SAMPLE (東京アプローチ 3 機)      | 3    | `public/samples/tokyo-approach-scenario.json` | 東京アプローチ訓練（旧形式。ATIS 既定 16R） |
+| START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)     | 28   | `data/haneda-template.json`                   | 羽田混雑・開始直後から STCA                 |
+| START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象) | 3    | `public/samples/tokyo-weather-scenario.json`  | 気象セル＋windProfile デモ（secondary）     |
 
-`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。`public/samples/tokyo-staggered-arrival.json` は段階スポーン（`spawnTime` 0 / 60 / 120）デモ用で、Home の 6 本目ボタンにはせず `BUNDLED_JSON_NOT_IN_CATALOG` に登録する（「LOAD SCENARIO JSON FILE」または Flight Plan Setup の Import から読む。Setup 上では `IMMEDIATE` / `T+01:00` / `T+02:00` バッジと `SpawnTimeEditor` で編集できる）。`public/samples/tokyo-weather-scenario.json` は東京アプローチ交通に気象セル（強度混在・一部に高度帯）と `windProfile`（高度昇順）を載せたデモで、同様にカタログ外（`weather-cells-and-wind-profile-demo-not-on-home-catalog`）。HEAVY セルのみ `driftSpeedKt: 30` / `driftHeadingDeg: 90`（他セルは静止）。「LOAD SCENARIO JSON FILE」から読み、レーダーの気象セル塗り・ドリフト予報ベクター・風プロファイル読出し・`weatherAlert` を確認できる（[spec/20261227-sample-weather-scenario](../spec/20261227-sample-weather-scenario/spec.md)、[spec/20261227-help-weather-drift-docs](../spec/20261227-help-weather-drift-docs/spec.md)）。
+`public/samples/quickstart-arrival-open-vector.json` は `data/` 版のバイト一致の写し（ダウンロード用）で、カタログには載せない。`public/samples/tokyo-staggered-arrival.json` は段階スポーン（`spawnTime` 0 / 60 / 120）デモ用で、Home カタログには載せず `BUNDLED_JSON_NOT_IN_CATALOG` に登録する（「LOAD SCENARIO JSON FILE」または Flight Plan Setup の Import から読む。Setup 上では `IMMEDIATE` / `T+01:00` / `T+02:00` バッジと `SpawnTimeEditor` で編集できる）。`public/samples/tokyo-weather-scenario.json` は東京アプローチ交通に気象セル（強度混在・一部に高度帯）と `windProfile`（高度昇順）を載せたデモで、Home カタログ 6 本目（`tokyo-weather`・secondary）から 1 クリック開始できる（JSON 読込も可）。HEAVY セルのみ `driftSpeedKt: 30` / `driftHeadingDeg: 90`（他セルは静止）。レーダーの気象セル塗り・ドリフト予報ベクター・風プロファイル読出し・`weatherAlert` を確認できる（[spec/20261227-sample-weather-scenario](../spec/20261227-sample-weather-scenario/spec.md)、[spec/20261228-home-weather-sample](../spec/20261228-home-weather-sample/spec.md)）。
 
 **デザイン特徴**:
 
 - HORUS ロゴ＋1文のシステム説明
 - 言語切替（日本語 / EN）と `/help` への「使い方 / HOW TO USE」リンク
-- 同梱サンプル 5 本の開始ボタン（既定のみ主ボタン色）＋ JSON ファイル読み込み
+- 同梱サンプル 6 本の開始ボタン（既定のみ主ボタン色）＋ JSON ファイル読み込み
 - Operator / Controller / Flight Plan Setup の3カード（役割説明付きリンク）
 - ATC テーマに統一したカード型レイアウト
 - staggered フェードインアニメーション
@@ -230,7 +231,7 @@ Frontend/
 
 ### 0b. 使い方ガイド (/help)
 
-アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録、オープンソースと改変についてを ja/en で表示する（9 トピック）。気象セクションはセル塗り・高度帯・風読出しに加え、Operator の WEATHER CELLS（ADD / REMOVE / CLEAR・任意ドリフト）、レーダー上の 5 分予報ベクター（破線円・矢印・`HHH/SS`）、`WX` / `WX?` と WX バナー（訓練用）、REPORT の WEATHER ALERTS / WEATHER AIRCRAFT も説明する（UI ラベルは英語のまま日本語文中でも引用。[spec/20261227-help-weather-drift-docs](../spec/20261227-help-weather-drift-docs/spec.md)）。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。言語切替の対象はトップ・`/help`・Flight Plan Setup（[spec/20261227-i18n-flight-plan-setup](../spec/20261227-i18n-flight-plan-setup/spec.md)）。Controller / Operator は実際の管制卓に合わせて意図的に英語のままとする（表示設定パネル名も `RADAR DISPLAY` / `DATA BLOCK` / `RANGE RINGS` / `TRACK HISTORY` / `VELOCITY VECTOR LOOKAHEAD` / `WEATHER CELLS` など。[spec/20261227-controller-operator-english-labels](../spec/20261227-controller-operator-english-labels/spec.md)）。
+アプリ内の静的ガイド（`app/help/page.tsx` + `components/helpGuide.tsx`）。Horus の概要、はじめ方、役割、Operator 操作概要、レーダーの読み方、気象、Flight Plan Setup、セッション記録、オープンソースと改変についてを ja/en で表示する（9 トピック）。気象セクションはセル塗り・高度帯・風読出しに加え、トップの気象サンプル開始、Operator の WEATHER CELLS（ADD / EDIT / REMOVE / CLEAR・任意ドリフト）、レーダー上の 5 分予報ベクター（破線円・矢印・`HHH/SS`）、`WX` / `WX?` と WX バナー（訓練用）、REPORT の WEATHER ALERTS / WEATHER AIRCRAFT、Flight Plan Setup の WEATHER、Operator の WIND PROFILE（ADD / EDIT / REMOVE / APPLY）も説明する（UI ラベルは英語のまま日本語文中でも引用。[spec/20261227-help-weather-drift-docs](../spec/20261227-help-weather-drift-docs/spec.md)、[spec/20261228-home-weather-sample](../spec/20261228-home-weather-sample/spec.md)）。目次アンカーとトップへの戻るリンク、言語切替を備える。metadata title は `Help`。言語切替の対象はトップ・`/help`・Flight Plan Setup（[spec/20261227-i18n-flight-plan-setup](../spec/20261227-i18n-flight-plan-setup/spec.md)）。Controller / Operator は実際の管制卓に合わせて意図的に英語のままとする（表示設定パネル名も `RADAR DISPLAY` / `DATA BLOCK` / `RANGE RINGS` / `TRACK HISTORY` / `VELOCITY VECTOR LOOKAHEAD` / `WEATHER CELLS` など。[spec/20261227-controller-operator-english-labels](../spec/20261227-controller-operator-english-labels/spec.md)）。
 
 該当セクションには `public/help/*.webp` のスクリーンショットを埋め込む（トップと Flight Plan Setup は ja/en 別画像、Controller / Operator / レーダー系は共有画像。Operator は操縦入力と AUTO SPAWN の 2 枚）。再生成はリポジトリルートで Backend/Frontend を起動した状態（またはスクリプトにスタック起動を任せる）で:
 

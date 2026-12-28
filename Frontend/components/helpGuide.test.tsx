@@ -64,19 +64,37 @@ function expectListBlocksAndRepoLink(locale: Locale) {
   ).toHaveTextContent(translate(locale, "help.session.p3"));
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent(translate(locale, "help.weather.p4"));
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent(translate(locale, "help.weather.p5"));
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent(translate(locale, "help.weather.p6"));
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent(translate(locale, "help.weather.p7"));
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent("WEATHER CELLS");
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("EDIT");
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("WIND PROFILE");
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent("APPLY");
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent("WEATHER ALERTS");
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent("WEATHER AIRCRAFT");
+  expect(
+    document.getElementById(translate(locale, "help.start.id"))
+  ).toHaveTextContent(translate(locale, "help.start.li3"));
   const openCopy = translate(locale, "help.open.p2");
   const openSection = document.getElementById(
     translate(locale, "help.open.id")
