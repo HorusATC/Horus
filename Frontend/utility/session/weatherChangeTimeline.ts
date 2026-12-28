@@ -1,4 +1,5 @@
 import { formatSimTime } from "@/utility/session/sessionRecording";
+import { normalizeWallTime } from "@/utility/session/sessionEventWallTime";
 
 export type WeatherChangeKind = "CELLS" | "WIND PROFILE" | "SCENARIO LOAD";
 
@@ -16,26 +17,28 @@ const WEATHER_CELLS_PATH = "/api/scenario/weather";
 const WIND_PROFILE_PATH = "/api/scenario/wind-profile";
 const SCENARIO_LOAD_PATH = "/api/scenario/load";
 
-function normalizeWallTime(value: unknown): string | null {
-  if (typeof value === "string" && value.length > 0) {
-    return value;
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return null;
   }
-  if (Number.isFinite(value)) {
-    return String(value);
-  }
-  return null;
+  return value as Record<string, unknown>;
 }
 
-function isSuccessfulStatus(status: unknown): status is number {
-  return (
-    Number.isSafeInteger(status) &&
-    (status as number) >= 200 &&
-    (status as number) < 300
-  );
+function isSuccessfulStatus(status: unknown): boolean {
+  if (typeof status !== "number") {
+    return false;
+  }
+  if (!Number.isSafeInteger(status)) {
+    return false;
+  }
+  return status >= 200 && status < 300;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+function isRecordedSimTimeSeconds(value: unknown): value is number {
+  if (typeof value !== "number") {
+    return false;
+  }
+  return Number.isSafeInteger(value) && value >= 0;
 }
 
 function countArrayField(
@@ -49,48 +52,54 @@ function countArrayField(
   return value.length;
 }
 
-function summarizeWeatherPutBody(bodyText: string): string | null {
+function formatCount(count: number, singular: string): string {
+  if (count === 1) {
+    return `${count} ${singular}`;
+  }
+  return `${count} ${singular}s`;
+}
+
+function formatCellsAndLevels(cellCount: number, levelCount: number): string {
+  return `${formatCount(cellCount, "cell")}, ${formatCount(levelCount, "level")}`;
+}
+
+function parseJsonObject(bodyText: string): Record<string, unknown> | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(bodyText);
   } catch {
     return null;
   }
-  if (!isRecord(parsed)) {
+  return asRecord(parsed);
+}
+
+function summarizeWeatherPutBody(bodyText: string): string | null {
+  const parsed = parseJsonObject(bodyText);
+  if (parsed === null) {
     return null;
   }
   const cellCount = countArrayField(parsed, "cells");
   if (cellCount === null) {
     return null;
   }
-  return `${cellCount} cells`;
+  return formatCount(cellCount, "cell");
 }
 
 function summarizeWindProfilePutBody(bodyText: string): string | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(bodyText);
-  } catch {
-    return null;
-  }
-  if (!isRecord(parsed)) {
+  const parsed = parseJsonObject(bodyText);
+  if (parsed === null) {
     return null;
   }
   const levelCount = countArrayField(parsed, "levels");
   if (levelCount === null) {
     return null;
   }
-  return `${levelCount} levels`;
+  return formatCount(levelCount, "level");
 }
 
 function summarizeScenarioLoadBody(bodyText: string): string | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(bodyText);
-  } catch {
-    return null;
-  }
-  if (!isRecord(parsed)) {
+  const parsed = parseJsonObject(bodyText);
+  if (parsed === null) {
     return null;
   }
   if (!Object.prototype.hasOwnProperty.call(parsed, "weather")) {
@@ -100,21 +109,22 @@ function summarizeScenarioLoadBody(bodyText: string): string | null {
   if (weather === null || weather === undefined) {
     return "no weather";
   }
-  if (!isRecord(weather)) {
+  const weatherRecord = asRecord(weather);
+  if (weatherRecord === null) {
     return null;
   }
-  const cellCount = countArrayField(weather, "cells");
+  const cellCount = countArrayField(weatherRecord, "cells");
   if (cellCount === null) {
     return null;
   }
-  const windProfile = weather.windProfile;
+  const windProfile = weatherRecord.windProfile;
   if (windProfile === undefined || windProfile === null) {
-    return `${cellCount} cells, 0 levels`;
+    return formatCellsAndLevels(cellCount, 0);
   }
   if (!Array.isArray(windProfile)) {
     return null;
   }
-  return `${cellCount} cells, ${windProfile.length} levels`;
+  return formatCellsAndLevels(cellCount, windProfile.length);
 }
 
 function matchWeatherChangeRoute(
@@ -157,11 +167,13 @@ function summarizeBody(
 }
 
 function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
-  const kind = (value as { kind?: unknown } | null)?.kind;
-  if (kind !== OPERATOR_INPUT_KIND) {
+  const record = asRecord(value);
+  if (record === null) {
     return null;
   }
-  const record = value as Record<string, unknown>;
+  if (record.kind !== OPERATOR_INPUT_KIND) {
+    return null;
+  }
   if (!isSuccessfulStatus(record.status)) {
     return null;
   }
@@ -170,7 +182,7 @@ function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
     return null;
   }
   const simTimeSeconds = record.simTimeSeconds;
-  if (!Number.isSafeInteger(simTimeSeconds) || Number(simTimeSeconds) < 0) {
+  if (!isRecordedSimTimeSeconds(simTimeSeconds)) {
     return null;
   }
   const wallTime = normalizeWallTime(record.wallTime);
@@ -178,7 +190,7 @@ function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
     return null;
   }
   return {
-    simTimeSeconds: simTimeSeconds as number,
+    simTimeSeconds,
     wallTime,
     kind: changeKind,
     summary: summarizeBody(changeKind, record.body, record.bodyTruncated),

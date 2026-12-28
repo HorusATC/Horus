@@ -3,6 +3,7 @@ import type {
   WeatherAlertTrigger,
 } from "@/utility/aircraft/weatherAlert";
 import { formatSimTime } from "@/utility/session/sessionRecording";
+import { normalizeWallTime } from "@/utility/session/sessionEventWallTime";
 
 export type WeatherAlertSide = {
   intensity: WeatherAlertIntensity;
@@ -29,16 +30,6 @@ const UNPARSED_LINE_PLACEHOLDER = {
   toIntensity: "HEAVY",
   toTrigger: "INSIDE",
 } as const;
-
-function normalizeWallTime(value: unknown): string | null {
-  if (typeof value === "string" && value.length > 0) {
-    return value;
-  }
-  if (Number.isFinite(value)) {
-    return String(value);
-  }
-  return null;
-}
 
 function isRecordedWeatherAlertIntensity(
   value: unknown

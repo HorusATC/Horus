@@ -14,7 +14,7 @@ const windEvent = {
   simTimeSeconds: 12,
   wallTime: "2026-12-28T00:00:12Z",
   kind: "WIND PROFILE" as const,
-  summary: "1 levels",
+  summary: "1 level",
 };
 
 describe("SessionWeatherChangeSection", () => {
@@ -65,7 +65,7 @@ describe("SessionWeatherChangeSection", () => {
     });
     expect(screen.getByText("00:00:03 CELLS 2 cells")).toBeInTheDocument();
     expect(
-      screen.getByText("00:00:12 WIND PROFILE 1 levels")
+      screen.getByText("00:00:12 WIND PROFILE 1 level")
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /REFRESH WEATHER CHANGES/i })
