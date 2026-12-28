@@ -30,6 +30,7 @@ import ScheduledSpawnsPanel from "@/components/scheduledSpawnsPanel";
 import AutoSpawnPanel from "@/components/autoSpawnPanel";
 import SessionRecordingPanel from "@/components/sessionRecordingPanel";
 import WeatherCellsPanel from "@/components/weatherCellsPanel";
+import WindProfilePanel from "@/components/windProfilePanel";
 import ConflictSummaryStrip from "@/components/conflictSummaryStrip";
 import AtisPanel from "@/components/atisPanel";
 import RadarLeftAlertStack from "@/components/radarLeftAlertStack";
@@ -97,6 +98,7 @@ export default function OperatorPage() {
                                       <AutoSpawnPanel />
                                       <SessionRecordingPanel />
                                       <WeatherCellsPanel />
+                                      <WindProfilePanel />
                                     </div>
                                   </div>
                                 </div>

@@ -38,6 +38,8 @@ import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioLoadDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherBlockDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWeatherUpdateRequestDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWindProfileResponseDto;
+import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScenarioWindProfileUpdateRequestDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnItemDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.ScheduledSpawnsResponseDto;
 import jp.ac.tohoku.qse.takahashi.AtcSimulator.interfaces.dto.WeatherCellDto;
@@ -55,6 +57,7 @@ public class ScenarioController {
     private static final int MAX_SPAWN_TIME_SECONDS = 86400;
     private static final String LOAD_INSTANCE = "uri=/api/scenario/load";
     private static final String WEATHER_INSTANCE = "uri=/api/scenario/weather";
+    private static final String WIND_PROFILE_INSTANCE = "uri=/api/scenario/wind-profile";
 
     private final AircraftRepository aircraftRepository;
     private final FlightPlanFromDtoConverter flightPlanConverter;
@@ -313,6 +316,22 @@ public class ScenarioController {
         return ResponseEntity.ok(buildWeatherResponse());
     }
 
+    @GetMapping(path = "/wind-profile", produces = "application/json")
+    public ScenarioWindProfileResponseDto windProfile() {
+        return buildWindProfileResponse();
+    }
+
+    @PutMapping(path = "/wind-profile", consumes = "application/json", produces = "application/json")
+    public ResponseEntity<?> updateWindProfile(@Valid @RequestBody ScenarioWindProfileUpdateRequestDto request) {
+        WeatherRequestSupport.PrepareOutcome profilePrepare =
+                weatherRequestSupport.prepareWindProfileLevels(request.levels(), "levels", WIND_PROFILE_INSTANCE);
+        if (profilePrepare.failed()) {
+            return profilePrepare.error();
+        }
+        scenarioWindProfileStore.replaceAll(profilePrepare.windProfile());
+        return ResponseEntity.ok(buildWindProfileResponse());
+    }
+
     private ScenarioWeatherResponseDto buildWeatherResponse() {
         List<WeatherCell> cells = scenarioWeatherStore.currentCells();
         List<WeatherCellDto> items = new ArrayList<>(cells.size());
@@ -327,16 +346,24 @@ public class ScenarioController {
                     cell.driftSpeedKt(),
                     cell.driftHeadingDeg()));
         }
-        List<WindProfileLevel> profileLevels = scenarioWindProfileStore.currentLevels();
-        List<WindProfileLevelDto> profileItems = null;
-        if (!profileLevels.isEmpty()) {
-            profileItems = new ArrayList<>(profileLevels.size());
-            for (WindProfileLevel level : profileLevels) {
-                profileItems.add(new WindProfileLevelDto(
-                        level.altitudeFt(), level.directionDeg(), level.speedKt()));
-            }
+        List<WindProfileLevelDto> profileItems = toWindProfileLevelDtos(scenarioWindProfileStore.currentLevels());
+        if (profileItems.isEmpty()) {
+            profileItems = null;
         }
         return new ScenarioWeatherResponseDto(items.size(), items, profileItems);
+    }
+
+    private ScenarioWindProfileResponseDto buildWindProfileResponse() {
+        return new ScenarioWindProfileResponseDto(toWindProfileLevelDtos(scenarioWindProfileStore.currentLevels()));
+    }
+
+    private static List<WindProfileLevelDto> toWindProfileLevelDtos(List<WindProfileLevel> profileLevels) {
+        List<WindProfileLevelDto> profileItems = new ArrayList<>(profileLevels.size());
+        for (WindProfileLevel level : profileLevels) {
+            profileItems.add(new WindProfileLevelDto(
+                    level.altitudeFt(), level.directionDeg(), level.speedKt()));
+        }
+        return profileItems;
     }
 
     private PendingSpawn toPendingSpawn(
