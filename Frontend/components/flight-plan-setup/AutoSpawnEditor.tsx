@@ -21,7 +21,6 @@ import {
   AUTO_SPAWN_SEED_RULE,
   buildAutoSpawnBlock,
   defaultNormalAutoSpawnBlock,
-  difficultyForAutoSpawnIntervalAndCap,
   intervalOptionsForValue,
   maxAircraftOptionsForValue,
   remapWeightsForTemplateSetChange,
@@ -119,20 +118,14 @@ export function AutoSpawnEditor({ autoSpawn, onChange }: AutoSpawnEditorProps) {
   const onIntervalChange = (intervalSeconds: number) => {
     updateValues({
       intervalSeconds,
-      difficultyId: difficultyForAutoSpawnIntervalAndCap(
-        intervalSeconds,
-        values.maxAircraft
-      ),
+      difficultyId: "CUSTOM",
     });
   };
 
   const onMaxAircraftChange = (maxAircraft: number) => {
     updateValues({
       maxAircraft,
-      difficultyId: difficultyForAutoSpawnIntervalAndCap(
-        values.intervalSeconds,
-        maxAircraft
-      ),
+      difficultyId: "CUSTOM",
     });
   };
 
@@ -353,6 +346,9 @@ export function AutoSpawnEditor({ autoSpawn, onChange }: AutoSpawnEditorProps) {
                 format={formatSeed}
                 onCommit={(value) => {
                   updateValues({ seedText: String(value) });
+                }}
+                onEmptyCommit={() => {
+                  updateValues({ seedText: "" });
                 }}
                 onEdit={() => {
                   setSeedError((current) =>

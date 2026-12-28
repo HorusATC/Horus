@@ -31,6 +31,7 @@ type NumericTextInputProps = {
   onCommit: (value: number) => void;
   format?: (value: number) => string;
   onEdit?: () => void;
+  onEmptyCommit?: () => void;
   onInvalidChange?: (invalid: boolean) => void;
   onErrorMessageChange?: (message: string | null) => void;
   messages?: NumericTextInputMessages;
@@ -82,6 +83,7 @@ export const NumericTextInput = forwardRef<
     onCommit,
     format = String,
     onEdit,
+    onEmptyCommit,
     onInvalidChange,
     onErrorMessageChange,
     messages,
@@ -104,6 +106,7 @@ export const NumericTextInput = forwardRef<
   const textRef = useRef(text);
   const errorRef = useRef(error);
   const onCommitRef = useRef(onCommit);
+  const onEmptyCommitRef = useRef(onEmptyCommit);
   const onInvalidChangeRef = useRef(onInvalidChange);
   const onErrorMessageChangeRef = useRef(onErrorMessageChange);
   const formatRef = useRef(format);
@@ -113,6 +116,7 @@ export const NumericTextInput = forwardRef<
   textRef.current = text;
   errorRef.current = error;
   onCommitRef.current = onCommit;
+  onEmptyCommitRef.current = onEmptyCommit;
   onInvalidChangeRef.current = onInvalidChange;
   onErrorMessageChangeRef.current = onErrorMessageChange;
   formatRef.current = format;
@@ -151,6 +155,13 @@ export const NumericTextInput = forwardRef<
     const result = parseNumericText(currentText, ruleRef.current);
     if (!result.ok) {
       if (result.reason === "empty") {
+        if (onEmptyCommitRef.current !== undefined) {
+          textRef.current = "";
+          setText("");
+          clearError();
+          onEmptyCommitRef.current();
+          return { kind: "unchanged" };
+        }
         setText(formatted);
         textRef.current = formatted;
         clearError();

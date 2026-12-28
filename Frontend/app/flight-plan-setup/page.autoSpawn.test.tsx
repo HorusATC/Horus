@@ -94,6 +94,48 @@ describe("FlightPlanSetupPage autoSpawn", () => {
     jest.restoreAllMocks();
   });
 
+  it("keeps autoSpawn omitted when disable is fired while already off", async () => {
+    const scenario: ScenarioJson = {
+      aircraft: [
+        {
+          flightPlan: {
+            callsign: "JAL101",
+            departureAirport: "RJTT",
+            arrivalAirport: "RJAA",
+            cruiseAltitude: 31000,
+            cruiseSpeed: 450,
+            route: [{ fix: "KOITO", action: "CONTINUE" }],
+          },
+          initialPosition: {
+            latitude: 35.5,
+            longitude: 139.8,
+            altitude: 31000,
+            heading: 90,
+            groundSpeed: 450,
+            verticalSpeed: 0,
+          },
+        },
+      ],
+    };
+    await renderPage();
+    importJson(toScenarioJsonString(scenario));
+    expect(
+      await screen.findByText(
+        translate("ja", "fps.status.imported", { count: 1 })
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("fps-auto-spawn-enabled")).not.toBeChecked();
+
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-enabled"), {
+      target: { checked: false },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "書き出し" }));
+    expect(exportScenarioMock).toHaveBeenCalled();
+    const exported = exportScenarioMock.mock.calls[0]?.[0] as ScenarioJson;
+    expect(exported.autoSpawn).toBeUndefined();
+    expect(toScenarioJsonString(exported).includes('"autoSpawn"')).toBe(false);
+  });
+
   it("adds autoSpawn to exported JSON when enabled and removes it when disabled", async () => {
     const scenario: ScenarioJson = {
       aircraft: [

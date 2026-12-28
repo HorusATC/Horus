@@ -37,7 +37,7 @@ Backend の `autoSpawn` 契約と Import 検証・Operator UI が揃っている
 
 1. **Data（D1）**: Backend / OpenAPI 非変更。セクションは `scenario.autoSpawn`（`intervalSeconds` / `maxAircraft` / `templates` / 任意 `seed` / 任意 `templateWeights`）を編集する。テンプレートは既存 `templatesForAutoSpawnSet`。オフで `autoSpawn` キー削除。
 2. **UI（D2）**: WEATHER の下に AUTO SPAWN。有効化チェック、DIFFICULTY / INTERVAL / MAX AIRCRAFT / TEMPLATE SET / WEIGHT / 任意 SEED（`NumericTextInput`）。難易度と interval/cap の連動は Operator と同じ。`fps.autoSpawn.*`（ja/en）。ATC 用語は英語のまま。
-3. **Edge（D3）**: 未知テンプレートや option 外の interval/cap は CUSTOM 表示で byte-for-byte 保持。空 seed 省略、不正 seed はインラインエラー。全 1 加重は `templateWeights` 省略。
+3. **Edge（D3）**: 未知テンプレートや option 外の interval/cap は CUSTOM 表示で byte-for-byte 保持（unless the instructor changes that field）。空 seed 省略、不正 seed はインラインエラー。全 1 加重は `templateWeights` 省略。
 4. **Tests（D4）**: draft / component / page の Jest。変更行 mutation。
 5. **Docs（D5）**: 本 spec・`spec/spec.md`・README・`/help` 一文。
 

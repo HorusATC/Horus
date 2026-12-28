@@ -38,7 +38,7 @@ describe("AutoSpawnEditor", () => {
     expect(autoSpawn).toBeUndefined();
   });
 
-  it("applies HARD difficulty and updates difficulty when interval changes", () => {
+  it("applies HARD difficulty and switches to CUSTOM on hand interval or cap change", () => {
     let autoSpawn: ScenarioAutoSpawnBlock | undefined;
     const onChange = jest.fn((next: ScenarioAutoSpawnBlock | undefined) => {
       autoSpawn = next;
@@ -63,6 +63,33 @@ describe("AutoSpawnEditor", () => {
       "CUSTOM"
     );
     expect(autoSpawn?.intervalSeconds).toBe(15);
+
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-difficulty"), {
+      target: { value: "EASY" },
+    });
+    expect(screen.getByTestId("fps-auto-spawn-difficulty")).toHaveValue("EASY");
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-max-aircraft"), {
+      target: { value: "10" },
+    });
+    expect(screen.getByTestId("fps-auto-spawn-difficulty")).toHaveValue(
+      "CUSTOM"
+    );
+    expect(autoSpawn?.maxAircraft).toBe(10);
+
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-difficulty"), {
+      target: { value: "NORMAL" },
+    });
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-interval"), {
+      target: { value: "120" },
+    });
+    fireEvent.change(screen.getByTestId("fps-auto-spawn-max-aircraft"), {
+      target: { value: "5" },
+    });
+    expect(autoSpawn?.intervalSeconds).toBe(120);
+    expect(autoSpawn?.maxAircraft).toBe(5);
+    expect(screen.getByTestId("fps-auto-spawn-difficulty")).toHaveValue(
+      "CUSTOM"
+    );
   });
 
   it("changes template set and weight selects", () => {
@@ -115,6 +142,32 @@ describe("AutoSpawnEditor", () => {
     expect(autoSpawn?.seed).toBe(9);
     fireEvent.click(screen.getByTestId("fps-auto-spawn-seed-clear"));
     expect(autoSpawn?.seed).toBeUndefined();
+  });
+
+  it("clears seed on empty blur the same as Clear SEED", () => {
+    let autoSpawn: ScenarioAutoSpawnBlock | undefined;
+    const onChange = jest.fn((next: ScenarioAutoSpawnBlock | undefined) => {
+      autoSpawn = next;
+      rerender(<AutoSpawnEditor autoSpawn={autoSpawn} onChange={onChange} />);
+    });
+    const { rerender } = renderWithLocale(
+      <AutoSpawnEditor autoSpawn={autoSpawn} onChange={onChange} />
+    );
+
+    fireEvent.click(screen.getByTestId("fps-auto-spawn-enabled"));
+    const seedInput = screen.getByLabelText(
+      translate("ja", "fps.autoSpawn.seed")
+    );
+    fireEvent.change(seedInput, { target: { value: "42" } });
+    fireEvent.blur(seedInput);
+    expect(autoSpawn?.seed).toBe(42);
+
+    fireEvent.change(seedInput, { target: { value: "" } });
+    fireEvent.blur(seedInput);
+    expect(autoSpawn?.seed).toBeUndefined();
+    expect(
+      screen.queryByTestId("fps-auto-spawn-seed-clear")
+    ).not.toBeInTheDocument();
   });
 
   it("shows CUSTOM TEMPLATES for an imported unmatched set", () => {
