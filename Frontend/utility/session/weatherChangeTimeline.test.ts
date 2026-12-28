@@ -1,0 +1,287 @@
+import {
+  formatWeatherChangeRow,
+  parseWeatherChanges,
+} from "./weatherChangeTimeline";
+
+function operatorLine(overrides: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    kind: "OPERATOR_INPUT",
+    simTimeSeconds: 3,
+    wallTime: "2026-12-28T00:00:00Z",
+    method: "PUT",
+    pathPattern: "/api/scenario/weather",
+    path: "/api/scenario/weather",
+    callsign: null,
+    status: 200,
+    body: JSON.stringify({ cells: [{ latitude: 35.5 }] }),
+    bodyTruncated: false,
+    ...overrides,
+  });
+}
+
+describe("parseWeatherChanges", () => {
+  it("returns empty for empty text", () => {
+    expect(parseWeatherChanges("")).toEqual([]);
+  });
+
+  it("returns empty for whitespace-only text", () => {
+    expect(parseWeatherChanges(" \n\t\n ")).toEqual([]);
+  });
+
+  it("parses successful weather cells put", () => {
+    expect(parseWeatherChanges(operatorLine() + "\n")).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "1 cells",
+      },
+    ]);
+  });
+
+  it("parses successful wind profile put including clear", () => {
+    const line = operatorLine({
+      simTimeSeconds: 10,
+      pathPattern: "/api/scenario/wind-profile",
+      path: "/api/scenario/wind-profile",
+      body: JSON.stringify({ levels: [] }),
+    });
+    expect(parseWeatherChanges(line)).toEqual([
+      {
+        simTimeSeconds: 10,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "WIND PROFILE",
+        summary: "0 levels",
+      },
+    ]);
+  });
+
+  it("parses wind profile put with levels", () => {
+    const line = operatorLine({
+      pathPattern: "/api/scenario/wind-profile",
+      path: "/api/scenario/wind-profile",
+      body: JSON.stringify({
+        levels: [
+          { altitudeFt: 0, directionDeg: 90, speedKt: 10 },
+          { altitudeFt: 10000, directionDeg: 180, speedKt: 20 },
+        ],
+      }),
+    });
+    expect(parseWeatherChanges(line)).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "WIND PROFILE",
+        summary: "2 levels",
+      },
+    ]);
+  });
+
+  it("parses scenario load with weather block", () => {
+    const line = operatorLine({
+      method: "POST",
+      pathPattern: "/api/scenario/load",
+      path: "/api/scenario/load",
+      body: JSON.stringify({
+        scenarioName: "demo",
+        weather: {
+          cells: [{}, {}],
+          windProfile: [{}],
+        },
+      }),
+    });
+    expect(parseWeatherChanges(line)).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "SCENARIO LOAD",
+        summary: "2 cells, 1 levels",
+      },
+    ]);
+  });
+
+  it("parses scenario load without weather as no weather", () => {
+    const line = operatorLine({
+      method: "POST",
+      pathPattern: "/api/scenario/load",
+      path: "/api/scenario/load",
+      body: JSON.stringify({ scenarioName: "plain", aircraft: [] }),
+    });
+    expect(parseWeatherChanges(line)).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "SCENARIO LOAD",
+        summary: "no weather",
+      },
+    ]);
+  });
+
+  it("treats load weather without windProfile as zero levels", () => {
+    const line = operatorLine({
+      method: "POST",
+      pathPattern: "/api/scenario/load",
+      path: "/api/scenario/load",
+      body: JSON.stringify({
+        weather: { cells: [{}] },
+      }),
+    });
+    expect(parseWeatherChanges(line)[0]?.summary).toBe("1 cells, 0 levels");
+  });
+
+  it("filters non-2xx inputs", () => {
+    const text = [
+      operatorLine({ status: 400, simTimeSeconds: 1 }),
+      operatorLine({ status: 500, simTimeSeconds: 2 }),
+      operatorLine({ status: 199, simTimeSeconds: 3 }),
+      operatorLine({ status: 300, simTimeSeconds: 4 }),
+      operatorLine({ status: 204, simTimeSeconds: 5, body: '{"cells":[]}' }),
+    ].join("\n");
+    expect(parseWeatherChanges(text)).toEqual([
+      {
+        simTimeSeconds: 5,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "0 cells",
+      },
+    ]);
+  });
+
+  it("uses details unavailable for truncated bodies", () => {
+    expect(
+      parseWeatherChanges(
+        operatorLine({ bodyTruncated: true, body: '{"cells":[' })
+      )
+    ).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "details unavailable",
+      },
+    ]);
+  });
+
+  it("uses details unavailable for unparsable bodies", () => {
+    expect(parseWeatherChanges(operatorLine({ body: "not-json" }))).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "details unavailable",
+      },
+    ]);
+  });
+
+  it("keeps file order across kinds", () => {
+    const text = [
+      operatorLine({
+        simTimeSeconds: 1,
+        method: "POST",
+        pathPattern: "/api/scenario/load",
+        path: "/api/scenario/load",
+        body: JSON.stringify({ scenarioName: "a" }),
+      }),
+      operatorLine({
+        simTimeSeconds: 2,
+        body: JSON.stringify({ cells: [{}, {}, {}] }),
+      }),
+      operatorLine({
+        simTimeSeconds: 3,
+        pathPattern: "/api/scenario/wind-profile",
+        path: "/api/scenario/wind-profile",
+        body: JSON.stringify({ levels: [{}] }),
+      }),
+    ].join("\n");
+    expect(parseWeatherChanges(text).map((e) => e.kind)).toEqual([
+      "SCENARIO LOAD",
+      "CELLS",
+      "WIND PROFILE",
+    ]);
+  });
+
+  it("ignores other paths kinds and malformed lines", () => {
+    const text = [
+      "not-json",
+      "null",
+      operatorLine({
+        kind: "WEATHER_ALERT_CHANGE",
+        pathPattern: "/api/scenario/weather",
+      }),
+      operatorLine({
+        method: "GET",
+        pathPattern: "/api/scenario/weather",
+      }),
+      operatorLine({
+        pathPattern: "/api/aircraft/control/{callsign}",
+        path: "/api/aircraft/control/JAL1",
+      }),
+      operatorLine({ simTimeSeconds: -1 }),
+      operatorLine({ wallTime: "" }),
+      operatorLine({ status: "200" }),
+      operatorLine({ body: JSON.stringify({ cells: "x" }) }),
+      operatorLine({
+        pathPattern: "/api/scenario/wind-profile",
+        body: JSON.stringify({ levels: "x" }),
+      }),
+      operatorLine({
+        method: "POST",
+        pathPattern: "/api/scenario/load",
+        body: JSON.stringify({ weather: { cells: "x" } }),
+      }),
+      operatorLine({ callsign: "IGNORED", simTimeSeconds: 9 }),
+    ].join("\n");
+    expect(parseWeatherChanges(text)).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "details unavailable",
+      },
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "WIND PROFILE",
+        summary: "details unavailable",
+      },
+      {
+        simTimeSeconds: 3,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "SCENARIO LOAD",
+        summary: "details unavailable",
+      },
+      {
+        simTimeSeconds: 9,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "CELLS",
+        summary: "1 cells",
+      },
+    ]);
+  });
+
+  it("accepts numeric wallTime", () => {
+    expect(
+      parseWeatherChanges(operatorLine({ wallTime: 1798347998.5 }))
+    ).toEqual([
+      {
+        simTimeSeconds: 3,
+        wallTime: "1798347998.5",
+        kind: "CELLS",
+        summary: "1 cells",
+      },
+    ]);
+  });
+});
+
+describe("formatWeatherChangeRow", () => {
+  it("joins sim time kind and summary", () => {
+    expect(
+      formatWeatherChangeRow({
+        simTimeSeconds: 75,
+        wallTime: "2026-12-28T00:00:00Z",
+        kind: "WIND PROFILE",
+        summary: "2 levels",
+      })
+    ).toBe("00:01:15 WIND PROFILE 2 levels");
+  });
+});
