@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-28 | CI 変更行変異の高速化（[20261228-ci-mutation-speed](20261228-ci-mutation-speed/spec.md)、**Done**）。required は `utility/**` のみ（3 shard 集約、境界またぎ変異は開始側 shard が含む）、non-utility は並列 report-only。incremental cache と明示 concurrency。ゲート意味は不変。 |
 | 2026-12-28 | Operator 現行気象 JSON ダウンロード（[20261228-download-weather](20261228-download-weather/spec.md)、spec-132 / 6-3 / #70）。WEATHER CELLS に `DOWNLOAD WEATHER`。fresh GET の移流後 cells＋windProfile をシナリオ `weather` 同形で保存。Backend / OpenAPI 非変更。 |
 | 2026-12-28 | Home 気象サンプルボタンと `/help` 気象追記（[20261228-home-weather-sample](20261228-home-weather-sample/spec.md)、spec-129 / 6-3 / #70）。`tokyo-weather` を `SAMPLE_SCENARIO_IDS` 末尾（secondary）。`help.weather` p4/p5/p7 と `help.start.li3` を ja/en 更新。Backend / OpenAPI / サンプル JSON 非変更。 |
 | 2026-12-28 | Flight Plan Setup 経路プレビュー気象セル描画（[20261228-fps-weather-preview](20261228-fps-weather-preview/spec.md)、spec-128 / 6-3 / #70）。保存済み `weather.cells` をプレビュー地図にレーダー同色で重ね描き。ドリフトは 5 分予報矢印。Backend / OpenAPI 非変更。 |
