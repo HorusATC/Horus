@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import SessionActionTimelineSection from "@/components/sessionActionTimelineSection";
 import SessionReportSection from "@/components/sessionReportSection";
 import SessionWeatherEventsSections from "@/components/sessionWeatherEventsSections";
 import {
@@ -230,6 +231,7 @@ const SessionRecordingPanel: React.FC = () => {
           }}
         />
         <SessionWeatherEventsSections startedAtUtc={startedAtUtc} />
+        <SessionActionTimelineSection startedAtUtc={startedAtUtc} />
       </div>
     </div>
   );
