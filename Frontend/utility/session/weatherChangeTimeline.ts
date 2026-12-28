@@ -17,6 +17,17 @@ const WEATHER_CELLS_PATH = "/api/scenario/weather";
 const WIND_PROFILE_PATH = "/api/scenario/wind-profile";
 const SCENARIO_LOAD_PATH = "/api/scenario/load";
 
+const UNPARSED_LINE_PLACEHOLDER = {
+  kind: OPERATOR_INPUT_KIND,
+  simTimeSeconds: 0,
+  wallTime: "unparsed",
+  method: "PUT",
+  pathPattern: WEATHER_CELLS_PATH,
+  status: 200,
+  body: '{"cells":[]}',
+  bodyTruncated: false,
+} as const;
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (Object.prototype.toString.call(value) !== "[object Object]") {
     return null;
@@ -155,11 +166,11 @@ function summarizeBody(
 }
 
 function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
-  if (value === undefined) {
-    throw new Error("missing JSON value");
-  }
   const record = asRecord(value);
-  if (record?.kind !== OPERATOR_INPUT_KIND) {
+  if (record === null) {
+    return null;
+  }
+  if (record.kind !== OPERATOR_INPUT_KIND) {
     return null;
   }
   if (!isSuccessfulStatus(record.status)) {
@@ -185,22 +196,14 @@ function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
   };
 }
 
-function parseJsonValue(
-  text: string
-): { ok: true; value: unknown } | { ok: false } {
-  try {
-    return { ok: true, value: JSON.parse(text) };
-  } catch {
-    return { ok: false };
-  }
-}
-
 function parseWeatherChangeLine(line: string): WeatherChangeEvent | null {
-  const parsed = parseJsonValue(line);
-  if (parsed.ok === false) {
+  let value: unknown = UNPARSED_LINE_PLACEHOLDER;
+  try {
+    value = JSON.parse(line);
+  } catch {
     return null;
   }
-  return coerceWeatherChange(parsed.value);
+  return coerceWeatherChange(value);
 }
 
 export function parseWeatherChanges(jsonlText: string): WeatherChangeEvent[] {
