@@ -369,6 +369,27 @@ export function buildStrykerConf({
   return conf;
 }
 
+export function discardInvalidIncrementalFile(incrementalPath) {
+  if (!existsSync(incrementalPath)) return false;
+  try {
+    const parsed = JSON.parse(readFileSync(incrementalPath, "utf8"));
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      parsed.files &&
+      typeof parsed.files === "object" &&
+      !Array.isArray(parsed.files)
+    ) {
+      return false;
+    }
+  } catch {}
+  rmSync(incrementalPath, { force: true });
+  console.log(
+    `[mutation] discarded invalid incremental file ${incrementalPath}; full run`
+  );
+  return true;
+}
+
 function runStryker({
   mutate,
   label,
@@ -390,6 +411,7 @@ function runStryker({
     mkdirSync(dirname(join(FRONTEND_ROOT, incrementalFile)), {
       recursive: true,
     });
+    discardInvalidIncrementalFile(join(FRONTEND_ROOT, incrementalFile));
   }
 
   const concurrency = resolveRunnerConcurrency();
@@ -615,6 +637,44 @@ async function runSelfTest() {
     }
   } catch (e) {
     console.error("[self-test] FAIL parseArgs", e);
+    failed++;
+  }
+
+  const incrementalFixture = join(
+    tmpdir(),
+    `mutation-incremental-${process.pid}.json`
+  );
+  writeFileSync(incrementalFixture, JSON.stringify({ files: {} }));
+  if (discardInvalidIncrementalFile(incrementalFixture)) {
+    console.error("[self-test] FAIL discardInvalidIncrementalFile kept valid");
+    failed++;
+  }
+  if (!existsSync(incrementalFixture)) {
+    console.error(
+      "[self-test] FAIL discardInvalidIncrementalFile removed valid"
+    );
+    failed++;
+  } else {
+    rmSync(incrementalFixture, { force: true });
+  }
+  writeFileSync(incrementalFixture, "{");
+  if (
+    !discardInvalidIncrementalFile(incrementalFixture) ||
+    existsSync(incrementalFixture)
+  ) {
+    console.error("[self-test] FAIL discardInvalidIncrementalFile corrupt");
+    failed++;
+  }
+  writeFileSync(incrementalFixture, JSON.stringify({ mutants: [] }));
+  if (
+    !discardInvalidIncrementalFile(incrementalFixture) ||
+    existsSync(incrementalFixture)
+  ) {
+    console.error("[self-test] FAIL discardInvalidIncrementalFile no files");
+    failed++;
+  }
+  if (discardInvalidIncrementalFile(incrementalFixture)) {
+    console.error("[self-test] FAIL discardInvalidIncrementalFile missing");
     failed++;
   }
 

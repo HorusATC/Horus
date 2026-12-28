@@ -208,6 +208,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-28 | CI 変更行変異の高速化（[20261228-ci-mutation-speed](20261228-ci-mutation-speed/spec.md)、**Done**）。required は `utility/**` のみ（3 shard 集約、境界またぎ変異は開始側 shard が含む）、non-utility は並列 report-only。incremental cache と明示 concurrency。ゲート意味は不変。 |
 | 2026-12-28 | Operator 現行気象 JSON ダウンロード（[20261228-download-weather](20261228-download-weather/spec.md)、spec-132 / 6-3 / #70）。WEATHER CELLS に `DOWNLOAD WEATHER`。fresh GET の移流後 cells＋windProfile をシナリオ `weather` 同形で保存。Backend / OpenAPI 非変更。 |
 | 2026-12-28 | Home 気象サンプルボタンと `/help` 気象追記（[20261228-home-weather-sample](20261228-home-weather-sample/spec.md)、spec-129 / 6-3 / #70）。`tokyo-weather` を `SAMPLE_SCENARIO_IDS` 末尾（secondary）。`help.weather` p4/p5/p7 と `help.start.li3` を ja/en 更新。Backend / OpenAPI / サンプル JSON 非変更。 |
 | 2026-12-28 | Flight Plan Setup 経路プレビュー気象セル描画（[20261228-fps-weather-preview](20261228-fps-weather-preview/spec.md)、spec-128 / 6-3 / #70）。保存済み `weather.cells` をプレビュー地図にレーダー同色で重ね描き。ドリフトは 5 分予報矢印。Backend / OpenAPI 非変更。 |
@@ -281,7 +282,6 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-20 | セッション採点 UI（[20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)、5-3 v2 Frontend / spec-60）。Operator REPORT に SCORING / DEDUCTIONS を表示。5-3 完了。 |
 | 2026-12-20 | セッション採点 API（[20261220-session-scoring-api](20261220-session-scoring-api/spec.md)、5-3 v2 Backend / spec-59）。`GET /api/session/report` に `scoring` を加算。Frontend 採点 UI（spec-60）は後続。 |
 | 2026-12-20 | 通過高度制限 UI（[20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)、3-3 Frontend / spec-53）。Operator `CROSSING ALTITUDE` パネルと BFF rewrite。 |
-| 2026-12-28 | CI 変更行変異の高速化（[20261228-ci-mutation-speed](20261228-ci-mutation-speed/spec.md)、**Done**）。required は `utility/**` のみ（3 shard 集約、境界またぎ変異は開始側 shard が含む）、non-utility は並列 report-only。incremental cache と明示 concurrency。ゲート意味は不変。 |
 | 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-12-20 | セッション集計レポート UI（[20261220-session-report-ui](20261220-session-report-ui/spec.md)、5-3 v1 Frontend）。SESSION RECORDING 内 REPORT 節でオンデマンド集計表示と JSON ダウンロード。 |
 | 2026-12-20 | セッション集計レポート API（[20261220-session-report-api](20261220-session-report-api/spec.md)、5-3 v1）。`GET /api/session/report` が操作・STCA/MSAW の件数と継続秒を返す。採点 UI・重みは範囲外。 |

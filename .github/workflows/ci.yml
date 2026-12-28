@@ -199,10 +199,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Frontend/reports/stryker-incremental-utility-shard-${{ matrix.shard }}.json
-          key: stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-${{ github.sha }}
+          key: stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-${{ hashFiles('Frontend/package-lock.json', 'Frontend/jest.config.js', 'Frontend/jest.setup.ts', 'Frontend/tsconfig.json', 'Frontend/scripts/mutation-changed.mjs', 'Frontend/stryker.config.json') }}-${{ github.sha }}
           restore-keys: |
-            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-
-            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.base_ref }}-
+            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-${{ hashFiles('Frontend/package-lock.json', 'Frontend/jest.config.js', 'Frontend/jest.setup.ts', 'Frontend/tsconfig.json', 'Frontend/scripts/mutation-changed.mjs', 'Frontend/stryker.config.json') }}-
+            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.base_ref }}-${{ hashFiles('Frontend/package-lock.json', 'Frontend/jest.config.js', 'Frontend/jest.setup.ts', 'Frontend/tsconfig.json', 'Frontend/scripts/mutation-changed.mjs', 'Frontend/stryker.config.json') }}-
 
       - name: Mutation test on changed utility shard
         env:
