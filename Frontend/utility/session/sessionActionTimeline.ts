@@ -60,21 +60,14 @@ type InstructionRoute = {
   ) => string | null;
 };
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null) {
-    return false;
-  }
-  if (typeof value !== "object") {
-    return false;
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
   }
   if (Array.isArray(value)) {
-    return false;
+    return null;
   }
-  return true;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return isPlainRecord(value) ? value : null;
+  return value as Record<string, unknown>;
 }
 
 function normalizeWallTime(value: unknown): string | null {

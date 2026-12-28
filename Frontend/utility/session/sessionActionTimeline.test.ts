@@ -1925,6 +1925,477 @@ describe("parseSessionActions boundary cases", () => {
   });
 });
 
+function omitKey(
+  body: Record<string, unknown>,
+  key: string
+): Record<string, unknown> {
+  const next = { ...body };
+  delete next[key];
+  return next;
+}
+
+function expectSummary(
+  overrides: Record<string, unknown>,
+  body: Record<string, unknown>,
+  expected: string
+) {
+  expect(
+    parseSessionActions(
+      line(operatorInput({ ...overrides, body: JSON.stringify(body) }))
+    )[0]!.summary
+  ).toBe(expected);
+}
+
+describe("summarize field guards and coerce boundaries", () => {
+  const controlFull = {
+    instructedHeading: 270,
+    instructedAltitude: 8000,
+    instructedGroundSpeed: 220,
+  };
+
+  it("falls back when hold or direct-to fixName is missing", () => {
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+      },
+      { turnDirection: "LEFT", inboundCourseDeg: 90 },
+      "HOLD"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/direct-to",
+        path: "/api/aircraft/JAL1/direct-to",
+      },
+      { resumeFlightPlan: false },
+      "DIRECT TO"
+    );
+  });
+
+  it("falls back to CONTROL when each required control field is missing alone", () => {
+    expectSummary({}, omitKey(controlFull, "instructedHeading"), "CONTROL");
+    expectSummary({}, omitKey(controlFull, "instructedAltitude"), "CONTROL");
+    expectSummary({}, omitKey(controlFull, "instructedGroundSpeed"), "CONTROL");
+  });
+
+  it("falls back when each final go-around depart and tower field is missing alone", () => {
+    const finalFull = {
+      airportIcao: "RJTT",
+      runwayDesignator: "34L",
+    };
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/final-approach",
+        path: "/api/aircraft/JAL1/final-approach",
+      },
+      omitKey(finalFull, "airportIcao"),
+      "FINAL"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/final-approach",
+        path: "/api/aircraft/JAL1/final-approach",
+      },
+      omitKey(finalFull, "runwayDesignator"),
+      "FINAL"
+    );
+
+    const gaFull = { ...finalFull, climbAltitudeFt: 3000 };
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/go-around",
+        path: "/api/aircraft/JAL1/go-around",
+      },
+      omitKey(gaFull, "airportIcao"),
+      "GA"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/go-around",
+        path: "/api/aircraft/JAL1/go-around",
+      },
+      omitKey(gaFull, "runwayDesignator"),
+      "GA"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/go-around",
+        path: "/api/aircraft/JAL1/go-around",
+      },
+      omitKey(gaFull, "climbAltitudeFt"),
+      "GA"
+    );
+
+    const depFull = { ...gaFull, initialHeadingDeg: 160 };
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/depart",
+        path: "/api/aircraft/JAL1/depart",
+      },
+      omitKey(depFull, "airportIcao"),
+      "DEP"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/depart",
+        path: "/api/aircraft/JAL1/depart",
+      },
+      omitKey(depFull, "runwayDesignator"),
+      "DEP"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/depart",
+        path: "/api/aircraft/JAL1/depart",
+      },
+      omitKey(depFull, "climbAltitudeFt"),
+      "DEP"
+    );
+
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/tower-handoff",
+        path: "/api/aircraft/JAL1/tower-handoff",
+      },
+      omitKey(finalFull, "airportIcao"),
+      "TOWER"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/tower-handoff",
+        path: "/api/aircraft/JAL1/tower-handoff",
+      },
+      omitKey(finalFull, "runwayDesignator"),
+      "TOWER"
+    );
+  });
+
+  it("falls back when altitude constraint flightplan and auto-spawn fields are missing alone", () => {
+    const altFull = {
+      fix: "XAC",
+      constraint: "AT",
+      altitudeFt: 8000,
+    };
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/altitude-constraint",
+        path: "/api/aircraft/JAL1/altitude-constraint",
+      },
+      omitKey(altFull, "fix"),
+      "ALT"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/altitude-constraint",
+        path: "/api/aircraft/JAL1/altitude-constraint",
+      },
+      omitKey(altFull, "constraint"),
+      "ALT"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/altitude-constraint",
+        path: "/api/aircraft/JAL1/altitude-constraint",
+      },
+      omitKey(altFull, "altitudeFt"),
+      "ALT"
+    );
+
+    const fplFull = {
+      departureAirport: "RJTT",
+      arrivalAirport: "RJAA",
+      cruiseAltitude: 10000,
+      cruiseSpeed: 250,
+      route: [{ fix: "A" }],
+    };
+    for (const key of [
+      "departureAirport",
+      "arrivalAirport",
+      "cruiseAltitude",
+      "cruiseSpeed",
+    ] as const) {
+      expectSummary(
+        {
+          pathPattern: "/api/aircraft/{callsign}/flightplan",
+          path: "/api/aircraft/JAL1/flightplan",
+        },
+        omitKey(fplFull, key),
+        "FPL"
+      );
+    }
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/flightplan",
+        path: "/api/aircraft/JAL1/flightplan",
+      },
+      omitKey(fplFull, "route"),
+      "FPL"
+    );
+
+    const spawnFull = {
+      intervalSeconds: 60,
+      maxAircraft: 20,
+      templates: [{}],
+    };
+    expectSummary(
+      {
+        pathPattern: "/api/scenario/auto-spawn/start",
+        path: "/api/scenario/auto-spawn/start",
+        callsign: null,
+      },
+      omitKey(spawnFull, "intervalSeconds"),
+      "AUTO-SPAWN START"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/scenario/auto-spawn/start",
+        path: "/api/scenario/auto-spawn/start",
+        callsign: null,
+      },
+      omitKey(spawnFull, "maxAircraft"),
+      "AUTO-SPAWN START"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/scenario/auto-spawn/start",
+        path: "/api/scenario/auto-spawn/start",
+        callsign: null,
+      },
+      omitKey(spawnFull, "templates"),
+      "AUTO-SPAWN START"
+    );
+  });
+
+  it("covers hold published EFC-only EAT-only and unpublished timing branches", () => {
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+      },
+      { fixName: "ELGAR", asPublished: true, efcTime: "1430" },
+      "HOLD ELGAR AS PUBLISHED EFC 1430"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+      },
+      { fixName: "ELGAR", asPublished: true, eatTime: "1445" },
+      "HOLD ELGAR AS PUBLISHED EAT 1445"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+      },
+      { fixName: "ABENO", turnDirection: "LEFT", eatTime: "1200" },
+      "HOLD ABENO L EAT 1200"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+      },
+      { fixName: "ABENO", turnDirection: "LEFT", efcTime: "1300" },
+      "HOLD ABENO L EFC 1300"
+    );
+  });
+
+  it("falls back on ATIS runway and partial wind or qnh payloads", () => {
+    expectSummary(
+      {
+        method: "PUT",
+        pathPattern: "/api/atis/{airportIcao}",
+        path: "/api/atis/RJTT",
+        callsign: null,
+      },
+      { informationIdent: "B" },
+      "ATIS"
+    );
+    expectSummary(
+      {
+        method: "PUT",
+        pathPattern: "/api/atis/{airportIcao}",
+        path: "/api/atis/RJTT",
+        callsign: null,
+      },
+      {
+        runwayInUse: "34L",
+        wind: { directionDeg: 90 },
+      },
+      "ATIS"
+    );
+    expectSummary(
+      {
+        method: "PUT",
+        pathPattern: "/api/atis/{airportIcao}",
+        path: "/api/atis/RJTT",
+        callsign: null,
+      },
+      {
+        runwayInUse: "34L",
+        qnhHpa: "1013",
+      },
+      "ATIS"
+    );
+  });
+
+  it("keeps STCA and MSAW alerts non-failed and rejects partial invalid sides", () => {
+    const stca = parseSessionActions(
+      line({
+        kind: "CONFLICT_ALERT_CHANGE",
+        simTimeSeconds: 50,
+        wallTime: "2026-12-28T00:00:50Z",
+        callsignA: "JAL1",
+        callsignB: "ANA2",
+        from: "SAFE",
+        to: "WHITE_CONFLICT",
+      })
+    )[0]!;
+    expect(stca).toMatchObject({
+      category: "alert",
+      failed: false,
+      summary: "STCA JAL1/ANA2 SAFE → WHITE_CONFLICT",
+    });
+
+    expect(
+      parseSessionActions(
+        line({
+          kind: "CONFLICT_ALERT_CHANGE",
+          simTimeSeconds: 51,
+          wallTime: "2026-12-28T00:00:51Z",
+          callsignA: "JAL1",
+          callsignB: "",
+          from: "SAFE",
+          to: "RED_CONFLICT",
+        })
+      )
+    ).toEqual([]);
+
+    const msaw = parseSessionActions(
+      line({
+        kind: "MSAW_ALERT_CHANGE",
+        simTimeSeconds: 52,
+        wallTime: "2026-12-28T00:00:52Z",
+        callsign: "JAL1",
+        from: "MSA",
+        to: "LOW",
+      })
+    )[0]!;
+    expect(msaw).toMatchObject({ failed: false, summary: "MSAW MSA → LOW" });
+
+    expect(
+      parseSessionActions(
+        line({
+          kind: "MSAW_ALERT_CHANGE",
+          simTimeSeconds: 53,
+          wallTime: "2026-12-28T00:00:53Z",
+          callsign: "JAL1",
+          from: "MSA",
+          to: "HIGH",
+        })
+      )
+    ).toEqual([]);
+  });
+
+  it("parses JSON lines with leading and trailing spaces in the file line", () => {
+    const padded = `  ${line(operatorInput({ body: JSON.stringify(controlFull) }))}  `;
+    const events = parseSessionActions(`${padded}\n`);
+    expect(events).toHaveLength(1);
+    expect(events[0]!.summary).toBe("HDG 270 ALT 8000 GS 220");
+  });
+
+  it("requires string method and pathPattern for route match and weather exclusion", () => {
+    const body = JSON.stringify(controlFull);
+    const keep = line(operatorInput({ body }));
+    const weather = line(
+      operatorInput({
+        method: "PUT",
+        pathPattern: "/api/scenario/weather",
+        path: "/api/scenario/weather",
+        callsign: null,
+        body: JSON.stringify({ cells: [] }),
+      })
+    );
+    expect(
+      parseSessionActions(
+        [
+          weather,
+          line(operatorInput({ method: 1, body })),
+          line(operatorInput({ pathPattern: 1, body })),
+          line(
+            operatorInput({
+              method: 1,
+              pathPattern: "/api/scenario/weather",
+              path: "/api/scenario/weather",
+              callsign: null,
+              body: JSON.stringify({ cells: [] }),
+            })
+          ),
+          line(
+            operatorInput({
+              method: "PUT",
+              pathPattern: 1,
+              path: "/api/scenario/weather",
+              callsign: null,
+              body: JSON.stringify({ cells: [] }),
+            })
+          ),
+          keep,
+        ].join("\n")
+      ).map((event) => event.summary)
+    ).toEqual(["HDG 270 ALT 8000 GS 220"]);
+  });
+
+  it("skips operator input when the top-level JSON value is not an object record", () => {
+    const keep = line(operatorInput({ body: JSON.stringify(controlFull) }));
+    expect(parseSessionActions(["true", "1", keep].join("\n"))).toHaveLength(1);
+  });
+
+  it("falls back to sim speed when speedMultiplier is missing", () => {
+    expectSummary(
+      {
+        method: "PUT",
+        pathPattern: "/simulation/speed",
+        path: "/simulation/speed",
+        callsign: null,
+      },
+      {},
+      "SIM SPEED"
+    );
+  });
+
+  it("does not add cruise segment when only one of cruise altitude or speed is set", () => {
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/assign-procedure",
+        path: "/api/aircraft/JAL1/assign-procedure",
+      },
+      { procedureId: "VAMOS4", cruiseAltitude: 10000 },
+      "PROC VAMOS4"
+    );
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/assign-procedure",
+        path: "/api/aircraft/JAL1/assign-procedure",
+      },
+      { procedureId: "VAMOS4", cruiseSpeed: 250 },
+      "PROC VAMOS4"
+    );
+  });
+
+  it("falls back on clearance when control fields are incomplete inside clearance body", () => {
+    expectSummary(
+      {
+        pathPattern: "/api/aircraft/{callsign}/atc-clearance",
+        path: "/api/aircraft/JAL1/atc-clearance",
+      },
+      omitKey(controlFull, "instructedGroundSpeed"),
+      "CLR"
+    );
+  });
+});
+
 describe("formatSessionActionCountSummary zero counts", () => {
   it("pluralizes instruction and alert labels at zero", () => {
     expect(
