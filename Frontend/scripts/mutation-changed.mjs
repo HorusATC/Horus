@@ -10,7 +10,6 @@ import {
 import { availableParallelism, cpus, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Instrumenter } from "@stryker-mutator/instrumenter";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_ROOT = join(__dirname, "..");
@@ -120,86 +119,59 @@ export function selectShardMutate(mutate, shardIndex, shardCount) {
   return out;
 }
 
-const instrumenterLogger = {
-  isDebugEnabled: () => false,
-  isTraceEnabled: () => false,
-  isInfoEnabled: () => false,
-  isWarnEnabled: () => false,
-  isErrorEnabled: () => true,
-  isFatalEnabled: () => true,
-  trace() {},
-  debug() {},
-  info() {},
-  warn() {},
-  error(...args) {
-    console.error(...args);
-  },
-  fatal(...args) {
-    console.error(...args);
-  },
-};
-
-let sharedInstrumenter = null;
-
-function getInstrumenter() {
-  if (!sharedInstrumenter) {
-    sharedInstrumenter = new Instrumenter(instrumenterLogger);
-  }
-  return sharedInstrumenter;
-}
-
 function resolveMutateFile(file) {
   if (file.startsWith("/") && existsSync(file)) return file;
   const abs = join(FRONTEND_ROOT, file);
   return existsSync(abs) ? abs : null;
 }
 
-export async function loadMutantsForRange(
-  file,
-  start,
-  end,
-  excludedMutations = []
-) {
+export async function loadLocatedNodes(file) {
   const abs = resolveMutateFile(file);
   if (!abs) return null;
-  const content = readFileSync(abs, "utf8");
-  const result = await getInstrumenter().instrument(
-    [
-      {
-        name: abs,
-        content,
-        mutate: [
-          {
-            start: { line: start - 1, column: 0 },
-            end: { line: end - 1, column: Number.MAX_SAFE_INTEGER },
-          },
-        ],
-      },
-    ],
-    { plugins: null, ignorers: [], excludedMutations }
+  const ts = (await import("typescript")).default;
+  const source = readFileSync(abs, "utf8");
+  const kind = abs.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(
+    abs,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    kind
   );
-  return result.mutants;
+  const nodes = [];
+  const visit = (node) => {
+    if (node.kind !== ts.SyntaxKind.SourceFile) {
+      const startPos = node.getStart(sf);
+      const endPos = node.getEnd();
+      const start = sf.getLineAndCharacterOfPosition(startPos);
+      const end = sf.getLineAndCharacterOfPosition(
+        Math.max(startPos, endPos - 1)
+      );
+      nodes.push({ startLine: start.line + 1, endLine: end.line + 1 });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return nodes;
 }
 
 export function expandShardSliceEnd(
-  mutants,
+  nodes,
   origStart,
   origEnd,
   sliceStart,
   sliceEnd
 ) {
   let expanded = sliceEnd;
-  for (const mutant of mutants) {
-    const startLine = mutant.location.start.line + 1;
-    const endLine = mutant.location.end.line + 1;
+  for (const node of nodes) {
     if (
-      startLine >= origStart &&
-      endLine <= origEnd &&
-      startLine >= sliceStart &&
-      startLine <= sliceEnd &&
-      endLine > expanded
+      node.startLine >= origStart &&
+      node.endLine <= origEnd &&
+      node.startLine >= sliceStart &&
+      node.startLine <= sliceEnd &&
+      node.endLine > expanded
     ) {
-      expanded = endLine;
+      expanded = node.endLine;
     }
   }
   return expanded;
@@ -208,8 +180,7 @@ export function expandShardSliceEnd(
 export async function selectShardMutateCovering(
   mutate,
   shardIndex,
-  shardCount,
-  excludedMutations = []
+  shardCount
 ) {
   if (!shardCount || shardCount <= 1) return [...mutate];
   const out = [];
@@ -222,16 +193,12 @@ export async function selectShardMutateCovering(
     const sliceEnd =
       start + Math.floor((len * (sliceIndex + 1)) / shardCount) - 1;
     if (sliceEnd < sliceStart) continue;
-    const key = `${file}:${start}-${end}`;
-    if (!cache.has(key)) {
-      cache.set(
-        key,
-        await loadMutantsForRange(file, start, end, excludedMutations)
-      );
+    if (!cache.has(file)) {
+      cache.set(file, await loadLocatedNodes(file));
     }
-    const mutants = cache.get(key);
-    const expandedEnd = mutants
-      ? expandShardSliceEnd(mutants, start, end, sliceStart, sliceEnd)
+    const nodes = cache.get(file);
+    const expandedEnd = nodes
+      ? expandShardSliceEnd(nodes, start, end, sliceStart, sliceEnd)
       : sliceEnd;
     out.push(`${file}:${sliceStart}-${expandedEnd}`);
   }
@@ -784,39 +751,25 @@ async function runSelfTest() {
   }
 
   const spanning = expandShardSliceEnd(
-    [
-      {
-        location: {
-          start: { line: 2, column: 0 },
-          end: { line: 7, column: 1 },
-        },
-      },
-    ],
+    [{ startLine: 3, endLine: 8 }],
     1,
     9,
     1,
     3
   );
   if (spanning !== 8) {
-    console.error("[self-test] FAIL expandShardSliceEnd spanning mutant");
+    console.error("[self-test] FAIL expandShardSliceEnd spanning node");
     failed++;
   }
   const contained = expandShardSliceEnd(
-    [
-      {
-        location: {
-          start: { line: 1, column: 0 },
-          end: { line: 2, column: 1 },
-        },
-      },
-    ],
+    [{ startLine: 2, endLine: 3 }],
     1,
     9,
     1,
     3
   );
   if (contained !== 3) {
-    console.error("[self-test] FAIL expandShardSliceEnd contained mutant");
+    console.error("[self-test] FAIL expandShardSliceEnd contained node");
     failed++;
   }
 
@@ -897,42 +850,31 @@ async function runSelfTest() {
   );
   try {
     const source = [`${fixture}:1-6`];
-    const full = await loadMutantsForRange(fixture, 1, 6);
-    const union = new Set();
-    for (let shard = 1; shard <= 3; shard++) {
-      const coveredSpecs = await selectShardMutateCovering(source, shard, 3);
-      for (const spec of coveredSpecs) {
-        const parsed = parseMutateSpec(spec);
-        const mutants = await loadMutantsForRange(
-          parsed.file,
-          parsed.start,
-          parsed.end
-        );
-        for (const mutant of mutants ?? []) {
-          union.add(
-            `${mutant.location.start.line}:${mutant.location.start.column}:${mutant.location.end.line}:${mutant.location.end.column}:${mutant.mutatorName}:${mutant.replacement}`
-          );
-        }
-      }
-    }
-    const fullKeys = new Set(
-      (full ?? []).map(
-        (mutant) =>
-          `${mutant.location.start.line}:${mutant.location.start.column}:${mutant.location.end.line}:${mutant.location.end.column}:${mutant.mutatorName}:${mutant.replacement}`
-      )
+    const nodes = (await loadLocatedNodes(fixture)) ?? [];
+    const inRange = nodes.filter(
+      (node) => node.startLine >= 1 && node.endLine <= 6
     );
-    if (!full || full.length === 0 || union.size !== fullKeys.size) {
-      console.error(
-        `[self-test] FAIL shard covering union ${union.size} want ${fullKeys.size}`
-      );
+    const shardSpecs = [];
+    for (let shard = 1; shard <= 3; shard++) {
+      shardSpecs.push(await selectShardMutateCovering(source, shard, 3));
+    }
+    if (inRange.length === 0) {
+      console.error("[self-test] FAIL shard covering found no nodes");
       failed++;
-    } else {
-      for (const key of fullKeys) {
-        if (!union.has(key)) {
-          console.error(`[self-test] FAIL shard covering missing ${key}`);
-          failed++;
-          break;
-        }
+    }
+    for (const node of inRange) {
+      const covered = shardSpecs.some((specs) =>
+        specs.some((spec) => {
+          const parsed = parseMutateSpec(spec);
+          return node.startLine >= parsed.start && node.endLine <= parsed.end;
+        })
+      );
+      if (!covered) {
+        console.error(
+          `[self-test] FAIL shard covering missing node ${node.startLine}-${node.endLine}`
+        );
+        failed++;
+        break;
       }
     }
   } finally {
@@ -1064,12 +1006,10 @@ async function main() {
 
   const { utility, other } = splitMutateTargets(ranges);
   const selected = selectMutateForScope(utility, other, scope);
-  const excludedMutations = scope === "other" ? ["StringLiteral"] : [];
   const shardedMutate = await selectShardMutateCovering(
     selected.mutate,
     shardIndex,
-    shardCount,
-    excludedMutations
+    shardCount
   );
   if (selected.mutate.length === 0 || shardedMutate.length === 0) {
     console.log(
