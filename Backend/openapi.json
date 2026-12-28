@@ -1292,6 +1292,50 @@
         "tags" : [ "scenario-controller" ]
       }
     },
+    "/api/scenario/wind-profile" : {
+      "get" : {
+        "operationId" : "windProfile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScenarioWindProfileResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateWindProfile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScenarioWindProfileUpdateRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "scenario-controller" ]
+      }
+    },
     "/api/session/events.jsonl" : {
       "get" : {
         "operationId" : "eventsJsonl",
@@ -2849,6 +2893,30 @@
           }
         },
         "required" : [ "cells" ]
+      },
+      "ScenarioWindProfileResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "levels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WindProfileLevelDto"
+            }
+          }
+        },
+        "required" : [ "levels" ]
+      },
+      "ScenarioWindProfileUpdateRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "levels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WindProfileLevelDto"
+            }
+          }
+        },
+        "required" : [ "levels" ]
       },
       "ScheduledSpawnItemDto" : {
         "type" : "object",

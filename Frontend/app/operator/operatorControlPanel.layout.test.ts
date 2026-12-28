@@ -42,13 +42,15 @@ describe("Operator control panel layout (unchanged contract)", () => {
     const autoSpawn = source.indexOf("<AutoSpawnPanel", settingsArea);
     const session = source.indexOf("<SessionRecordingPanel", settingsArea);
     const weather = source.indexOf("<WeatherCellsPanel", settingsArea);
-    const settingsClose = source.indexOf("</div>", weather);
+    const windProfile = source.indexOf("<WindProfilePanel", settingsArea);
+    const settingsClose = source.indexOf("</div>", windProfile);
     expect(simulation).toBeGreaterThan(settingsArea);
     expect(scheduled).toBeGreaterThan(simulation);
     expect(autoSpawn).toBeGreaterThan(scheduled);
     expect(session).toBeGreaterThan(autoSpawn);
     expect(weather).toBeGreaterThan(session);
-    expect(settingsClose).toBeGreaterThan(weather);
+    expect(windProfile).toBeGreaterThan(weather);
+    expect(settingsClose).toBeGreaterThan(windProfile);
   });
 
   it("places WeatherCellsPanel immediately after SessionRecordingPanel", () => {
@@ -61,6 +63,18 @@ describe("Operator control panel layout (unchanged contract)", () => {
     expect(sessionTagEnd).toBeGreaterThan(session);
     expect(source.slice(sessionTagEnd + 2, weather).trim()).toBe("");
     expect(source).toMatch(/from "@\/components\/weatherCellsPanel"/);
+  });
+
+  it("places WindProfilePanel immediately after WeatherCellsPanel", () => {
+    const settingsArea = source.indexOf("{/* Settings Area */}");
+    const weather = source.indexOf("<WeatherCellsPanel", settingsArea);
+    const windProfile = source.indexOf("<WindProfilePanel", settingsArea);
+    expect(weather).toBeGreaterThan(settingsArea);
+    expect(windProfile).toBeGreaterThan(weather);
+    const weatherTagEnd = source.indexOf("/>", weather);
+    expect(weatherTagEnd).toBeGreaterThan(weather);
+    expect(source.slice(weatherTagEnd + 2, windProfile).trim()).toBe("");
+    expect(source).toMatch(/from "@\/components\/windProfilePanel"/);
   });
 
   it("imports ScheduledSpawnsPanel on Operator and not on Controller side panel", () => {
@@ -120,5 +134,15 @@ describe("Operator control panel layout (unchanged contract)", () => {
     const controllerSource = fs.readFileSync(controllerPath, "utf8");
     expect(controllerSource).not.toMatch(/WeatherCellsPanel/);
     expect(controllerSource).not.toMatch(/weatherCellsPanel/);
+  });
+
+  it("does not import WindProfilePanel on the Controller side panel", () => {
+    const controllerPath = path.join(
+      __dirname,
+      "../../components/controllerSidePanel.tsx"
+    );
+    const controllerSource = fs.readFileSync(controllerPath, "utf8");
+    expect(controllerSource).not.toMatch(/WindProfilePanel/);
+    expect(controllerSource).not.toMatch(/windProfilePanel/);
   });
 });
