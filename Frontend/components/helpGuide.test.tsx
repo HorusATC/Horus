@@ -76,6 +76,11 @@ function expectListBlocksAndRepoLink(locale: Locale) {
   ).toHaveTextContent(translate(locale, "help.weather.p7"));
   expect(
     document.getElementById(translate(locale, "help.weather.id"))
+  ).toHaveTextContent(
+    locale === "ja" ? "経路プレビュー地図" : "route preview map"
+  );
+  expect(
+    document.getElementById(translate(locale, "help.weather.id"))
   ).toHaveTextContent("WEATHER CELLS");
   expect(
     document.getElementById(translate(locale, "help.weather.id"))

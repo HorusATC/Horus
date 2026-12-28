@@ -119,7 +119,7 @@ export const jaMessages = {
   "help.weather.p6":
     "機体データブロックの WX（INSIDE）/ WX?（PREDICTED）と、左上の WX バナー（INSIDE は赤・PREDICTED は琥珀）は Horus の訓練用補助で、標準 STARS 表示ではありません。SESSION RECORDING の REPORT には WEATHER ALERTS / WEATHER AIRCRAFT があります。",
   "help.weather.p7":
-    "Flight Plan Setup の WEATHER セクションでは気象セルと windProfile をシナリオに編集できます。Operator の WIND PROFILE パネルではレベルを ADD / EDIT / REMOVE したあと APPLY で、セッション中のプロファイル全体を差し替えます（読取専用の風表示はそのポールで追従します）。",
+    "Flight Plan Setup の WEATHER セクションでは気象セルと windProfile をシナリオに編集でき、保存済みセルは経路プレビュー地図にレーダー同色で描画されます（ドリフト中は 5 分予報矢印と HHH/SS）。Operator の WIND PROFILE パネルではレベルを ADD / EDIT / REMOVE したあと APPLY で、セッション中のプロファイル全体を差し替えます（読取専用の風表示はそのポールで追従します）。",
   "help.weather.imgAlt": "レーダー上の気象セル塗りレイヤー",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
@@ -467,7 +467,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.weather.p6":
     "Per-aircraft data-block tags WX (INSIDE) / WX? (PREDICTED) and the top-left WX alert banner (INSIDE red / PREDICTED amber) are a Horus training aid, not a standard STARS display. The session REPORT includes WEATHER ALERTS / WEATHER AIRCRAFT.",
   "help.weather.p7":
-    "In Flight Plan Setup, the WEATHER section edits weather cells and windProfile into the scenario. On Operator, the WIND PROFILE panel lets you ADD / EDIT / REMOVE levels and APPLY to replace the whole live profile (the read-only wind readout follows on its poll).",
+    "In Flight Plan Setup, the WEATHER section edits weather cells and windProfile into the scenario, and saved cells are drawn on the route preview map in radar colours (drifting cells show the 5-minute forecast arrow and HHH/SS). On Operator, the WIND PROFILE panel lets you ADD / EDIT / REMOVE levels and APPLY to replace the whole live profile (the read-only wind readout follows on its poll).",
   "help.weather.imgAlt": "Weather cell paint layer on the radar",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",

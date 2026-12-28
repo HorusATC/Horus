@@ -38,7 +38,7 @@ spec-103 のサンプルと spec-125/126/127 の UI が main に揃い、カタ�
 
 1. **D1**: `SAMPLE_SCENARIO_IDS` 末尾に `tokyo-weather`。source は `public/samples/tokyo-weather-scenario.json`（バイト不変）。`BUNDLED_JSON_NOT_IN_CATALOG` から外す。起動は既存 `handleStartSample`。
 2. **D2**: `sample.tokyo-weather.label` / `.summary`（ja/en）。label「START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象)」、summary「{count} 機 · weather cells + wind profile」/「{count} aircraft · weather cells + wind profile」（機数はファイル実値 3）。既存 5 ボタンの順・様式は不変（index 0 のみ primary）。
-3. **D3**: `help.weather.p4`（トップから開始可）、`p5`（EDIT 追記）、`p7`（FPS WEATHER + Operator WIND PROFILE APPLY。PR #259 未マージのため経路プレビュー地図の文は省略）、`help.start.li3`（気象をファイル専用に見せない）、`helpSections.ts` に `p7`。
+3. **D3**: `help.weather.p4`（トップから開始可）、`p5`（EDIT 追記）、`p7`（FPS WEATHER + 経路プレビュー地図への保存済みセル描画 + Operator WIND PROFILE APPLY）、`help.start.li3`（気象をファイル専用に見せない）、`helpSections.ts` に `p7`。
 4. **D4**: `homePage.test.tsx`（六本・順）、`sampleScenarios.test.ts`（カタログ所属）、help は `translate` で新文言。Frontend ゲート一式。Stryker はローカルで回さず CI に任せる。スクリーンショット `spec129-home-weather-sample.png`（1440×900）。
 5. **D5**: 本 child spec、`spec/spec.md`、`Frontend/README.md`、ルート `README.md`。
 
@@ -54,7 +54,7 @@ spec-103 のサンプルと spec-125/126/127 の UI が main に揃い、カタ�
 
 ### 非目標（Non-goals）
 
-- Backend / OpenAPI / 生成型、サンプル JSON 内容変更、PR #259 の地図プレビュー文言（未マージ時）
+- Backend / OpenAPI / 生成型、サンプル JSON 内容変更
 
 ---
 
