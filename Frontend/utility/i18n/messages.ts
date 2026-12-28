@@ -283,6 +283,53 @@ export const jaMessages = {
   "fps.validate.emptyRoute": "経路が空です: {callsigns}",
   "fps.validate.invalidSpawnTime":
     "spawnTime が不正です: {callsigns}（0..{max} の整数）",
+  "fps.weather.title": "気象",
+  "fps.weather.helper":
+    "シナリオに載せる気象セルと高度別風です。空のままなら weather キーは書き出しません。",
+  "fps.weather.cells.title": "気象セル",
+  "fps.weather.cells.add": "追加",
+  "fps.weather.cells.edit": "編集",
+  "fps.weather.cells.remove": "削除",
+  "fps.weather.cells.save": "確定",
+  "fps.weather.cells.cancel": "キャンセル",
+  "fps.weather.cells.empty": "セルはまだありません。",
+  "fps.weather.cells.latitude": "緯度",
+  "fps.weather.cells.longitude": "経度",
+  "fps.weather.cells.radiusNm": "半径 (NM)",
+  "fps.weather.cells.intensity": "強度",
+  "fps.weather.cells.baseAltitudeFt": "下端高度 (ft)",
+  "fps.weather.cells.topAltitudeFt": "上端高度 (ft)",
+  "fps.weather.cells.driftSpeedKt": "ドリフト速度 (kt・任意)",
+  "fps.weather.cells.driftHeadingDeg": "ドリフト方位 (度・任意)",
+  "fps.weather.wind.title": "風プロファイル",
+  "fps.weather.wind.add": "追加",
+  "fps.weather.wind.edit": "編集",
+  "fps.weather.wind.remove": "削除",
+  "fps.weather.wind.save": "確定",
+  "fps.weather.wind.cancel": "キャンセル",
+  "fps.weather.wind.empty": "風レベルはまだありません。",
+  "fps.weather.wind.altitudeFt": "高度 (ft)",
+  "fps.weather.wind.directionDeg": "風向 (度)",
+  "fps.weather.wind.speedKt": "風速 (kt)",
+  "fps.weather.error.latitude": "緯度は -90 から 90 の数値です",
+  "fps.weather.error.longitude": "経度は -180 から 180 の数値です",
+  "fps.weather.error.radiusNm": "半径は 0.5 から 200 NM の数値です",
+  "fps.weather.error.intensity":
+    "強度は LIGHT / MODERATE / HEAVY / EXTREME のいずれかです",
+  "fps.weather.error.baseAltitudeFt": "下端高度は 0 から 60000 の整数です",
+  "fps.weather.error.topAltitudeFt": "上端高度は 0 から 60000 の整数です",
+  "fps.weather.error.baseAboveTop": "下端高度は上端高度以下にしてください",
+  "fps.weather.error.driftSpeedKt": "ドリフト速度は 0 から 150 kt の数値です",
+  "fps.weather.error.driftHeadingDeg": "ドリフト方位は 0 から 360 度の数値です",
+  "fps.weather.error.driftHeadingRequired":
+    "ドリフト速度が 0 より大きいときは方位が必要です",
+  "fps.weather.error.driftSpeedRequired":
+    "ドリフト方位を入れるときは速度も必要です",
+  "fps.weather.error.altitudeFt": "高度は 0 から 60000 の整数です",
+  "fps.weather.error.directionDeg": "風向は 1 から 360 の整数です",
+  "fps.weather.error.speedKt": "風速は 0 から 99 の整数です",
+  "fps.weather.error.altitudeNotAscending":
+    "風プロファイルの高度は重複なく昇順である必要があります",
 } as const;
 
 export type MessageKey = keyof typeof jaMessages;
@@ -574,6 +621,60 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "fps.validate.emptyRoute": "Empty route: {callsigns}",
   "fps.validate.invalidSpawnTime":
     "Invalid spawnTime: {callsigns} (integer 0..{max})",
+  "fps.weather.title": "Weather",
+  "fps.weather.helper":
+    "Weather cells and altitude wind for this scenario. Leave empty to omit the weather key on export.",
+  "fps.weather.cells.title": "Weather cells",
+  "fps.weather.cells.add": "Add",
+  "fps.weather.cells.edit": "Edit",
+  "fps.weather.cells.remove": "Remove",
+  "fps.weather.cells.save": "Save",
+  "fps.weather.cells.cancel": "Cancel",
+  "fps.weather.cells.empty": "No cells yet.",
+  "fps.weather.cells.latitude": "Latitude",
+  "fps.weather.cells.longitude": "Longitude",
+  "fps.weather.cells.radiusNm": "Radius (NM)",
+  "fps.weather.cells.intensity": "Intensity",
+  "fps.weather.cells.baseAltitudeFt": "Base altitude (ft)",
+  "fps.weather.cells.topAltitudeFt": "Top altitude (ft)",
+  "fps.weather.cells.driftSpeedKt": "Drift speed (kt, optional)",
+  "fps.weather.cells.driftHeadingDeg": "Drift heading (deg, optional)",
+  "fps.weather.wind.title": "Wind profile",
+  "fps.weather.wind.add": "Add",
+  "fps.weather.wind.edit": "Edit",
+  "fps.weather.wind.remove": "Remove",
+  "fps.weather.wind.save": "Save",
+  "fps.weather.wind.cancel": "Cancel",
+  "fps.weather.wind.empty": "No wind levels yet.",
+  "fps.weather.wind.altitudeFt": "Altitude (ft)",
+  "fps.weather.wind.directionDeg": "Direction (deg)",
+  "fps.weather.wind.speedKt": "Speed (kt)",
+  "fps.weather.error.latitude": "Latitude must be a number from -90 to 90",
+  "fps.weather.error.longitude": "Longitude must be a number from -180 to 180",
+  "fps.weather.error.radiusNm": "Radius must be a number from 0.5 to 200 NM",
+  "fps.weather.error.intensity":
+    "Intensity must be LIGHT, MODERATE, HEAVY, or EXTREME",
+  "fps.weather.error.baseAltitudeFt":
+    "Base altitude must be a whole number from 0 to 60000",
+  "fps.weather.error.topAltitudeFt":
+    "Top altitude must be a whole number from 0 to 60000",
+  "fps.weather.error.baseAboveTop":
+    "Base altitude must be less than or equal to top altitude",
+  "fps.weather.error.driftSpeedKt":
+    "Drift speed must be a number from 0 to 150 kt",
+  "fps.weather.error.driftHeadingDeg":
+    "Drift heading must be a number from 0 to 360 degrees",
+  "fps.weather.error.driftHeadingRequired":
+    "Drift heading is required when drift speed is greater than 0",
+  "fps.weather.error.driftSpeedRequired":
+    "Drift speed is required when drift heading is set",
+  "fps.weather.error.altitudeFt":
+    "Altitude must be a whole number from 0 to 60000",
+  "fps.weather.error.directionDeg":
+    "Direction must be a whole number from 1 to 360",
+  "fps.weather.error.speedKt": "Speed must be a whole number from 0 to 99",
+  "fps.weather.error.altitudeNotAscending":
+    "Wind profile altitudes must be unique and strictly ascending",
 };
 
 export const messagesByLocale = {

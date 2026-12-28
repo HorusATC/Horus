@@ -27,11 +27,13 @@ import {
   AddAircraftForm,
   SpawnTimeEditor,
   InitialPositionEditor,
+  WeatherEditor,
   RoutePreviewMap,
   type AirportOption,
   type NewAircraftDraft,
   type RoutePreviewPickPayload,
 } from "@/components/flight-plan-setup";
+import type { ScenarioWeatherBlock } from "@/utility/scenario/scenarioWeatherDraft";
 import {
   countSpawnSchedule,
   deriveRouteByOd,
@@ -534,6 +536,23 @@ export default function FlightPlanSetupPage() {
     []
   );
 
+  const handleWeatherChange = useCallback(
+    (weather: ScenarioWeatherBlock | undefined) => {
+      setScenario((prev) => {
+        if (weather === undefined) {
+          if (prev.weather === undefined) {
+            return prev;
+          }
+          const rest = { ...prev };
+          delete rest.weather;
+          return rest;
+        }
+        return { ...prev, weather };
+      });
+    },
+    []
+  );
+
   const odPairs = useMemo(
     () => groupByOd(scenario.aircraft),
     [scenario.aircraft]
@@ -668,6 +687,10 @@ export default function FlightPlanSetupPage() {
               />
             </>
           )}
+          <WeatherEditor
+            weather={scenario.weather}
+            onChange={handleWeatherChange}
+          />
         </div>
         <div className="shrink-0 space-y-3 border-t border-[#e4d8c4] px-5 py-4">
           {status && (

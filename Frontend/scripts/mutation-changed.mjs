@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Mutate only changed lines of non-test Frontend sources vs a base ref.
- *
- * Usage (from Frontend/):
- *   npm run test:mutation:changed -- [--base <ref>]
- *   node scripts/mutation-changed.mjs --self-test
- *
- * (a) utility/** — all mutators; Survived / NoCoverage fails the run
- * (b) other paths — StringLiteral excluded; report only (exit 0)
- * No Stryker JSON report: utility in scope → exit 1; other-only → synthesize
- * NoCoverage and exit 0 (report-only policy).
- */
 import { execFileSync } from "node:child_process";
 import {
   writeFileSync,
@@ -19,6 +7,7 @@ import {
   mkdirSync,
   rmSync,
 } from "node:fs";
+import { availableParallelism, cpus } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -32,10 +21,14 @@ const TEST_OR_DTS = /\.(test|spec)\.tsx?$|\.d\.ts$/;
 const DISABLE_WITH_REASON =
   /\/\/\s*Stryker\s+disable(?:\s+next-line)?(?:\s+[A-Za-z0-9_,\s]+)?:\s*\S/;
 
-/**
- * @param {string} source
- * @returns {string[]} reasonless disable comment lines
- */
+const SCOPES = new Set(["all", "utility", "other"]);
+
+const DEFAULT_INCREMENTAL_FILES = {
+  all: "reports/stryker-incremental-all.json",
+  utility: "reports/stryker-incremental-utility.json",
+  other: "reports/stryker-incremental-other.json",
+};
+
 export function findReasonlessStrykerDisables(source) {
   const bad = [];
   for (const line of source.split("\n")) {
@@ -47,19 +40,13 @@ export function findReasonlessStrykerDisables(source) {
   return bad;
 }
 
-/**
- * @param {string} baseRef
- * @returns {Map<string, string[]>} relative Frontend path → ["start-end", ...]
- */
 export function collectChangedRanges(baseRef) {
   const diff = execFileSync(
     "git",
     ["diff", "-U0", `${baseRef}...HEAD`, "--", "Frontend", "."],
     { encoding: "utf8", cwd: REPO_ROOT }
   );
-  /** @type {Map<string, string[]>} */
   const ranges = new Map();
-  /** @type {string | null} */
   let file = null;
   for (const line of diff.split("\n")) {
     if (line.startsWith("+++ ")) {
@@ -86,14 +73,8 @@ export function collectChangedRanges(baseRef) {
   return ranges;
 }
 
-/**
- * @param {Map<string, string[]>} ranges
- * @returns {{ utility: string[], other: string[] }}
- */
 export function splitMutateTargets(ranges) {
-  /** @type {string[]} */
   const utility = [];
-  /** @type {string[]} */
   const other = [];
   for (const [file, rs] of ranges) {
     const specs = rs.map((r) => `${file}:${r}`);
@@ -103,11 +84,29 @@ export function splitMutateTargets(ranges) {
   return { utility, other };
 }
 
-/**
- * @param {string[]} mutateFiles relative paths like utility/foo.ts
- */
+export function selectMutateForScope(utility, other, scope) {
+  if (scope === "utility") {
+    return {
+      mutate: [...utility],
+      utilityInScope: utility.length > 0,
+      otherInScope: false,
+    };
+  }
+  if (scope === "other") {
+    return {
+      mutate: [...other],
+      utilityInScope: false,
+      otherInScope: other.length > 0,
+    };
+  }
+  return {
+    mutate: [...utility, ...other],
+    utilityInScope: utility.length > 0,
+    otherInScope: other.length > 0,
+  };
+}
+
 export function assertNoReasonlessDisables(mutateFiles) {
-  /** @type {string[]} */
   const violations = [];
   const unique = [...new Set(mutateFiles.map((m) => m.split(":")[0]))];
   for (const rel of unique) {
@@ -126,12 +125,7 @@ export function assertNoReasonlessDisables(mutateFiles) {
   }
 }
 
-/**
- * @param {object} r Stryker JSON report
- * @returns {string[]}
- */
 export function collectUnkilled(r) {
-  /** @type {string[]} */
   const bad = [];
   for (const [f, v] of Object.entries(r.files ?? {})) {
     for (const m of v.mutants ?? []) {
@@ -145,63 +139,144 @@ export function collectUnkilled(r) {
   return bad;
 }
 
-/**
- * @param {string} text
- */
+export function partitionUnkilled(unkilled, which) {
+  return unkilled.filter((line) => {
+    const isUtility = line.startsWith("utility/");
+    if (which === "utility") return isUtility;
+    if (isUtility) return false;
+    if (/\sStringLiteral\s/.test(line)) return false;
+    return true;
+  });
+}
+
+export function synthesizeNoCoverage(mutate) {
+  return mutate.map((spec) => {
+    const file = spec.split(":")[0];
+    const start = (spec.split(":")[1] || "1").split("-")[0];
+    return `${file}:${start} NoCoverage NoCoverage -> "(no related tests)"`;
+  });
+}
+
+export function resolveRunnerConcurrency() {
+  const n =
+    typeof availableParallelism === "function"
+      ? availableParallelism()
+      : cpus().length;
+  return Math.max(1, n);
+}
+
+export function aggregateMutationResult({
+  scope,
+  utilityInScope,
+  otherInScope,
+  unkilled,
+  hadReport,
+}) {
+  const utilityBad = partitionUnkilled(unkilled, "utility");
+  const otherBad = partitionUnkilled(unkilled, "other");
+  const reportMissingWithUtility = utilityInScope && !hadReport;
+  const fail =
+    scope !== "other" && (reportMissingWithUtility || utilityBad.length > 0);
+  return {
+    utilityBad,
+    otherBad,
+    reportMissingWithUtility,
+    exitCode: fail ? 1 : 0,
+    utilityInScope,
+    otherInScope,
+  };
+}
+
 function appendSummary(text) {
   const path = process.env.GITHUB_STEP_SUMMARY;
   if (!path) return;
   writeFileSync(path, `${text}\n`, { flag: "a" });
 }
 
-/**
- * One Stryker run over all changed lines (related tests). Results are
- * partitioned: utility/** blocks; other paths report only (StringLiteral
- * omitted from the other-path report to match the non-utility policy).
- *
- * @param {string[]} mutate
- * @returns {object | null} JSON report, or null when Stryker found no related tests
- */
-function runStrykerCombined(mutate) {
-  if (mutate.length === 0) return null;
-  const confPath = join(FRONTEND_ROOT, "changed-all.conf.json");
-  const reportPath = join(
-    FRONTEND_ROOT,
-    "reports",
-    "mutation",
-    "changed-all.json"
-  );
-  mkdirSync(dirname(reportPath), { recursive: true });
-  if (existsSync(reportPath)) rmSync(reportPath, { force: true });
-
-  /** @type {Record<string, unknown>} */
+export function buildStrykerConf({
+  mutate,
+  reportPath,
+  concurrency,
+  incremental,
+  incrementalFile,
+  excludeStringLiteral,
+}) {
   const conf = {
     testRunner: "jest",
     jest: {
       projectType: "custom",
       configFile: "jest.config.js",
       enableFindRelatedTests: true,
+      config: {
+        maxWorkers: 1,
+      },
     },
     coverageAnalysis: "perTest",
     ignoreStatic: true,
+    concurrency,
     mutate,
-    // All mutators so utility/** StringLiteral etc. are scored; other-path
-    // StringLiteral hits are filtered out when reporting.
     reporters: ["clear-text", "json"],
     jsonReporter: { fileName: reportPath },
     thresholds: { high: 100, low: 100, break: null },
     tempDirName: ".stryker-tmp",
   };
+  if (excludeStringLiteral) {
+    conf.mutator = { excludedMutations: ["StringLiteral"] };
+  }
+  if (incremental) {
+    conf.incremental = true;
+    conf.incrementalFile = incrementalFile;
+  }
+  return conf;
+}
+
+function runStryker({
+  mutate,
+  label,
+  incremental,
+  incrementalFile,
+  excludeStringLiteral,
+}) {
+  if (mutate.length === 0) return null;
+  const confPath = join(FRONTEND_ROOT, `changed-${label}.conf.json`);
+  const reportPath = join(
+    FRONTEND_ROOT,
+    "reports",
+    "mutation",
+    `changed-${label}.json`
+  );
+  mkdirSync(dirname(reportPath), { recursive: true });
+  if (existsSync(reportPath)) rmSync(reportPath, { force: true });
+  if (incremental) {
+    mkdirSync(dirname(join(FRONTEND_ROOT, incrementalFile)), {
+      recursive: true,
+    });
+  }
+
+  const concurrency = resolveRunnerConcurrency();
+  const conf = buildStrykerConf({
+    mutate,
+    reportPath,
+    concurrency,
+    incremental,
+    incrementalFile,
+    excludeStringLiteral,
+  });
   writeFileSync(confPath, JSON.stringify(conf, null, 2));
-  console.log(`[mutation] scope:\n  ${mutate.join("\n  ")}`);
+  console.log(
+    `[mutation] scope=${label} concurrency=${concurrency} incremental=${incremental}:\n  ${mutate.join("\n  ")}`
+  );
   try {
     execFileSync("npx", ["stryker", "run", confPath], {
       stdio: "inherit",
       cwd: FRONTEND_ROOT,
+      env: {
+        ...process.env,
+        JEST_MAX_WORKERS: "1",
+      },
     });
   } catch (err) {
     if (!existsSync(reportPath)) {
-      // Caller decides: utility scope → fail; other-only → report-only synthesize.
       const wrapped = new Error(
         "[mutation] Stryker failed without writing a report"
       );
@@ -217,44 +292,36 @@ function runStrykerCombined(mutate) {
   return JSON.parse(readFileSync(reportPath, "utf8"));
 }
 
-/**
- * @param {string[]} mutate
- * @returns {string[]}
- */
-function synthesizeNoCoverage(mutate) {
-  return mutate.map((spec) => {
-    const file = spec.split(":")[0];
-    const start = (spec.split(":")[1] || "1").split("-")[0];
-    return `${file}:${start} NoCoverage NoCoverage -> "(no related tests)"`;
-  });
-}
-
-/**
- * @param {string[]} unkilled
- * @param {"utility" | "other"} which
- * @returns {string[]}
- */
-function partitionUnkilled(unkilled, which) {
-  return unkilled.filter((line) => {
-    const isUtility = line.startsWith("utility/");
-    if (which === "utility") return isUtility;
-    if (isUtility) return false;
-    // Non-utility policy: do not report StringLiteral survivors.
-    if (/\sStringLiteral\s/.test(line)) return false;
-    return true;
-  });
-}
-
-function parseArgs(argv) {
+export function parseArgs(argv) {
   let base = "origin/main";
+  let scope = "all";
+  let incremental = false;
+  let incrementalFile = null;
+  let selfTest = false;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--base" && argv[i + 1]) {
+    const arg = argv[i];
+    if (arg === "--self-test") {
+      selfTest = true;
+    } else if (arg === "--base" && argv[i + 1]) {
       base = argv[++i];
-    } else if (argv[i] === "--self-test") {
-      return { selfTest: true, base };
+    } else if (arg === "--scope" && argv[i + 1]) {
+      scope = argv[++i];
+    } else if (arg === "--incremental") {
+      incremental = true;
+    } else if (arg === "--incremental-file" && argv[i + 1]) {
+      incrementalFile = argv[++i];
+      incremental = true;
     }
   }
-  return { selfTest: false, base };
+  if (!SCOPES.has(scope)) {
+    throw new Error(
+      `[mutation] invalid --scope ${JSON.stringify(scope)} (want all|utility|other)`
+    );
+  }
+  if (incremental && !incrementalFile) {
+    incrementalFile = DEFAULT_INCREMENTAL_FILES[scope];
+  }
+  return { selfTest, base, scope, incremental, incrementalFile };
 }
 
 function runSelfTest() {
@@ -300,6 +367,145 @@ function runSelfTest() {
     console.error("[self-test] FAIL splitMutateTargets");
     failed++;
   }
+
+  const onlyUtility = selectMutateForScope(
+    split.utility,
+    split.other,
+    "utility"
+  );
+  if (
+    onlyUtility.mutate.length !== 1 ||
+    !onlyUtility.utilityInScope ||
+    onlyUtility.otherInScope
+  ) {
+    console.error("[self-test] FAIL selectMutateForScope utility");
+    failed++;
+  }
+  const onlyOther = selectMutateForScope(split.utility, split.other, "other");
+  if (
+    onlyOther.mutate.length !== 1 ||
+    onlyOther.utilityInScope ||
+    !onlyOther.otherInScope
+  ) {
+    console.error("[self-test] FAIL selectMutateForScope other");
+    failed++;
+  }
+  const allScope = selectMutateForScope(split.utility, split.other, "all");
+  if (allScope.mutate.length !== 2 || !allScope.utilityInScope) {
+    console.error("[self-test] FAIL selectMutateForScope all");
+    failed++;
+  }
+
+  try {
+    const parsed = parseArgs(["--scope", "utility", "--incremental"]);
+    if (
+      parsed.scope !== "utility" ||
+      !parsed.incremental ||
+      parsed.incrementalFile !== DEFAULT_INCREMENTAL_FILES.utility
+    ) {
+      console.error("[self-test] FAIL parseArgs incremental defaults");
+      failed++;
+    }
+  } catch (e) {
+    console.error("[self-test] FAIL parseArgs", e);
+    failed++;
+  }
+
+  try {
+    parseArgs(["--scope", "nope"]);
+    console.error("[self-test] FAIL parseArgs should reject bad scope");
+    failed++;
+  } catch {
+    void 0;
+  }
+
+  const unkilled = [
+    'utility/foo.ts:1 ConditionalExpression Survived -> "false"',
+    'components/bar.tsx:3 StringLiteral Survived -> ""',
+    'components/bar.tsx:4 ConditionalExpression Survived -> "true"',
+  ];
+  const blocked = aggregateMutationResult({
+    scope: "utility",
+    utilityInScope: true,
+    otherInScope: false,
+    unkilled,
+    hadReport: true,
+  });
+  if (blocked.exitCode !== 1 || blocked.utilityBad.length !== 1) {
+    console.error("[self-test] FAIL aggregate blocking utility");
+    failed++;
+  }
+  const reportOnly = aggregateMutationResult({
+    scope: "other",
+    utilityInScope: false,
+    otherInScope: true,
+    unkilled,
+    hadReport: true,
+  });
+  if (reportOnly.exitCode !== 0 || reportOnly.otherBad.length !== 1) {
+    console.error("[self-test] FAIL aggregate report-only other");
+    failed++;
+  }
+  const missingReport = aggregateMutationResult({
+    scope: "utility",
+    utilityInScope: true,
+    otherInScope: false,
+    unkilled: [],
+    hadReport: false,
+  });
+  if (missingReport.exitCode !== 1 || !missingReport.reportMissingWithUtility) {
+    console.error("[self-test] FAIL aggregate missing report with utility");
+    failed++;
+  }
+  const missingOther = aggregateMutationResult({
+    scope: "other",
+    utilityInScope: false,
+    otherInScope: true,
+    unkilled: synthesizeNoCoverage(["components/bar.tsx:3-4"]),
+    hadReport: false,
+  });
+  if (missingOther.exitCode !== 0) {
+    console.error("[self-test] FAIL aggregate missing report other exits 0");
+    failed++;
+  }
+
+  const conf = buildStrykerConf({
+    mutate: ["utility/foo.ts:1-2"],
+    reportPath: "reports/mutation/x.json",
+    concurrency: 4,
+    incremental: true,
+    incrementalFile: DEFAULT_INCREMENTAL_FILES.utility,
+    excludeStringLiteral: false,
+  });
+  if (
+    conf.concurrency !== 4 ||
+    conf.incremental !== true ||
+    conf.jest?.config?.maxWorkers !== 1
+  ) {
+    console.error("[self-test] FAIL buildStrykerConf");
+    failed++;
+  }
+  const otherConf = buildStrykerConf({
+    mutate: ["components/bar.tsx:3-4"],
+    reportPath: "reports/mutation/y.json",
+    concurrency: 2,
+    incremental: false,
+    incrementalFile: null,
+    excludeStringLiteral: true,
+  });
+  if (
+    otherConf.mutator?.excludedMutations?.[0] !== "StringLiteral" ||
+    otherConf.incremental
+  ) {
+    console.error("[self-test] FAIL buildStrykerConf other excludes");
+    failed++;
+  }
+
+  if (resolveRunnerConcurrency() < 1) {
+    console.error("[self-test] FAIL resolveRunnerConcurrency");
+    failed++;
+  }
+
   if (failed > 0) {
     console.error(`[self-test] ${failed} failure(s)`);
     process.exit(1);
@@ -308,8 +514,86 @@ function runSelfTest() {
   process.exit(0);
 }
 
+function writeOutcomeSummary({ scope, base, result }) {
+  const title =
+    scope === "utility"
+      ? "## Mutation (changed lines) — utility/**"
+      : scope === "other"
+        ? "## Mutation report (non-utility)"
+        : "## Mutation (changed lines)";
+  const summaryLines = [
+    title,
+    "",
+    `Base: \`${base}\``,
+    `Scope: \`${scope}\``,
+    "",
+  ];
+  if (result.utilityInScope) {
+    if (result.utilityBad.length) {
+      console.error(
+        `[mutation] ${result.utilityBad.length} unkilled mutant(s) in utility/** (blocking):\n  ` +
+          result.utilityBad.join("\n  ")
+      );
+      summaryLines.push(
+        `### utility/** (blocking) — ${result.utilityBad.length} unkilled`,
+        "",
+        ...result.utilityBad.map((l) => `- \`${l}\``),
+        ""
+      );
+    } else if (result.reportMissingWithUtility) {
+      console.error(
+        "[mutation] Stryker produced no report while utility is in scope"
+      );
+      summaryLines.push(
+        "### utility/** (blocking)",
+        "",
+        "Stryker produced no report while utility is in scope",
+        ""
+      );
+    } else {
+      console.log("[mutation] utility/**: all mutants killed (or none)");
+      summaryLines.push(
+        "### utility/** (blocking)",
+        "",
+        "all mutants killed (or none)",
+        ""
+      );
+    }
+  }
+  if (result.otherInScope) {
+    if (result.otherBad.length) {
+      console.log(
+        `[mutation] ${result.otherBad.length} unkilled mutant(s) outside utility/** (report only):\n  ` +
+          result.otherBad.join("\n  ")
+      );
+      summaryLines.push(
+        `### other paths (report only) — ${result.otherBad.length} unkilled`,
+        "",
+        ...result.otherBad.map((l) => `- \`${l}\``),
+        ""
+      );
+    } else {
+      console.log("[mutation] other paths: all mutants killed (or none)");
+      summaryLines.push(
+        "### other paths (report only)",
+        "",
+        "all mutants killed (or none)",
+        ""
+      );
+    }
+  }
+  appendSummary(summaryLines.join("\n"));
+}
+
 function main() {
-  const { selfTest, base } = parseArgs(process.argv.slice(2));
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  }
+  const { selfTest, base, scope, incremental, incrementalFile } = args;
   if (selfTest) {
     runSelfTest();
     return;
@@ -319,99 +603,79 @@ function main() {
   if (ranges.size === 0) {
     console.log("[mutation] no changed production lines; skip");
     appendSummary(
-      "## Mutation (changed lines)\n\nno changed production lines; skip\n"
+      `## Mutation (${scope})\n\nno changed production lines; skip\n`
     );
     process.exit(0);
   }
 
   const { utility, other } = splitMutateTargets(ranges);
-  const allMutate = [...utility, ...other];
-  const allFiles = [...ranges.keys()];
+  const selected = selectMutateForScope(utility, other, scope);
+  if (selected.mutate.length === 0) {
+    console.log(`[mutation] no changed lines in scope=${scope}; skip`);
+    appendSummary(
+      `## Mutation (${scope})\n\nno changed lines in scope; skip\n`
+    );
+    process.exit(0);
+  }
+
+  const filesToCheck = [
+    ...new Set(selected.mutate.map((m) => m.split(":")[0])),
+  ];
   try {
-    assertNoReasonlessDisables(allFiles);
+    assertNoReasonlessDisables(filesToCheck);
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   }
 
-  /** @type {string[]} */
-  let unkilled;
+  const excludeStringLiteral = scope === "other";
+  let unkilled = [];
+  let hadReport = false;
   try {
-    const report = runStrykerCombined(allMutate);
+    const report = runStryker({
+      mutate: selected.mutate,
+      label: scope,
+      incremental,
+      incrementalFile,
+      excludeStringLiteral,
+    });
     if (!report) {
       console.error(
         "[mutation] internal error: empty mutate produced no report"
       );
       process.exit(1);
     }
+    hadReport = true;
     unkilled = collectUnkilled(report);
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
-    if (utility.length > 0) {
-      // Blocking scope had no runnable related tests / no report → fail.
-      process.exit(1);
+    if (selected.utilityInScope) {
+      const result = aggregateMutationResult({
+        scope,
+        utilityInScope: true,
+        otherInScope: selected.otherInScope,
+        unkilled: [],
+        hadReport: false,
+      });
+      writeOutcomeSummary({ scope, base, result });
+      process.exit(result.exitCode);
     }
-    // Report-only paths: surface as NoCoverage and continue (exit 0 unless utility).
     console.warn(
       "[mutation] no Stryker report for non-utility scope; treating as NoCoverage (report only)"
     );
-    unkilled = synthesizeNoCoverage(other);
+    unkilled = synthesizeNoCoverage(selected.mutate);
+    hadReport = false;
   }
-  const utilityBad = partitionUnkilled(unkilled, "utility");
-  const otherBad = partitionUnkilled(unkilled, "other");
 
-  const summaryLines = [
-    "## Mutation (changed lines)",
-    "",
-    `Base: \`${base}\``,
-    "",
-  ];
-  if (utilityBad.length) {
-    console.error(
-      `[mutation] ${utilityBad.length} unkilled mutant(s) in utility/** (blocking):\n  ` +
-        utilityBad.join("\n  ")
-    );
-    summaryLines.push(
-      `### utility/** (blocking) — ${utilityBad.length} unkilled`,
-      "",
-      ...utilityBad.map((l) => `- \`${l}\``),
-      ""
-    );
-  } else {
-    console.log("[mutation] utility/**: all mutants killed (or none)");
-    summaryLines.push(
-      "### utility/** (blocking)",
-      "",
-      "all mutants killed (or none)",
-      ""
-    );
-  }
-  if (otherBad.length) {
-    console.log(
-      `[mutation] ${otherBad.length} unkilled mutant(s) outside utility/** (report only):\n  ` +
-        otherBad.join("\n  ")
-    );
-    summaryLines.push(
-      `### other paths (report only) — ${otherBad.length} unkilled`,
-      "",
-      ...otherBad.map((l) => `- \`${l}\``),
-      ""
-    );
-  } else {
-    console.log("[mutation] other paths: all mutants killed (or none)");
-    summaryLines.push(
-      "### other paths (report only)",
-      "",
-      "all mutants killed (or none)",
-      ""
-    );
-  }
-  appendSummary(summaryLines.join("\n"));
-
-  if (utilityBad.length > 0) {
-    process.exit(1);
-  }
-  process.exit(0);
+  const result = aggregateMutationResult({
+    scope,
+    utilityInScope: selected.utilityInScope,
+    otherInScope: selected.otherInScope,
+    unkilled,
+    hadReport,
+  });
+  writeOutcomeSummary({ scope, base, result });
+  process.exit(result.exitCode);
 }
 
 if (

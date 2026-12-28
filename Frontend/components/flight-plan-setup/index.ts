@@ -9,5 +9,6 @@ export type { NewAircraftDraft } from "./AddAircraftForm";
 export type { AirportOption } from "./airportOption";
 export { InitialPositionEditor } from "./InitialPositionEditor";
 export { SpawnTimeEditor } from "./SpawnTimeEditor";
+export { WeatherEditor } from "./WeatherEditor";
 export type { RoutePreviewPickPayload } from "./routePreviewTypes";
 export { RoutePreviewMap } from "./RoutePreviewMap";

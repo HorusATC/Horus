@@ -42,6 +42,153 @@ const WEATHER_CELL_INTENSITY_SET: ReadonlySet<string> = new Set(
   WEATHER_CELL_INTENSITIES
 );
 
+type WeatherCellParsedValues = {
+  latitude: number;
+  longitude: number;
+  radiusNm: number;
+  intensity: string;
+  baseAltitudeFt: number | null;
+  topAltitudeFt: number | null;
+  driftSpeedKt: number | null;
+  driftHeadingDeg: number | null;
+};
+
+export type WeatherCellConstraintIssue =
+  | "latitude"
+  | "longitude"
+  | "radiusNm"
+  | "intensity"
+  | "baseAltitudeFt"
+  | "topAltitudeFt"
+  | "baseAboveTop"
+  | "driftSpeedKt"
+  | "driftHeadingDeg"
+  | "driftHeadingRequired"
+  | "driftSpeedRequired";
+
+export function weatherCellConstraintIssue(
+  values: WeatherCellParsedValues
+): WeatherCellConstraintIssue | null {
+  if (values.latitude < -90 || values.latitude > 90) {
+    return "latitude";
+  }
+  if (values.longitude < -180 || values.longitude > 180) {
+    return "longitude";
+  }
+  if (
+    values.radiusNm < WEATHER_RADIUS_NM_MIN ||
+    values.radiusNm > WEATHER_RADIUS_NM_MAX
+  ) {
+    return "radiusNm";
+  }
+  if (!WEATHER_CELL_INTENSITY_SET.has(values.intensity)) {
+    return "intensity";
+  }
+  if (values.baseAltitudeFt !== null) {
+    if (
+      !Number.isInteger(values.baseAltitudeFt) ||
+      values.baseAltitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+      values.baseAltitudeFt > WEATHER_ALTITUDE_FT_MAX
+    ) {
+      return "baseAltitudeFt";
+    }
+  }
+  if (values.topAltitudeFt !== null) {
+    if (
+      !Number.isInteger(values.topAltitudeFt) ||
+      values.topAltitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+      values.topAltitudeFt > WEATHER_ALTITUDE_FT_MAX
+    ) {
+      return "topAltitudeFt";
+    }
+  }
+  if (
+    (values.baseAltitudeFt ?? WEATHER_ALTITUDE_FT_MIN) >
+    (values.topAltitudeFt ?? WEATHER_ALTITUDE_FT_MAX)
+  ) {
+    return "baseAboveTop";
+  }
+  if (values.driftSpeedKt !== null) {
+    if (
+      !Number.isFinite(values.driftSpeedKt) ||
+      values.driftSpeedKt < WEATHER_DRIFT_SPEED_KT_MIN ||
+      values.driftSpeedKt > WEATHER_DRIFT_SPEED_KT_MAX
+    ) {
+      return "driftSpeedKt";
+    }
+  }
+  if (values.driftHeadingDeg !== null) {
+    if (
+      !Number.isFinite(values.driftHeadingDeg) ||
+      values.driftHeadingDeg < WEATHER_DRIFT_HEADING_DEG_MIN ||
+      values.driftHeadingDeg > WEATHER_DRIFT_HEADING_DEG_MAX
+    ) {
+      return "driftHeadingDeg";
+    }
+  }
+  if ((values.driftSpeedKt ?? 0) > 0 && values.driftHeadingDeg === null) {
+    return "driftHeadingRequired";
+  }
+  if (values.driftHeadingDeg !== null && values.driftSpeedKt === null) {
+    return "driftSpeedRequired";
+  }
+  return null;
+}
+
+type WindProfileLevelParsedValues = {
+  altitudeFt: number;
+  directionDeg: number;
+  speedKt: number;
+};
+
+type WindProfileLevelConstraintIssue =
+  | "altitudeFt"
+  | "directionDeg"
+  | "speedKt";
+
+export function windProfileLevelConstraintIssue(
+  values: WindProfileLevelParsedValues
+): WindProfileLevelConstraintIssue | null {
+  if (
+    !Number.isInteger(values.altitudeFt) ||
+    values.altitudeFt < WEATHER_ALTITUDE_FT_MIN ||
+    values.altitudeFt > WEATHER_ALTITUDE_FT_MAX
+  ) {
+    return "altitudeFt";
+  }
+  if (
+    !Number.isInteger(values.directionDeg) ||
+    values.directionDeg < WIND_DIRECTION_DEG_MIN ||
+    values.directionDeg > WIND_DIRECTION_DEG_MAX
+  ) {
+    return "directionDeg";
+  }
+  if (
+    !Number.isInteger(values.speedKt) ||
+    values.speedKt < WIND_SPEED_KT_MIN ||
+    values.speedKt > WIND_SPEED_KT_MAX
+  ) {
+    return "speedKt";
+  }
+  return null;
+}
+
+export function windProfileAscendingIssue(
+  altitudesFt: readonly number[]
+): "notAscending" | null {
+  for (let i = 1; i < altitudesFt.length; i++) {
+    const previous = altitudesFt[i - 1];
+    const current = altitudesFt[i];
+    if (previous === undefined || current === undefined) {
+      return "notAscending";
+    }
+    if (current <= previous) {
+      return "notAscending";
+    }
+  }
+  return null;
+}
+
 function isScenarioLike(x: unknown): x is { aircraft: unknown[] } {
   if (x === null || typeof x !== "object") {
     return false;
@@ -541,16 +688,13 @@ export function assertWeather(value: unknown): void {
   for (let i = 0; i < weather.windProfile.length; i++) {
     assertWindProfileLevel(weather.windProfile[i], i);
   }
-  for (let i = 1; i < weather.windProfile.length; i++) {
-    const previous = (weather.windProfile[i - 1] as Record<string, unknown>)
-      .altitudeFt as number;
-    const current = (weather.windProfile[i] as Record<string, unknown>)
-      .altitudeFt as number;
-    if (current <= previous) {
-      throw new Error(
-        "Invalid weather.windProfile: altitudes must be strictly ascending"
-      );
-    }
+  const altitudes = weather.windProfile.map(
+    (entry) => (entry as Record<string, unknown>).altitudeFt as number
+  );
+  if (windProfileAscendingIssue(altitudes) !== null) {
+    throw new Error(
+      "Invalid weather.windProfile: altitudes must be strictly ascending"
+    );
   }
 }
 
