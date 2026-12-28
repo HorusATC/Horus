@@ -155,6 +155,9 @@ function summarizeBody(
 }
 
 function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
+  if (value === undefined) {
+    throw new Error("missing JSON value");
+  }
   const record = asRecord(value);
   if (record?.kind !== OPERATOR_INPUT_KIND) {
     return null;
@@ -194,7 +197,7 @@ function parseJsonValue(
 
 function parseWeatherChangeLine(line: string): WeatherChangeEvent | null {
   const parsed = parseJsonValue(line);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     return null;
   }
   return coerceWeatherChange(parsed.value);
