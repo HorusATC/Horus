@@ -164,8 +164,8 @@ jobs:
       - name: Build
         run: npm run build
 
-  frontend-mutation:
-    name: Frontend mutation (changed lines)
+  frontend-mutation-shard:
+    name: Frontend mutation shard ${{ matrix.shard }}/3
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.run_frontend == 'true'
     runs-on: ubuntu-latest
@@ -173,6 +173,10 @@ jobs:
     permissions:
       contents: read
       actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: Frontend
@@ -194,13 +198,13 @@ jobs:
       - name: Restore Stryker incremental cache
         uses: actions/cache@v4
         with:
-          path: Frontend/reports/stryker-incremental-utility.json
-          key: stryker-inc-utility-${{ runner.os }}-${{ github.head_ref }}-${{ github.sha }}
+          path: Frontend/reports/stryker-incremental-utility-shard-${{ matrix.shard }}.json
+          key: stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-${{ github.sha }}
           restore-keys: |
-            stryker-inc-utility-${{ runner.os }}-${{ github.head_ref }}-
-            stryker-inc-utility-${{ runner.os }}-${{ github.base_ref }}-
+            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.head_ref }}-
+            stryker-inc-utility-shard-${{ matrix.shard }}-${{ runner.os }}-${{ github.base_ref }}-
 
-      - name: Mutation test on changed utility lines
+      - name: Mutation test on changed utility shard
         env:
           MUTATION_BASE_REF: origin/${{ github.base_ref }}
         run: >
@@ -208,7 +212,48 @@ jobs:
           --base "$MUTATION_BASE_REF"
           --scope utility
           --incremental
-          --incremental-file reports/stryker-incremental-utility.json
+          --incremental-file reports/stryker-incremental-utility-shard-${{ matrix.shard }}.json
+          --shard-index ${{ matrix.shard }}
+          --shard-count 3
+          --write-result reports/mutation/shard-result.json
+
+      - name: Upload shard result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-utility-shard-${{ matrix.shard }}
+          path: Frontend/reports/mutation/shard-result.json
+          if-no-files-found: error
+
+  frontend-mutation:
+    name: Frontend mutation (changed lines)
+    needs: [changes, frontend-mutation-shard]
+    if: >
+      always() &&
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.run_frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download shard results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-utility-shard-*
+          path: shard-results
+
+      - name: Aggregate utility mutation shards
+        run: >
+          node Frontend/scripts/mutation-changed.mjs
+          --aggregate-shards shard-results
+          --expected-shards 3
+
+      - name: Fail if a shard job failed
+        if: needs.frontend-mutation-shard.result != 'success'
+        run: |
+          echo "utility mutation shard result: ${{ needs.frontend-mutation-shard.result }}"
+          exit 1
 
   frontend-mutation-report:
     name: Frontend mutation report (non-utility)

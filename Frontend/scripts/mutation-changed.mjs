@@ -84,6 +84,59 @@ export function splitMutateTargets(ranges) {
   return { utility, other };
 }
 
+export function parseMutateSpec(spec) {
+  const idx = spec.lastIndexOf(":");
+  const file = spec.slice(0, idx);
+  const range = spec.slice(idx + 1);
+  const dash = range.indexOf("-");
+  const start = Number(dash === -1 ? range : range.slice(0, dash));
+  const end = Number(dash === -1 ? range : range.slice(dash + 1));
+  return { file, start, end };
+}
+
+export function selectShardMutate(mutate, shardIndex, shardCount) {
+  if (!shardCount || shardCount <= 1) return [...mutate];
+  const out = [];
+  for (const spec of mutate) {
+    const { file, start, end } = parseMutateSpec(spec);
+    const len = end - start + 1;
+    for (let i = 0; i < shardCount; i++) {
+      const sliceStart = start + Math.floor((len * i) / shardCount);
+      const sliceEnd = start + Math.floor((len * (i + 1)) / shardCount) - 1;
+      if (sliceEnd < sliceStart) continue;
+      if (i === shardIndex - 1) {
+        out.push(`${file}:${sliceStart}-${sliceEnd}`);
+      }
+    }
+  }
+  return out;
+}
+
+export function aggregateShardResults(shards, expectedCount) {
+  if (!Array.isArray(shards) || shards.length !== expectedCount) {
+    return {
+      utilityBad: [],
+      otherBad: [],
+      reportMissingWithUtility: true,
+      exitCode: 1,
+      utilityInScope: true,
+      otherInScope: false,
+      missingShards: true,
+    };
+  }
+  const utilityInScope = shards.some((s) => s.utilityInScope);
+  const hadReport = shards.every((s) => s.hadReport || s.skipped);
+  const unkilled = shards.flatMap((s) => s.unkilled ?? []);
+  const result = aggregateMutationResult({
+    scope: "utility",
+    utilityInScope,
+    otherInScope: false,
+    unkilled,
+    hadReport: utilityInScope ? hadReport : true,
+  });
+  return { ...result, missingShards: false };
+}
+
 export function selectMutateForScope(utility, other, scope) {
   if (scope === "utility") {
     return {
@@ -298,6 +351,11 @@ export function parseArgs(argv) {
   let incremental = false;
   let incrementalFile = null;
   let selfTest = false;
+  let shardIndex = 1;
+  let shardCount = 1;
+  let writeResult = null;
+  let aggregateShards = null;
+  let expectedShards = 3;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--self-test") {
@@ -311,6 +369,16 @@ export function parseArgs(argv) {
     } else if (arg === "--incremental-file" && argv[i + 1]) {
       incrementalFile = argv[++i];
       incremental = true;
+    } else if (arg === "--shard-index" && argv[i + 1]) {
+      shardIndex = Number(argv[++i]);
+    } else if (arg === "--shard-count" && argv[i + 1]) {
+      shardCount = Number(argv[++i]);
+    } else if (arg === "--write-result" && argv[i + 1]) {
+      writeResult = argv[++i];
+    } else if (arg === "--aggregate-shards" && argv[i + 1]) {
+      aggregateShards = argv[++i];
+    } else if (arg === "--expected-shards" && argv[i + 1]) {
+      expectedShards = Number(argv[++i]);
     }
   }
   if (!SCOPES.has(scope)) {
@@ -318,10 +386,63 @@ export function parseArgs(argv) {
       `[mutation] invalid --scope ${JSON.stringify(scope)} (want all|utility|other)`
     );
   }
-  if (incremental && !incrementalFile) {
-    incrementalFile = DEFAULT_INCREMENTAL_FILES[scope];
+  if (
+    !Number.isInteger(shardCount) ||
+    shardCount < 1 ||
+    !Number.isInteger(shardIndex) ||
+    shardIndex < 1 ||
+    shardIndex > shardCount
+  ) {
+    throw new Error(`[mutation] invalid shard ${shardIndex}/${shardCount}`);
   }
-  return { selfTest, base, scope, incremental, incrementalFile };
+  if (incremental && !incrementalFile) {
+    incrementalFile =
+      shardCount > 1
+        ? `reports/stryker-incremental-${scope}-shard-${shardIndex}.json`
+        : DEFAULT_INCREMENTAL_FILES[scope];
+  }
+  return {
+    selfTest,
+    base,
+    scope,
+    incremental,
+    incrementalFile,
+    shardIndex,
+    shardCount,
+    writeResult,
+    aggregateShards,
+    expectedShards,
+  };
+}
+
+function writeShardResult(path, payload) {
+  if (!path) return;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`);
+}
+
+function runAggregateShards(dir, expectedCount) {
+  const shards = [];
+  for (let i = 1; i <= expectedCount; i++) {
+    const path = join(dir, `mutation-utility-shard-${i}`, "shard-result.json");
+    const alt = join(dir, `shard-result-${i}.json`);
+    const chosen = existsSync(path) ? path : existsSync(alt) ? alt : null;
+    if (!chosen) {
+      console.error(`[mutation] missing shard result ${i}/${expectedCount}`);
+      continue;
+    }
+    shards.push(JSON.parse(readFileSync(chosen, "utf8")));
+  }
+  const result = aggregateShardResults(shards, expectedCount);
+  writeOutcomeSummary({
+    scope: "utility",
+    base: "shards",
+    result,
+  });
+  if (result.missingShards) {
+    console.error("[mutation] shard aggregation failed: missing shard results");
+  }
+  process.exit(result.exitCode);
 }
 
 function runSelfTest() {
@@ -506,6 +627,98 @@ function runSelfTest() {
     failed++;
   }
 
+  const shardSource = [
+    "utility/a.ts:1-9",
+    "utility/b.ts:10-10",
+    "utility/c.ts:1-2",
+  ];
+  const shardParts = [1, 2, 3].map((i) => selectShardMutate(shardSource, i, 3));
+  const covered = new Set();
+  for (const part of shardParts) {
+    for (const spec of part) {
+      const { file, start, end } = parseMutateSpec(spec);
+      for (let line = start; line <= end; line++) {
+        const key = `${file}:${line}`;
+        if (covered.has(key)) {
+          console.error(`[self-test] FAIL shard overlap ${key}`);
+          failed++;
+        }
+        covered.add(key);
+      }
+    }
+  }
+  for (const spec of shardSource) {
+    const { file, start, end } = parseMutateSpec(spec);
+    for (let line = start; line <= end; line++) {
+      if (!covered.has(`${file}:${line}`)) {
+        console.error(`[self-test] FAIL shard gap ${file}:${line}`);
+        failed++;
+      }
+    }
+  }
+
+  const shardAgg = aggregateShardResults(
+    [
+      {
+        skipped: false,
+        hadReport: true,
+        utilityInScope: true,
+        unkilled: [],
+      },
+      {
+        skipped: false,
+        hadReport: true,
+        utilityInScope: true,
+        unkilled: [
+          'utility/foo.ts:1 ConditionalExpression Survived -> "false"',
+        ],
+      },
+      {
+        skipped: true,
+        hadReport: true,
+        utilityInScope: false,
+        unkilled: [],
+      },
+    ],
+    3
+  );
+  if (shardAgg.exitCode !== 1 || shardAgg.utilityBad.length !== 1) {
+    console.error("[self-test] FAIL aggregateShardResults unkilled");
+    failed++;
+  }
+  const missingAgg = aggregateShardResults(
+    [{ skipped: true, hadReport: true, utilityInScope: false, unkilled: [] }],
+    3
+  );
+  if (missingAgg.exitCode !== 1 || !missingAgg.missingShards) {
+    console.error("[self-test] FAIL aggregateShardResults missing shards");
+    failed++;
+  }
+
+  try {
+    const parsedShard = parseArgs([
+      "--scope",
+      "utility",
+      "--shard-index",
+      "2",
+      "--shard-count",
+      "3",
+      "--incremental",
+    ]);
+    if (
+      parsedShard.shardIndex !== 2 ||
+      parsedShard.shardCount !== 3 ||
+      parsedShard.incrementalFile !==
+        "reports/stryker-incremental-utility-shard-2.json"
+    ) {
+      console.error("[self-test] FAIL parseArgs shard incremental file");
+      failed++;
+    }
+  } catch (e) {
+    console.error("[self-test] FAIL parseArgs shard", e);
+    failed++;
+  }
+
   if (failed > 0) {
     console.error(`[self-test] ${failed} failure(s)`);
     process.exit(1);
@@ -593,9 +806,24 @@ function main() {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   }
-  const { selfTest, base, scope, incremental, incrementalFile } = args;
+  const {
+    selfTest,
+    base,
+    scope,
+    incremental,
+    incrementalFile,
+    shardIndex,
+    shardCount,
+    writeResult,
+    aggregateShards,
+    expectedShards,
+  } = args;
   if (selfTest) {
     runSelfTest();
+    return;
+  }
+  if (aggregateShards) {
+    runAggregateShards(aggregateShards, expectedShards);
     return;
   }
 
@@ -605,18 +833,40 @@ function main() {
     appendSummary(
       `## Mutation (${scope})\n\nno changed production lines; skip\n`
     );
+    writeShardResult(writeResult, {
+      skipped: true,
+      hadReport: true,
+      utilityInScope: false,
+      unkilled: [],
+    });
     process.exit(0);
   }
 
   const { utility, other } = splitMutateTargets(ranges);
   const selected = selectMutateForScope(utility, other, scope);
-  if (selected.mutate.length === 0) {
-    console.log(`[mutation] no changed lines in scope=${scope}; skip`);
+  const shardedMutate = selectShardMutate(
+    selected.mutate,
+    shardIndex,
+    shardCount
+  );
+  if (selected.mutate.length === 0 || shardedMutate.length === 0) {
+    console.log(
+      `[mutation] no changed lines in scope=${scope} shard=${shardIndex}/${shardCount}; skip`
+    );
     appendSummary(
       `## Mutation (${scope})\n\nno changed lines in scope; skip\n`
     );
+    writeShardResult(writeResult, {
+      skipped: true,
+      hadReport: true,
+      utilityInScope: false,
+      unkilled: [],
+    });
     process.exit(0);
   }
+  selected.mutate = shardedMutate;
+  selected.utilityInScope = shardedMutate.some((s) => s.startsWith("utility/"));
+  selected.otherInScope = shardedMutate.some((s) => !s.startsWith("utility/"));
 
   const filesToCheck = [
     ...new Set(selected.mutate.map((m) => m.split(":")[0])),
@@ -658,6 +908,12 @@ function main() {
         hadReport: false,
       });
       writeOutcomeSummary({ scope, base, result });
+      writeShardResult(writeResult, {
+        skipped: false,
+        hadReport: false,
+        utilityInScope: true,
+        unkilled: [],
+      });
       process.exit(result.exitCode);
     }
     console.warn(
@@ -675,6 +931,12 @@ function main() {
     hadReport,
   });
   writeOutcomeSummary({ scope, base, result });
+  writeShardResult(writeResult, {
+    skipped: false,
+    hadReport,
+    utilityInScope: selected.utilityInScope,
+    unkilled,
+  });
   process.exit(result.exitCode);
 }
 

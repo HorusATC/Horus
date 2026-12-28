@@ -39,7 +39,7 @@ PdM ロック（D1–D5）:
 
 1. **D1 Split**: required ジョブ名 `Frontend mutation (changed lines)` は維持し、Stryker 対象を変更された `utility/**` 行のみにする（pass/fail 意味は同一）。`components|app|context` は並列ジョブ `Frontend mutation report (non-utility)` へ移す（report-only、timeout でも workflow を落とさない、summary に書く）。スクリプトに `--scope utility|other|all` を追加し、無指定のローカル既定は `all`。
 2. **D2 Incremental**: blocking ジョブで Stryker incremental を有効化。incremental ファイルを `actions/cache` で PR ブランチ key + base への restore-keys。cache miss / 壊れたファイルはフル実行に落とす（Stryker の差分再利用に委ねる）。
-3. **D3 Parallelism**: `concurrency` をランナーの `os.availableParallelism()` に明示。Jest は worker 内 `maxWorkers: 1`。D1–D2 後も ~8 分を超えそうなら shard するが、#257 級の utility 単独では不要と判断し shard しない。
+3. **D3 Parallelism**: `concurrency` をランナーの `os.availableParallelism()` に明示。Jest は worker 内 `maxWorkers: 1`。#257 相当の utility-only がジョブ壁時計約 11 分だったため、blocking を 3 shard に分ける。変更行レンジを shard 間で分割し、required 名 `Frontend mutation (changed lines)` の集約ジョブが pass/fail を出す。
 4. **D4 Gate**: utility の mutator 集合・Survived/NoCoverage → fail・「utility スコープなのにレポート無し → fail」は維持。blocking の timeout は 20 分のまま。`--self-test` で scope 選択と集約を検証。
 5. **D5 Evidence / docs**: PR 本文に (a) 本 PR の CI、(b) #257 相当 diff（`16df974d..635785ea`）の before/after、(c) 再 push incremental を記載。子 spec・`spec/spec.md`・README を更新。
 
@@ -47,7 +47,7 @@ PdM ロック（D1–D5）:
 
 - **timeout 延長だけ**: 往復コストが残る。不採用。
 - **ゲート緩和（NoCoverage 許容）**: 品質ゲートを弱める。不採用。
-- **常時 shard**: 典型 PR では overhead が大きい。計測後に不要なら入れない。
+- **shard なし**: #257 相当 utility-only が約 11 分で ~8 分を超えたため不採用。
 
 ### トレードオフ（Trade-offs）
 
@@ -93,7 +93,7 @@ PdM ロック（D1–D5）:
 
 ## 未解決事項（Unresolved Questions）
 
-なし（shard は実測で不要なら入れない、で確定）。
+なし。shard は #257 相当の実測後に入れた。
 
 ---
 
