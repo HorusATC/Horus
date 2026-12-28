@@ -7,9 +7,10 @@ import {
   mkdirSync,
   rmSync,
 } from "node:fs";
-import { availableParallelism, cpus } from "node:os";
+import { availableParallelism, cpus, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { Instrumenter } from "@stryker-mutator/instrumenter";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_ROOT = join(__dirname, "..");
@@ -108,6 +109,124 @@ export function selectShardMutate(mutate, shardIndex, shardCount) {
         out.push(`${file}:${sliceStart}-${sliceEnd}`);
       }
     }
+  }
+  return out;
+}
+
+const instrumenterLogger = {
+  isDebugEnabled: () => false,
+  isTraceEnabled: () => false,
+  isInfoEnabled: () => false,
+  isWarnEnabled: () => false,
+  isErrorEnabled: () => true,
+  isFatalEnabled: () => true,
+  trace() {},
+  debug() {},
+  info() {},
+  warn() {},
+  error(...args) {
+    console.error(...args);
+  },
+  fatal(...args) {
+    console.error(...args);
+  },
+};
+
+let sharedInstrumenter = null;
+
+function getInstrumenter() {
+  if (!sharedInstrumenter) {
+    sharedInstrumenter = new Instrumenter(instrumenterLogger);
+  }
+  return sharedInstrumenter;
+}
+
+function resolveMutateFile(file) {
+  if (file.startsWith("/") && existsSync(file)) return file;
+  const abs = join(FRONTEND_ROOT, file);
+  return existsSync(abs) ? abs : null;
+}
+
+export async function loadMutantsForRange(
+  file,
+  start,
+  end,
+  excludedMutations = []
+) {
+  const abs = resolveMutateFile(file);
+  if (!abs) return null;
+  const content = readFileSync(abs, "utf8");
+  const result = await getInstrumenter().instrument(
+    [
+      {
+        name: abs,
+        content,
+        mutate: [
+          {
+            start: { line: start - 1, column: 0 },
+            end: { line: end - 1, column: Number.MAX_SAFE_INTEGER },
+          },
+        ],
+      },
+    ],
+    { plugins: null, ignorers: [], excludedMutations }
+  );
+  return result.mutants;
+}
+
+export function expandShardSliceEnd(
+  mutants,
+  origStart,
+  origEnd,
+  sliceStart,
+  sliceEnd
+) {
+  let expanded = sliceEnd;
+  for (const mutant of mutants) {
+    const startLine = mutant.location.start.line + 1;
+    const endLine = mutant.location.end.line + 1;
+    if (
+      startLine >= origStart &&
+      endLine <= origEnd &&
+      startLine >= sliceStart &&
+      startLine <= sliceEnd &&
+      endLine > expanded
+    ) {
+      expanded = endLine;
+    }
+  }
+  return expanded;
+}
+
+export async function selectShardMutateCovering(
+  mutate,
+  shardIndex,
+  shardCount,
+  excludedMutations = []
+) {
+  if (!shardCount || shardCount <= 1) return [...mutate];
+  const out = [];
+  const cache = new Map();
+  for (const spec of mutate) {
+    const { file, start, end } = parseMutateSpec(spec);
+    const len = end - start + 1;
+    const sliceIndex = shardIndex - 1;
+    const sliceStart = start + Math.floor((len * sliceIndex) / shardCount);
+    const sliceEnd =
+      start + Math.floor((len * (sliceIndex + 1)) / shardCount) - 1;
+    if (sliceEnd < sliceStart) continue;
+    const key = `${file}:${start}-${end}`;
+    if (!cache.has(key)) {
+      cache.set(
+        key,
+        await loadMutantsForRange(file, start, end, excludedMutations)
+      );
+    }
+    const mutants = cache.get(key);
+    const expandedEnd = mutants
+      ? expandShardSliceEnd(mutants, start, end, sliceStart, sliceEnd)
+      : sliceEnd;
+    out.push(`${file}:${sliceStart}-${expandedEnd}`);
   }
   return out;
 }
@@ -445,7 +564,7 @@ function runAggregateShards(dir, expectedCount) {
   process.exit(result.exitCode);
 }
 
-function runSelfTest() {
+async function runSelfTest() {
   const cases = [
     {
       src: "// Stryker disable next-line ConditionalExpression: equivalent JSX",
@@ -657,6 +776,43 @@ function runSelfTest() {
     }
   }
 
+  const spanning = expandShardSliceEnd(
+    [
+      {
+        location: {
+          start: { line: 2, column: 0 },
+          end: { line: 7, column: 1 },
+        },
+      },
+    ],
+    1,
+    9,
+    1,
+    3
+  );
+  if (spanning !== 8) {
+    console.error("[self-test] FAIL expandShardSliceEnd spanning mutant");
+    failed++;
+  }
+  const contained = expandShardSliceEnd(
+    [
+      {
+        location: {
+          start: { line: 1, column: 0 },
+          end: { line: 2, column: 1 },
+        },
+      },
+    ],
+    1,
+    9,
+    1,
+    3
+  );
+  if (contained !== 3) {
+    console.error("[self-test] FAIL expandShardSliceEnd contained mutant");
+    failed++;
+  }
+
   const shardAgg = aggregateShardResults(
     [
       {
@@ -717,6 +873,63 @@ function runSelfTest() {
   } catch (e) {
     console.error("[self-test] FAIL parseArgs shard", e);
     failed++;
+  }
+
+  const fixture = join(tmpdir(), `mutation-shard-cover-${process.pid}.ts`);
+  writeFileSync(
+    fixture,
+    [
+      "export function sample(flag: boolean): number {",
+      "  if (flag) {",
+      "    return 1;",
+      "  }",
+      "  return 0;",
+      "}",
+      "",
+    ].join("\n")
+  );
+  try {
+    const source = [`${fixture}:1-6`];
+    const full = await loadMutantsForRange(fixture, 1, 6);
+    const union = new Set();
+    for (let shard = 1; shard <= 3; shard++) {
+      const coveredSpecs = await selectShardMutateCovering(source, shard, 3);
+      for (const spec of coveredSpecs) {
+        const parsed = parseMutateSpec(spec);
+        const mutants = await loadMutantsForRange(
+          parsed.file,
+          parsed.start,
+          parsed.end
+        );
+        for (const mutant of mutants ?? []) {
+          union.add(
+            `${mutant.location.start.line}:${mutant.location.start.column}:${mutant.location.end.line}:${mutant.location.end.column}:${mutant.mutatorName}:${mutant.replacement}`
+          );
+        }
+      }
+    }
+    const fullKeys = new Set(
+      (full ?? []).map(
+        (mutant) =>
+          `${mutant.location.start.line}:${mutant.location.start.column}:${mutant.location.end.line}:${mutant.location.end.column}:${mutant.mutatorName}:${mutant.replacement}`
+      )
+    );
+    if (!full || full.length === 0 || union.size !== fullKeys.size) {
+      console.error(
+        `[self-test] FAIL shard covering union ${union.size} want ${fullKeys.size}`
+      );
+      failed++;
+    } else {
+      for (const key of fullKeys) {
+        if (!union.has(key)) {
+          console.error(`[self-test] FAIL shard covering missing ${key}`);
+          failed++;
+          break;
+        }
+      }
+    }
+  } finally {
+    rmSync(fixture, { force: true });
   }
 
   if (failed > 0) {
@@ -798,7 +1011,7 @@ function writeOutcomeSummary({ scope, base, result }) {
   appendSummary(summaryLines.join("\n"));
 }
 
-function main() {
+async function main() {
   let args;
   try {
     args = parseArgs(process.argv.slice(2));
@@ -819,7 +1032,7 @@ function main() {
     expectedShards,
   } = args;
   if (selfTest) {
-    runSelfTest();
+    await runSelfTest();
     return;
   }
   if (aggregateShards) {
@@ -844,10 +1057,12 @@ function main() {
 
   const { utility, other } = splitMutateTargets(ranges);
   const selected = selectMutateForScope(utility, other, scope);
-  const shardedMutate = selectShardMutate(
+  const excludedMutations = scope === "other" ? ["StringLiteral"] : [];
+  const shardedMutate = await selectShardMutateCovering(
     selected.mutate,
     shardIndex,
-    shardCount
+    shardCount,
+    excludedMutations
   );
   if (selected.mutate.length === 0 || shardedMutate.length === 0) {
     console.log(
@@ -944,5 +1159,8 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  main();
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
 }
