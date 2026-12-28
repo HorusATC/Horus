@@ -124,7 +124,7 @@ export const jaMessages = {
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
-    "/flight-plan-setup で機体の経路を編集します。Suggest / ATS による経路提案、spawnTime の編集、JSON の Import / Export、シナリオ投入（シミュレーション開始）ができます。画面は日本語 / 英語に対応し、ページ上部の言語切替（日本語 / EN）で切り替えられます。",
+    "/flight-plan-setup で機体の経路を編集します。Suggest / ATS による経路提案、spawnTime の編集、WEATHER / AUTO SPAWN のシナリオ設定、JSON の Import / Export、シナリオ投入（シミュレーション開始）ができます。画面は日本語 / 英語に対応し、ページ上部の言語切替（日本語 / EN）で切り替えられます。",
   "help.fps.imgAlt": "Flight Plan Setup の経路編集画面",
   "help.session.id": "session-recording",
   "help.session.title": "セッション記録と REPORT",
@@ -338,6 +338,22 @@ export const jaMessages = {
   "fps.weather.error.speedKt": "風速は 0 から 99 の整数です",
   "fps.weather.error.altitudeNotAscending":
     "風プロファイルの高度は重複なく昇順である必要があります",
+  "fps.autoSpawn.title": "AUTO SPAWN",
+  "fps.autoSpawn.helper":
+    "シナリオ開始時に定期自動スポーンを ON にします。オフのままなら autoSpawn キーは書き出しません。",
+  "fps.autoSpawn.enabled": "シナリオに AUTO SPAWN を含める",
+  "fps.autoSpawn.difficulty": "DIFFICULTY",
+  "fps.autoSpawn.interval": "INTERVAL (SIM S)",
+  "fps.autoSpawn.maxAircraft": "MAX AIRCRAFT",
+  "fps.autoSpawn.templateSet": "TEMPLATE SET",
+  "fps.autoSpawn.chooseTemplateSet": "テンプレートセットを選ぶ",
+  "fps.autoSpawn.customTemplates": "CUSTOM TEMPLATES ({count})",
+  "fps.autoSpawn.weights": "TEMPLATE WEIGHTS",
+  "fps.autoSpawn.weightFor": "WEIGHT {callsign}",
+  "fps.autoSpawn.seed": "SEED（任意）",
+  "fps.autoSpawn.seedPlaceholder": "空欄で省略",
+  "fps.autoSpawn.seedClear": "SEED をクリア",
+  "fps.autoSpawn.error.seed": "SEED は int32 範囲の整数です（空欄で省略）",
 } as const;
 
 export type MessageKey = keyof typeof jaMessages;
@@ -475,7 +491,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
   "help.fps.p1":
-    "At /flight-plan-setup you edit aircraft routes: Suggest / ATS route search, spawnTime editing, JSON import/export, and scenario load (Start simulation). The page is localized in Japanese and English; use the language switcher (日本語 / EN) at the top of the page.",
+    "At /flight-plan-setup you edit aircraft routes: Suggest / ATS route search, spawnTime editing, WEATHER / AUTO SPAWN scenario settings, JSON import/export, and scenario load (Start simulation). The page is localized in Japanese and English; use the language switcher (日本語 / EN) at the top of the page.",
   "help.fps.imgAlt": "Flight Plan Setup route editing screen",
   "help.session.id": "session-recording",
   "help.session.title": "Session recording and REPORT",
@@ -691,6 +707,23 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "fps.weather.error.speedKt": "Speed must be a whole number from 0 to 99",
   "fps.weather.error.altitudeNotAscending":
     "Wind profile altitudes must be unique and strictly ascending",
+  "fps.autoSpawn.title": "AUTO SPAWN",
+  "fps.autoSpawn.helper":
+    "Turn on periodic auto spawn when this scenario loads. Leave off to omit the autoSpawn key on export.",
+  "fps.autoSpawn.enabled": "Include AUTO SPAWN in the scenario",
+  "fps.autoSpawn.difficulty": "DIFFICULTY",
+  "fps.autoSpawn.interval": "INTERVAL (SIM S)",
+  "fps.autoSpawn.maxAircraft": "MAX AIRCRAFT",
+  "fps.autoSpawn.templateSet": "TEMPLATE SET",
+  "fps.autoSpawn.chooseTemplateSet": "Choose a template set",
+  "fps.autoSpawn.customTemplates": "CUSTOM TEMPLATES ({count})",
+  "fps.autoSpawn.weights": "TEMPLATE WEIGHTS",
+  "fps.autoSpawn.weightFor": "WEIGHT {callsign}",
+  "fps.autoSpawn.seed": "SEED (optional)",
+  "fps.autoSpawn.seedPlaceholder": "Leave blank to omit",
+  "fps.autoSpawn.seedClear": "Clear SEED",
+  "fps.autoSpawn.error.seed":
+    "SEED must be an int32 integer (leave blank to omit)",
 };
 
 export const messagesByLocale = {

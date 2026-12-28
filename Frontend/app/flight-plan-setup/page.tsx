@@ -28,12 +28,14 @@ import {
   SpawnTimeEditor,
   InitialPositionEditor,
   WeatherEditor,
+  AutoSpawnEditor,
   RoutePreviewMap,
   type AirportOption,
   type NewAircraftDraft,
   type RoutePreviewPickPayload,
 } from "@/components/flight-plan-setup";
 import type { ScenarioWeatherBlock } from "@/utility/scenario/scenarioWeatherDraft";
+import type { ScenarioAutoSpawnBlock } from "@/utility/scenario/scenarioAutoSpawnDraft";
 import {
   countSpawnSchedule,
   deriveRouteByOd,
@@ -559,6 +561,23 @@ export default function FlightPlanSetupPage() {
     []
   );
 
+  const handleAutoSpawnChange = useCallback(
+    (autoSpawn: ScenarioAutoSpawnBlock | undefined) => {
+      setScenario((prev) => {
+        if (autoSpawn === undefined) {
+          if (prev.autoSpawn === undefined) {
+            return prev;
+          }
+          const rest = { ...prev };
+          delete rest.autoSpawn;
+          return rest;
+        }
+        return { ...prev, autoSpawn };
+      });
+    },
+    []
+  );
+
   const handleWeatherCellPlace = useCallback(
     (cellIndex: number, latitude: number, longitude: number) => {
       setScenario((prev) => {
@@ -724,6 +743,10 @@ export default function FlightPlanSetupPage() {
             onChange={handleWeatherChange}
             selectedCellIndex={selectedWeatherCellIndex}
             onSelectedCellIndexChange={setSelectedWeatherCellIndex}
+          />
+          <AutoSpawnEditor
+            autoSpawn={scenario.autoSpawn}
+            onChange={handleAutoSpawnChange}
           />
         </div>
         <div className="shrink-0 space-y-3 border-t border-[#e4d8c4] px-5 py-4">
