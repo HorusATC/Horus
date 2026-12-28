@@ -144,6 +144,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       { kind: "paragraph", textKey: "help.weather.p4" },
       { kind: "paragraph", textKey: "help.weather.p5" },
       { kind: "paragraph", textKey: "help.weather.p6" },
+      { kind: "paragraph", textKey: "help.weather.p7" },
       {
         kind: "screenshot",
         shot: helpScreenshot(
