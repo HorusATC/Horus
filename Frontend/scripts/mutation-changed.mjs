@@ -44,7 +44,14 @@ export function findReasonlessStrykerDisables(source) {
 export function collectChangedRanges(baseRef) {
   const diff = execFileSync(
     "git",
-    ["diff", "-U0", `${baseRef}...HEAD`, "--", "Frontend", "."],
+    [
+      "diff",
+      "-U0",
+      `${baseRef}...${process.env.MUTATION_HEAD_REF || "HEAD"}`,
+      "--",
+      "Frontend",
+      ".",
+    ],
     { encoding: "utf8", cwd: REPO_ROOT }
   );
   const ranges = new Map();

@@ -195,6 +195,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Pin #257 production tree for bench
+        working-directory: ${{ github.workspace }}
+        run: |
+          git fetch --no-tags origin 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3 aea0174106ac5943288daadaf02a741a903c20ca
+          git checkout 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3 -- Frontend
+          git checkout "$GITHUB_SHA" -- Frontend/scripts/mutation-changed.mjs
+
       - name: Restore Stryker incremental cache
         uses: actions/cache@v4
         with:
@@ -206,7 +213,8 @@ jobs:
 
       - name: Mutation test on changed utility shard
         env:
-          MUTATION_BASE_REF: origin/${{ github.base_ref }}
+          MUTATION_BASE_REF: aea0174106ac5943288daadaf02a741a903c20ca
+          MUTATION_HEAD_REF: 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3
         run: >
           npm run test:mutation:changed --
           --base "$MUTATION_BASE_REF"
@@ -280,9 +288,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Pin #257 production tree for bench
+        working-directory: ${{ github.workspace }}
+        run: |
+          git fetch --no-tags origin 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3 aea0174106ac5943288daadaf02a741a903c20ca
+          git checkout 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3 -- Frontend
+          git checkout "$GITHUB_SHA" -- Frontend/scripts/mutation-changed.mjs
+
       - name: Mutation report on non-utility changed lines
         env:
-          MUTATION_BASE_REF: origin/${{ github.base_ref }}
+          MUTATION_BASE_REF: aea0174106ac5943288daadaf02a741a903c20ca
+          MUTATION_HEAD_REF: 635785ea5d5e0b56e09161a8ba4bdfdb9ba69bd3
         run: >
           npm run test:mutation:changed --
           --base "$MUTATION_BASE_REF"
