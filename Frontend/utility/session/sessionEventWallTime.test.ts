@@ -19,6 +19,7 @@ describe("normalizeWallTime", () => {
   it("rejects non-finite numbers and other types", () => {
     expect(normalizeWallTime(Number.NaN)).toBeNull();
     expect(normalizeWallTime(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(normalizeWallTime(Number.NEGATIVE_INFINITY)).toBeNull();
     expect(normalizeWallTime(true)).toBeNull();
     expect(normalizeWallTime(false)).toBeNull();
     expect(normalizeWallTime(null)).toBeNull();

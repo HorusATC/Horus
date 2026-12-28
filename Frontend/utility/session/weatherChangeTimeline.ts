@@ -18,7 +18,7 @@ const WIND_PROFILE_PATH = "/api/scenario/wind-profile";
 const SCENARIO_LOAD_PATH = "/api/scenario/load";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (Object.prototype.toString.call(value) !== "[object Object]") {
     return null;
   }
   return value as Record<string, unknown>;
@@ -156,10 +156,7 @@ function summarizeBody(
 
 function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
   const record = asRecord(value);
-  if (record === null) {
-    return null;
-  }
-  if (record.kind !== OPERATOR_INPUT_KIND) {
+  if (record?.kind !== OPERATOR_INPUT_KIND) {
     return null;
   }
   if (!isSuccessfulStatus(record.status)) {
@@ -185,12 +182,22 @@ function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
   };
 }
 
-function parseWeatherChangeLine(line: string): WeatherChangeEvent | null {
+function parseJsonValue(
+  text: string
+): { ok: true; value: unknown } | { ok: false } {
   try {
-    return coerceWeatherChange(JSON.parse(line));
+    return { ok: true, value: JSON.parse(text) };
   } catch {
+    return { ok: false };
+  }
+}
+
+function parseWeatherChangeLine(line: string): WeatherChangeEvent | null {
+  const parsed = parseJsonValue(line);
+  if (!parsed.ok) {
     return null;
   }
+  return coerceWeatherChange(parsed.value);
 }
 
 export function parseWeatherChanges(jsonlText: string): WeatherChangeEvent[] {
