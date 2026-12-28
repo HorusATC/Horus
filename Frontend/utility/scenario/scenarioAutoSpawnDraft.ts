@@ -177,15 +177,9 @@ export function remapWeightsForTemplateSetChange(input: {
 }
 
 function sameNumberArray(
-  left: readonly number[] | null | undefined,
-  right: readonly number[] | null | undefined
+  left: readonly number[],
+  right: readonly number[]
 ): boolean {
-  if (left == null && right == null) {
-    return true;
-  }
-  if (left == null || right == null) {
-    return false;
-  }
   if (left.length !== right.length) {
     return false;
   }
@@ -197,14 +191,11 @@ function sameNumberArray(
   return true;
 }
 
-function sameSeed(
-  left: number | null | undefined,
-  right: number | undefined
-): boolean {
-  if (left === undefined || left === null) {
-    return right === undefined;
+function normalizedSeed(seed: number | null | undefined): number | undefined {
+  if (seed === undefined || seed === null) {
+    return undefined;
   }
-  return left === right;
+  return seed;
 }
 
 export function autoSpawnEditorMatchesBlock(input: {
@@ -233,7 +224,7 @@ export function autoSpawnEditorMatchesBlock(input: {
   if (!sameNumberArray(blockWeights, input.templateWeights)) {
     return false;
   }
-  return sameSeed(input.block.seed, input.seed);
+  return normalizedSeed(input.block.seed) === input.seed;
 }
 
 export function buildAutoSpawnBlock(input: {
@@ -265,122 +256,19 @@ export function buildAutoSpawnBlock(input: {
     return { ok: true, block: input.previous };
   }
 
-  const desiredWeights = templateWeightsForStartRequest(input.templateWeights);
-  const previous = input.previous;
-  const previousRecord = previous as Record<string, unknown> | undefined;
-  const previousKeyOrder: string[] = [];
-  const extras: Record<string, unknown> = {};
-  if (previousRecord !== undefined) {
-    for (const key of Object.keys(previousRecord)) {
-      previousKeyOrder.push(key);
-      if (
-        key !== "intervalSeconds" &&
-        key !== "maxAircraft" &&
-        key !== "templates" &&
-        key !== "templateWeights" &&
-        key !== "seed"
-      ) {
-        extras[key] = previousRecord[key];
-      }
-    }
-  }
-
-  const templatesUnchanged =
-    previous !== undefined &&
-    JSON.stringify(previous.templates) === JSON.stringify(input.templates);
-  const previousEffectiveWeights =
-    previous === undefined
-      ? null
-      : weightsFromAutoSpawn(previous, previous.templates.length);
-  const weightsUnchanged =
-    previousEffectiveWeights !== null &&
-    sameNumberArray(previousEffectiveWeights, input.templateWeights);
-  const seedUnchanged =
-    previous !== undefined && sameSeed(previous.seed, seedParsed.seed);
-
-  const keepPreviousWeightsKey =
-    weightsUnchanged &&
-    previousRecord !== undefined &&
-    Object.prototype.hasOwnProperty.call(previousRecord, "templateWeights");
-  const keepPreviousSeedKey =
-    seedUnchanged &&
-    previousRecord !== undefined &&
-    Object.prototype.hasOwnProperty.call(previousRecord, "seed");
-  const writeFreshWeights =
-    !keepPreviousWeightsKey && desiredWeights !== undefined;
-  const writeFreshSeed = !keepPreviousSeedKey && seedParsed.seed !== undefined;
-
-  const orderedKeys: string[] = [];
-  const seen = new Set<string>();
-  const addKey = (key: string) => {
-    if (seen.has(key)) {
-      return;
-    }
-    seen.add(key);
-    orderedKeys.push(key);
+  const block: ScenarioAutoSpawnBlock = {
+    intervalSeconds: input.intervalSeconds,
+    maxAircraft: input.maxAircraft,
+    templates: [...input.templates],
   };
-
-  for (const key of previousKeyOrder) {
-    if (key === "seed" && !keepPreviousSeedKey && !writeFreshSeed) {
-      continue;
-    }
-    if (
-      key === "templateWeights" &&
-      !keepPreviousWeightsKey &&
-      !writeFreshWeights
-    ) {
-      continue;
-    }
-    addKey(key);
+  const desiredWeights = templateWeightsForStartRequest(input.templateWeights);
+  if (desiredWeights !== undefined) {
+    block.templateWeights = desiredWeights;
   }
-  addKey("intervalSeconds");
-  addKey("maxAircraft");
-  addKey("templates");
-  if (keepPreviousWeightsKey || writeFreshWeights) {
-    addKey("templateWeights");
+  if (seedParsed.seed !== undefined) {
+    block.seed = seedParsed.seed;
   }
-  if (keepPreviousSeedKey || writeFreshSeed) {
-    addKey("seed");
-  }
-
-  const block: Record<string, unknown> = {};
-  for (const key of orderedKeys) {
-    if (key === "intervalSeconds") {
-      block.intervalSeconds = input.intervalSeconds;
-      continue;
-    }
-    if (key === "maxAircraft") {
-      block.maxAircraft = input.maxAircraft;
-      continue;
-    }
-    if (key === "templates") {
-      if (templatesUnchanged && previous !== undefined) {
-        block.templates = previous.templates;
-      } else {
-        block.templates = [...input.templates];
-      }
-      continue;
-    }
-    if (key === "templateWeights") {
-      if (keepPreviousWeightsKey && previous !== undefined) {
-        block.templateWeights = previous.templateWeights;
-      } else {
-        block.templateWeights = desiredWeights;
-      }
-      continue;
-    }
-    if (key === "seed") {
-      if (keepPreviousSeedKey && previous !== undefined) {
-        block.seed = previous.seed;
-      } else {
-        block.seed = seedParsed.seed;
-      }
-      continue;
-    }
-    block[key] = extras[key];
-  }
-
-  return { ok: true, block: block as ScenarioAutoSpawnBlock };
+  return { ok: true, block };
 }
 
 export function valuesFromAutoSpawnBlock(

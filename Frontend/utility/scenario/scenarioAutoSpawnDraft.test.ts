@@ -223,7 +223,7 @@ describe("scenarioAutoSpawnDraft", () => {
     expect(built.block).toBe(imported);
   });
 
-  it("preserves untouched custom fields when only interval changes", () => {
+  it("rebuilds when interval changes and omits all-1 weights and empty seed", () => {
     const customTemplate = {
       ...starTemplates[0]!,
       flightPlan: {
@@ -252,12 +252,14 @@ describe("scenarioAutoSpawnDraft", () => {
     }
     expect(built.block).not.toBe(imported);
     expect(built.block.intervalSeconds).toBe(60);
-    expect(built.block.templates).toBe(imported.templates);
-    expect(built.block.templateWeights).toEqual([1]);
+    expect(built.block.maxAircraft).toBe(7);
+    expect(built.block.templates).toEqual([customTemplate]);
+    expect(
+      Object.prototype.hasOwnProperty.call(built.block, "templateWeights")
+    ).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(built.block, "seed")).toBe(
-      true
+      false
     );
-    expect(built.block.seed).toBeNull();
   });
 
   it("derives disabled defaults when autoSpawn is absent", () => {
@@ -352,5 +354,48 @@ describe("scenarioAutoSpawnDraft", () => {
         seed: 1,
       })
     ).toBe(false);
+  });
+
+  it("treats null seed as matching omitted seed and covers weight length mismatch", () => {
+    const block: ScenarioAutoSpawnBlock = {
+      ...defaultNormalAutoSpawnBlock(),
+      seed: null,
+      templateWeights: [1, 1],
+    };
+    expect(
+      autoSpawnEditorMatchesBlock({
+        block,
+        intervalSeconds: block.intervalSeconds,
+        maxAircraft: block.maxAircraft,
+        templates: block.templates,
+        templateWeights: weightsFromAutoSpawn(block, block.templates.length),
+        seed: undefined,
+      })
+    ).toBe(true);
+    expect(seedTextFromAutoSpawn(block)).toBe("");
+    expect(weightsFromAutoSpawn(block, block.templates.length)).toEqual([
+      1, 1, 1, 1, 1,
+    ]);
+    expect(templatesForEditor(null, starTemplates.slice(0, 2))).toEqual(
+      starTemplates.slice(0, 2)
+    );
+    expect(templatesForEditor("rjtt-vamos-departures", starTemplates)).toEqual(
+      templatesForAutoSpawnSet("rjtt-vamos-departures")
+    );
+  });
+
+  it("sorts inserted custom interval and cap options without duplicates for known values", () => {
+    expect(intervalOptionsForValue(15)).toEqual([15, 30, 60, 120, 180, 300]);
+    expect(intervalOptionsForValue(300)).toEqual([15, 30, 60, 120, 180, 300]);
+    expect(intervalOptionsForValue(5)).toEqual([5, 15, 30, 60, 120, 180, 300]);
+    expect(intervalOptionsForValue(3600)).toEqual([
+      15, 30, 60, 120, 180, 300, 3600,
+    ]);
+    expect(maxAircraftOptionsForValue(5)).toEqual([5, 10, 15, 20, 30, 50]);
+    expect(maxAircraftOptionsForValue(50)).toEqual([5, 10, 15, 20, 30, 50]);
+    expect(maxAircraftOptionsForValue(1)).toEqual([1, 5, 10, 15, 20, 30, 50]);
+    expect(maxAircraftOptionsForValue(100)).toEqual([
+      5, 10, 15, 20, 30, 50, 100,
+    ]);
   });
 });
