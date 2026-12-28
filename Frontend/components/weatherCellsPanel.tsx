@@ -9,6 +9,7 @@ import {
   weatherCellsLoadErrorMessage,
   type WeatherCell,
 } from "@/utility/api/weather";
+import { downloadBlob } from "@/utility/browser/downloadBlob";
 import {
   DEFAULT_WEATHER_CELL_DRAFT,
   MAX_WEATHER_CELLS,
@@ -35,6 +36,11 @@ import {
   tryAcquireWeatherRequestLock,
   weatherEditKeepsFreshCoordinate,
 } from "@/utility/weather/weatherCellMutation";
+import {
+  serializeLiveWeatherForDownload,
+  weatherDownloadFilename,
+  weatherDownloadJsonText,
+} from "@/utility/weather/weatherDownload";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 const CELL_NO_LONGER_EXISTS = "Cell no longer exists";
@@ -176,6 +182,7 @@ const WeatherCellsPanel: React.FC = () => {
   const [requestInFlight, setRequestInFlight] = useState(
     initialWeatherRequestInFlight()
   );
+  const [downloadInFlight, setDownloadInFlight] = useState(false);
   const [draft, setDraft] = useState<WeatherCellDraftFields>(
     DEFAULT_WEATHER_CELL_DRAFT
   );
@@ -347,6 +354,38 @@ const WeatherCellsPanel: React.FC = () => {
     });
   };
 
+  const onDownloadWeather = async () => {
+    if (downloadInFlight || requestInFlight) {
+      return;
+    }
+    setDownloadInFlight(true);
+    setActionError(null);
+    const result = await fetchWeather();
+    if (!aliveRef.current) {
+      setDownloadInFlight(false);
+      return;
+    }
+    if (!result.ok) {
+      setDownloadInFlight(false);
+      if (result.kind === "aborted") {
+        return;
+      }
+      setActionError(weatherCellsLoadErrorMessage(result.message));
+      return;
+    }
+    const document = serializeLiveWeatherForDownload({
+      cells: result.data.cells,
+      windProfile: result.data.windProfile,
+    });
+    downloadBlob(
+      new Blob([weatherDownloadJsonText(document)], {
+        type: "application/json",
+      }),
+      weatherDownloadFilename()
+    );
+    setDownloadInFlight(false);
+  };
+
   const onClearAll = () => {
     if (requestLockRef.current || cells.length === 0) {
       return;
@@ -514,6 +553,7 @@ const WeatherCellsPanel: React.FC = () => {
 
   const atCellCap = !canAddWeatherCell(cells.length);
   const mutationsDisabled = requestInFlight;
+  const downloadDisabled = downloadInFlight || requestInFlight;
   const clearDisabled = mutationsDisabled || cells.length === 0;
   const editOpen = editCoordinateBaseline !== null;
 
@@ -544,6 +584,21 @@ const WeatherCellsPanel: React.FC = () => {
                        disabled:opacity-50 disabled:cursor-not-allowed"
           >
             REFRESH
+          </button>
+          <button
+            type="button"
+            data-testid="weather-cells-download-button"
+            disabled={downloadDisabled}
+            onClick={() => {
+              void onDownloadWeather();
+            }}
+            className="whitespace-nowrap px-2 py-1 text-[10px] font-mono tracking-wider font-bold
+                       bg-atc-surface-elevated border border-atc-border rounded text-atc-text
+                       hover:border-atc-accent focus:outline-none focus:ring-2 focus:ring-atc-accent
+                       focus:ring-offset-1 focus:ring-offset-atc-bg
+                       disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            DOWNLOAD WEATHER
           </button>
           <button
             type="button"
