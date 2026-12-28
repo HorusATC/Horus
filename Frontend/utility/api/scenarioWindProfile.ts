@@ -22,7 +22,7 @@ function isPlainLevelRecord(entry: unknown): entry is Record<string, unknown> {
 }
 
 function isIntegerNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value);
+  return Number.isInteger(value);
 }
 
 function parseLevelsArray(value: unknown): WindProfileLevel[] | null {
