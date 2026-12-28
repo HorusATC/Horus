@@ -9,10 +9,11 @@
 # testing
 /coverage
 /reports
+/reports/stryker-incremental*.json
 /.stryker-tmp
 .stryker-changed*.json
 .stryker-changed*.conf.json
-/changed-all.conf.json
+/changed-*.conf.json
 
 # next.js
 /.next/
