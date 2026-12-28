@@ -2394,6 +2394,262 @@ describe("summarize field guards and coerce boundaries", () => {
       "CLR"
     );
   });
+
+  it("keeps ATIS runway summary when wind and qnh keys are absent", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            method: "PUT",
+            pathPattern: "/api/atis/{airportIcao}",
+            path: "/api/atis/RJTT",
+            callsign: null,
+            body: JSON.stringify({ runwayInUse: "34L" }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("ATIS RJTT RWY 34L");
+  });
+
+  it("falls back when control body is a non-string or the JSON null literal", () => {
+    expect(
+      parseSessionActions(line(operatorInput({ body: 1 })))[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(line(operatorInput({ body: null })))[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(line(operatorInput({ body: "null" })))[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(line(operatorInput({ body: "[1]" })))[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(line(operatorInput({ body: "" })))[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            body: {
+              instructedHeading: 270,
+              instructedAltitude: 8000,
+              instructedGroundSpeed: 220,
+            },
+          })
+        )
+      )[0]!.summary
+    ).toBe("HDG 270 ALT 8000 GS 220");
+  });
+
+  it("falls back when summarizeParsed routes receive a non-string path", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            path: null,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )[0]!.summary
+    ).toBe("CONTROL");
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            method: "PUT",
+            pathPattern: "/api/atis/{airportIcao}",
+            path: null,
+            callsign: null,
+            body: JSON.stringify({ runwayInUse: "34L" }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("ATIS");
+  });
+
+  it("returns fixed action names for sim and auto-spawn stop even with object bodies", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/simulation/start",
+            path: "/simulation/start",
+            callsign: null,
+            body: JSON.stringify({ ignored: true }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("SIM START");
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/simulation/pause",
+            path: "/simulation/pause",
+            callsign: null,
+            body: JSON.stringify({ ignored: true }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("SIM PAUSE");
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/api/scenario/auto-spawn/stop",
+            path: "/api/scenario/auto-spawn/stop",
+            callsign: null,
+            body: JSON.stringify({ ignored: true }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("AUTO-SPAWN STOP");
+  });
+
+  it("falls back when control-direct path is missing or not a string", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/api/aircraft/control/{callsign}/direct/{fixName}",
+            path: 12,
+            body: "",
+          })
+        )
+      )[0]!.summary
+    ).toBe("DIRECT TO");
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/api/aircraft/control/{callsign}/direct/{fixName}",
+            path: "/api/aircraft/control/JAL1/direct/",
+            body: "",
+          })
+        )
+      )[0]!.summary
+    ).toBe("DIRECT TO");
+  });
+
+  it("skips top-level JSON null arrays and msaw-shaped non-msaw kinds", () => {
+    const keep = line(operatorInput({ body: JSON.stringify(controlFull) }));
+    expect(
+      parseSessionActions(["null", "[]", "{}", keep].join("\n"))
+    ).toHaveLength(1);
+    expect(
+      parseSessionActions(
+        line({
+          kind: "WEATHER_ALERT_CHANGE",
+          simTimeSeconds: 4,
+          wallTime: "2026-12-28T00:00:04Z",
+          callsign: "JAL1",
+          from: "MSA",
+          to: "LOW",
+        })
+      )
+    ).toEqual([]);
+  });
+
+  it("tags conflict and msaw rows as alert category", () => {
+    const stca = parseSessionActions(
+      line({
+        kind: "CONFLICT_ALERT_CHANGE",
+        simTimeSeconds: 5,
+        wallTime: "2026-12-28T00:00:05Z",
+        callsignA: "JAL1",
+        callsignB: "ANA2",
+        from: "SAFE",
+        to: "WHITE_CONFLICT",
+        currentSeparationViolation: false,
+      })
+    )[0]!;
+    expect(stca.category).toBe("alert");
+    expect(stca.failed).toBe(false);
+    expect(stca.summary).toBe("STCA JAL1/ANA2 SAFE → WHITE_CONFLICT");
+
+    const msaw = parseSessionActions(
+      line({
+        kind: "MSAW_ALERT_CHANGE",
+        simTimeSeconds: 6,
+        wallTime: "2026-12-28T00:00:06Z",
+        callsign: "JAL1",
+        from: null,
+        to: "LOW",
+      })
+    )[0]!;
+    expect(msaw.category).toBe("alert");
+    expect(msaw.summary).toBe("MSAW — → LOW");
+  });
+
+  it("rejects negative sim time and non-finite wall time for instructions", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            simTimeSeconds: -1,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )
+    ).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            wallTime: Number.NaN,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )
+    ).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            wallTime: "",
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )
+    ).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            wallTime: null,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )
+    ).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            wallTime: true,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )
+    ).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            wallTime: 42,
+            body: JSON.stringify(controlFull),
+          })
+        )
+      )[0]!.wallTime
+    ).toBe("42");
+  });
+
+  it("skips invalid JSON lines without inventing placeholder events", () => {
+    const keep = line(operatorInput({ body: JSON.stringify(controlFull) }));
+    expect(parseSessionActions(["{", keep].join("\n"))).toHaveLength(1);
+    expect(parseSessionActions(["", keep].join("\n"))).toHaveLength(1);
+  });
 });
 
 describe("formatSessionActionCountSummary zero counts", () => {

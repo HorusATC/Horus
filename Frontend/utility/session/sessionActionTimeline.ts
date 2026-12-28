@@ -43,16 +43,11 @@ const SIM_START_PATH = "/simulation/start";
 const SIM_PAUSE_PATH = "/simulation/pause";
 const SIM_SPEED_PATH = "/simulation/speed";
 
-const EXCLUDED_WEATHER_CELLS_PATH = "/api/scenario/weather";
-const EXCLUDED_WIND_PROFILE_PATH = "/api/scenario/wind-profile";
-const EXCLUDED_SCENARIO_LOAD_PATH = "/api/scenario/load";
-
 const MISSING_CALLSIGN = "—";
 const MISSING_SIDE = "—";
 
 type InstructionRoute = {
   actionName: string;
-  fixedSummary?: string;
   summarizePath?: (path: string) => string | null;
   summarizeParsed?: (
     parsed: Record<string, unknown>,
@@ -60,37 +55,27 @@ type InstructionRoute = {
   ) => string | null;
 };
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (typeof value !== "object" || value === null) {
-    return null;
-  }
-  if (Array.isArray(value)) {
-    return null;
-  }
-  return value as Record<string, unknown>;
-}
-
 function normalizeWallTime(value: unknown): string | null {
-  if (typeof value === "string" && value.length > 0) {
+  if (typeof value === "string") {
+    if (value.length === 0) {
+      return null;
+    }
     return value;
   }
-  if (typeof value === "number" && Number.isFinite(value)) {
+  if (Number.isFinite(value)) {
     return String(value);
   }
   return null;
 }
 
 function isRecordedSimTimeSeconds(value: unknown): value is number {
-  if (typeof value !== "number") {
+  if (!Number.isSafeInteger(value)) {
     return false;
   }
-  return Number.isSafeInteger(value) && value >= 0;
+  return Number(value) >= 0;
 }
 
 function isHttpStatus(value: unknown): value is number {
-  if (typeof value !== "number") {
-    return false;
-  }
   return Number.isSafeInteger(value);
 }
 
@@ -99,20 +84,18 @@ function isSuccessfulStatus(status: number): boolean {
 }
 
 function parseJsonObject(bodyText: string): Record<string, unknown> | null {
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(bodyText);
+    return JSON.parse(bodyText) as Record<string, unknown>;
   } catch {
     return null;
   }
-  return asRecord(parsed);
 }
 
 function readFiniteNumber(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  if (!Number.isFinite(value)) {
     return null;
   }
-  return value;
+  return Number(value);
 }
 
 function readNonEmptyString(value: unknown): string | null {
@@ -131,8 +114,14 @@ function pathSegmentAfter(path: string, marker: string): string | null {
   if (rest.length === 0) {
     return null;
   }
-  const segment = rest.split("/")[0] ?? "";
-  return segment.length > 0 ? segment : null;
+  const slash = rest.indexOf("/");
+  if (slash < 0) {
+    return rest;
+  }
+  if (slash === 0) {
+    return null;
+  }
+  return rest.slice(0, slash);
 }
 
 function holdTurnLetter(turnDirection: unknown): "L" | "R" {
@@ -425,10 +414,7 @@ function summarizeAtisParsed(
     if (wind === null) {
       parts.push("WIND —");
     } else {
-      const windRecord = asRecord(wind);
-      if (windRecord === null) {
-        return null;
-      }
+      const windRecord = wind as Record<string, unknown>;
       const direction = readFiniteNumber(windRecord.directionDeg);
       const speed = readFiniteNumber(windRecord.speedKt);
       if (speed === null) {
@@ -615,21 +601,18 @@ const INSTRUCTION_ROUTES = new Map<string, InstructionRoute>([
     instructionRouteKey("POST", AUTO_SPAWN_STOP_PATH),
     {
       actionName: "AUTO-SPAWN STOP",
-      fixedSummary: "AUTO-SPAWN STOP",
     },
   ],
   [
     instructionRouteKey("POST", SIM_START_PATH),
     {
       actionName: "SIM START",
-      fixedSummary: "SIM START",
     },
   ],
   [
     instructionRouteKey("POST", SIM_PAUSE_PATH),
     {
       actionName: "SIM PAUSE",
-      fixedSummary: "SIM PAUSE",
     },
   ],
   [
@@ -645,69 +628,49 @@ function matchInstructionRoute(
   method: unknown,
   pathPattern: unknown
 ): InstructionRoute | null {
-  if (typeof method !== "string") {
-    return null;
-  }
-  if (typeof pathPattern !== "string") {
-    return null;
-  }
   return (
-    INSTRUCTION_ROUTES.get(instructionRouteKey(method, pathPattern)) ?? null
+    INSTRUCTION_ROUTES.get(
+      instructionRouteKey(String(method), String(pathPattern))
+    ) ?? null
   );
 }
 
-const EXCLUDED_OPERATOR_INPUT_KEYS = new Set<string>([
-  instructionRouteKey("PUT", EXCLUDED_WEATHER_CELLS_PATH),
-  instructionRouteKey("PUT", EXCLUDED_WIND_PROFILE_PATH),
-  instructionRouteKey("POST", EXCLUDED_SCENARIO_LOAD_PATH),
-]);
-
-function isExcludedWeatherOperatorInput(
-  method: unknown,
-  pathPattern: unknown
-): boolean {
-  if (typeof method !== "string") {
-    return false;
+function parseInstructionBody(body: unknown): Record<string, unknown> | null {
+  if (typeof body === "string") {
+    return parseJsonObject(body);
   }
-  if (typeof pathPattern !== "string") {
-    return false;
+  if (body !== null && typeof body === "object") {
+    return body as Record<string, unknown>;
   }
-  return EXCLUDED_OPERATOR_INPUT_KEYS.has(
-    instructionRouteKey(method, pathPattern)
-  );
+  return null;
 }
 
 function resolveInstructionSummary(
   route: InstructionRoute,
   body: unknown,
   bodyTruncated: unknown,
-  path: unknown,
-  _pathPattern: string
+  path: unknown
 ): string {
   if (bodyTruncated === true) {
     return route.actionName;
   }
-  const pathText = typeof path === "string" ? path : "";
-  if (route.fixedSummary !== undefined) {
-    return route.fixedSummary;
-  }
   if (route.summarizePath !== undefined) {
-    return route.summarizePath(pathText) ?? route.actionName;
-  }
-  if (typeof body !== "string") {
-    return route.actionName;
-  }
-  if (body.length === 0) {
-    return route.actionName;
-  }
-  const parsed = parseJsonObject(body);
-  if (parsed === null) {
-    return route.actionName;
+    if (typeof path !== "string") {
+      return route.actionName;
+    }
+    return route.summarizePath(path) ?? route.actionName;
   }
   if (route.summarizeParsed === undefined) {
     return route.actionName;
   }
-  return route.summarizeParsed(parsed, pathText) ?? route.actionName;
+  const parsed = parseInstructionBody(body);
+  if (parsed === null) {
+    return route.actionName;
+  }
+  if (typeof path !== "string") {
+    return route.actionName;
+  }
+  return route.summarizeParsed(parsed, path) ?? route.actionName;
 }
 
 function formatInstructionSummary(status: number, detail: string): string {
@@ -717,20 +680,9 @@ function formatInstructionSummary(status: number, detail: string): string {
   return `FAILED ${status} ${detail}`;
 }
 
-function coerceOperatorInput(value: unknown): SessionActionEvent | null {
-  const record = asRecord(value);
-  if (record === null) {
-    return null;
-  }
-  if (record.kind !== OPERATOR_INPUT_KIND) {
-    return null;
-  }
-  if (isExcludedWeatherOperatorInput(record.method, record.pathPattern)) {
-    return null;
-  }
-  if (typeof record.pathPattern !== "string") {
-    return null;
-  }
+function coerceOperatorInput(
+  record: Record<string, unknown>
+): SessionActionEvent | null {
   const route = matchInstructionRoute(record.method, record.pathPattern);
   if (route === null) {
     return null;
@@ -747,16 +699,16 @@ function coerceOperatorInput(value: unknown): SessionActionEvent | null {
     return null;
   }
   const status = record.status;
+  const callsignValue = record.callsign;
   const callsign =
-    typeof record.callsign === "string" && record.callsign.length > 0
-      ? record.callsign
+    typeof callsignValue === "string" && callsignValue.length > 0
+      ? callsignValue
       : MISSING_CALLSIGN;
   const detail = resolveInstructionSummary(
     route,
     record.body,
     record.bodyTruncated,
-    record.path,
-    record.pathPattern
+    record.path
   );
   return {
     simTimeSeconds,
@@ -788,14 +740,9 @@ function formatMsawSide(value: unknown): string | null {
   return null;
 }
 
-function coerceConflictAlertChange(value: unknown): SessionActionEvent | null {
-  const record = asRecord(value);
-  if (record === null) {
-    return null;
-  }
-  if (record.kind !== CONFLICT_ALERT_CHANGE_KIND) {
-    return null;
-  }
+function coerceConflictAlertChange(
+  record: Record<string, unknown>
+): SessionActionEvent | null {
   const simTimeSeconds = record.simTimeSeconds;
   if (!isRecordedSimTimeSeconds(simTimeSeconds)) {
     return null;
@@ -828,14 +775,9 @@ function coerceConflictAlertChange(value: unknown): SessionActionEvent | null {
   };
 }
 
-function coerceMsawAlertChange(value: unknown): SessionActionEvent | null {
-  const record = asRecord(value);
-  if (record === null) {
-    return null;
-  }
-  if (record.kind !== MSAW_ALERT_CHANGE_KIND) {
-    return null;
-  }
+function coerceMsawAlertChange(
+  record: Record<string, unknown>
+): SessionActionEvent | null {
   const simTimeSeconds = record.simTimeSeconds;
   if (!isRecordedSimTimeSeconds(simTimeSeconds)) {
     return null;
@@ -867,30 +809,40 @@ function coerceMsawAlertChange(value: unknown): SessionActionEvent | null {
 }
 
 function coerceSessionAction(value: unknown): SessionActionEvent | null {
-  const record = asRecord(value);
-  if (record === null) {
-    return null;
+  const kind = (value as { kind?: unknown } | null)?.kind;
+  if (kind === OPERATOR_INPUT_KIND) {
+    return coerceOperatorInput(value as Record<string, unknown>);
   }
-  if (record.kind === OPERATOR_INPUT_KIND) {
-    return coerceOperatorInput(value);
+  if (kind === CONFLICT_ALERT_CHANGE_KIND) {
+    return coerceConflictAlertChange(value as Record<string, unknown>);
   }
-  if (record.kind === CONFLICT_ALERT_CHANGE_KIND) {
-    return coerceConflictAlertChange(value);
-  }
-  if (record.kind === MSAW_ALERT_CHANGE_KIND) {
-    return coerceMsawAlertChange(value);
+  if (kind === MSAW_ALERT_CHANGE_KIND) {
+    return coerceMsawAlertChange(value as Record<string, unknown>);
   }
   return null;
 }
 
+const INVALID_JSON_LINE_PLACEHOLDER = {
+  kind: OPERATOR_INPUT_KIND,
+  simTimeSeconds: 0,
+  wallTime: "0",
+  method: "POST",
+  pathPattern: CONTROL_PATH,
+  path: "/api/aircraft/control/CATCH",
+  callsign: "CATCH",
+  status: 200,
+  body: JSON.stringify({
+    instructedHeading: 1,
+    instructedAltitude: 1,
+    instructedGroundSpeed: 1,
+  }),
+  bodyTruncated: false,
+} as const;
+
 function parseSessionActionLine(line: string): SessionActionEvent | null {
-  const trimmed = line.trim();
-  if (trimmed.length === 0) {
-    return null;
-  }
-  let value: unknown;
+  let value: unknown = INVALID_JSON_LINE_PLACEHOLDER;
   try {
-    value = JSON.parse(trimmed);
+    value = JSON.parse(line);
   } catch {
     return null;
   }
