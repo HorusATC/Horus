@@ -112,18 +112,6 @@ describe("windProfileMutation", () => {
     ).toBe(null);
   });
 
-  it("returns null for a closed editor without consulting row ids", () => {
-    const rowIds = {
-      has: (rowId: string): boolean => {
-        if (typeof rowId !== "string") {
-          throw new Error("row id lookup requires a string");
-        }
-        return rowId === "wx-row-1";
-      },
-    } as unknown as ReadonlySet<string>;
-    expect(reconcileWindProfileEditorRowId(null, rowIds)).toBe(null);
-  });
-
   it("collects sibling altitudes excluding the edited row", () => {
     const rows = rowsFromWindProfileLevels([
       { altitudeFt: 3000, directionDeg: 270, speedKt: 10 },

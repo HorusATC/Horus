@@ -158,13 +158,10 @@ export function reconcileWindProfileEditorRowId(
   editingRowId: string | null,
   rowIds: ReadonlySet<string>
 ): string | null {
-  if (editingRowId === null) {
-    return null;
+  if (editingRowId !== null && rowIds.has(editingRowId)) {
+    return editingRowId;
   }
-  if (!rowIds.has(editingRowId)) {
-    return null;
-  }
-  return editingRowId;
+  return null;
 }
 
 export function canStartWindProfileEdit(
