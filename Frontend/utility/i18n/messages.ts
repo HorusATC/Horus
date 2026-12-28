@@ -133,7 +133,7 @@ export const jaMessages = {
   "help.session.p2":
     "DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL) で保存できます。折りたたみ REPORT では集計 KPI と整数採点（SCORING / DEDUCTIONS）を表示し、DOWNLOAD REPORT (JSON) で保存できます。",
   "help.session.p3":
-    "同じ SESSION RECORDING パネルの折りたたみ WEATHER ALERTS は、気象アラートの変化を時系列で一覧します。展開したときと REFRESH WEATHER ALERTS を押したときに読み込みます。",
+    "同じ SESSION RECORDING パネルの折りたたみ WEATHER ALERTS は、気象アラートの変化を時系列で一覧します。展開したときと REFRESH WEATHER ALERTS を押したときに読み込みます。折りたたみ INSTRUCTIONS & ALERTS は管制指示と STCA/MSAW の変化を時系列で一覧します。",
   "help.session.imgAlt": "SESSION RECORDING パネルと展開した WEATHER ALERTS",
   "help.open.id": "open-source",
   "help.open.title": "オープンソースと改変について",
@@ -481,7 +481,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.session.p2":
     "Save with DOWNLOAD TRACKS (CSV) / DOWNLOAD EVENTS (JSONL). The folded REPORT shows KPI totals and integer scoring (SCORING / DEDUCTIONS); DOWNLOAD REPORT (JSON) saves the report body.",
   "help.session.p3":
-    "The collapsible WEATHER ALERTS timeline in the same SESSION RECORDING panel lists weather alert changes in order. It loads when expanded and when you press REFRESH WEATHER ALERTS.",
+    "The collapsible WEATHER ALERTS timeline in the same SESSION RECORDING panel lists weather alert changes in order. It loads when expanded and when you press REFRESH WEATHER ALERTS. The collapsible INSTRUCTIONS & ALERTS timeline lists controller instructions and STCA/MSAW changes in order.",
   "help.session.imgAlt": "SESSION RECORDING panel with WEATHER ALERTS expanded",
   "help.open.id": "open-source",
   "help.open.title": "Open source and modification",
