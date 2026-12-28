@@ -8,10 +8,12 @@ import {
   toScenarioJsonString,
 } from "@/utility/api/scenario";
 import { translate } from "@/utility/i18n";
+import type { WeatherCell } from "@/utility/api/weather";
 import FlightPlanSetupPage from "./page";
 import type { ScenarioJson } from "@/types/scenario";
 
 const push = jest.fn();
+const previewWeatherCellsProp = jest.fn();
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -25,6 +27,18 @@ jest.mock("@/utility/api/scenario", () => ({
   loadScenarioAndStart: jest.fn(),
   exportScenario: jest.fn(),
 }));
+jest.mock("@/components/flight-plan-setup", () => {
+  const actual = jest.requireActual<
+    typeof import("@/components/flight-plan-setup")
+  >("@/components/flight-plan-setup");
+  return {
+    ...actual,
+    RoutePreviewMap: (props: { weatherCells?: readonly WeatherCell[] }) => {
+      previewWeatherCellsProp(props.weatherCells);
+      return <div data-testid="route-preview-map-stub" />;
+    },
+  };
+});
 
 const loadAtsRoutesMock = jest.mocked(loadAtsRoutes);
 const suggestRouteMock = jest.mocked(suggestRoute);
@@ -43,6 +57,7 @@ describe("FlightPlanSetupPage weather", () => {
   beforeEach(() => {
     localStorage.clear();
     push.mockReset();
+    previewWeatherCellsProp.mockClear();
     jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     global.fetch = jest
       .fn()
@@ -161,5 +176,26 @@ describe("FlightPlanSetupPage weather", () => {
     expect(exported.weather?.cells[0]?.radiusNm).toBe(18);
     expect(exported.weather?.cells[1]?.driftSpeedKt).toBe(20);
     expect(exported.weather?.windProfile).toHaveLength(2);
+
+    expect(previewWeatherCellsProp).toHaveBeenCalled();
+    const previewCalls = previewWeatherCellsProp.mock.calls as Array<
+      [readonly WeatherCell[] | undefined]
+    >;
+    const afterImport = previewCalls.find(
+      (call) => Array.isArray(call[0]) && call[0].length === 2
+    )?.[0];
+    expect(afterImport?.[0]?.radiusNm).toBe(10);
+    const afterEdit = previewCalls.at(-1)?.[0];
+    expect(afterEdit?.[0]?.radiusNm).toBe(18);
+    expect(afterEdit?.[1]?.driftSpeedKt).toBe(20);
+  });
+
+  it("passes undefined weather cells to the preview when the scenario has none", async () => {
+    await renderPage();
+    expect(previewWeatherCellsProp).toHaveBeenCalled();
+    const lastCall = previewWeatherCellsProp.mock.calls.at(-1) as
+      | [readonly WeatherCell[] | undefined]
+      | undefined;
+    expect(lastCall?.[0]).toBeUndefined();
   });
 });

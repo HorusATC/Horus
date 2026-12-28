@@ -727,6 +727,7 @@ export default function FlightPlanSetupPage() {
           japanOutline={atsRoutes.japanOutline}
           rnavRoutes={atsRoutes.rnavRoutes}
           atsLowerRoutes={atsRoutes.atsLowerRoutes}
+          weatherCells={scenario.weather?.cells}
           onPickRoute={handlePreviewPickRoute}
           onPickHint={setStatus}
           onInitialPositionGeoChange={

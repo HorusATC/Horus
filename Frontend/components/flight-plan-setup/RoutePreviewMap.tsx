@@ -27,6 +27,8 @@ import {
   toCanvas,
   type RoutePreviewPickTarget,
 } from "@/utility/flightPlanSetup/routePreviewGeometry";
+import { drawRoutePreviewWeatherCells } from "@/utility/flightPlanSetup/routePreviewWeatherDraw";
+import type { WeatherCell } from "@/utility/api/weather";
 import type { RoutePreviewPickPayload } from "./routePreviewTypes";
 import { RoutePreviewMapChrome } from "./RoutePreviewMapChrome";
 import { useObservedSize } from "./useObservedSize";
@@ -44,6 +46,7 @@ interface RoutePreviewMapProps {
   japanOutline?: JapanOutline;
   rnavRoutes?: Route[];
   atsLowerRoutes?: Route[];
+  weatherCells?: readonly WeatherCell[];
   className?: string;
   onPickRoute?: (payload: RoutePreviewPickPayload) => void;
   onPickHint?: (status: SetupStatus | null) => void;
@@ -69,6 +72,7 @@ export function RoutePreviewMap({
   japanOutline = [],
   rnavRoutes = [],
   atsLowerRoutes = [],
+  weatherCells,
   className = "",
   onPickRoute,
   onPickHint,
@@ -206,6 +210,8 @@ export function RoutePreviewMap({
     }
 
     drawJapanOutline(center, range);
+
+    drawRoutePreviewWeatherCells(ctx, weatherCells, center, range, w, h);
 
     if (showAtsLower) {
       drawPublishedRoutes(
@@ -358,6 +364,7 @@ export function RoutePreviewMap({
     showAtsLower,
     rnavRoutes,
     atsLowerRoutes,
+    weatherCells,
     locale,
     t,
   ]);
