@@ -1098,6 +1098,38 @@ describe("parseSessionActions boundary cases", () => {
     ).toBe("ATIS");
   });
 
+  it("rejects a double-slash segment in the control direct path", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/api/aircraft/control/{callsign}/direct/{fixName}",
+            path: "/api/aircraft/control/JAL1/direct//ABENO",
+            body: "",
+          })
+        )
+      )[0]!.summary
+    ).toBe("DIRECT TO");
+  });
+
+  it("summarizes hold with explicit RIGHT turn direction", () => {
+    expect(
+      parseSessionActions(
+        line(
+          operatorInput({
+            pathPattern: "/api/aircraft/{callsign}/hold",
+            path: "/api/aircraft/JAL1/hold",
+            body: JSON.stringify({
+              fixName: "ABENO",
+              turnDirection: "RIGHT",
+              inboundCourseDeg: 90,
+            }),
+          })
+        )
+      )[0]!.summary
+    ).toBe("HOLD ABENO R INB 90");
+  });
+
   it("falls back to DIRECT TO when the control direct path has no usable fix", () => {
     expect(
       parseSessionActions(
@@ -1741,6 +1773,117 @@ describe("parseSessionActions boundary cases", () => {
         )
       )[0]!.summary
     ).toBe("PROC");
+  });
+
+  it("falls back to the action name when the body is not valid JSON for each route", () => {
+    const routes: Array<{
+      pathPattern: string;
+      path: string;
+      method?: string;
+      actionName: string;
+    }> = [
+      {
+        pathPattern: "/api/aircraft/control/{callsign}",
+        path: "/api/aircraft/control/JAL1",
+        actionName: "CONTROL",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/hold",
+        path: "/api/aircraft/JAL1/hold",
+        actionName: "HOLD",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/final-approach",
+        path: "/api/aircraft/JAL1/final-approach",
+        actionName: "FINAL",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/go-around",
+        path: "/api/aircraft/JAL1/go-around",
+        actionName: "GA",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/depart",
+        path: "/api/aircraft/JAL1/depart",
+        actionName: "DEP",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/tower-handoff",
+        path: "/api/aircraft/JAL1/tower-handoff",
+        actionName: "TOWER",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/altitude-constraint",
+        path: "/api/aircraft/JAL1/altitude-constraint",
+        actionName: "ALT",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/assign-procedure",
+        path: "/api/aircraft/JAL1/assign-procedure",
+        actionName: "PROC",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/flightplan",
+        path: "/api/aircraft/JAL1/flightplan",
+        actionName: "FPL",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/atc-clearance",
+        path: "/api/aircraft/JAL1/atc-clearance",
+        actionName: "CLR",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/squawk",
+        path: "/api/aircraft/JAL1/squawk",
+        actionName: "SQUAWK",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/emergency",
+        path: "/api/aircraft/JAL1/emergency",
+        actionName: "EMERG",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/sector-handoff",
+        path: "/api/aircraft/JAL1/sector-handoff",
+        actionName: "SECTOR",
+      },
+      {
+        pathPattern: "/api/atis/{airportIcao}",
+        path: "/api/atis/RJTT",
+        method: "PUT",
+        actionName: "ATIS",
+      },
+      {
+        pathPattern: "/api/scenario/auto-spawn/start",
+        path: "/api/scenario/auto-spawn/start",
+        actionName: "AUTO-SPAWN START",
+      },
+      {
+        pathPattern: "/simulation/speed",
+        path: "/simulation/speed",
+        method: "PUT",
+        actionName: "SIM SPEED",
+      },
+      {
+        pathPattern: "/api/aircraft/{callsign}/direct-to",
+        path: "/api/aircraft/JAL1/direct-to",
+        actionName: "DIRECT TO",
+      },
+    ];
+    for (const route of routes) {
+      expect(
+        parseSessionActions(
+          line(
+            operatorInput({
+              method: route.method ?? "POST",
+              pathPattern: route.pathPattern,
+              path: route.path,
+              body: "{not-json",
+            })
+          )
+        )[0]!.summary
+      ).toBe(route.actionName);
+    }
   });
 
   it("skips non-object JSON lines unknown kinds and incomplete operator records", () => {

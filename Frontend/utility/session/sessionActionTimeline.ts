@@ -52,18 +52,29 @@ const MISSING_SIDE = "—";
 
 type InstructionRoute = {
   actionName: string;
-  summarize: (
-    bodyText: string | null,
-    path: string,
-    pathPattern: string
+  fixedSummary?: string;
+  summarizePath?: (path: string) => string | null;
+  summarizeParsed?: (
+    parsed: Record<string, unknown>,
+    path: string
   ) => string | null;
 };
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return null;
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null) {
+    return false;
   }
-  return value as Record<string, unknown>;
+  if (typeof value !== "object") {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return false;
+  }
+  return true;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return isPlainRecord(value) ? value : null;
 }
 
 function normalizeWallTime(value: unknown): string | null {
@@ -127,15 +138,15 @@ function pathSegmentAfter(path: string, marker: string): string | null {
   if (rest.length === 0) {
     return null;
   }
-  const slash = rest.indexOf("/");
-  if (slash === 0) {
-    return null;
+  const segment = rest.split("/")[0] ?? "";
+  return segment.length > 0 ? segment : null;
+}
+
+function holdTurnLetter(turnDirection: unknown): "L" | "R" {
+  if (turnDirection === "LEFT") {
+    return "L";
   }
-  if (slash < 0) {
-    return rest;
-  }
-  const segment = rest.slice(0, slash);
-  return segment.length === 0 ? null : segment;
+  return "R";
 }
 
 function airportFromAtisPath(path: string): string | null {
@@ -146,15 +157,19 @@ function fixNameFromControlDirectPath(path: string): string | null {
   return pathSegmentAfter(path, "/direct/");
 }
 
-function summarizeControlBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeControlParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const heading = readFiniteNumber(parsed.instructedHeading);
+  if (heading === null) {
     return null;
   }
-  const heading = readFiniteNumber(parsed.instructedHeading);
   const altitude = readFiniteNumber(parsed.instructedAltitude);
+  if (altitude === null) {
+    return null;
+  }
   const groundSpeed = readFiniteNumber(parsed.instructedGroundSpeed);
-  if (heading === null || altitude === null || groundSpeed === null) {
+  if (groundSpeed === null) {
     return null;
   }
   const ias = readFiniteNumber(parsed.instructedIndicatedAirspeed);
@@ -168,11 +183,9 @@ function summarizeControlBody(bodyText: string): string | null {
   return `HDG ${heading} ALT ${altitude} GS ${groundSpeed}`;
 }
 
-function summarizeDirectToBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeDirectToParsed(
+  parsed: Record<string, unknown>
+): string | null {
   const fixName = readNonEmptyString(parsed.fixName);
   if (fixName === null) {
     return null;
@@ -183,11 +196,7 @@ function summarizeDirectToBody(bodyText: string): string | null {
   return `DIRECT TO ${fixName}`;
 }
 
-function summarizeHoldBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeHoldParsed(parsed: Record<string, unknown>): string | null {
   const fixName = readNonEmptyString(parsed.fixName);
   if (fixName === null) {
     return null;
@@ -204,12 +213,7 @@ function summarizeHoldBody(bodyText: string): string | null {
     }
     return summary;
   }
-  const turn =
-    parsed.turnDirection === "LEFT"
-      ? "L"
-      : parsed.turnDirection === "RIGHT"
-        ? "R"
-        : "R";
+  const turn = holdTurnLetter(parsed.turnDirection);
   const parts = [`HOLD ${fixName} ${turn}`];
   const inbound = readFiniteNumber(parsed.inboundCourseDeg);
   if (inbound !== null) {
@@ -233,42 +237,49 @@ function summarizeHoldBody(bodyText: string): string | null {
   return parts.join(" ");
 }
 
-function summarizeFinalApproachBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeFinalApproachParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const airport = readNonEmptyString(parsed.airportIcao);
+  if (airport === null) {
     return null;
   }
-  const airport = readNonEmptyString(parsed.airportIcao);
   const runway = readNonEmptyString(parsed.runwayDesignator);
-  if (airport === null || runway === null) {
+  if (runway === null) {
     return null;
   }
   return `FINAL ${airport} ${runway}`;
 }
 
-function summarizeGoAroundBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeGoAroundParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const airport = readNonEmptyString(parsed.airportIcao);
+  if (airport === null) {
     return null;
   }
-  const airport = readNonEmptyString(parsed.airportIcao);
   const runway = readNonEmptyString(parsed.runwayDesignator);
+  if (runway === null) {
+    return null;
+  }
   const climb = readFiniteNumber(parsed.climbAltitudeFt);
-  if (airport === null || runway === null || climb === null) {
+  if (climb === null) {
     return null;
   }
   return `GA ${airport} ${runway} CLB ${climb}`;
 }
 
-function summarizeDepartBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeDepartParsed(parsed: Record<string, unknown>): string | null {
+  const airport = readNonEmptyString(parsed.airportIcao);
+  if (airport === null) {
     return null;
   }
-  const airport = readNonEmptyString(parsed.airportIcao);
   const runway = readNonEmptyString(parsed.runwayDesignator);
+  if (runway === null) {
+    return null;
+  }
   const climb = readFiniteNumber(parsed.climbAltitudeFt);
-  if (airport === null || runway === null || climb === null) {
+  if (climb === null) {
     return null;
   }
   const heading = readFiniteNumber(parsed.initialHeadingDeg);
@@ -278,27 +289,29 @@ function summarizeDepartBody(bodyText: string): string | null {
   return `DEP ${airport} ${runway} CLB ${climb}`;
 }
 
-function summarizeTowerHandoffBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeTowerHandoffParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const airport = readNonEmptyString(parsed.airportIcao);
+  if (airport === null) {
     return null;
   }
-  const airport = readNonEmptyString(parsed.airportIcao);
   const runway = readNonEmptyString(parsed.runwayDesignator);
-  if (airport === null || runway === null) {
+  if (runway === null) {
     return null;
   }
   return `TOWER ${airport} ${runway}`;
 }
 
-function summarizeAltitudeConstraintBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeAltitudeConstraintParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const fix = readNonEmptyString(parsed.fix);
+  if (fix === null) {
     return null;
   }
-  const fix = readNonEmptyString(parsed.fix);
   const constraint = readNonEmptyString(parsed.constraint);
-  if (fix === null || constraint === null) {
+  if (constraint === null) {
     return null;
   }
   if (constraint === "NONE") {
@@ -311,11 +324,9 @@ function summarizeAltitudeConstraintBody(bodyText: string): string | null {
   return `ALT ${constraint} ${fix} ${altitude}`;
 }
 
-function summarizeAssignProcedureBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeAssignProcedureParsed(
+  parsed: Record<string, unknown>
+): string | null {
   const procedureId = readNonEmptyString(parsed.procedureId);
   if (procedureId === null) {
     return null;
@@ -333,41 +344,43 @@ function summarizeAssignProcedureBody(bodyText: string): string | null {
   return parts.join(" ");
 }
 
-function summarizeFlightPlanBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeFlightPlanParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const departure = readNonEmptyString(parsed.departureAirport);
+  if (departure === null) {
     return null;
   }
-  const departure = readNonEmptyString(parsed.departureAirport);
   const arrival = readNonEmptyString(parsed.arrivalAirport);
+  if (arrival === null) {
+    return null;
+  }
   const cruiseAltitude = readFiniteNumber(parsed.cruiseAltitude);
+  if (cruiseAltitude === null) {
+    return null;
+  }
   const cruiseSpeed = readFiniteNumber(parsed.cruiseSpeed);
+  if (cruiseSpeed === null) {
+    return null;
+  }
   const route = parsed.route;
-  if (
-    departure === null ||
-    arrival === null ||
-    cruiseAltitude === null ||
-    cruiseSpeed === null ||
-    !Array.isArray(route)
-  ) {
+  if (!Array.isArray(route)) {
     return null;
   }
   return `FPL ${departure}-${arrival} CRZ ${cruiseAltitude}/${cruiseSpeed} RTE ${route.length}`;
 }
 
-function summarizeClearanceBody(bodyText: string): string | null {
-  const control = summarizeControlBody(bodyText);
+function summarizeClearanceParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const control = summarizeControlParsed(parsed);
   if (control === null) {
     return null;
   }
   return `CLR ${control}`;
 }
 
-function summarizeSquawkBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeSquawkParsed(parsed: Record<string, unknown>): string | null {
   const squawk = readNonEmptyString(parsed.squawk);
   if (squawk === null) {
     return null;
@@ -375,11 +388,9 @@ function summarizeSquawkBody(bodyText: string): string | null {
   return `SQUAWK ${squawk}`;
 }
 
-function summarizeEmergencyBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeEmergencyParsed(
+  parsed: Record<string, unknown>
+): string | null {
   const emergency = readNonEmptyString(parsed.emergency);
   if (emergency === null) {
     return null;
@@ -387,11 +398,9 @@ function summarizeEmergencyBody(bodyText: string): string | null {
   return `EMERG ${emergency}`;
 }
 
-function summarizeSectorHandoffBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeSectorHandoffParsed(
+  parsed: Record<string, unknown>
+): string | null {
   if (parsed.handedOff === true) {
     return "SECTOR HO";
   }
@@ -401,13 +410,12 @@ function summarizeSectorHandoffBody(bodyText: string): string | null {
   return null;
 }
 
-function summarizeAtisBody(bodyText: string, path: string): string | null {
+function summarizeAtisParsed(
+  parsed: Record<string, unknown>,
+  path: string
+): string | null {
   const airport = airportFromAtisPath(path);
   if (airport === null) {
-    return null;
-  }
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
     return null;
   }
   const runway = readNonEmptyString(parsed.runwayInUse);
@@ -455,25 +463,27 @@ function summarizeAtisBody(bodyText: string, path: string): string | null {
   return parts.join(" ");
 }
 
-function summarizeAutoSpawnStartBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
+function summarizeAutoSpawnStartParsed(
+  parsed: Record<string, unknown>
+): string | null {
+  const interval = readFiniteNumber(parsed.intervalSeconds);
+  if (interval === null) {
     return null;
   }
-  const interval = readFiniteNumber(parsed.intervalSeconds);
   const maxAircraft = readFiniteNumber(parsed.maxAircraft);
+  if (maxAircraft === null) {
+    return null;
+  }
   const templates = parsed.templates;
-  if (interval === null || maxAircraft === null || !Array.isArray(templates)) {
+  if (!Array.isArray(templates)) {
     return null;
   }
   return `AUTO-SPAWN START INT ${interval} MAX ${maxAircraft} TPL ${templates.length}`;
 }
 
-function summarizeSimSpeedBody(bodyText: string): string | null {
-  const parsed = parseJsonObject(bodyText);
-  if (parsed === null) {
-    return null;
-  }
+function summarizeSimSpeedParsed(
+  parsed: Record<string, unknown>
+): string | null {
   const speed = readFiniteNumber(parsed.speedMultiplier);
   if (speed === null) {
     return null;
@@ -481,179 +491,197 @@ function summarizeSimSpeedBody(bodyText: string): string | null {
   return `SIM SPEED ${speed}x`;
 }
 
+function instructionRouteKey(method: string, pathPattern: string): string {
+  return `${method}\u0000${pathPattern}`;
+}
+
+const INSTRUCTION_ROUTES = new Map<string, InstructionRoute>([
+  [
+    instructionRouteKey("POST", CONTROL_PATH),
+    {
+      actionName: "CONTROL",
+      summarizeParsed: (parsed) => summarizeControlParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", CONTROL_DIRECT_PATH),
+    {
+      actionName: "DIRECT TO",
+      summarizePath: (path) => {
+        const fixName = fixNameFromControlDirectPath(path);
+        return fixName === null ? null : `DIRECT TO ${fixName}`;
+      },
+    },
+  ],
+  [
+    instructionRouteKey("POST", DIRECT_TO_PATH),
+    {
+      actionName: "DIRECT TO",
+      summarizeParsed: (parsed) => summarizeDirectToParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", HOLD_PATH),
+    {
+      actionName: "HOLD",
+      summarizeParsed: (parsed) => summarizeHoldParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", FINAL_APPROACH_PATH),
+    {
+      actionName: "FINAL",
+      summarizeParsed: (parsed) => summarizeFinalApproachParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", GO_AROUND_PATH),
+    {
+      actionName: "GA",
+      summarizeParsed: (parsed) => summarizeGoAroundParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", DEPART_PATH),
+    {
+      actionName: "DEP",
+      summarizeParsed: (parsed) => summarizeDepartParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", TOWER_HANDOFF_PATH),
+    {
+      actionName: "TOWER",
+      summarizeParsed: (parsed) => summarizeTowerHandoffParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", ALTITUDE_CONSTRAINT_PATH),
+    {
+      actionName: "ALT",
+      summarizeParsed: (parsed) => summarizeAltitudeConstraintParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", ASSIGN_PROCEDURE_PATH),
+    {
+      actionName: "PROC",
+      summarizeParsed: (parsed) => summarizeAssignProcedureParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", FLIGHTPLAN_PATH),
+    {
+      actionName: "FPL",
+      summarizeParsed: (parsed) => summarizeFlightPlanParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", ATC_CLEARANCE_PATH),
+    {
+      actionName: "CLR",
+      summarizeParsed: (parsed) => summarizeClearanceParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", SQUAWK_PATH),
+    {
+      actionName: "SQUAWK",
+      summarizeParsed: (parsed) => summarizeSquawkParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", EMERGENCY_PATH),
+    {
+      actionName: "EMERG",
+      summarizeParsed: (parsed) => summarizeEmergencyParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", SECTOR_HANDOFF_PATH),
+    {
+      actionName: "SECTOR",
+      summarizeParsed: (parsed) => summarizeSectorHandoffParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("PUT", ATIS_PATH),
+    {
+      actionName: "ATIS",
+      summarizeParsed: (parsed, path) => summarizeAtisParsed(parsed, path),
+    },
+  ],
+  [
+    instructionRouteKey("POST", AUTO_SPAWN_START_PATH),
+    {
+      actionName: "AUTO-SPAWN START",
+      summarizeParsed: (parsed) => summarizeAutoSpawnStartParsed(parsed),
+    },
+  ],
+  [
+    instructionRouteKey("POST", AUTO_SPAWN_STOP_PATH),
+    {
+      actionName: "AUTO-SPAWN STOP",
+      fixedSummary: "AUTO-SPAWN STOP",
+    },
+  ],
+  [
+    instructionRouteKey("POST", SIM_START_PATH),
+    {
+      actionName: "SIM START",
+      fixedSummary: "SIM START",
+    },
+  ],
+  [
+    instructionRouteKey("POST", SIM_PAUSE_PATH),
+    {
+      actionName: "SIM PAUSE",
+      fixedSummary: "SIM PAUSE",
+    },
+  ],
+  [
+    instructionRouteKey("PUT", SIM_SPEED_PATH),
+    {
+      actionName: "SIM SPEED",
+      summarizeParsed: (parsed) => summarizeSimSpeedParsed(parsed),
+    },
+  ],
+]);
+
 function matchInstructionRoute(
   method: unknown,
   pathPattern: unknown
 ): InstructionRoute | null {
+  if (typeof method !== "string") {
+    return null;
+  }
   if (typeof pathPattern !== "string") {
     return null;
   }
-  if (method === "POST" && pathPattern === CONTROL_PATH) {
-    return {
-      actionName: "CONTROL",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeControlBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === CONTROL_DIRECT_PATH) {
-    return {
-      actionName: "DIRECT TO",
-      summarize: (_bodyText, path) => {
-        const fixName = fixNameFromControlDirectPath(path);
-        return fixName === null ? null : `DIRECT TO ${fixName}`;
-      },
-    };
-  }
-  if (method === "POST" && pathPattern === DIRECT_TO_PATH) {
-    return {
-      actionName: "DIRECT TO",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeDirectToBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === HOLD_PATH) {
-    return {
-      actionName: "HOLD",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeHoldBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === FINAL_APPROACH_PATH) {
-    return {
-      actionName: "FINAL",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeFinalApproachBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === GO_AROUND_PATH) {
-    return {
-      actionName: "GA",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeGoAroundBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === DEPART_PATH) {
-    return {
-      actionName: "DEP",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeDepartBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === TOWER_HANDOFF_PATH) {
-    return {
-      actionName: "TOWER",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeTowerHandoffBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === ALTITUDE_CONSTRAINT_PATH) {
-    return {
-      actionName: "ALT",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeAltitudeConstraintBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === ASSIGN_PROCEDURE_PATH) {
-    return {
-      actionName: "PROC",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeAssignProcedureBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === FLIGHTPLAN_PATH) {
-    return {
-      actionName: "FPL",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeFlightPlanBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === ATC_CLEARANCE_PATH) {
-    return {
-      actionName: "CLR",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeClearanceBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === SQUAWK_PATH) {
-    return {
-      actionName: "SQUAWK",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeSquawkBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === EMERGENCY_PATH) {
-    return {
-      actionName: "EMERG",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeEmergencyBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === SECTOR_HANDOFF_PATH) {
-    return {
-      actionName: "SECTOR",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeSectorHandoffBody(bodyText),
-    };
-  }
-  if (method === "PUT" && pathPattern === ATIS_PATH) {
-    return {
-      actionName: "ATIS",
-      summarize: (bodyText, path) =>
-        bodyText === null ? null : summarizeAtisBody(bodyText, path),
-    };
-  }
-  if (method === "POST" && pathPattern === AUTO_SPAWN_START_PATH) {
-    return {
-      actionName: "AUTO-SPAWN START",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeAutoSpawnStartBody(bodyText),
-    };
-  }
-  if (method === "POST" && pathPattern === AUTO_SPAWN_STOP_PATH) {
-    return {
-      actionName: "AUTO-SPAWN STOP",
-      summarize: () => "AUTO-SPAWN STOP",
-    };
-  }
-  if (method === "POST" && pathPattern === SIM_START_PATH) {
-    return {
-      actionName: "SIM START",
-      summarize: () => "SIM START",
-    };
-  }
-  if (method === "POST" && pathPattern === SIM_PAUSE_PATH) {
-    return {
-      actionName: "SIM PAUSE",
-      summarize: () => "SIM PAUSE",
-    };
-  }
-  if (method === "PUT" && pathPattern === SIM_SPEED_PATH) {
-    return {
-      actionName: "SIM SPEED",
-      summarize: (bodyText) =>
-        bodyText === null ? null : summarizeSimSpeedBody(bodyText),
-    };
-  }
-  return null;
+  return (
+    INSTRUCTION_ROUTES.get(instructionRouteKey(method, pathPattern)) ?? null
+  );
 }
+
+const EXCLUDED_OPERATOR_INPUT_KEYS = new Set<string>([
+  instructionRouteKey("PUT", EXCLUDED_WEATHER_CELLS_PATH),
+  instructionRouteKey("PUT", EXCLUDED_WIND_PROFILE_PATH),
+  instructionRouteKey("POST", EXCLUDED_SCENARIO_LOAD_PATH),
+]);
 
 function isExcludedWeatherOperatorInput(
   method: unknown,
   pathPattern: unknown
 ): boolean {
+  if (typeof method !== "string") {
+    return false;
+  }
   if (typeof pathPattern !== "string") {
     return false;
   }
-  if (method === "PUT" && pathPattern === EXCLUDED_WEATHER_CELLS_PATH) {
-    return true;
-  }
-  if (method === "PUT" && pathPattern === EXCLUDED_WIND_PROFILE_PATH) {
-    return true;
-  }
-  if (method === "POST" && pathPattern === EXCLUDED_SCENARIO_LOAD_PATH) {
-    return true;
-  }
-  return false;
+  return EXCLUDED_OPERATOR_INPUT_KEYS.has(
+    instructionRouteKey(method, pathPattern)
+  );
 }
 
 function resolveInstructionSummary(
@@ -661,21 +689,32 @@ function resolveInstructionSummary(
   body: unknown,
   bodyTruncated: unknown,
   path: unknown,
-  pathPattern: string
+  _pathPattern: string
 ): string {
   if (bodyTruncated === true) {
     return route.actionName;
   }
   const pathText = typeof path === "string" ? path : "";
+  if (route.fixedSummary !== undefined) {
+    return route.fixedSummary;
+  }
+  if (route.summarizePath !== undefined) {
+    return route.summarizePath(pathText) ?? route.actionName;
+  }
   if (typeof body !== "string") {
-    const fromEmpty = route.summarize(null, pathText, pathPattern);
-    return fromEmpty ?? route.actionName;
+    return route.actionName;
   }
   if (body.length === 0) {
-    const fromEmpty = route.summarize(null, pathText, pathPattern);
-    return fromEmpty ?? route.actionName;
+    return route.actionName;
   }
-  return route.summarize(body, pathText, pathPattern) ?? route.actionName;
+  const parsed = parseJsonObject(body);
+  if (parsed === null) {
+    return route.actionName;
+  }
+  if (route.summarizeParsed === undefined) {
+    return route.actionName;
+  }
+  return route.summarizeParsed(parsed, pathText) ?? route.actionName;
 }
 
 function formatInstructionSummary(status: number, detail: string): string {
@@ -737,9 +776,13 @@ function coerceOperatorInput(value: unknown): SessionActionEvent | null {
 }
 
 function isAlertLevel(value: unknown): value is string {
-  return (
-    value === "SAFE" || value === "WHITE_CONFLICT" || value === "RED_CONFLICT"
-  );
+  if (value === "SAFE") {
+    return true;
+  }
+  if (value === "WHITE_CONFLICT") {
+    return true;
+  }
+  return value === "RED_CONFLICT";
 }
 
 function formatMsawSide(value: unknown): string | null {
@@ -769,11 +812,17 @@ function coerceConflictAlertChange(value: unknown): SessionActionEvent | null {
     return null;
   }
   const callsignA = readNonEmptyString(record.callsignA);
-  const callsignB = readNonEmptyString(record.callsignB);
-  if (callsignA === null || callsignB === null) {
+  if (callsignA === null) {
     return null;
   }
-  if (!isAlertLevel(record.from) || !isAlertLevel(record.to)) {
+  const callsignB = readNonEmptyString(record.callsignB);
+  if (callsignB === null) {
+    return null;
+  }
+  if (!isAlertLevel(record.from)) {
+    return null;
+  }
+  if (!isAlertLevel(record.to)) {
     return null;
   }
   return {
@@ -807,8 +856,11 @@ function coerceMsawAlertChange(value: unknown): SessionActionEvent | null {
     return null;
   }
   const from = formatMsawSide(record.from);
+  if (from === null) {
+    return null;
+  }
   const to = formatMsawSide(record.to);
-  if (from === null || to === null) {
+  if (to === null) {
     return null;
   }
   return {
