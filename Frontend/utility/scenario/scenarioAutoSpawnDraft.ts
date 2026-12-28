@@ -54,29 +54,29 @@ export function isAutoSpawnMaxAircraftOption(
   return MAX_AIRCRAFT_OPTION_SET.has(value);
 }
 
+const DIFFICULTY_BY_INTERVAL_AND_CAP = new Map<string, AutoSpawnDifficultyId>([
+  [
+    `${AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.intervalSeconds}:${AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.maxAircraft}`,
+    "EASY",
+  ],
+  [
+    `${AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.intervalSeconds}:${AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.maxAircraft}`,
+    "NORMAL",
+  ],
+  [
+    `${AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.intervalSeconds}:${AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.maxAircraft}`,
+    "HARD",
+  ],
+]);
+
 export function difficultyForAutoSpawnIntervalAndCap(
   intervalSeconds: number,
   maxAircraft: number
 ): AutoSpawnDifficultyId {
-  if (
-    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.intervalSeconds &&
-    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.EASY.maxAircraft
-  ) {
-    return "EASY";
-  }
-  if (
-    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.intervalSeconds &&
-    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.NORMAL.maxAircraft
-  ) {
-    return "NORMAL";
-  }
-  if (
-    intervalSeconds === AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.intervalSeconds &&
-    maxAircraft === AUTO_SPAWN_DIFFICULTY_PRESETS.HARD.maxAircraft
-  ) {
-    return "HARD";
-  }
-  return "CUSTOM";
+  return (
+    DIFFICULTY_BY_INTERVAL_AND_CAP.get(`${intervalSeconds}:${maxAircraft}`) ??
+    "CUSTOM"
+  );
 }
 
 export function matchAutoSpawnTemplateSetId(
