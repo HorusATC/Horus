@@ -277,6 +277,7 @@ Phase 1 spec/Issue 整合 ──→ T-3（並行）
 | 2026-12-20 | セッション採点 UI（[20261220-session-scoring-ui](20261220-session-scoring-ui/spec.md)、5-3 v2 Frontend / spec-60）。Operator REPORT に SCORING / DEDUCTIONS を表示。5-3 完了。 |
 | 2026-12-20 | セッション採点 API（[20261220-session-scoring-api](20261220-session-scoring-api/spec.md)、5-3 v2 Backend / spec-59）。`GET /api/session/report` に `scoring` を加算。Frontend 採点 UI（spec-60）は後続。 |
 | 2026-12-20 | 通過高度制限 UI（[20261220-crossing-altitude-restriction-ui](20261220-crossing-altitude-restriction-ui/spec.md)、3-3 Frontend / spec-53）。Operator `CROSSING ALTITUDE` パネルと BFF rewrite。 |
+| 2026-12-28 | CI 変更行変異の高速化（[20261228-ci-mutation-speed](20261228-ci-mutation-speed/spec.md)、**Done**）。required は `utility/**` のみ、non-utility は並列 report-only。incremental cache と明示 concurrency。ゲート意味は不変。 |
 | 2026-12-20 | 通過高度制限 API（[20261220-crossing-altitude-restriction-api](20261220-crossing-altitude-restriction-api/spec.md)、3-3 Backend / spec-52）。`POST /api/aircraft/{callsign}/altitude-constraint`。Frontend UI は未着手。 |
 | 2026-12-20 | セッション集計レポート UI（[20261220-session-report-ui](20261220-session-report-ui/spec.md)、5-3 v1 Frontend）。SESSION RECORDING 内 REPORT 節でオンデマンド集計表示と JSON ダウンロード。 |
 | 2026-12-20 | セッション集計レポート API（[20261220-session-report-api](20261220-session-report-api/spec.md)、5-3 v1）。`GET /api/session/report` が操作・STCA/MSAW の件数と継続秒を返す。採点 UI・重みは範囲外。 |
