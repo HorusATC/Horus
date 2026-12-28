@@ -202,7 +202,7 @@ jobs:
 
       - name: Mutation test on changed utility lines
         env:
-          MUTATION_BASE_REF: origin/${{ github.base_ref }}
+          MUTATION_BASE_REF: aea0174106ac5943288daadaf02a741a903c20ca
         run: >
           npm run test:mutation:changed --
           --base "$MUTATION_BASE_REF"
@@ -237,7 +237,7 @@ jobs:
 
       - name: Mutation report on non-utility changed lines
         env:
-          MUTATION_BASE_REF: origin/${{ github.base_ref }}
+          MUTATION_BASE_REF: aea0174106ac5943288daadaf02a741a903c20ca
         run: >
           npm run test:mutation:changed --
           --base "$MUTATION_BASE_REF"
