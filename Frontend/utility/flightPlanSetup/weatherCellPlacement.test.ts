@@ -124,6 +124,78 @@ describe("isPointerInsideWeatherCellCircle", () => {
     ).toBe(false);
   });
 
+  it("treats a vertical boundary point as inside and just outside as miss", () => {
+    expect(
+      isPointerInsideWeatherCellCircle(
+        100,
+        150,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(true);
+    expect(
+      isPointerInsideWeatherCellCircle(
+        100,
+        250,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(true);
+    expect(
+      isPointerInsideWeatherCellCircle(
+        100,
+        149.9,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(false);
+    expect(
+      isPointerInsideWeatherCellCircle(
+        100,
+        250.1,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(false);
+  });
+
+  it("uses both axes for a diagonal point inside and outside", () => {
+    expect(
+      isPointerInsideWeatherCellCircle(
+        130,
+        230,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(true);
+    expect(
+      isPointerInsideWeatherCellCircle(
+        140,
+        240,
+        { latitude: 35.5, longitude: 139.8, radiusNm: 10 },
+        center,
+        range,
+        dispW,
+        dispH
+      )
+    ).toBe(false);
+  });
+
   it("returns false for non-finite cell geometry", () => {
     expect(
       isPointerInsideWeatherCellCircle(

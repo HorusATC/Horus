@@ -304,4 +304,106 @@ describe("FlightPlanSetupPage weather", () => {
     expect(exported.weather?.cells[0]?.longitude).toBe(139.2222);
     expect(exported.weather?.cells[0]?.radiusNm).toBe(10);
   });
+
+  it("clears PLACE ON MAP selection on import and on template load", async () => {
+    const scenario: ScenarioJson = {
+      aircraft: [
+        {
+          flightPlan: {
+            callsign: "JAL101",
+            departureAirport: "RJTT",
+            arrivalAirport: "RJAA",
+            cruiseAltitude: 31000,
+            cruiseSpeed: 450,
+            route: [{ fix: "KOITO", action: "CONTINUE" }],
+          },
+          initialPosition: {
+            latitude: 35.5,
+            longitude: 139.8,
+            altitude: 31000,
+            heading: 90,
+            groundSpeed: 450,
+            verticalSpeed: 0,
+          },
+        },
+      ],
+      weather: {
+        cells: [
+          {
+            latitude: 35.55,
+            longitude: 139.78,
+            radiusNm: 10,
+            intensity: "MODERATE",
+          },
+        ],
+      },
+    };
+    const json = toScenarioJsonString(scenario);
+    class MockFileReader {
+      result: string | null = null;
+      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+      readAsText() {
+        this.result = json;
+        this.onload?.({} as ProgressEvent<FileReader>);
+      }
+    }
+    Object.defineProperty(window, "FileReader", {
+      writable: true,
+      value: MockFileReader,
+    });
+
+    await renderPage();
+    const fileInput = document.querySelector(
+      'input[type="file"][accept=".json,application/json"]'
+    );
+    expect(fileInput).toBeTruthy();
+    if (fileInput === null) {
+      throw new Error("file input missing");
+    }
+    Object.defineProperty(fileInput, "files", {
+      configurable: true,
+      value: [new File([json], "scenario.json", { type: "application/json" })],
+    });
+    fireEvent.change(fileInput);
+    expect(
+      await screen.findByText(
+        translate("ja", "fps.status.imported", { count: 1 })
+      )
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-place-0"));
+    expect(
+      screen.getByTestId("route-preview-selected-index")
+    ).toHaveTextContent("0");
+
+    Object.defineProperty(fileInput, "files", {
+      configurable: true,
+      value: [new File([json], "scenario.json", { type: "application/json" })],
+    });
+    fireEvent.change(fileInput);
+    expect(
+      await screen.findByText(
+        translate("ja", "fps.status.imported", { count: 1 })
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("route-preview-selected-index")
+    ).toHaveTextContent("");
+
+    fireEvent.click(screen.getByTestId("fps-weather-cell-place-0"));
+    expect(
+      screen.getByTestId("route-preview-selected-index")
+    ).toHaveTextContent("0");
+    fireEvent.click(screen.getByRole("button", { name: "Haneda サンプル" }));
+    expect(
+      await screen.findByText(
+        translate("ja", "fps.status.loadedHanedaTemplate", {
+          count: 28,
+        })
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("route-preview-selected-index")
+    ).toHaveTextContent("");
+  });
 });

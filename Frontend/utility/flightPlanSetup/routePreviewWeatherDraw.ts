@@ -27,11 +27,10 @@ export function drawRoutePreviewWeatherCells(
   ctx.save();
   ctx.lineWidth = 1;
 
-  for (let index = 0; index < cells.length; index++) {
-    const cell = cells[index];
-    if (!cell) {
-      continue;
-    }
+  let index = 0;
+  for (const cell of cells) {
+    const currentIndex = index;
+    index += 1;
     if (
       !Number.isFinite(cell.latitude) ||
       !Number.isFinite(cell.longitude) ||
@@ -49,7 +48,7 @@ export function drawRoutePreviewWeatherCells(
     );
     const radiusPx = nmToCanvasRadiusPx(cell.radiusNm, width, range);
     const color = weatherCellFillStyle(cell.intensity);
-    const selected = selectedCellIndex === index;
+    const selected = selectedCellIndex === currentIndex;
     ctx.fillStyle = color;
     ctx.strokeStyle = selected ? SELECTED_WEATHER_CELL_OUTLINE : color;
     ctx.lineWidth = selected ? SELECTED_WEATHER_CELL_LINE_WIDTH : 1;

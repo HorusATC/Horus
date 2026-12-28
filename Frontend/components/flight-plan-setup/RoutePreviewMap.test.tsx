@@ -340,6 +340,28 @@ describe("RoutePreviewMap", () => {
     });
   });
 
+  function fireCanvasPointer(
+    canvas: HTMLCanvasElement,
+    type: "pointerdown" | "pointermove" | "pointerup",
+    init: {
+      clientX: number;
+      clientY: number;
+      button?: number;
+      buttons?: number;
+    }
+  ) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: init.button ?? 0,
+      buttons: init.buttons ?? 0,
+      clientX: init.clientX,
+      clientY: init.clientY,
+    });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(canvas, event);
+  }
+
   function mockCanvasRect(canvas: HTMLCanvasElement) {
     jest.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
       left: 0,
@@ -386,11 +408,7 @@ describe("RoutePreviewMap", () => {
     mockCanvasRect(canvas);
     fireEvent.click(canvas, { clientX: 320, clientY: 240 });
     expect(onWeatherCellPlace).toHaveBeenCalledTimes(1);
-    expect(onWeatherCellPlace).toHaveBeenCalledWith(
-      0,
-      expect.any(Number),
-      expect.any(Number)
-    );
+    expect(onWeatherCellPlace).toHaveBeenCalledWith(0, 35.6, 140);
     expect(onPickRoute).not.toHaveBeenCalled();
   });
 
@@ -421,33 +439,26 @@ describe("RoutePreviewMap", () => {
     const canvas = container.querySelector("canvas");
     if (!canvas) throw new Error("expected a canvas");
     mockCanvasRect(canvas);
-    fireEvent.pointerDown(canvas, {
+    fireCanvasPointer(canvas, "pointerdown", {
       button: 0,
       buttons: 1,
       clientX: 100,
       clientY: 100,
-      pointerId: 1,
     });
     expect(isPointerInsideWeatherCellCircle).toHaveBeenCalled();
-    fireEvent.pointerMove(canvas, {
+    fireCanvasPointer(canvas, "pointermove", {
       buttons: 1,
       clientX: 140,
       clientY: 120,
-      pointerId: 1,
     });
     expect(onWeatherCellPlace).not.toHaveBeenCalled();
-    fireEvent.pointerUp(canvas, {
+    fireCanvasPointer(canvas, "pointerup", {
       button: 0,
       clientX: 140,
       clientY: 120,
-      pointerId: 1,
     });
     expect(onWeatherCellPlace).toHaveBeenCalledTimes(1);
-    expect(onWeatherCellPlace).toHaveBeenCalledWith(
-      0,
-      expect.any(Number),
-      expect.any(Number)
-    );
+    expect(onWeatherCellPlace).toHaveBeenCalledWith(0, 35.7704, 139.7633);
     fireEvent.click(canvas, {
       clientX: 140,
       clientY: 120,

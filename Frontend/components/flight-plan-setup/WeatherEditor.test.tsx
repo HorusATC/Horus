@@ -436,4 +436,41 @@ describe("WeatherEditor", () => {
     expect(onSelectedCellIndexChange).toHaveBeenCalledWith(null);
     expect(onChange).toHaveBeenCalled();
   });
+
+  it("keeps the same cell selected after removing an earlier cell", async () => {
+    const user = userEvent.setup();
+    const weather: ScenarioWeatherBlock = {
+      cells: [
+        {
+          latitude: 35.5,
+          longitude: 139.8,
+          radiusNm: 10,
+          intensity: "MODERATE",
+        },
+        {
+          latitude: 35.6,
+          longitude: 139.9,
+          radiusNm: 12,
+          intensity: "HEAVY",
+        },
+        {
+          latitude: 35.7,
+          longitude: 140.0,
+          radiusNm: 8,
+          intensity: "LIGHT",
+        },
+      ],
+    };
+    const onSelectedCellIndexChange = jest.fn();
+    renderWithLocale(
+      <WeatherEditor
+        weather={weather}
+        onChange={jest.fn()}
+        selectedCellIndex={2}
+        onSelectedCellIndexChange={onSelectedCellIndexChange}
+      />
+    );
+    await user.click(screen.getByTestId("fps-weather-cell-remove-0"));
+    expect(onSelectedCellIndexChange).toHaveBeenCalledWith(1);
+  });
 });

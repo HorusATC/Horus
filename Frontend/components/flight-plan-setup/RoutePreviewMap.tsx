@@ -559,7 +559,7 @@ export function RoutePreviewMap({
         try {
           e.currentTarget.releasePointerCapture(e.pointerId);
         } catch {
-          /* already released */
+          void 0;
         }
         const preview = weatherDragPreviewRef.current;
         const place = onWeatherCellPlaceRef.current;
