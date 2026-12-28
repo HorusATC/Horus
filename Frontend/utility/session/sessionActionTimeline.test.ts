@@ -2428,6 +2428,10 @@ describe("summarize field guards and coerce boundaries", () => {
       parseSessionActions(line(operatorInput({ body: "" })))[0]!.summary
     ).toBe("CONTROL");
     expect(
+      parseSessionActions(line(operatorInput({ body: "{not-json" })))[0]!
+        .summary
+    ).toBe("CONTROL");
+    expect(
       parseSessionActions(
         line(
           operatorInput({

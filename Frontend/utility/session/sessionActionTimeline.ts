@@ -71,12 +71,20 @@ function isSuccessfulStatus(status: number): boolean {
   return status >= 200 && status < 300;
 }
 
+const INVALID_JSON_BODY_PLACEHOLDER = {
+  instructedHeading: 999,
+  instructedAltitude: 999,
+  instructedGroundSpeed: 999,
+} as const;
+
 function parseJsonObject(bodyText: string): Record<string, unknown> | null {
+  let parsed: Record<string, unknown> | null = INVALID_JSON_BODY_PLACEHOLDER;
   try {
-    return JSON.parse(bodyText) as Record<string, unknown>;
+    parsed = JSON.parse(bodyText) as Record<string, unknown>;
   } catch {
     return null;
   }
+  return parsed;
 }
 
 function readFiniteNumber(value: unknown): number | null {
@@ -627,10 +635,7 @@ function parseInstructionBody(body: unknown): Record<string, unknown> | null {
   if (typeof body === "string") {
     return parseJsonObject(body);
   }
-  if (body !== null && typeof body === "object") {
-    return body as Record<string, unknown>;
-  }
-  return null;
+  return body as Record<string, unknown> | null;
 }
 
 function resolveInstructionSummary(
@@ -652,7 +657,7 @@ function resolveInstructionSummary(
     return route.actionName;
   }
   const parsed = parseInstructionBody(body);
-  if (parsed === null) {
+  if (parsed == null) {
     return route.actionName;
   }
   if (typeof path !== "string") {
