@@ -34,7 +34,7 @@ export function weatherCellFillStyle(intensity: WeatherIntensity): string {
   return WEATHER_INTENSITY_COLORS[intensity];
 }
 
-function drawWeatherCellDriftVector(
+export function drawWeatherCellDriftVector(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   cell: WeatherCell,

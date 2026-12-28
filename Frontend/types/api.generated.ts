@@ -635,6 +635,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scenario/wind-profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["windProfile"];
+    put: operations["updateWindProfile"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session/events.jsonl": {
     parameters: {
       query?: never;
@@ -1318,6 +1334,12 @@ export interface components {
     };
     ScenarioWeatherUpdateRequestDto: {
       cells: components["schemas"]["WeatherCellDto"][];
+    };
+    ScenarioWindProfileResponseDto: {
+      levels: components["schemas"]["WindProfileLevelDto"][];
+    };
+    ScenarioWindProfileUpdateRequestDto: {
+      levels: components["schemas"]["WindProfileLevelDto"][];
     };
     ScheduledSpawnItemDto: {
       aircraftType?: string | null;
@@ -2595,6 +2617,50 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["ScenarioWeatherUpdateRequestDto"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  windProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScenarioWindProfileResponseDto"];
+        };
+      };
+    };
+  };
+  updateWindProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScenarioWindProfileUpdateRequestDto"];
       };
     };
     responses: {
