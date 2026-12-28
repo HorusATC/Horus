@@ -843,9 +843,11 @@ describe("parseSessionActions boundary cases", () => {
         line(operatorInput({ callsign: null, body: controlBody }))
       )[0]!.callsign
     ).toBe("—");
-    const missing = operatorInput({ body: controlBody });
-    delete missing.callsign;
-    expect(parseSessionActions(line(missing))[0]!.callsign).toBe("—");
+    expect(
+      parseSessionActions(
+        line(operatorInput({ callsign: undefined, body: controlBody }))
+      )[0]!.callsign
+    ).toBe("—");
   });
 
   it("summarizes hold LEFT with legNm and defaults omitted turnDirection to RIGHT", () => {
@@ -1748,9 +1750,11 @@ describe("parseSessionActions boundary cases", () => {
         ["null", "[]", "1", '"OPERATOR_INPUT"', "{}", valid].join("\n")
       )
     ).toHaveLength(1);
-    const missingKind = operatorInput({ body: controlBody });
-    delete missingKind.kind;
-    expect(parseSessionActions(line(missingKind))).toEqual([]);
+    expect(
+      parseSessionActions(
+        line(operatorInput({ kind: undefined, body: controlBody }))
+      )
+    ).toEqual([]);
     expect(
       parseSessionActions(
         line({
