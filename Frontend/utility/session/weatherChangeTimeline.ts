@@ -24,21 +24,17 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-function isSuccessfulStatus(status: unknown): boolean {
-  if (typeof status !== "number") {
-    return false;
-  }
-  if (!Number.isSafeInteger(status)) {
-    return false;
-  }
-  return status >= 200 && status < 300;
+function isSuccessfulStatus(status: unknown): status is number {
+  return (
+    typeof status === "number" &&
+    status >= 200 &&
+    status < 300 &&
+    status % 1 === 0
+  );
 }
 
 function isRecordedSimTimeSeconds(value: unknown): value is number {
-  if (typeof value !== "number") {
-    return false;
-  }
-  return Number.isSafeInteger(value) && value >= 0;
+  return typeof value === "number" && value >= 0 && value % 1 === 0;
 }
 
 function countArrayField(
@@ -64,13 +60,11 @@ function formatCellsAndLevels(cellCount: number, levelCount: number): string {
 }
 
 function parseJsonObject(bodyText: string): Record<string, unknown> | null {
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(bodyText);
+    return asRecord(JSON.parse(bodyText));
   } catch {
     return null;
   }
-  return asRecord(parsed);
 }
 
 function summarizeWeatherPutBody(bodyText: string): string | null {
@@ -102,9 +96,6 @@ function summarizeScenarioLoadBody(bodyText: string): string | null {
   if (parsed === null) {
     return null;
   }
-  if (!Object.prototype.hasOwnProperty.call(parsed, "weather")) {
-    return "no weather";
-  }
   const weather = parsed.weather;
   if (weather === null || weather === undefined) {
     return "no weather";
@@ -131,9 +122,6 @@ function matchWeatherChangeRoute(
   method: unknown,
   pathPattern: unknown
 ): WeatherChangeKind | null {
-  if (typeof pathPattern !== "string") {
-    return null;
-  }
   if (method === "PUT" && pathPattern === WEATHER_CELLS_PATH) {
     return "CELLS";
   }
@@ -198,13 +186,11 @@ function coerceWeatherChange(value: unknown): WeatherChangeEvent | null {
 }
 
 function parseWeatherChangeLine(line: string): WeatherChangeEvent | null {
-  let value: unknown;
   try {
-    value = JSON.parse(line);
+    return coerceWeatherChange(JSON.parse(line));
   } catch {
     return null;
   }
-  return coerceWeatherChange(value);
 }
 
 export function parseWeatherChanges(jsonlText: string): WeatherChangeEvent[] {

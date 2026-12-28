@@ -221,6 +221,63 @@ describe("parseWeatherChanges", () => {
     ]);
   });
 
+  it("uses details unavailable for unparsable wind and load bodies", () => {
+    expect(
+      parseWeatherChanges(
+        operatorLine({
+          pathPattern: "/api/scenario/wind-profile",
+          path: "/api/scenario/wind-profile",
+          body: "not-json",
+        })
+      )[0]?.summary
+    ).toBe("details unavailable");
+    expect(
+      parseWeatherChanges(
+        operatorLine({
+          method: "POST",
+          pathPattern: "/api/scenario/load",
+          path: "/api/scenario/load",
+          body: "not-json",
+        })
+      )[0]?.summary
+    ).toBe("details unavailable");
+  });
+
+  it("uses details unavailable when load body parses to a non-object", () => {
+    expect(
+      parseWeatherChanges(
+        operatorLine({
+          method: "POST",
+          pathPattern: "/api/scenario/load",
+          path: "/api/scenario/load",
+          body: "[]",
+        })
+      )[0]?.summary
+    ).toBe("details unavailable");
+    expect(
+      parseWeatherChanges(
+        operatorLine({
+          method: "POST",
+          pathPattern: "/api/scenario/load",
+          path: "/api/scenario/load",
+          body: '"plain"',
+        })
+      )[0]?.summary
+    ).toBe("details unavailable");
+  });
+
+  it("treats explicit null windProfile on load as zero levels", () => {
+    const line = operatorLine({
+      method: "POST",
+      pathPattern: "/api/scenario/load",
+      path: "/api/scenario/load",
+      body: JSON.stringify({
+        weather: { cells: [{}], windProfile: null },
+      }),
+    });
+    expect(parseWeatherChanges(line)[0]?.summary).toBe("1 cell, 0 levels");
+  });
+
   it("uses details unavailable when body is not a string", () => {
     expect(parseWeatherChanges(operatorLine({ body: 12 }))).toEqual([
       {
@@ -230,6 +287,13 @@ describe("parseWeatherChanges", () => {
         summary: "details unavailable",
       },
     ]);
+    expect(
+      parseWeatherChanges(
+        operatorLine({
+          body: [JSON.stringify({ cells: [{}, {}] })],
+        })
+      )[0]?.summary
+    ).toBe("details unavailable");
   });
 
   it("keeps file order across kinds", () => {
@@ -271,6 +335,8 @@ describe("parseWeatherChanges", () => {
       "not-json",
       "null",
       "[]",
+      "true",
+      "42",
       operatorLine({
         kind: "WEATHER_ALERT_CHANGE",
         pathPattern: "/api/scenario/weather",
@@ -288,6 +354,12 @@ describe("parseWeatherChanges", () => {
         pathPattern: "/api/scenario/load",
       }),
       operatorLine({
+        method: "POST",
+        pathPattern: "/api/scenario/wind-profile",
+        path: "/api/scenario/wind-profile",
+        body: JSON.stringify({ levels: [] }),
+      }),
+      operatorLine({
         pathPattern: "/api/aircraft/control/{callsign}",
         path: "/api/aircraft/control/JAL1",
       }),
@@ -295,7 +367,9 @@ describe("parseWeatherChanges", () => {
       operatorLine({ simTimeSeconds: 1.5 }),
       operatorLine({ simTimeSeconds: "3" }),
       operatorLine({ wallTime: "" }),
+      operatorLine({ wallTime: true }),
       operatorLine({ status: "200" }),
+      operatorLine({ pathPattern: 12 }),
       operatorLine({ body: JSON.stringify({ cells: "x" }) }),
       operatorLine({
         pathPattern: "/api/scenario/wind-profile",
