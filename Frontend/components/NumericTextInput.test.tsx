@@ -302,6 +302,28 @@ describe("NumericTextInput", () => {
     expect(input).toHaveValue("3000");
   });
 
+  it("calls onEmptyCommit and keeps empty text on empty blur", async () => {
+    const user = userEvent.setup();
+    const onCommit = jest.fn();
+    const onEmptyCommit = jest.fn();
+    render(
+      <NumericTextInput
+        rule={S}
+        value={3000}
+        onCommit={onCommit}
+        onEmptyCommit={onEmptyCommit}
+        aria-label="empty-commit"
+      />
+    );
+    const input = screen.getByRole("textbox", { name: "empty-commit" });
+    await user.clear(input);
+    await user.tab();
+    expectNothingCommitted(onCommit);
+    expect(onEmptyCommit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input).toHaveValue("");
+  });
+
   it("updates the buffer when the parent value changes while valid", async () => {
     const user = userEvent.setup();
     const onCommit = jest.fn();
