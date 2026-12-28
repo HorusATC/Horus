@@ -183,6 +183,7 @@ const WeatherCellsPanel: React.FC = () => {
     initialWeatherRequestInFlight()
   );
   const [downloadInFlight, setDownloadInFlight] = useState(false);
+  const downloadLockRef = useRef(false);
   const [draft, setDraft] = useState<WeatherCellDraftFields>(
     DEFAULT_WEATHER_CELL_DRAFT
   );
@@ -355,21 +356,21 @@ const WeatherCellsPanel: React.FC = () => {
   };
 
   const onDownloadWeather = async () => {
-    if (downloadInFlight || requestInFlight) {
+    if (downloadLockRef.current || requestLockRef.current) {
       return;
     }
+    downloadLockRef.current = true;
     setDownloadInFlight(true);
     setActionError(null);
     const result = await fetchWeather();
     if (!aliveRef.current) {
+      downloadLockRef.current = false;
       setDownloadInFlight(false);
       return;
     }
     if (!result.ok) {
+      downloadLockRef.current = false;
       setDownloadInFlight(false);
-      if (result.kind === "aborted") {
-        return;
-      }
       setActionError(weatherCellsLoadErrorMessage(result.message));
       return;
     }
@@ -383,6 +384,7 @@ const WeatherCellsPanel: React.FC = () => {
       }),
       weatherDownloadFilename()
     );
+    downloadLockRef.current = false;
     setDownloadInFlight(false);
   };
 

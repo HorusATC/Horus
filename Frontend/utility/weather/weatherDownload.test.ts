@@ -1,4 +1,4 @@
-import { assertWeather } from "@/utility/api/scenario";
+import { parseScenarioJson } from "@/utility/api/scenario";
 import type { WeatherCell } from "@/utility/api/weather";
 import type { WindProfileLevel } from "@/utility/api/windProfile";
 import {
@@ -109,13 +109,19 @@ describe("serializeLiveWeatherForDownload", () => {
     });
   });
 
-  it("round-trips through assertWeather with the same cells and profile", () => {
+  it("round-trips downloaded JSON through parseScenarioJson", () => {
     const document = serializeLiveWeatherForDownload({
       cells: [driftedCell, baseCell],
       windProfile: windLevels,
     });
-    expect(() => assertWeather(document.weather)).not.toThrow();
-    expect(document.weather.cells).toEqual([
+    const parsedFile = JSON.parse(weatherDownloadJsonText(document)) as {
+      weather: unknown;
+    };
+    const scenario = parseScenarioJson(
+      JSON.stringify({ aircraft: [], ...parsedFile })
+    );
+    expect(scenario.weather).toEqual(document.weather);
+    expect(scenario.weather?.cells).toEqual([
       {
         latitude: 35.6501,
         longitude: 139.8902,
@@ -133,7 +139,7 @@ describe("serializeLiveWeatherForDownload", () => {
         intensity: "MODERATE",
       },
     ]);
-    expect(document.weather.windProfile).toEqual(windLevels);
+    expect(scenario.weather?.windProfile).toEqual(windLevels);
   });
 });
 
@@ -151,5 +157,17 @@ describe("weatherDownloadFilename", () => {
     expect(weatherDownloadFilename(new Date("2026-12-28T12:34:56.789Z"))).toBe(
       "horus-weather-20261228T123456Z.json"
     );
+  });
+
+  it("pads single-digit UTC date and time fields with zeroes", () => {
+    expect(weatherDownloadFilename(new Date("2026-01-02T03:04:05Z"))).toBe(
+      "horus-weather-20260102T030405Z.json"
+    );
+  });
+
+  it("pads a three-digit UTC year to four digits", () => {
+    expect(
+      weatherDownloadFilename(new Date(Date.UTC(999, 0, 2, 3, 4, 5)))
+    ).toBe("horus-weather-09990102T030405Z.json");
   });
 });
