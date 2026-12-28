@@ -2,7 +2,9 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import WeatherCellsPanel from "./weatherCellsPanel";
 import * as weatherApi from "@/utility/api/weather";
+import { downloadBlob } from "@/utility/browser/downloadBlob";
 import { MAX_WEATHER_CELLS } from "@/utility/weather/weatherCellDraft";
+import * as weatherDownload from "@/utility/weather/weatherDownload";
 import { GLOBAL_CONSTANTS } from "@/utility/globals/constants";
 
 jest.mock("@/utility/api/weather", () => {
@@ -14,8 +16,27 @@ jest.mock("@/utility/api/weather", () => {
   };
 });
 
+jest.mock("@/utility/browser/downloadBlob", () => ({
+  downloadBlob: jest.fn(),
+}));
+
+jest.mock("@/utility/weather/weatherDownload", () => {
+  const actual = jest.requireActual<typeof weatherDownload>(
+    "@/utility/weather/weatherDownload"
+  );
+  return {
+    ...actual,
+    weatherDownloadFilename: jest.fn(
+      () => "horus-weather-20261228T123456Z.json"
+    ),
+  };
+});
+
 const fetchWeather = weatherApi.fetchWeather as jest.Mock;
 const updateWeather = weatherApi.updateWeather as jest.Mock;
+const downloadBlobMock = downloadBlob as jest.MockedFunction<
+  typeof downloadBlob
+>;
 
 const emptyWeather = {
   cellCount: 0,
@@ -55,6 +76,19 @@ async function settle() {
   });
 }
 
+async function readBlobText(blob: Blob): Promise<string> {
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(String(reader.result ?? ""));
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("FileReader failed"));
+    };
+    reader.readAsText(blob);
+  });
+}
+
 describe("WeatherCellsPanel", () => {
   let view: ReturnType<typeof render> | null = null;
 
@@ -62,6 +96,7 @@ describe("WeatherCellsPanel", () => {
     jest.useFakeTimers();
     fetchWeather.mockReset();
     updateWeather.mockReset();
+    downloadBlobMock.mockReset();
     fetchWeather.mockResolvedValue({ ok: true, data: emptyWeather });
     view = null;
   });
@@ -2421,5 +2456,172 @@ describe("WeatherCellsPanel", () => {
     expect(screen.getByTestId("weather-cells-row-label-0")).toHaveTextContent(
       "#1 MODERATE 35.5500, 139.7800 · 10 NM"
     );
+  });
+
+  it("downloads live weather JSON via downloadBlob with the expected filename", async () => {
+    const liveWeather = {
+      cellCount: 1,
+      cells: [driftedCell],
+      windProfile: [
+        { altitudeFt: 0, directionDeg: 270, speedKt: 10 },
+        { altitudeFt: 10000, directionDeg: 250, speedKt: 30 },
+      ],
+    };
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: liveWeather })
+      .mockResolvedValueOnce({ ok: true, data: liveWeather });
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-download-button"));
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    expect(downloadBlobMock).toHaveBeenCalledTimes(1);
+    const [blob, filename] = downloadBlobMock.mock.calls[0] ?? [];
+    expect(filename).toBe("horus-weather-20261228T123456Z.json");
+    expect(blob).toBeInstanceOf(Blob);
+    expect((blob as Blob).type).toBe("application/json");
+    const parsed = JSON.parse(await readBlobText(blob as Blob)) as {
+      weather: {
+        cells: unknown[];
+        windProfile: unknown[];
+      };
+    };
+    expect(parsed).toEqual({
+      weather: {
+        cells: [
+          {
+            latitude: 35.6501,
+            longitude: 139.8902,
+            radiusNm: 10,
+            intensity: "MODERATE",
+            driftSpeedKt: 40,
+            driftHeadingDeg: 90,
+          },
+        ],
+        windProfile: [
+          { altitudeFt: 0, directionDeg: 270, speedKt: 10 },
+          { altitudeFt: 10000, directionDeg: 250, speedKt: 30 },
+        ],
+      },
+    });
+  });
+
+  it("disables DOWNLOAD WEATHER while the download request is in flight", async () => {
+    let resolveDownload: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveDownload = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    const downloadButton = screen.getByTestId("weather-cells-download-button");
+    fireEvent.click(downloadButton);
+    await settle();
+    expect(downloadButton).toBeDisabled();
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+    resolveDownload?.({
+      ok: true,
+      data: {
+        cellCount: 1,
+        cells: [driftedCell],
+        windProfile: [{ altitudeFt: 3000, directionDeg: 180, speedKt: 20 }],
+      },
+    });
+    await settle();
+    expect(downloadBlobMock).toHaveBeenCalledTimes(1);
+    expect(downloadButton).not.toBeDisabled();
+  });
+
+  it("sends exactly one download GET when DOWNLOAD WEATHER is clicked twice synchronously", async () => {
+    let resolveDownload: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveDownload = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    const callsAfterMount = fetchWeather.mock.calls.length;
+    const downloadButton = screen.getByTestId("weather-cells-download-button");
+    fireEvent.click(downloadButton);
+    fireEvent.click(downloadButton);
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterMount + 1);
+    resolveDownload?.({ ok: true, data: emptyWeather });
+    await settle();
+    expect(downloadBlobMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips download while a weather mutation request is in flight", async () => {
+    let resolveRefresh: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-refresh-button"));
+    await settle();
+    const callsAfterRefresh = fetchWeather.mock.calls.length;
+    fireEvent.click(screen.getByTestId("weather-cells-download-button"));
+    await settle();
+    expect(fetchWeather.mock.calls.length).toBe(callsAfterRefresh);
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+    resolveRefresh?.({ ok: true, data: emptyWeather });
+    await settle();
+  });
+
+  it("does not download after unmount during the fresh GET", async () => {
+    let resolveDownload: ((value: unknown) => void) | undefined;
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveDownload = resolve;
+          })
+      );
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-download-button"));
+    await settle();
+    view?.unmount();
+    view = null;
+    resolveDownload?.({ ok: true, data: emptyWeather });
+    await settle();
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an action error and skips download when fresh GET fails", async () => {
+    fetchWeather
+      .mockResolvedValueOnce({ ok: true, data: emptyWeather })
+      .mockResolvedValueOnce({
+        ok: false,
+        kind: "http-error",
+        message: "HTTP 503",
+      });
+    mountPanel();
+    await settle();
+    fireEvent.click(screen.getByTestId("weather-cells-download-button"));
+    await settle();
+    expect(downloadBlobMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("weather-cells-action-error")).toHaveTextContent(
+      "HTTP 503"
+    );
+    expect(
+      screen.getByTestId("weather-cells-download-button")
+    ).not.toBeDisabled();
   });
 });
