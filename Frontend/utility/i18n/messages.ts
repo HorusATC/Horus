@@ -33,6 +33,9 @@ export const jaMessages = {
   "sample.haneda-28.label":
     "START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)",
   "sample.haneda-28.summary": "{count} 機 · Haneda congestion · STCA on start",
+  "sample.tokyo-weather.label":
+    "START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象)",
+  "sample.tokyo-weather.summary": "{count} 機 · weather cells + wind profile",
   "lang.ja": "日本語",
   "lang.en": "EN",
   "lang.groupLabel": "Language",
@@ -55,7 +58,7 @@ export const jaMessages = {
   "help.start.li2":
     "出発サンプル「START VAMOS DEPARTURE SAMPLE」— RJTT VAMOS FOUR 出発（ATIS 34L）。",
   "help.start.li3":
-    "「LOAD SCENARIO JSON FILE」でシナリオ JSON を読み込む（例: tokyo-weather-scenario.json）。",
+    "「LOAD SCENARIO JSON FILE」で独自のシナリオ JSON を読み込む（例: 段階スポーン tokyo-staggered-arrival.json）。",
   "help.start.li4":
     "Flight Plan Setup（/flight-plan-setup）で経路を組み立てて投入する。",
   "help.start.imgAlt": "トップページのサンプル開始ボタンと JSON 読込",
@@ -110,11 +113,13 @@ export const jaMessages = {
   "help.weather.p3":
     "任意の windProfile があるときは高度ごとの風を読取専用で表示します。",
   "help.weather.p4":
-    "デモは public/samples/tokyo-weather-scenario.json を「LOAD SCENARIO JSON FILE」で読めます（トップのサンプルボタンにはありません）。",
+    "デモはトップの「START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象)」から開始できます（「LOAD SCENARIO JSON FILE」で public/samples/tokyo-weather-scenario.json を読むこともできます）。",
   "help.weather.p5":
-    "Operator の WEATHER CELLS パネルで ADD CELL / REMOVE / CLEAR ALL ができ、任意の DRIFT SPEED (KT) と DRIFT HDG (DEG) を付けられます。ドリフト中のセルはレーダー上で移流し、5 分予報の矢印・破線円・HHH/SS タグを重ねます。",
+    "Operator の WEATHER CELLS パネルで ADD CELL / EDIT / REMOVE / CLEAR ALL ができ、任意の DRIFT SPEED (KT) と DRIFT HDG (DEG) を付けられます。ドリフト中のセルはレーダー上で移流し、5 分予報の矢印・破線円・HHH/SS タグを重ねます。",
   "help.weather.p6":
     "機体データブロックの WX（INSIDE）/ WX?（PREDICTED）と、左上の WX バナー（INSIDE は赤・PREDICTED は琥珀）は Horus の訓練用補助で、標準 STARS 表示ではありません。SESSION RECORDING の REPORT には WEATHER ALERTS / WEATHER AIRCRAFT があります。",
+  "help.weather.p7":
+    "Flight Plan Setup の WEATHER セクションでは気象セルと windProfile をシナリオに編集でき、保存済みセルは経路プレビュー地図にレーダー同色で描画されます（ドリフト中は 5 分予報矢印と HHH/SS）。Operator の WIND PROFILE パネルではレベルを ADD / EDIT / REMOVE したあと APPLY で、セッション中のプロファイル全体を差し替えます（読取専用の風表示はそのポールで追従します）。",
   "help.weather.imgAlt": "レーダー上の気象セル塗りレイヤー",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
@@ -371,6 +376,10 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
     "START HANEDA 28-AIRCRAFT SAMPLE (羽田 28 機・混雑)",
   "sample.haneda-28.summary":
     "{count} aircraft · Haneda congestion · STCA on start",
+  "sample.tokyo-weather.label":
+    "START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象)",
+  "sample.tokyo-weather.summary":
+    "{count} aircraft · weather cells + wind profile",
   "lang.ja": "日本語",
   "lang.en": "EN",
   "lang.groupLabel": "Language",
@@ -393,7 +402,7 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.start.li2":
     "Departure sample “START VAMOS DEPARTURE SAMPLE” — RJTT VAMOS FOUR departure (ATIS 34L).",
   "help.start.li3":
-    "Load a scenario JSON via “LOAD SCENARIO JSON FILE” (e.g. tokyo-weather-scenario.json).",
+    "Load a custom scenario JSON via “LOAD SCENARIO JSON FILE” (e.g. staggered spawn tokyo-staggered-arrival.json).",
   "help.start.li4":
     "Build and load a scenario in Flight Plan Setup (/flight-plan-setup).",
   "help.start.imgAlt": "Home page sample start buttons and JSON load",
@@ -452,11 +461,13 @@ export const enMessages: { readonly [K in MessageKey]: string } = {
   "help.weather.p3":
     "When a windProfile is present, wind by altitude is shown read-only.",
   "help.weather.p4":
-    "Load the demo via “LOAD SCENARIO JSON FILE” from public/samples/tokyo-weather-scenario.json (not a top-page sample button).",
+    "Start the demo from the top-page “START TOKYO WEATHER SAMPLE (東京アプローチ 3 機・気象)” button (or load public/samples/tokyo-weather-scenario.json via “LOAD SCENARIO JSON FILE”).",
   "help.weather.p5":
-    "On Operator, the WEATHER CELLS panel supports ADD CELL / REMOVE / CLEAR ALL with optional DRIFT SPEED (KT) and DRIFT HDG (DEG). Drifting cells move on the radar and show a 5-minute drift arrow, dashed forecast circle, and HHH/SS tag.",
+    "On Operator, the WEATHER CELLS panel supports ADD CELL / EDIT / REMOVE / CLEAR ALL with optional DRIFT SPEED (KT) and DRIFT HDG (DEG). Drifting cells move on the radar and show a 5-minute drift arrow, dashed forecast circle, and HHH/SS tag.",
   "help.weather.p6":
     "Per-aircraft data-block tags WX (INSIDE) / WX? (PREDICTED) and the top-left WX alert banner (INSIDE red / PREDICTED amber) are a Horus training aid, not a standard STARS display. The session REPORT includes WEATHER ALERTS / WEATHER AIRCRAFT.",
+  "help.weather.p7":
+    "In Flight Plan Setup, the WEATHER section edits weather cells and windProfile into the scenario, and saved cells are drawn on the route preview map in radar colours (drifting cells show the 5-minute forecast arrow and HHH/SS). On Operator, the WIND PROFILE panel lets you ADD / EDIT / REMOVE levels and APPLY to replace the whole live profile (the read-only wind readout follows on its poll).",
   "help.weather.imgAlt": "Weather cell paint layer on the radar",
   "help.fps.id": "flight-plan-setup",
   "help.fps.title": "Flight Plan Setup",
